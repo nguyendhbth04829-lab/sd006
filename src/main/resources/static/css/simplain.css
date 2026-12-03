@@ -1,0 +1,400 @@
+/* Simplain design system: token + lớp sửa chung. Nguồn: DESIGN.md (v1.0). */
+:root {
+  --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
+  --font-serif: 'Newsreader', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --neutral-0:#FFFFFF; --neutral-50:#F7F7F5; --neutral-100:#EFEFEC; --neutral-200:#E2E2DE; --neutral-300:#CACAC4;
+  --neutral-400:#8A8A84; --neutral-500:#6E6E68; --neutral-700:#3D3D39; --neutral-900:#161615;
+  --success:#166534; --success-soft:#E8F5EC; --warning:#B45309; --warning-soft:#FDF3E4;
+  --danger:#B91C1C; --danger-soft:#FCEBEB; --info:#1D4ED8; --info-soft:#E8EEFC;
+  --motion-fast:120ms ease-out; --motion-base:200ms ease-out;
+}
+html[data-theme="store"] {
+  --accent:#2F4A3A; --accent-hover:#233A2D; --accent-soft:#E6ECE8; --sale:#B42318;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+html[data-theme="store"] ::selection { background-color: rgba(47, 74, 58, 0.16); color: var(--neutral-900); }
+html[data-theme="store"] { caret-color: var(--accent); scrollbar-color: var(--neutral-300) transparent; }
+html[data-theme="ops"] {
+  --accent:#C2410C; --accent-hover:#9A3412; --accent-soft:#FDEEE6;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ops-canvas: #F7F7F5; --ops-surface: #FFFFFF; --ops-subtle: #F3F3F0;
+  --ops-border: #E2E2DE; --ops-ink: #161615; --ops-muted: #6E6E68;
+  --ops-ring: 0 0 0 3px rgba(194, 65, 12, 0.16);
+}
+html[data-theme="ops"].dark {
+  color-scheme: dark;
+  --ops-canvas: #111110; --ops-surface: #1A1A18; --ops-subtle: #232320;
+  --ops-border: #2E2E2A; --ops-ink: #F5F5F2; --ops-muted: #A1A19A;
+  --ops-ring: 0 0 0 3px rgba(234, 88, 12, 0.24);
+}
+
+html body { font-family: var(--font-sans); color: var(--neutral-900); -webkit-font-smoothing: antialiased; }
+.font-mono, code, kbd { font-family: var(--font-mono) !important; }
+
+/* Chữ nhỏ nhất 12px (DESIGN.md > Typography) */
+.text-\[6px\], .text-\[7px\], .text-\[8px\], .text-\[9px\], .text-\[10px\], .text-\[11px\] { font-size: 12px !important; line-height: 16px !important; }
+/* Không dùng 800/900 */
+.font-black, .font-extrabold { font-weight: 700 !important; }
+.tracking-widest { letter-spacing: .08em !important; }
+/* Không blur trang trí */
+[class*="backdrop-blur"] { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+
+/* Store: tiêu đề serif đứng */
+html[data-theme="store"] h1, html[data-theme="store"] .font-display {
+  font-family: var(--font-serif) !important; font-weight: 500 !important; font-style: normal; letter-spacing: -0.01em !important; text-transform: none !important;
+}
+html[data-theme="store"] h2.text-2xl, html[data-theme="store"] h2.text-3xl, html[data-theme="store"] h2.text-4xl,
+html[data-theme="store"] h2.text-xl {
+  font-family: var(--font-serif) !important; font-weight: 500 !important; letter-spacing: -0.01em !important; text-transform: none !important;
+}
+
+:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; }
+.price, .num, .tabular-nums { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* Ops: nội dung chính cách sidebar 24-32px (lg:pl-64 đè mất padding trái) */
+@media (min-width: 1024px) {
+  html[data-theme="ops"] main.lg\:pl-64, html[data-theme="ops"] header.lg\:pl-64 { padding-left: calc(16rem + 32px) !important; padding-right: 32px; }
+}
+
+/* Store: chuyển trang mượt (Cross-document View Transitions). Header đứng yên, nội dung mờ chéo. */
+@view-transition { navigation: auto; }
+html[data-theme="store"] header.site-header { view-transition-name: site-header; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+::view-transition-group(site-header) { animation-duration: 0s; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Số trên icon Yêu thích / Giỏ hàng ở header: giữ 11px (ngoại lệ của quy tắc chữ tối thiểu 12px) */
+.header-badge { font-size: 11px !important; line-height: 18px !important; }
+
+/* Hero bộ sưu tập (trang chủ + trang bộ sưu tập): gần full màn hình, trừ top bar 36px + header 64px */
+.hero-bst { height: calc(100vh - 100px); height: calc(100svh - 100px); min-height: 520px; }
+
+/* Chuyển cảnh ảnh hero ↔ trang bộ sưu tập */
+::view-transition-group(*) { animation-duration: 350ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-group(site-header) { animation-duration: 0s; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; animation-timing-function: ease-out; }
+::view-transition-image-pair(*) { isolation: auto; }
+
+/* Băng chuyền ngang: ẩn thanh cuộn */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* /cua-hang: nhóm bộ lọc dạng accordion */
+details.bo-loc-nhom > summary,
+details.store-accordion > summary { list-style: none; }
+details.bo-loc-nhom > summary::-webkit-details-marker,
+details.store-accordion > summary::-webkit-details-marker { display: none; }
+details.bo-loc-nhom[open] > summary .fa-chevron-down,
+details.store-accordion[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+
+@supports (interpolate-size: allow-keywords) {
+  details.bo-loc-nhom::details-content,
+  details.store-accordion::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+  details.bo-loc-nhom:not([open])::details-content,
+  details.store-accordion:not([open])::details-content {
+    block-size: 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    details.bo-loc-nhom::details-content,
+    details.store-accordion::details-content {
+      transition: block-size 220ms var(--ease-out), content-visibility 220ms var(--ease-out), display 220ms var(--ease-out);
+      transition-behavior: allow-discrete;
+    }
+  }
+}
+
+/* Chặn cuộn trang nền dưới modal & drawer (không khóa overflow trên body) */
+dialog:modal,
+html[data-theme="store"] [id^="modal"] .overflow-y-auto,
+html[data-theme="store"] #mobileMenuDrawer > div {
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Store: cân bằng tiêu đề & phản hồi nhấn xúc giác */
+html[data-theme="store"] h1,
+html[data-theme="store"] .font-display {
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html[data-theme="store"] button:not(:disabled),
+  html[data-theme="store"] a[class*="h-9"],
+  html[data-theme="store"] a[class*="h-10"],
+  html[data-theme="store"] a[class*="h-11"],
+  html[data-theme="store"] a[class*="h-12"] {
+    transition-timing-function: var(--ease-out);
+  }
+  html[data-theme="store"] button:not(:disabled):active,
+  html[data-theme="store"] a[class*="h-9"]:active,
+  html[data-theme="store"] a[class*="h-10"]:active,
+  html[data-theme="store"] a[class*="h-11"]:active,
+  html[data-theme="store"] a[class*="h-12"]:active {
+    scale: 0.98;
+  }
+}
+@media (hover: none) {
+  html[data-theme="store"] .store-hover-reveal { opacity: 1 !important; }
+}
+
+/* /cua-hang: ẩn cột bộ lọc, lưới sản phẩm full chiều ngang */
+#luoiCuaHang[data-an-bo-loc] > #cotBoLoc { display: none; }
+#luoiCuaHang[data-an-bo-loc] > #khuVucDanhSachSanPham { grid-column: 1 / -1; }
+@media (min-width: 1280px) {
+  #luoiCuaHang[data-an-bo-loc] .luoi-san-pham { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* Ô số lượng giữa nút - và +: ẩn mũi tên spinner mặc định của input number, số nằm giữa ô */
+.o-so-luong { -moz-appearance: textfield; appearance: textfield; text-align: center; padding: 0; }
+.o-so-luong::-webkit-outer-spin-button,
+.o-so-luong::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
+/* Ô số không hiện mũi tên spinner mặc định (vd. Tiền khách đưa, số lượng ở POS) */
+.khong-spinner, [data-khong-spinner] { -moz-appearance: textfield; appearance: textfield; }
+.khong-spinner::-webkit-outer-spin-button, .khong-spinner::-webkit-inner-spin-button,
+[data-khong-spinner]::-webkit-outer-spin-button, [data-khong-spinner]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
+
+/* Admin (ops) — 3 tầng bề mặt rõ ràng (Swiss Utility: Canvas #F7F7F5 -> Surface #FFFFFF -> Subtle #F3F3F0) */
+html[data-theme="ops"] ::selection { background-color: rgba(194, 65, 12, 0.16); color: var(--ops-ink); }
+html[data-theme="ops"] { caret-color: var(--accent); scrollbar-color: var(--neutral-300) transparent; }
+html[data-theme="ops"].dark { scrollbar-color: #3D3D39 transparent; }
+
+html[data-theme="ops"] body {
+  background-color: var(--ops-canvas);
+  color: var(--ops-ink);
+}
+html[data-theme="ops"] main { background-color: var(--ops-canvas); }
+html[data-theme="ops"] h1, html[data-theme="ops"] h2 { text-wrap: balance; }
+html[data-theme="ops"] td.font-mono,
+html[data-theme="ops"] .ops-kpi-val { font-variant-numeric: tabular-nums; }
+
+/* Card: chỉ dùng một tầng viền rõ ràng thay vì vừa border vừa shadow lồng nhau */
+html[data-theme="ops"] .bg-white.border:not(#adminProfileDropdown):not([data-modal] *):not(.shadow-lg) { box-shadow: none; }
+html[data-theme="ops"]:not(.dark) .bg-\[\#f8fafc\],
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/50,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/60,
+html[data-theme="ops"]:not(.dark) .bg-slate-50\/70 { background-color: var(--ops-canvas); }
+html[data-theme="ops"]:not(.dark) table thead tr { background-color: var(--ops-subtle); }
+html[data-theme="ops"]:not(.dark) table tbody tr:hover { background-color: var(--ops-canvas); }
+
+/* Focus, nhấn nút & cuộn chứa bên trong */
+html[data-theme="ops"] input:not([type="checkbox"]):not([type="radio"]):focus,
+html[data-theme="ops"] select:focus,
+html[data-theme="ops"] textarea:focus {
+  outline: none !important;
+  border-color: var(--accent) !important;
+  box-shadow: var(--ops-ring) !important;
+}
+html[data-theme="ops"] a,
+html[data-theme="ops"] button,
+html[data-theme="ops"] summary {
+  transition: background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), color 140ms var(--ease-out), transform 120ms var(--ease-out), opacity 140ms var(--ease-out);
+}
+html[data-theme="ops"] button:not(:disabled):active { transform: scale(0.98); }
+html[data-theme="ops"] [id^="modal"],
+html[data-theme="ops"] [data-modal] { overscroll-behavior: contain; }
+
+/* Thanh cuộn tinh gọn cho vùng bảng & thanh điều hướng */
+html[data-theme="ops"] .ops-table-wrap::-webkit-scrollbar { height: 7px; width: 7px; }
+html[data-theme="ops"] .ops-table-wrap::-webkit-scrollbar-track { background: transparent; }
+html[data-theme="ops"] .ops-table-wrap::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 999px; }
+html[data-theme="ops"].dark .ops-table-wrap::-webkit-scrollbar-thumb { background: #3D3D39; }
+html[data-theme="ops"] .ops-table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+html[data-theme="ops"] table th { white-space: nowrap; }
+html[data-theme="ops"] table td .inline-flex,
+html[data-theme="ops"] table td .btn-navy,
+html[data-theme="ops"] table td .btn-outline,
+html[data-theme="ops"] table td .btn-toggle-active,
+html[data-theme="ops"] table td .btn-toggle-inactive,
+html[data-theme="ops"] table td .btn-danger-outline { white-space: nowrap; }
+
+/* Chi tiết mở rộng (Bộ lọc nâng cao / Cảnh báo tồn kho) */
+details.ops-disclosure > summary { list-style: none; }
+details.ops-disclosure > summary::-webkit-details-marker { display: none; }
+details.ops-disclosure[open] > summary .ops-disclosure-chevron { transform: rotate(180deg); }
+
+/* Bảng hành động rộng (gắn class ops-sticky-action): dính cột Thao tác ở mép phải & đồng bộ nền hover */
+html[data-theme="ops"] table.ops-sticky-action > thead > tr > th:last-child,
+html[data-theme="ops"] table.ops-sticky-action > tbody > tr > td:last-child:not([colspan]) {
+  position: sticky; right: 0; z-index: 2;
+  box-shadow: inset 1px 0 0 var(--ops-border);
+}
+html[data-theme="ops"]:not(.dark) table.ops-sticky-action > thead > tr > th:last-child { background-color: var(--ops-subtle); }
+html[data-theme="ops"]:not(.dark) table.ops-sticky-action > tbody > tr > td:last-child:not([colspan]) { background-color: var(--ops-surface); }
+html[data-theme="ops"]:not(.dark) table.ops-sticky-action > tbody > tr:hover > td:last-child:not([colspan]) { background-color: var(--ops-canvas); }
+
+html.dark[data-theme="ops"] table.ops-sticky-action > thead > tr > th:last-child { background-color: var(--ops-subtle); box-shadow: inset 1px 0 0 var(--ops-border); }
+html.dark[data-theme="ops"] table.ops-sticky-action > tbody > tr > td:last-child:not([colspan]) { background-color: var(--ops-surface); box-shadow: inset 1px 0 0 var(--ops-border); }
+html.dark[data-theme="ops"] table.ops-sticky-action > tbody > tr:hover > td:last-child:not([colspan]) { background-color: var(--ops-subtle); }
+
+/* Admin chế độ tối: dùng hệ màu than ấm (warm charcoal) đồng bộ toàn hệ thống */
+html.dark[data-theme="ops"] .bg-slate-100, html.dark[data-theme="ops"] .bg-neutral-100, html.dark[data-theme="ops"] .bg-gray-100,
+html.dark[data-theme="ops"] .bg-zinc-100, html.dark[data-theme="ops"] .bg-stone-100, html.dark[data-theme="ops"] .bg-slate-100\/80,
+html.dark[data-theme="ops"] .bg-slate-100\/70, html.dark[data-theme="ops"] .bg-slate-100\/95, html.dark[data-theme="ops"] .bg-slate-200,
+html.dark[data-theme="ops"] .bg-neutral-200, html.dark[data-theme="ops"] .bg-\[\#F7F7F5\], html.dark[data-theme="ops"] .bg-\[\#f8fafc\] {
+  background-color: rgba(255, 255, 255, 0.06) !important;
+}
+html.dark[data-theme="ops"] .bg-amber-50, html.dark[data-theme="ops"] .bg-amber-100, html.dark[data-theme="ops"] .bg-yellow-50,
+html.dark[data-theme="ops"] .bg-yellow-100, html.dark[data-theme="ops"] .bg-orange-50, html.dark[data-theme="ops"] .bg-amber-50\/20,
+html.dark[data-theme="ops"] .bg-amber-50\/50 {
+  background-color: rgba(245, 158, 11, 0.14) !important; border-color: rgba(245, 158, 11, 0.35) !important;
+}
+html.dark[data-theme="ops"] .bg-emerald-50, html.dark[data-theme="ops"] .bg-emerald-100,
+html.dark[data-theme="ops"] .bg-green-50, html.dark[data-theme="ops"] .bg-green-100 {
+  background-color: rgba(16, 185, 129, 0.14) !important; border-color: rgba(16, 185, 129, 0.35) !important;
+}
+html.dark[data-theme="ops"] .bg-red-50, html.dark[data-theme="ops"] .bg-red-100,
+html.dark[data-theme="ops"] .bg-rose-50, html.dark[data-theme="ops"] .bg-rose-100 {
+  background-color: rgba(239, 68, 68, 0.15) !important; border-color: rgba(239, 68, 68, 0.35) !important;
+}
+html.dark[data-theme="ops"] .bg-indigo-50, html.dark[data-theme="ops"] .bg-indigo-100,
+html.dark[data-theme="ops"] .bg-sky-50, html.dark[data-theme="ops"] .bg-sky-100,
+html.dark[data-theme="ops"] .bg-\[\#E8EEFC\] {
+  background-color: rgba(59, 108, 230, 0.16) !important; border-color: rgba(96, 140, 250, 0.35) !important;
+}
+html.dark[data-theme="ops"] .bg-purple-50, html.dark[data-theme="ops"] .bg-purple-100,
+html.dark[data-theme="ops"] .bg-violet-50, html.dark[data-theme="ops"] .bg-violet-100 {
+  background-color: rgba(124, 58, 237, 0.16) !important; border-color: rgba(167, 139, 250, 0.35) !important;
+}
+html.dark[data-theme="ops"] .bg-blue-50, html.dark[data-theme="ops"] .bg-blue-100, html.dark[data-theme="ops"] .bg-\[\#FDEEE6\] {
+  background-color: rgba(234, 88, 12, 0.16) !important; border-color: rgba(234, 88, 12, 0.4) !important;
+}
+html.dark[data-theme="ops"] .text-amber-600, html.dark[data-theme="ops"] .text-amber-700, html.dark[data-theme="ops"] .text-amber-800,
+html.dark[data-theme="ops"] .text-amber-900, html.dark[data-theme="ops"] .text-yellow-700, html.dark[data-theme="ops"] .text-yellow-800 { color: #FCD34D !important; }
+html.dark[data-theme="ops"] .text-emerald-600, html.dark[data-theme="ops"] .text-emerald-700, html.dark[data-theme="ops"] .text-emerald-800,
+html.dark[data-theme="ops"] .text-emerald-900, html.dark[data-theme="ops"] .text-green-700, html.dark[data-theme="ops"] .text-green-800 { color: #6EE7B7 !important; }
+html.dark[data-theme="ops"] .text-red-600, html.dark[data-theme="ops"] .text-red-700, html.dark[data-theme="ops"] .text-red-800,
+html.dark[data-theme="ops"] .text-red-900, html.dark[data-theme="ops"] .text-rose-600, html.dark[data-theme="ops"] .text-rose-700,
+html.dark[data-theme="ops"] .text-rose-800 { color: #FCA5A5 !important; }
+html.dark[data-theme="ops"] .text-indigo-700, html.dark[data-theme="ops"] .text-indigo-800,
+html.dark[data-theme="ops"] .text-sky-700, html.dark[data-theme="ops"] .text-sky-800,
+html.dark[data-theme="ops"] .text-\[\#1D4ED8\] { color: #93B4FD !important; }
+html.dark[data-theme="ops"] .text-purple-700, html.dark[data-theme="ops"] .text-purple-800,
+html.dark[data-theme="ops"] .text-violet-700, html.dark[data-theme="ops"] .text-violet-800 { color: #C4B5FD !important; }
+html.dark[data-theme="ops"] .text-blue-600, html.dark[data-theme="ops"] .text-blue-700, html.dark[data-theme="ops"] .text-blue-800,
+html.dark[data-theme="ops"] .text-\[\#C2410C\] { color: #FDBA74 !important; }
+html.dark[data-theme="ops"] .hover\:bg-blue-200:hover { background-color: rgba(234, 88, 12, 0.28) !important; }
+
+/* =====================================================================
+   STORE: lớp nền tảng chung (đợt refine 2026-12-02)
+   Chỉ áp dụng html[data-theme="store"]; không ảnh hưởng admin/POS.
+   ===================================================================== */
+html[data-theme="store"] body { background-color: var(--neutral-0); }
+
+/* Chữ phụ: neutral-400 (3.4:1) không đạt AA cho chữ thường, nâng lên neutral-500 */
+html[data-theme="store"] :is(.text-neutral-400, .text-slate-400, .text-gray-400, .text-zinc-400, .text-stone-400):not(i):not(svg) { color: var(--neutral-500); }
+html[data-theme="store"] ::placeholder { color: var(--neutral-500); opacity: 1; }
+
+/* Ô nhập: focus viền accent + vòng 2px (DESIGN.md > Input) */
+html[data-theme="store"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]), select, textarea) {
+  transition: border-color 150ms var(--ease-out), box-shadow 150ms var(--ease-out), background-color 150ms var(--ease-out);
+}
+html[data-theme="store"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea):focus {
+  outline: none !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 2px rgba(47, 74, 58, 0.18) !important;
+}
+html[data-theme="store"] :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger) !important; }
+html[data-theme="store"] :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--accent); }
+html[data-theme="store"] select { cursor: pointer; }
+
+/* Nút: trạng thái disabled thống nhất */
+html[data-theme="store"] :is(button, a[role="button"]):disabled,
+html[data-theme="store"] [aria-disabled="true"] { opacity: .45; cursor: not-allowed; }
+html[data-theme="store"] button:disabled:active { scale: 1 !important; }
+
+/* Liên kết gạch chân: offset đều, mỏng */
+html[data-theme="store"] main a.underline, html[data-theme="store"] main a:is(.hover\:underline):hover { text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+/* Ảnh sản phẩm luôn nền trắng (không xám khi đang tải) */
+html[data-theme="store"] img.object-cover { background-color: var(--neutral-0); }
+
+/* Thanh cuộn mảnh, trung tính cho mọi trang khách (thay các style cuộn riêng lẻ) */
+html[data-theme="store"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-theme="store"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-theme="store"] ::-webkit-scrollbar-thumb { background: var(--neutral-300); border-radius: 9999px; border: 2px solid var(--neutral-0); }
+html[data-theme="store"] ::-webkit-scrollbar-thumb:hover { background: var(--neutral-400); }
+
+/* Vùng bấm tối thiểu trên màn hình cảm ứng */
+@media (pointer: coarse) {
+  html[data-theme="store"] main :is(button, a)[class*="w-8"][class*="h-8"],
+  html[data-theme="store"] main :is(button, a)[class*="w-9"][class*="h-9"] { min-width: 40px; min-height: 40px; }
+}
+
+/* Khối thành phần dùng chung cho các trang tài khoản / đơn hàng / giỏ hàng */
+.sp-page-title { font-family: var(--font-serif); font-weight: 500; font-size: 32px; line-height: 40px; letter-spacing: -0.01em; color: var(--neutral-900); }
+@media (min-width: 768px) { .sp-page-title { font-size: 40px; line-height: 48px; } }
+.sp-section-title { font-size: 18px; line-height: 28px; font-weight: 600; color: var(--neutral-900); }
+.sp-panel { background: var(--neutral-0); border: 1px solid var(--neutral-200); }
+.sp-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; }
+.sp-badge--success { background: var(--success-soft); color: var(--success); }
+.sp-badge--warning { background: var(--warning-soft); color: var(--warning); }
+.sp-badge--danger { background: var(--danger-soft); color: var(--danger); }
+.sp-badge--info { background: var(--accent-soft); color: var(--accent); }
+.sp-badge--neutral { background: var(--neutral-100); color: var(--neutral-700); }
+.sp-empty { padding: 64px 16px; text-align: center; max-width: 30rem; margin-inline: auto; }
+.sp-empty > i:first-child { font-size: 24px; color: var(--neutral-500); margin-bottom: 16px; display: block; }
+.sp-empty h2, .sp-empty h3 { font-family: var(--font-serif); font-weight: 500; font-size: 24px; line-height: 32px; color: var(--neutral-900); margin-bottom: 8px; }
+.sp-empty p { font-size: 14px; line-height: 22px; color: var(--neutral-500); margin-bottom: 24px; }
+.sp-alert { display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; font-size: 14px; line-height: 20px; border: 1px solid transparent; }
+.sp-alert--success { background: var(--success-soft); color: var(--success); border-color: #CDE7D5; }
+.sp-alert--danger { background: var(--danger-soft); color: var(--danger); border-color: #F3CFCF; }
+.sp-alert--warning { background: var(--warning-soft); color: var(--warning); border-color: #F3DDB8; }
+
+/* Store: font mono chỉ hợp với bảng ops. Ở trang khách, số và mã dùng sans + số đều cột cho đồng bộ */
+html[data-theme="store"] .font-mono { font-family: var(--font-sans) !important; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+html[data-theme="store"] input::placeholder { text-transform: none; letter-spacing: 0; }
+/* Ô số ở trang khách: không hiện mũi tên spinner */
+html[data-theme="store"] input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+html[data-theme="store"] input[type="number"]::-webkit-outer-spin-button,
+html[data-theme="store"] input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Thanh toán: thẻ phương thức đang chọn nổi rõ, icon cùng một màu chữ */
+html[data-theme="store"] .pttt-card { border-color: var(--neutral-200); }
+html[data-theme="store"] .pttt-card:hover { border-color: var(--neutral-900); }
+html[data-theme="store"] .pttt-card:has(input:checked) { border-color: var(--accent) !important; background-color: #F2F5F3 !important; box-shadow: inset 0 0 0 1px var(--accent) !important; }
+html[data-theme="store"] .pttt-card i[class*="fa-"] { color: var(--neutral-700) !important; }
+
+/* Admin: thanh menu đen bên trái luôn cố định 16rem ở MỌI bề rộng (kể cả khi zoom trình duyệt 50%-200%).
+   Trước đây dưới mốc lg (1024px CSS, vd. màn 1920px zoom 200%) nó biến thành menu ẩn kiểu điện thoại.
+   Cửa sổ quá hẹp thì trang cuộn ngang thay vì đổi bố cục. */
+html[data-theme="ops"] body { min-width: 900px; }
+html[data-theme="ops"] #adminSidebar { transform: none !important; width: 16rem !important; }
+html[data-theme="ops"] #sidebarBackdrop { display: none !important; }
+html[data-theme="ops"] .lg\:pl-64 { padding-left: 16rem !important; }
+html[data-theme="ops"] main.lg\:pl-64, html[data-theme="ops"] header.lg\:pl-64 { padding-left: calc(16rem + 24px) !important; }
+@media (min-width: 1024px) {
+  html[data-theme="ops"] main.lg\:pl-64, html[data-theme="ops"] header.lg\:pl-64 { padding-left: calc(16rem + 32px) !important; }
+}
+/* Nút mở/đóng menu kiểu điện thoại không còn cần */
+html[data-theme="ops"] header button.lg\:hidden, html[data-theme="ops"] #adminSidebar button.lg\:hidden { display: none !important; }
+
+/* Chi tiết sản phẩm: màu / size hết hàng hoặc ngưng bán theo tổ hợp đang chọn */
+html[data-theme="store"] .bt-het { cursor: not-allowed !important; }
+html[data-theme="store"] .bt-het:active { scale: 1 !important; }
+html[data-theme="store"] .color-swatch.bt-het,
+html[data-theme="store"] #tmnMau button.bt-het { opacity: 1 !important; transform: none !important; }
+html[data-theme="store"] .color-swatch.bt-het::after,
+html[data-theme="store"] #tmnMau button.bt-het::after {
+  content: ""; position: absolute; inset: -1px; border-radius: 9999px; pointer-events: none;
+  background: linear-gradient(to top right, rgba(255,255,255,.6) calc(50% - 1px), #3D3D39 calc(50% - 1px), #3D3D39 calc(50% + 1px), rgba(255,255,255,.6) calc(50% + 1px));
+}
+html[data-theme="store"] .size-btn.bt-het,
+html[data-theme="store"] #tmnSize button.bt-het {
+  opacity: 1 !important; color: var(--neutral-300) !important; background-color: var(--neutral-50) !important;
+  border-color: var(--neutral-200) !important;
+  background-image: linear-gradient(to top right, transparent calc(50% - .75px), var(--neutral-300) calc(50% - .75px), var(--neutral-300) calc(50% + .75px), transparent calc(50% + .75px)) !important;
+}
+html[data-theme="store"] .size-btn.bt-het:hover { border-color: var(--neutral-200) !important; }
