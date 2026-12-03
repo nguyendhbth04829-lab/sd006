@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import vn.fpoly.simplain.entity.KhachHang;
 
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +52,29 @@ public class JwtUtil {
     public String extractUserType(String token) {
         Object v = extractAllClaims(token).get("userType");
         return v != null ? v.toString() : null;
+    }
+
+    /**
+     * Cấp phát JWT token từ thực thể Khách hàng.
+     *
+     * @param khachHang thông tin khách hàng
+     * @return chuỗi JWT token
+     */
+    public String generateToken(KhachHang khachHang) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("id", khachHang.getId());
+        claims.put("maKhachHang", khachHang.getMaKhachHang());
+        claims.put("hoTen", khachHang.getHoTen());
+        claims.put("email", khachHang.getEmail());
+        claims.put("soDienThoai", khachHang.getSoDienThoai());
+        claims.put("role", "ROLE_KHACH_HANG");
+        claims.put("userType", "KHACH_HANG");
+
+        String subject = (khachHang.getEmail() != null && !khachHang.getEmail().isBlank())
+                ? khachHang.getEmail()
+                : khachHang.getSoDienThoai();
+
+        return generateToken(subject, claims);
     }
 
     /**
