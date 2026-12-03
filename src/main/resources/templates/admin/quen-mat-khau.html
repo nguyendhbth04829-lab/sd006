@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Khôi phục Mật khẩu CMS | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-800 flex flex-col min-h-screen">
+
+    <main class="flex-grow flex items-center justify-center py-12 px-4">
+        <div class="w-full max-w-sm">
+
+            <div class="text-center mb-6">
+                <div class="text-[17px] font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</div>
+                <div class="text-sm text-neutral-500 mt-1">Quản trị</div>
+            </div>
+
+            <div class="bg-white rounded-lg border border-neutral-200 p-6">
+
+                <h1 class="text-base font-semibold text-neutral-900">Khôi phục mật khẩu</h1>
+                <p class="text-sm text-neutral-500 mt-1 mb-4">Mã xác thực sẽ được gửi tới email của nhân viên.</p>
+
+                <!-- Bước hiện tại -->
+                <div class="flex items-center gap-2 mb-4 text-xs font-semibold">
+                    <div class="px-3 h-[22px] inline-flex items-center rounded transition"
+                         th:classappend="${buoc == null or buoc == 1} ? 'bg-blue-600 text-white' : 'bg-neutral-100 text-neutral-700'">
+                        <span>Nhập email</span>
+                    </div>
+                    <div class="px-3 h-[22px] inline-flex items-center rounded transition"
+                         th:classappend="${buoc == 2} ? 'bg-blue-600 text-white' : 'bg-neutral-100 text-neutral-700'">
+                        <span>Xác thực mã</span>
+                    </div>
+                </div>
+
+                <!-- Lỗi -->
+                <div th:if="${thongBaoLoi}" class="mb-4 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+                    <span th:text="${thongBaoLoi}"></span>
+                </div>
+
+                <!-- Thành công -->
+                <div th:if="${thongBaoThanhCong}" class="mb-4 p-3 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm">
+                    <span th:text="${thongBaoThanhCong}"></span>
+                </div>
+
+                <!-- BƯỚC 1 -->
+                <div th:if="${buoc == null or buoc == 1}">
+                    <form th:object="${yeuCauQuenMatKhauRequest}" th:action="@{/admin/quen-mat-khau/gui-otp}" method="post" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-700 mb-1">Email nhân viên</label>
+                            <input type="email" th:field="*{email}" placeholder="nhanvien@simplain.vn" required
+                                   class="w-full h-10 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-900 placeholder-neutral-500 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                            <p class="text-red-700 text-xs mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                        </div>
+
+                        <button type="submit" class="w-full h-10 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition flex items-center justify-center cursor-pointer">
+                            Gửi mã xác thực
+                        </button>
+                    </form>
+                </div>
+
+                <!-- BƯỚC 2 -->
+                <div th:if="${buoc == 2}">
+                    <form th:object="${xacNhanDoiMatKhauRequest}" th:action="@{/admin/quen-mat-khau/dat-lai}" method="post" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-700 mb-1">Email nhận mã</label>
+                            <input type="email" th:field="*{email}" readonly
+                                   class="w-full h-10 px-3 rounded border border-neutral-200 bg-neutral-50 text-neutral-700 text-sm outline-none cursor-not-allowed">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-700 mb-1">Mã xác thực (6 chữ số)</label>
+                            <input type="text" th:field="*{maOtp}" placeholder="Nhập 6 số" maxlength="6" pattern="[0-9]{6}" required
+                                   class="w-full h-10 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-900 placeholder-neutral-500 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-mono tabular-nums">
+                            <p class="text-red-700 text-xs mt-1" th:if="${#fields.hasErrors('maOtp')}" th:errors="*{maOtp}"></p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-700 mb-1">Mật khẩu mới</label>
+                            <input type="password" th:field="*{matKhauMoi}" placeholder="Tối thiểu 6 ký tự" required minlength="6"
+                                   class="w-full h-10 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-900 placeholder-neutral-500 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                            <p class="text-red-700 text-xs mt-1" th:if="${#fields.hasErrors('matKhauMoi')}" th:errors="*{matKhauMoi}"></p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-700 mb-1">Nhập lại mật khẩu mới</label>
+                            <input type="password" th:field="*{xacNhanMatKhauMoi}" placeholder="Nhập lại mật khẩu" required minlength="6"
+                                   class="w-full h-10 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-900 placeholder-neutral-500 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600">
+                            <p class="text-red-700 text-xs mt-1" th:if="${#fields.hasErrors('xacNhanMatKhauMoi')}" th:errors="*{xacNhanMatKhauMoi}"></p>
+                        </div>
+
+                        <button type="submit" class="w-full h-10 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition flex items-center justify-center cursor-pointer">
+                            Đặt lại mật khẩu
+                        </button>
+                    </form>
+                </div>
+
+                <div class="mt-6 pt-4 border-t border-neutral-200 text-center text-sm">
+                    <a href="/admin/dang-nhap" class="text-blue-600 hover:text-blue-700 hover:underline">Quay lại đăng nhập</a>
+                </div>
+
+            </div>
+        </div>
+    </main>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

@@ -11,13 +11,17 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.DangKyRequest;
 import vn.fpoly.simplain.dto.DangNhapRequest;
+import vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest;
 import vn.fpoly.simplain.dto.XacThucResponse;
+import vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest;
 import vn.fpoly.simplain.service.KhachHangService;
+import vn.fpoly.simplain.service.QuenMatKhauService;
 
 /**
- * Controller MVC xử lý xác thực tài khoản Khách hàng (Đăng ký, Đăng nhập, Đăng xuất).
+ * Controller MVC xử lý xác thực tài khoản Khách hàng (Đăng ký, Đăng nhập, Đăng xuất, Quên mật khẩu OTP).
  */
 @Controller
 @RequestMapping("/khach-hang")
@@ -26,10 +30,13 @@ public class KhachHangController {
     public static final String COOKIE_TOKEN = "jwt_token";
 
     private final KhachHangService khachHangService;
+    private final QuenMatKhauService quenMatKhauService;
 
     @Autowired
-    public KhachHangController(KhachHangService khachHangService) {
+    public KhachHangController(KhachHangService khachHangService,
+                               @Autowired(required = false) QuenMatKhauService quenMatKhauService) {
         this.khachHangService = khachHangService;
+        this.quenMatKhauService = quenMatKhauService;
     }
 
     /**
@@ -167,6 +174,97 @@ public class KhachHangController {
 
         session.invalidate();
         return "redirect:/khach-hang/dang-nhap?dangXuat=true";
+    }
+
+    /**
+     * Màn hình Quên mật khẩu qua Gmail (Bước 1: Nhập email & Bước 2: Xác nhận OTP).
+     */
+    @GetMapping("/quen-mat-khau")
+    public String hienThiQuenMatKhau(@RequestParam(value = "email", required = false) String email,
+                                     @RequestParam(value = "buoc", required = false, defaultValue = "1") Integer buoc,
+                                     Model model) {
+        if (!model.containsAttribute("yeuCauQuenMatKhauRequest")) {
+            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(email).build());
+        }
+        if (!model.containsAttribute("xacNhanDoiMatKhauRequest")) {
+            model.addAttribute("xacNhanDoiMatKhauRequest", XacNhanDoiMatKhauRequest.builder().email(email).build());
+        }
+        if (!model.containsAttribute("buoc")) {
+            model.addAttribute("buoc", buoc != null ? buoc : 1);
+        }
+        return "khach-hang/quen-mat-khau";
+    }
+
+    /**
+     * Xử lý gửi mã OTP xác thực quên mật khẩu qua Gmail.
+     */
+    @PostMapping("/quen-mat-khau/gui-otp")
+    public String xuLyGuiOtpQuenMatKhau(@Valid @ModelAttribute("yeuCauQuenMatKhauRequest") YeuCauQuenMatKhauRequest request,
+                                        BindingResult result,
+                                        RedirectAttributes redirectAttributes,
+                                        Model model) {
+        if (result.hasErrors()) {
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
+            return "khach-hang/quen-mat-khau";
+        }
+
+        if (quenMatKhauService == null) {
+            model.addAttribute("thongBaoLoi", "Dịch vụ gửi email chưa sẵn sàng, vui lòng thử lại sau!");
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
+            return "khach-hang/quen-mat-khau";
+        }
+
+        try {
+            quenMatKhauService.guiOtpQuenMatKhau(request, "KHACH_HANG");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Mã xác thực OTP đã được gửi đến email [" + request.getEmail() + "]. Vui lòng kiểm tra hộp thư đến (hoặc thư mục Spam)!");
+            redirectAttributes.addFlashAttribute("emailDaGui", request.getEmail());
+            redirectAttributes.addFlashAttribute("buoc", 2);
+            redirectAttributes.addFlashAttribute("xacNhanDoiMatKhauRequest",
+                    XacNhanDoiMatKhauRequest.builder().email(request.getEmail()).build());
+            return "redirect:/khach-hang/quen-mat-khau?buoc=2&email=" + request.getEmail();
+        } catch (Exception e) {
+            model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
+            return "khach-hang/quen-mat-khau";
+        }
+    }
+
+    /**
+     * Xử lý xác nhận mã OTP và đặt lại mật khẩu mới cho khách hàng.
+     */
+    @PostMapping("/quen-mat-khau/dat-lai")
+    public String xuLyDatLaiMatKhau(@Valid @ModelAttribute("xacNhanDoiMatKhauRequest") XacNhanDoiMatKhauRequest request,
+                                    BindingResult result,
+                                    RedirectAttributes redirectAttributes,
+                                    Model model) {
+        if (result.hasErrors()) {
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "khach-hang/quen-mat-khau";
+        }
+
+        if (quenMatKhauService == null) {
+            model.addAttribute("thongBaoLoi", "Dịch vụ xác thực chưa sẵn sàng!");
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "khach-hang/quen-mat-khau";
+        }
+
+        try {
+            quenMatKhauService.xacNhanVaDoiMatKhau(request, "KHACH_HANG");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Đặt lại mật khẩu thành công! Bạn có thể sử dụng mật khẩu mới để đăng nhập ngay bây giờ.");
+            return "redirect:/khach-hang/dang-nhap";
+        } catch (Exception e) {
+            model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "khach-hang/quen-mat-khau";
+        }
     }
 
     private void luuCookieVaSession(XacThucResponse xacThuc, HttpServletResponse response, HttpSession session) {
