@@ -78,6 +78,27 @@ public class JwtUtil {
     }
 
     /**
+     * Cấp phát JWT token từ thực thể Nhân viên với phân quyền Role-based.
+     *
+     * @param nhanVien thông tin nhân viên
+     * @return chuỗi JWT token
+     */
+    public String generateToken(vn.fpoly.simplain.entity.NhanVien nhanVien) {
+        Map<String, Object> claims = new HashMap<>();
+        claims.put("id", nhanVien.getId());
+        claims.put("maNhanVien", nhanVien.getMaNhanVien());
+        claims.put("hoTen", nhanVien.getHoTen());
+        claims.put("tenDangNhap", nhanVien.getTenDangNhap());
+        String role = (nhanVien.getVaiTro() != null) ? nhanVien.getVaiTro().getMaVaiTro() : "ROLE_NHAN_VIEN";
+        String tenVaiTro = (nhanVien.getVaiTro() != null) ? nhanVien.getVaiTro().getTenVaiTro() : "Nhân viên";
+        claims.put("role", role);
+        claims.put("tenVaiTro", tenVaiTro);
+        claims.put("userType", "NHAN_VIEN");
+
+        return generateToken(nhanVien.getTenDangNhap(), claims);
+    }
+
+    /**
      * Cấp phát token với subject và các claims tùy biến.
      *
      * @param subject đối tượng định danh
