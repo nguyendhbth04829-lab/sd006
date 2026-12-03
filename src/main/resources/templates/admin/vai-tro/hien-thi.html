@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Vai trò | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('vai-tro')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm vai trò" bên phải -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div>
+                    <h1 class="text-2xl font-semibold text-neutral-900">
+                        <span>Quản lý vai trò (Roles)</span>
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">Thiết lập các nhóm vai trò quyền hạn và kiểm soát ràng buộc bảo mật</p>
+                </div>
+            </div>
+
+            <button type="button"
+                    onclick="moModal('modalThemVaiTro')"
+                    class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 self-start sm:self-auto">
+                <i class="fa-solid fa-plus"></i>
+                <span>Thêm vai trò</span>
+            </button>
+        </div>
+
+        <!-- KPI THỐNG KÊ NHANH & TAB LỌC TRẠNG THÁI (NHƯ QUẢN LÝ NHÂN SỰ) -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <a th:href="@{/admin/vai-tro/hien-thi(tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${trangThai == null ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block">Tất cả vai trò</span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tracking-tight" th:text="${tongVaiTro}">0</span>
+                </div>
+            </a>
+
+            <a th:href="@{/admin/vai-tro/hien-thi(trangThai=1, tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${trangThai != null && trangThai == 1 ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block flex items-center gap-2">
+                        Đang hoạt động
+                    </span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tracking-tight" th:text="${soDangHoatDong}">0</span>
+                </div>
+            </a>
+
+            <a th:href="@{/admin/vai-tro/hien-thi(trangThai=0, tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${trangThai != null && trangThai == 0 ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block flex items-center gap-2">
+                        Tạm ngưng
+                    </span>
+                    <span class="text-2xl font-bold text-slate-900 mt-1 block font-mono tracking-tight" th:text="${soVoHieuHoa}">0</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- 2. CARD BỘ LỌC TÌM KIẾM -->
+        <div class="bg-white rounded border border-neutral-200 p-4 space-y-4">
+            
+            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
+                <div class="flex items-center gap-2 text-sm font-bold text-slate-800">
+                    <i class="fa-solid fa-filter text-neutral-500"></i>
+                    <span>Bộ lọc tìm kiếm</span>
+                </div>
+                <button type="button" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i id="boLocIcon" class="fa-solid fa-chevron-up text-xs"></i>
+                </button>
+            </div>
+
+            <form id="boLocContent" th:action="@{/admin/vai-tro/hien-thi}" method="get" class="space-y-4 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Tìm kiếm từ khóa</label>
+                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                               placeholder="Tìm theo tên hoặc mã vai trò (VD: ADMIN, NHAN_VIEN)..."
+                               class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Trạng thái vai trò</label>
+                        <select name="trangThai" class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="1" th:selected="${trangThai != null && trangThai == 1}">Đang hoạt động</option>
+                            <option value="0" th:selected="${trangThai != null && trangThai == 0}">Tạm ngưng</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-end gap-2">
+                        <button type="submit"
+                                class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm bg-blue-600 hover:bg-blue-700 text-white border border-blue-600">
+                            <i class="fa-solid fa-filter text-xs"></i>
+                            <span>Lọc</span>
+                        </button>
+                        <a href="/admin/vai-tro/hien-thi"
+                           class="px-2 h-9 inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-semibold transition">
+                        Đặt lại
+                    </a>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+
+        <!-- Thanh Thao Tác Hàng Loạt (Bulk Action Bar) -->
+        <form id="formThaoTacHangLoat" method="post" th:action="@{/admin/vai-tro/thao-tac-hang-loat}">
+            <div id="bulkActionBar" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="w-7 h-7 rounded bg-blue-600 text-white flex items-center justify-center text-xs font-bold">
+                        <i class="fa-solid fa-list-check"></i>
+                    </span>
+                    <span class="text-xs font-bold text-slate-800">
+                        Đã chọn <span id="soLuongDaChon" class="font-semibold text-blue-600">0</span> vai trò
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" name="hanhDong" value="KICH_HOAT"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn KÍCH HOẠT tất cả các vai trò đã chọn?')"
+                            class="h-9 px-4 rounded border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Chuyển thành: Kích hoạt</span>
+                    </button>
+                    <button type="submit" name="hanhDong" value="NGUNG_HOAT_DONG"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn TẠM NGƯNG tất cả các vai trò đã chọn?')"
+                            class="h-9 px-4 rounded border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800 text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-pause"></i>
+                        <span>Chuyển thành: Tạm ngưng</span>
+                    </button>
+                    <button type="button" onclick="boChonTatCa()"
+                            class="h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-xmark mr-1"></i>Bỏ chọn
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. DATA TABLE CARD: Bảng dữ liệu Vai trò -->
+            <div class="bg-white rounded border border-neutral-200 overflow-hidden">
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-200 bg-neutral-50 text-slate-600 font-bold text-xs">
+                                <th class="py-4 px-3 w-10 text-center">
+                                    <input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"
+                                           class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                           title="Chọn tất cả trên trang này">
+                                </th>
+                                <th class="py-4 px-2 w-8 text-center text-slate-300">⠿</th>
+                                <th class="py-4 px-4 font-bold">Mã vai trò</th>
+                                <th class="py-4 px-4 font-bold">Tên vai trò</th>
+                                <th class="py-4 px-4 font-bold">Quyền hạn chức năng (RBAC)</th>
+                                <th class="py-4 px-4">Mô tả nhiệm vụ</th>
+                                <th class="py-4 px-4 text-center">Số nhân viên gán</th>
+                                <th class="py-4 px-4 text-center">Trạng thái</th>
+                                <th class="py-4 px-4 text-right">Thao tác</th>
+                            </tr>
+                        </thead>
+
+                        <tbody class="divide-y divide-slate-100 text-slate-700">
+                            <tr th:each="vt : ${pageData.content}" class="hover:bg-neutral-50 transition group items-center">
+                                
+                                <!-- Checkbox -->
+                                <td class="py-4 px-3 text-center">
+                                    <input type="checkbox" name="ids" th:value="${vt.id}" onchange="capNhatThanhThaoTacHangLoat()"
+                                           class="item-checkbox rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
+                                </td>
+
+                            <!-- Drag handle -->
+                            <td class="py-4 px-2 text-center text-slate-300 group-hover:text-slate-600 cursor-grab">
+                                <i class="fa-solid fa-ellipsis-vertical"></i><i class="fa-solid fa-ellipsis-vertical"></i>
+                            </td>
+
+                            <!-- Mã vai trò -->
+                            <td class="py-4 px-4 whitespace-nowrap">
+                                <span class="bg-neutral-100 text-slate-800 px-2 rounded font-semibold text-xs h-[22px] inline-flex items-center" th:text="${vt.maVaiTro}">
+                                    ADMIN
+                                </span>
+                            </td>
+
+                            <!-- Tên vai trò -->
+                            <td class="py-4 px-4 font-bold text-slate-900 text-sm whitespace-nowrap" th:text="${vt.tenVaiTro}">
+                                Quản trị viên
+                            </td>
+
+                            <!-- Quyền hạn chức năng (RBAC) -->
+                            <td class="py-4 px-4">
+                                <div th:with="quyenList=${quyenCuaCacVaiTroMap[vt.id]}">
+                                    <div th:if="${vt.maVaiTro == 'ADMIN' or (quyenList != null and quyenList.size() >= 10)}"
+                                         class="inline-flex items-center gap-1 h-[22px] px-2 rounded text-xs font-semibold bg-[#E8EEFC] text-[#1D4ED8]">
+                                        <i class="fa-solid fa-crown text-xs text-neutral-500"></i>
+                                        <span>Toàn quyền hệ thống</span>
+                                    </div>
+                                    <div th:unless="${vt.maVaiTro == 'ADMIN' or (quyenList != null and quyenList.size() >= 10)}"
+                                         class="flex flex-wrap gap-1 max-w-xs">
+                                        <span th:each="q : ${quyenList}"
+                                              class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200"
+                                              th:text="${q}">
+                                            QUYEN
+                                        </span>
+                                        <span th:if="${quyenList == null or quyenList.isEmpty()}" class="text-xs text-slate-400 italic">
+                                            Chưa cấp quyền
+                                        </span>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Mô tả -->
+                            <td class="py-4 px-4 text-slate-500" th:title="${vt.moTa}">
+                                <div class="max-w-[220px] truncate" th:text="${vt.moTa != null ? vt.moTa : 'Không có mô tả'}"></div>
+                            </td>
+
+                            <!-- Số nhân viên gán -->
+                            <td class="py-4 px-4 text-center whitespace-nowrap">
+                                <span th:with="cnt=${soNhanVienMap[vt.id]}"
+                                      th:class="${cnt > 0 ? 'border border-blue-200 bg-blue-50 text-blue-700 font-bold px-2.5 py-0.5 rounded-full text-[11px] inline-flex items-center gap-1' : 'bg-slate-100 text-slate-400 px-2.5 py-0.5 rounded-full font-medium text-[11px] inline-block'}">
+                                    <i th:if="${cnt > 0}" class="fa-solid fa-users text-[9px] text-blue-600"></i>
+                                    <span th:text="${cnt} + ' nhân viên'">0 nhân viên</span>
+                                </span>
+                            </td>
+
+                            <!-- Trạng thái: Rõ ràng, Dễ nhận biết -->
+                            <td class="py-4 px-4 text-center whitespace-nowrap">
+                                <span th:if="${vt.trangThai == 1}" class="status-badge-active">
+                                    <span class="pulse-dot bg-emerald-500"></span>
+                                    Còn hoạt động
+                                </span>
+                                <span th:unless="${vt.trangThai == 1}" class="status-badge-inactive">
+                                    <span class="pulse-dot bg-neutral-400"></span>
+                                    Tạm ngưng
+                                </span>
+                            </td>
+
+                            <!-- Cột Thao tác -->
+                            <td class="py-4 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex flex-col items-stretch gap-1.5 [&>*]:h-8 [&>*]:px-3 [&>*]:py-0 [&>*]:text-xs [&>*]:justify-center [&>*]:whitespace-nowrap">
+                                    <a th:href="@{'/admin/vai-tro/view/' + ${vt.id}}"
+                                       class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700"
+                                       title="Chỉnh sửa vai trò">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                        <span>Sửa</span>
+                                    </a>
+                                    <a th:if="${vt.maVaiTro != 'ADMIN'}"
+                                       th:href="@{'/admin/vai-tro/doi-trang-thai/' + ${vt.id}}"
+                                       th:class="${vt.trangThai == 1} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
+                                       th:title="${vt.trangThai == 1} ? 'Tạm ngưng vai trò này' : 'Kích hoạt vai trò này'"
+                                       class="px-3 py-2 rounded text-xs font-bold flex items-center gap-1">
+                                        <i th:class="${vt.trangThai == 1} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
+                                        <span th:text="${vt.trangThai == 1} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
+                                    </a>
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${#lists.isEmpty(pageData.content)}">
+                            <td colspan="8" class="py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-shield-slash text-3xl mb-2 block text-slate-300"></i>
+                                Không tìm thấy vai trò nào trong hệ thống. Bấm <strong>+ Thêm vai trò</strong> ở trên để tạo mới!
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
+            <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
+
+        </div>
+        </form>
+
+    </main>
+
+    <!-- =========================================================================
+         4. MODAL FORM: THÊM MỚI VAI TRÒ
+         ========================================================================= -->
+    <div id="modalThemVaiTro"
+         data-modal
+         class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+        
+        <div class="bg-white rounded-lg max-w-2xl w-full my-8 overflow-hidden border border-neutral-200 flex flex-col max-h-[90vh]">
+            
+            <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-neutral-50 flex-shrink-0">
+                <div class="flex items-center gap-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Thêm mới vai trò &amp; Cấp quyền</h3>
+                        <p class="text-xs text-slate-500 font-medium">Tạo mã vai trò và thiết lập phân quyền chức năng hệ thống</p>
+                    </div>
+                </div>
+                <button type="button"
+                        onclick="dongModal('modalThemVaiTro')"
+                        class="text-slate-400 hover:text-slate-700 w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/admin/vai-tro/them}" th:object="${vaiTroRequest}" method="post" class="space-y-4 p-6 overflow-y-auto flex-grow" novalidate>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Mã vai trò <span class="text-rose-500 font-bold">*</span></label>
+                        <input type="text" th:field="*{maVaiTro}" placeholder="VD: NHAN_VIEN"
+                               class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-mono font-bold">
+                        <p class="error" th:if="${#fields.hasErrors('maVaiTro')}" th:errors="*{maVaiTro}"></p>
+                        <span class="text-xs text-slate-400 mt-1 block">Chữ in hoa, gạch dưới (VD: NHAN_VIEN)</span>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-2">Tên vai trò <span class="text-rose-500 font-bold">*</span></label>
+                        <input type="text" th:field="*{tenVaiTro}" placeholder="VD: Nhân viên"
+                               class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
+                        <p class="error" th:if="${#fields.hasErrors('tenVaiTro')}" th:errors="*{tenVaiTro}"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">Mô tả quyền hạn</label>
+                    <textarea th:field="*{moTa}" rows="2" placeholder="Mô tả phạm vi quyền hạn..."
+                              class="w-full px-4 py-3 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-xs outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition font-medium resize-none"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-2">Trạng thái <span class="text-rose-500 font-bold">*</span></label>
+                    <select th:field="*{trangThai}" class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
+                        <option value="1">1 - Đang hoạt động</option>
+                        <option value="0">0 - Vô hiệu hóa</option>
+                    </select>
+                </div>
+
+                <!-- MA TRẬN CHỨC NĂNG HỆ THỐNG -->
+                <div class="pt-3 border-t border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <span class="text-xs font-semibold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-key text-neutral-500"></i>
+                                Cấp quyền truy cập chức năng
+                            </span>
+                            <span class="text-xs text-slate-500 block">Chọn các module chức năng vai trò này được sử dụng</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="chonTatCaModal(true)"
+                                    class="px-2 py-1 text-xs font-bold rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition cursor-pointer">
+                                Chọn hết
+                            </button>
+                            <button type="button" onclick="chonTatCaModal(false)"
+                                    class="px-2 py-1 text-xs font-bold rounded bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer">
+                                Bỏ hết
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3">
+                        <div th:each="entry : ${chucNangNhomMap}" class="bg-slate-50 rounded p-3 border border-neutral-200 space-y-2">
+                            <div class="text-xs font-semibold text-slate-600 border-b border-neutral-200 pb-1"
+                                 th:text="${entry.key}">NHÓM CHỨC NĂNG</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <label th:each="cn : ${entry.value}"
+                                       class="flex items-start gap-2 p-2 rounded bg-white border border-slate-200 hover:border-blue-400 transition cursor-pointer select-none">
+                                    <input type="checkbox" name="danhSachQuyen"
+                                           th:value="${cn.maQuyen}"
+                                           class="modal-quyen-checkbox rounded border-slate-300 text-blue-600 focus:ring-blue-500 w-3.5 h-3.5 mt-1 cursor-pointer">
+                                    <div class="text-xs leading-tight min-w-0">
+                                        <div class="font-bold text-slate-800 truncate" th:text="${cn.tenChucNang}">Tên</div>
+                                        <div class="text-xs text-slate-400 truncate" th:text="${cn.moTa}">Mô tả</div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <button type="button"
+                            onclick="dongModal('modalThemVaiTro')"
+                            class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700">
+                        Hủy
+                    </button>
+                    <button type="submit"
+                            class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm bg-blue-600 hover:bg-blue-700 text-white border border-blue-600 hover:shadow">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Lưu vai trò</span>
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <script>
+        function chonTatCaModal(status) {
+            document.querySelectorAll('.modal-quyen-checkbox').forEach(cb => cb.checked = status);
+        }
+    </script>
+
+    <script>
+        function toggleSelectAll(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function capNhatThanhThaoTacHangLoat() {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+            const bar = document.getElementById('bulkActionBar');
+            const countSpan = document.getElementById('soLuongDaChon');
+            const checkAll = document.getElementById('checkAll');
+
+            if (countSpan) countSpan.textContent = checkedCount;
+
+            if (checkedCount > 0) {
+                if (bar) bar.classList.remove('hidden');
+            } else {
+                if (bar) bar.classList.add('hidden');
+            }
+
+            if (checkAll && checkboxes.length > 0) {
+                checkAll.checked = (checkedCount === checkboxes.length);
+                checkAll.indeterminate = (checkedCount > 0 && checkedCount < checkboxes.length);
+            }
+        }
+
+        function boChonTatCa() {
+            const checkAll = document.getElementById('checkAll');
+            if (checkAll) checkAll.checked = false;
+            document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function xacNhanThaoTac(message) {
+            const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+            if (checkedCount === 0) {
+                alert('Vui lòng chọn ít nhất một vai trò để thao tác!');
+                return false;
+            }
+            return confirm(message);
+        }
+
+        function xacNhanXoaVaiTro(el) {
+            const cnt = parseInt(el.getAttribute('data-cnt') || '0');
+            const name = el.getAttribute('data-name') || 'vai trò';
+            if (cnt > 0) {
+                alert('Không thể xóa: Vai trò [' + name + '] đang có ' + cnt + ' nhân viên sử dụng.\n\nVui lòng chuyển các nhân viên sang vai trò khác trước khi xóa.');
+                return false;
+            }
+            return confirm('Bạn có chắc chắn muốn xóa vĩnh viễn vai trò [' + name + '] không?');
+        }
+    </script>
+
+    <script th:if="${thongBaoLoi != null}">
+        window.addEventListener('DOMContentLoaded', function() {
+            moModal('modalThemVaiTro');
+        });
+    </script>
+
+</body>
+</html>

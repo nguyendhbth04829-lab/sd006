@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- =========================================================================================
+     FRAGMENT DÙNG CHUNG: THANH MENU QUẢN TRỊ SIMPLAIN CMS THEO PHONG CÁCH CHUẨN
+     Thiết kế: Dark Navy Sidebar (#161615) + Topbar Trắng + Modal System + Button Colors (#C2410C, #00cec9, #e17055)
+     Cách dùng: <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('san-pham')}"></div>
+     ========================================================================================= -->
+<div th:fragment="menuQuanTri(menuActive)">
+
+    <!-- Common CSS Styling theo phong cách Swiss Utility (Simplain Ops) -->
+    <style>
+        body, button, input, select, textarea, table, th, td, h1, h2, h3, h4, h5, h6 {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            text-rendering: optimizeLegibility;
+        }
+
+        :root {
+            --navy-dark: #161615;
+            --navy-main: #161615;
+            --navy-surface: #2A2A27;
+            --navy-border: #3D3D39;
+            --accent-blue: #C2410C;
+            --accent-hover: #9A3412;
+            --accent-light: #FDEEE6;
+            --canvas-bg: #F7F7F5;
+            --card-white: #FFFFFF;
+            --border-slate: #E2E2DE;
+        }
+
+        .btn-navy, .btn-black, .btn-primary {
+            background-color: #161615 !important;
+            color: #FFFFFF !important;
+            border: 1px solid #161615 !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-navy:hover, .btn-black:hover, .btn-primary:hover {
+            background-color: #2A2A27 !important;
+            border-color: #2A2A27 !important;
+            color: #FFFFFF !important;
+        }
+
+        .btn-accent, .btn-blue {
+            background-color: #C2410C !important;
+            color: #FFFFFF !important;
+            border: 1px solid #C2410C !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-accent:hover, .btn-blue:hover {
+            background-color: #9A3412 !important;
+            border-color: #9A3412 !important;
+        }
+
+        .btn-outline {
+            background-color: #FFFFFF !important;
+            color: #2A2A27 !important;
+            border: 1px solid #CACAC4 !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            transition: background-color 140ms var(--ease-out, ease-out), border-color 140ms var(--ease-out, ease-out), color 140ms var(--ease-out, ease-out), transform 120ms var(--ease-out, ease-out);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.375rem;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-outline:hover {
+            background-color: #F7F7F5 !important;
+            border-color: #8A8A84 !important;
+            color: #161615 !important;
+        }
+
+        .btn-toggle-active {
+            background-color: #E8F5EC !important;
+            color: #166534 !important;
+            border: 1px solid #86EFAC !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            padding: 0.375rem 0.625rem;
+            transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            text-decoration: none;
+        }
+        .btn-toggle-active:hover {
+            background-color: #DCFCE7 !important;
+            border-color: #22C55E !important;
+        }
+
+        .btn-toggle-inactive {
+            background-color: #FDF3E4 !important;
+            color: #B45309 !important;
+            border: 1px solid #FDE68A !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            padding: 0.375rem 0.625rem;
+            transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            text-decoration: none;
+        }
+        .btn-toggle-inactive:hover {
+            background-color: #FEF3C7 !important;
+            color: #92400E !important;
+            border-color: #F59E0B !important;
+        }
+
+        .btn-danger-outline {
+            background-color: #FFFFFF !important;
+            color: #B91C1C !important;
+            border: 1px solid #FECACA !important;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 0.8125rem;
+            padding: 0.375rem 0.625rem;
+            transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.25rem;
+            text-decoration: none;
+        }
+        .btn-danger-outline:hover {
+            background-color: #FCEBEB !important;
+            color: #991B1B !important;
+            border-color: #B91C1C !important;
+        }
+
+        .status-badge-active {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: #E8F5EC;
+            color: #166534;
+        }
+
+        .status-badge-inactive {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.375rem;
+            padding: 0.25rem 0.625rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background-color: #EFEFEC;
+            color: #55554F;
+        }
+
+        .pulse-dot {
+            width: 0.375rem;
+            height: 0.375rem;
+            border-radius: 9999px;
+            display: inline-block;
+        }
+
+        .sidebar-scroll {
+            overscroll-behavior: contain;
+        }
+        .sidebar-scroll::-webkit-scrollbar {
+            width: 4px;
+        }
+        .sidebar-scroll::-webkit-scrollbar-track {
+            background: #161615;
+        }
+        .sidebar-scroll::-webkit-scrollbar-thumb {
+            background: #2E2E2A;
+            border-radius: 4px;
+        }
+
+        /* =========================================================================
+           DARK MODE THỐNG NHẤT THEO TÔNG THAN ẤM (WARM CHARCOAL)
+           ========================================================================= */
+        html.dark, html.dark body, body.dark {
+            background-color: #111110 !important;
+            color: #F5F5F2 !important;
+        }
+
+        html.dark main {
+            background-color: #111110 !important;
+        }
+
+        html.dark header {
+            background-color: #1A1A18 !important;
+            border-color: #2E2E2A !important;
+            color: #F5F5F2 !important;
+        }
+
+        html.dark .bg-white {
+            background-color: #1A1A18 !important;
+            border-color: #2E2E2A !important;
+            color: #F5F5F2 !important;
+        }
+
+        html.dark .bg-slate-50,
+        html.dark .bg-neutral-50,
+        html.dark .bg-slate-50\/50,
+        html.dark .bg-slate-50\/60,
+        html.dark .bg-slate-50\/70,
+        html.dark .bg-neutral-50\/80 {
+            background-color: #232320 !important;
+            border-color: #2E2E2A !important;
+            color: #CACAC4 !important;
+        }
+
+        html.dark .border-slate-200,
+        html.dark .border-slate-100,
+        html.dark .border-slate-300,
+        html.dark .border-neutral-200,
+        html.dark .border-neutral-100,
+        html.dark .border-neutral-300,
+        html.dark .border-neutral-200\/80,
+        html.dark .border-slate-200\/80,
+        html.dark .border-slate-200\/90 {
+            border-color: #2E2E2A !important;
+        }
+
+        html.dark .text-slate-900,
+        html.dark .text-slate-800,
+        html.dark .text-neutral-900,
+        html.dark .text-neutral-800,
+        html.dark .text-black,
+        html.dark .text-\[\#161615\] {
+            color: #F5F5F2 !important;
+        }
+
+        html.dark .text-slate-700,
+        html.dark .text-slate-600,
+        html.dark .text-neutral-700,
+        html.dark .text-neutral-600 {
+            color: #CACAC4 !important;
+        }
+
+        html.dark .text-slate-500,
+        html.dark .text-slate-400,
+        html.dark .text-neutral-500,
+        html.dark .text-neutral-400 {
+            color: #A1A19A !important;
+        }
+
+        html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="color"]),
+        html.dark select,
+        html.dark textarea {
+            background-color: #111110 !important;
+            border-color: #2E2E2A !important;
+            color: #F5F5F2 !important;
+        }
+        html.dark input:focus,
+        html.dark select:focus,
+        html.dark textarea:focus {
+            border-color: #EA580C !important;
+            box-shadow: 0 0 0 3px rgba(234, 88, 12, 0.24) !important;
+        }
+
+        html.dark .btn-outline {
+            background-color: #232320 !important;
+            border-color: #2E2E2A !important;
+            color: #F5F5F2 !important;
+        }
+        html.dark .btn-outline:hover {
+            background-color: #2E2E2A !important;
+            border-color: #6E6E68 !important;
+            color: #FFFFFF !important;
+        }
+
+        html.dark table tbody tr {
+            border-color: #2E2E2A !important;
+        }
+        html.dark table tbody tr:hover {
+            background-color: #232320 !important;
+        }
+        html.dark table thead tr {
+            background-color: #232320 !important;
+            border-color: #2E2E2A !important;
+        }
+        html.dark table thead th {
+            color: #A1A19A !important;
+        }
+
+        html.dark [data-modal] > div,
+        html.dark #modalCaiDatGiaoDien > div,
+        html.dark #modalTaoDonNhanh > div,
+        html.dark #adminProfileDropdown {
+            background-color: #1A1A18 !important;
+            border-color: #2E2E2A !important;
+            color: #F5F5F2 !important;
+        }
+
+        /* === Simplain DS: sidebar + tab con (Swiss Utility) === */
+        #adminSidebar { background:#161615 !important; border-color:#2E2E2A !important; color:#F5F5F2; }
+        #adminSidebar > div:last-child { border-color:#2E2E2A !important; }
+        .sp-nav-group { padding:0 12px 6px; font-size:12px; font-weight:600; color:#8A8A84; }
+        .sp-nav-link { display:flex; align-items:center; gap:12px; height:36px; padding:0 12px; border-radius:6px; font-size:13.5px; color:#CACAC4; border:1px solid transparent; transition:background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out; }
+        .sp-nav-link i { width:16px; text-align:center; font-size:13.5px; color:#8A8A84; transition:color 140ms ease-out; }
+        .sp-nav-link:hover { background:rgba(255,255,255,.06); color:#FFFFFF; }
+        .sp-nav-link:hover i { color:#CACAC4; }
+        .sp-nav-link.is-active { background:rgba(194, 65, 12, 0.22); border-color:rgba(253, 186, 116, 0.28); color:#FFFFFF; font-weight:600; }
+        .sp-nav-link.is-active i { color:#FDBA74; }
+        .sp-subtabs { background:#FFFFFF; border-bottom:1px solid #E2E2DE; }
+        .sp-subtab { display:inline-flex; align-items:center; height:40px; font-size:13.5px; color:#6E6E68; border-bottom:2px solid transparent; white-space:nowrap; transition:color 140ms ease-out, border-color 140ms ease-out; }
+        .sp-subtab:hover { color:#161615; }
+        .sp-subtab.is-active { color:#161615; font-weight:600; border-bottom-color:#C2410C; }
+        html.dark .sp-subtabs { background:#1A1A18; border-color:#2E2E2A; }
+        html.dark .sp-subtab { color:#A1A19A; }
+        html.dark .sp-subtab.is-active, html.dark .sp-subtab:hover { color:#F5F5F2; }
+    </style>
+
+    <!-- 1. LEFT SIDEBAR: Điều hướng chính (Swiss Utility) -->
+    <aside id="adminSidebar"
+           class="fixed top-0 bottom-0 left-0 w-64 bg-[#161615] border-r border-[#2E2E2A] z-50 flex flex-col transition-transform duration-200 ease-out lg:translate-x-0 -translate-x-full">
+        
+        <!-- Sidebar Brand Logo -->
+        <div class="h-14 flex items-center justify-between px-5 border-b border-[#2E2E2A] flex-shrink-0">
+            <a href="/admin/dashboard" class="flex items-baseline gap-2"><span class="text-[15px] font-bold tracking-[0.12em] text-white">SIMPLAIN</span><span class="text-xs text-neutral-400">Quản trị</span></a>
+            <button type="button"
+                    onclick="dongSidebarMobile()"
+                    aria-label="Đóng menu quản trị"
+                    class="lg:hidden text-neutral-400 hover:text-white p-1.5 rounded">
+                <i class="fa-solid fa-xmark text-base" aria-hidden="true"></i>
+            </button>
+        </div>
+
+        <!-- Sidebar Navigation Items -->
+        <nav class="flex-grow min-h-0 overflow-y-auto sidebar-scroll pt-4 pb-6 px-3 space-y-5" aria-label="Menu quản trị">
+            <div class="space-y-0.5">
+                <a href="/admin/dashboard" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')}"
+                   th:attr="aria-current=${(menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu') ? 'page' : null}"
+                   th:classappend="${menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Tổng quan</span></a>
+            </div>
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BAN_HANG_POS') or quyenSet.contains('DON_HANG') or quyenSet.contains('DOI_TRA')}">
+                <div class="sp-nav-group">Bán hàng</div>
+                <a href="/admin/ban-hang-tai-quay" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BAN_HANG_POS')}"
+                   th:attr="aria-current=${menuActive == 'pos' ? 'page' : null}"
+                   th:classappend="${menuActive == 'pos'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-cash-register" aria-hidden="true"></i><span>Bán tại quầy</span></a>
+                <a href="/admin/don-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DON_HANG')}"
+                   th:attr="aria-current=${menuActive == 'don-hang' ? 'page' : null}"
+                   th:classappend="${menuActive == 'don-hang'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-box" aria-hidden="true"></i><span>Đơn hàng</span></a>
+                <a href="/admin/doi-tra/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DOI_TRA')}"
+                   th:attr="aria-current=${menuActive == 'doi-tra' ? 'page' : null}"
+                   th:classappend="${menuActive == 'doi-tra'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Đổi/Trả</span></a>
+            </div>
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}">
+                <div class="sp-nav-group">Hàng hóa</div>
+                <a href="/admin/san-pham/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                   th:attr="aria-current=${(menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham') ? 'page' : null}"
+                   th:classappend="${menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-shirt" aria-hidden="true"></i><span>Sản phẩm</span></a>
+                <a href="/admin/danh-muc/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                   th:attr="aria-current=${(menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang') ? 'page' : null}"
+                   th:classappend="${menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Danh mục &amp; thuộc tính</span></a>
+                <a href="/admin/nhap-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                   th:attr="aria-current=${menuActive == 'nhap-hang' ? 'page' : null}"
+                   th:classappend="${menuActive == 'nhap-hang'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i><span>Nhập hàng</span></a>
+            </div>
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG') or quyenSet.contains('KHUYEN_MAI')}">
+                <div class="sp-nav-group">Khách hàng</div>
+                <a href="/admin/khach-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG')}"
+                   th:attr="aria-current=${(menuActive == 'khach-hang' or menuActive == 'danh-gia') ? 'page' : null}"
+                   th:classappend="${menuActive == 'khach-hang' or menuActive == 'danh-gia'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-user-group" aria-hidden="true"></i><span>Khách hàng</span></a>
+                <a href="/admin/voucher/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHUYEN_MAI')}"
+                   th:attr="aria-current=${(menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale') ? 'page' : null}"
+                   th:classappend="${menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Khuyến mãi</span></a>
+            </div>
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NOI_DUNG') or quyenSet.contains('THANH_TOAN') or quyenSet.contains('HE_THONG')}">
+                <div class="sp-nav-group">Hệ thống</div>
+                <a href="/admin/noi-dung/banner" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NOI_DUNG')}"
+                   th:attr="aria-current=${(menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung') ? 'page' : null}"
+                   th:classappend="${menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-image" aria-hidden="true"></i><span>Nội dung</span></a>
+                <a href="/admin/phuong-thuc-thanh-toan/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('THANH_TOAN')}"
+                   th:attr="aria-current=${(menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan') ? 'page' : null}"
+                   th:classappend="${menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Thanh toán</span></a>
+                <a href="/admin/nhan-vien/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('HE_THONG')}"
+                   th:attr="aria-current=${(menuActive == 'nhan-vien' or menuActive == 'vai-tro') ? 'page' : null}"
+                   th:classappend="${menuActive == 'nhan-vien' or menuActive == 'vai-tro'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-id-badge" aria-hidden="true"></i><span>Nhân sự</span></a>
+            </div>
+        </nav>
+
+        <!-- Sidebar Footer: Link Xem cửa hàng & Hồ sơ nhanh -->
+        <div class="p-2.5 border-t border-[#2E2E2A] bg-[#111110] text-neutral-100 flex-shrink-0 space-y-1">
+            <a href="/cua-hang" target="_blank"
+               class="flex items-center justify-between px-2.5 py-2 rounded text-xs text-neutral-300 hover:text-white hover:bg-white/5">
+                <span class="flex items-center gap-2 text-neutral-200"><i class="fa-solid fa-store text-neutral-400" aria-hidden="true"></i><span>Xem cửa hàng</span></span>
+                <i class="fa-solid fa-arrow-up-right-from-square text-[11px] text-neutral-400" aria-hidden="true"></i>
+            </a>
+            <div class="px-2.5 py-2 border-t border-[#2E2E2A] flex items-center justify-between gap-2">
+                <button type="button"
+                        onclick="moModalSuaThongTinTaiKhoan()"
+                        title="Click để sửa thông tin tài khoản"
+                        class="flex items-center gap-2.5 min-w-0 text-left text-white hover:opacity-90 cursor-pointer flex-1 group">
+                    <div id="sidebarUserAvatar" class="w-8 h-8 rounded-full bg-[#2A2A27] border border-[#3D3D39] flex items-center justify-center text-[#FDBA74] font-semibold text-xs uppercase flex-shrink-0 group-hover:border-[#C2410C]">
+                        <span th:if="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}"
+                              th:text="${#strings.substring((nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen), 0, 1)}">A</span>
+                        <i th:unless="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}" class="fa-solid fa-user-shield text-xs text-white" aria-hidden="true"></i>
+                    </div>
+                    <div class="flex-grow min-w-0">
+                        <div id="sidebarUserHoTen" class="text-xs font-semibold text-white truncate group-hover:text-[#FDBA74]"
+                             th:text="${nhanVienHienTai != null ? nhanVienHienTai.hoTen : (nhanVien != null ? nhanVien.hoTen : 'Ban Quản trị')}">Ban Quản trị</div>
+                        <div class="text-xs text-neutral-300 flex items-center gap-1.5">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block flex-shrink-0"></span>
+                            <span id="sidebarUserVaiTro" class="truncate text-neutral-300"
+                                  th:text="${nhanVienHienTai != null ? nhanVienHienTai.tenVaiTro : (nhanVien != null ? nhanVien.tenVaiTro : 'ADMIN')}">ADMIN</span>
+                        </div>
+                    </div>
+                </button>
+                <a href="/admin/dang-xuat"
+                   title="Đăng xuất khỏi CMS"
+                   aria-label="Đăng xuất"
+                   class="w-8 h-8 rounded hover:bg-red-500/15 text-neutral-300 hover:text-red-400 flex items-center justify-center flex-shrink-0 text-xs cursor-pointer">
+                    <i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+
+    </aside>
+
+    <!-- Backdrop trên Mobile khi mở Sidebar -->
+    <div id="sidebarBackdrop"
+         onclick="dongSidebarMobile()"
+         class="fixed inset-0 bg-neutral-900/60 z-40 hidden lg:hidden"></div>
+
+    <!-- 2. TOPBAR: Gọn 56px, đường viền tinh gọn -->
+    <header class="sticky top-0 z-[45] bg-white border-b border-neutral-200 lg:pl-64 h-14 flex items-center justify-between px-4 sm:px-6">
+        
+        <!-- Cụm Trái: Nút Hamburger Mobile & Breadcrumb tiếng Việt -->
+        <div class="flex items-center gap-3 min-w-0">
+            <button type="button"
+                    onclick="moSidebarMobile()"
+                    aria-label="Mở menu quản trị"
+                    class="lg:hidden text-neutral-600 hover:text-neutral-900 p-2 rounded hover:bg-neutral-100"
+                    title="Mở menu quản trị">
+                <i class="fa-solid fa-bars text-base" aria-hidden="true"></i>
+            </button>
+            <div class="hidden sm:flex items-center gap-2 text-xs text-neutral-500">
+                <span class="text-neutral-400">Quản trị</span>
+                <span class="text-neutral-300">/</span>
+                <th:block th:switch="${menuActive}">
+                    <span th:case="'dashboard'" class="font-semibold text-neutral-900">Tổng quan</span>
+                    <span th:case="'thong-ke-doanh-thu'" class="font-semibold text-neutral-900">Thống kê doanh thu</span>
+                    <span th:case="'pos'" class="font-semibold text-neutral-900">Bán tại quầy</span>
+                    <span th:case="'don-hang'" class="font-semibold text-neutral-900">Đơn hàng</span>
+                    <span th:case="'doi-tra'" class="font-semibold text-neutral-900">Đổi / Trả hàng</span>
+                    <span th:case="'san-pham'" class="font-semibold text-neutral-900">Sản phẩm</span>
+                    <span th:case="'bien-the'" class="font-semibold text-neutral-900">Biến thể SKU</span>
+                    <span th:case="'video-san-pham'" class="font-semibold text-neutral-900">Video sản phẩm</span>
+                    <span th:case="'danh-muc'" class="font-semibold text-neutral-900">Danh mục</span>
+                    <span th:case="'mau-sac'" class="font-semibold text-neutral-900">Màu sắc</span>
+                    <span th:case="'kich-thuoc'" class="font-semibold text-neutral-900">Kích thước</span>
+                    <span th:case="'chat-lieu'" class="font-semibold text-neutral-900">Chất liệu</span>
+                    <span th:case="'form-dang'" class="font-semibold text-neutral-900">Form dáng</span>
+                    <span th:case="'nhap-hang'" class="font-semibold text-neutral-900">Nhập hàng</span>
+                    <span th:case="'khach-hang'" class="font-semibold text-neutral-900">Khách hàng</span>
+                    <span th:case="'danh-gia'" class="font-semibold text-neutral-900">Đánh giá</span>
+                    <span th:case="'voucher'" class="font-semibold text-neutral-900">Khuyến mãi &amp; Voucher</span>
+                    <span th:case="'combo'" class="font-semibold text-neutral-900">Combo ưu đãi</span>
+                    <span th:case="'flash-sale'" class="font-semibold text-neutral-900">Flash Sale</span>
+                    <span th:case="'bo-suu-tap'" class="font-semibold text-neutral-900">Bộ sưu tập</span>
+                    <span th:case="'banner'" class="font-semibold text-neutral-900">Banner</span>
+                    <span th:case="'blog'" class="font-semibold text-neutral-900">Blog</span>
+                    <span th:case="'noi-dung'" class="font-semibold text-neutral-900">Nội dung</span>
+                    <span th:case="'phuong-thuc-thanh-toan'" class="font-semibold text-neutral-900">Cổng thanh toán</span>
+                    <span th:case="'giao-dich-thanh-toan'" class="font-semibold text-neutral-900">Lịch sử giao dịch</span>
+                    <span th:case="'nhan-vien'" class="font-semibold text-neutral-900">Nhân viên</span>
+                    <span th:case="'vai-tro'" class="font-semibold text-neutral-900">Vai trò &amp; Phân quyền</span>
+                    <span th:case="*" class="font-semibold text-neutral-900" th:text="${menuActive}">Quản trị</span>
+                </th:block>
+            </div>
+        </div>
+
+        <!-- Cụm Phải: Giao diện & Tài khoản -->
+        <div class="flex items-center gap-2 text-neutral-600">
+            <!-- Nút Chuyển đổi Sáng / Tối -->
+            <button type="button"
+                    id="btnToggleTheme"
+                    onclick="toggleThemeNhanh()"
+                    aria-label="Chuyển chế độ giao diện sáng hoặc tối"
+                    title="Chuyển chế độ Sáng / Tối"
+                    class="w-8 h-8 rounded border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-50 flex items-center justify-center cursor-pointer">
+                <i id="themeToggleIcon" class="fa-solid fa-moon text-xs" aria-hidden="true"></i>
+            </button>
+
+            <!-- Avatar & Info Admin profile Dropdown -->
+            <div class="relative pl-2 border-l border-neutral-200">
+                <button type="button"
+                        id="btnAdminProfileMenu"
+                        onclick="toggleProfileDropdown(event)"
+                        aria-haspopup="menu"
+                        title="Hồ sơ tài khoản &amp; Giao diện"
+                        class="flex items-center gap-2 px-1.5 py-1 rounded hover:bg-neutral-100 cursor-pointer text-left group">
+                    <div class="text-right hidden sm:block">
+                        <div id="topbarUserHoTen"
+                             class="text-xs font-semibold text-neutral-900 leading-tight"
+                             th:text="${nhanVienHienTai != null ? nhanVienHienTai.hoTen : (nhanVien != null ? nhanVien.hoTen : 'Quản trị viên')}">Quản trị viên</div>
+                        <span id="topbarUserVaiTro"
+                              class="text-xs text-neutral-500 leading-tight block"
+                              th:text="${nhanVienHienTai != null ? nhanVienHienTai.tenVaiTro : (nhanVien != null ? nhanVien.tenVaiTro : 'ADMIN')}">ADMIN</span>
+                    </div>
+                    <div id="topbarUserAvatar"
+                         class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center text-xs font-semibold font-mono uppercase">
+                        <span th:if="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}"
+                              th:text="${#strings.substring((nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen), 0, 1)}">A</span>
+                        <span th:unless="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}">A</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-down text-[10px] text-neutral-400" aria-hidden="true"></i>
+                </button>
+
+                <!-- Profile Dropdown Menu (Gọn, phẳng, chia ngăn bằng viền mảnh) -->
+                <div id="adminProfileDropdown"
+                     class="hidden absolute right-0 mt-2 w-64 bg-white rounded-lg shadow-lg border border-neutral-200 z-50 divide-y divide-neutral-100">
+                    
+                    <!-- Thông tin tài khoản -->
+                    <div class="px-4 py-3 flex items-center gap-3">
+                        <div id="dropdownUserAvatar"
+                             class="w-9 h-9 rounded-full bg-neutral-900 text-white flex items-center justify-center text-xs font-semibold uppercase font-mono flex-shrink-0">
+                            <span th:if="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}"
+                                  th:text="${#strings.substring((nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen), 0, 1)}">A</span>
+                            <span th:unless="${(nhanVienHienTai != null ? nhanVienHienTai : nhanVien) != null and (nhanVienHienTai != null ? nhanVienHienTai.hoTen : nhanVien.hoTen) != null}">A</span>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div id="dropdownUserHoTen"
+                                 class="text-xs font-semibold text-neutral-900 truncate"
+                                 th:text="${nhanVienHienTai != null ? nhanVienHienTai.hoTen : (nhanVien != null ? nhanVien.hoTen : 'Quản trị viên')}">Quản trị viên</div>
+                            <p class="text-xs text-neutral-500 truncate">
+                                @<span id="dropdownUserTenDangNhap" th:text="${nhanVienHienTai != null ? nhanVienHienTai.tenDangNhap : (nhanVien != null ? nhanVien.tenDangNhap : 'admin')}">admin</span>
+                                &bull;
+                                <span id="dropdownUserMaNV" class="font-mono" th:text="${nhanVienHienTai != null ? nhanVienHienTai.maNhanVien : (nhanVien != null ? nhanVien.maNhanVien : 'NV001')}">NV001</span>
+                            </p>
+                            <span id="dropdownUserVaiTro"
+                                  class="inline-block mt-1 text-xs font-medium px-2 py-0.5 rounded bg-neutral-100 text-neutral-700"
+                                  th:text="${nhanVienHienTai != null ? nhanVienHienTai.tenVaiTro : (nhanVien != null ? nhanVien.tenVaiTro : 'ADMIN')}">ADMIN</span>
+                        </div>
+                    </div>
+
+                    <!-- Hành động -->
+                    <div class="py-1">
+                        <button type="button"
+                                onclick="moModalSuaThongTinTaiKhoan()"
+                                class="w-full px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 flex items-center gap-2.5 cursor-pointer text-left">
+                            <i class="fa-solid fa-user-pen text-neutral-400 w-4 text-center" aria-hidden="true"></i>
+                            <span>Sửa thông tin tài khoản</span>
+                        </button>
+                        <button type="button"
+                                onclick="moModalCaiDatGiaoDien(); dongProfileDropdown();"
+                                class="w-full px-4 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-50 hover:text-neutral-900 flex items-center gap-2.5 cursor-pointer text-left">
+                            <i class="fa-solid fa-palette text-neutral-400 w-4 text-center" aria-hidden="true"></i>
+                            <span>Chế độ giao diện (Sáng / Tối)</span>
+                        </button>
+                    </div>
+
+                    <!-- Đăng xuất -->
+                    <div class="py-1">
+                        <a href="/admin/dang-xuat"
+                           class="w-full px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-50 flex items-center gap-2.5">
+                            <i class="fa-solid fa-arrow-right-from-bracket w-4 text-center" aria-hidden="true"></i>
+                            <span>Đăng xuất</span>
+                        </a>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+    </header>
+
+    <!-- Thanh tab con -->
+    <nav th:if="${menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/san-pham/hien-thi" th:attr="aria-current=${(menuActive == 'san-pham' or menuActive == 'bien-the') ? 'page' : null}" th:classappend="${menuActive == 'san-pham' or menuActive == 'bien-the'} ? 'is-active' : ''" class="sp-subtab">Sản phẩm</a>
+            <a href="/admin/video-san-pham/hien-thi" th:attr="aria-current=${menuActive == 'video-san-pham' ? 'page' : null}" th:classappend="${menuActive == 'video-san-pham'} ? 'is-active' : ''" class="sp-subtab">Video sản phẩm</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/danh-muc/hien-thi" th:attr="aria-current=${menuActive == 'danh-muc' ? 'page' : null}" th:classappend="${menuActive == 'danh-muc'} ? 'is-active' : ''" class="sp-subtab">Danh mục</a>
+            <a href="/admin/mau-sac/hien-thi" th:attr="aria-current=${menuActive == 'mau-sac' ? 'page' : null}" th:classappend="${menuActive == 'mau-sac'} ? 'is-active' : ''" class="sp-subtab">Màu sắc</a>
+            <a href="/admin/kich-thuoc/hien-thi" th:attr="aria-current=${menuActive == 'kich-thuoc' ? 'page' : null}" th:classappend="${menuActive == 'kich-thuoc'} ? 'is-active' : ''" class="sp-subtab">Kích thước</a>
+            <a href="/admin/chat-lieu/hien-thi" th:attr="aria-current=${menuActive == 'chat-lieu' ? 'page' : null}" th:classappend="${menuActive == 'chat-lieu'} ? 'is-active' : ''" class="sp-subtab">Chất liệu</a>
+            <a href="/admin/form-dang/hien-thi" th:attr="aria-current=${menuActive == 'form-dang' ? 'page' : null}" th:classappend="${menuActive == 'form-dang'} ? 'is-active' : ''" class="sp-subtab">Form dáng</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'khach-hang' or menuActive == 'danh-gia'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/khach-hang/hien-thi" th:attr="aria-current=${menuActive == 'khach-hang' ? 'page' : null}" th:classappend="${menuActive == 'khach-hang'} ? 'is-active' : ''" class="sp-subtab">Khách hàng</a>
+            <a href="/admin/danh-gia/hien-thi" th:attr="aria-current=${menuActive == 'danh-gia' ? 'page' : null}" th:classappend="${menuActive == 'danh-gia'} ? 'is-active' : ''" class="sp-subtab">Đánh giá</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/voucher/hien-thi" th:attr="aria-current=${menuActive == 'voucher' ? 'page' : null}" th:classappend="${menuActive == 'voucher'} ? 'is-active' : ''" class="sp-subtab">Voucher</a>
+            <a href="/admin/combo/hien-thi" th:attr="aria-current=${menuActive == 'combo' ? 'page' : null}" th:classappend="${menuActive == 'combo'} ? 'is-active' : ''" class="sp-subtab">Combo</a>
+            <a href="/admin/flash-sale/hien-thi" th:attr="aria-current=${menuActive == 'flash-sale' ? 'page' : null}" th:classappend="${menuActive == 'flash-sale'} ? 'is-active' : ''" class="sp-subtab">Flash sale</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/noi-dung/banner" th:attr="aria-current=${menuActive == 'banner' ? 'page' : null}" th:classappend="${menuActive == 'banner'} ? 'is-active' : ''" class="sp-subtab">Banner</a>
+            <a href="/admin/bo-suu-tap/hien-thi" th:attr="aria-current=${menuActive == 'bo-suu-tap' ? 'page' : null}" th:classappend="${menuActive == 'bo-suu-tap'} ? 'is-active' : ''" class="sp-subtab">Bộ sưu tập</a>
+            <a href="/admin/noi-dung/blog" th:attr="aria-current=${(menuActive == 'blog' or menuActive == 'noi-dung') ? 'page' : null}" th:classappend="${menuActive == 'blog' or menuActive == 'noi-dung'} ? 'is-active' : ''" class="sp-subtab">Blog</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/phuong-thuc-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'phuong-thuc-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'phuong-thuc-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Cổng thanh toán</a>
+            <a href="/admin/giao-dich-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'giao-dich-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'giao-dich-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Lịch sử giao dịch</a>
+        </div>
+    </nav>
+    <nav th:if="${menuActive == 'nhan-vien' or menuActive == 'vai-tro'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a href="/admin/nhan-vien/hien-thi" th:attr="aria-current=${menuActive == 'nhan-vien' ? 'page' : null}" th:classappend="${menuActive == 'nhan-vien'} ? 'is-active' : ''" class="sp-subtab">Nhân viên</a>
+            <a href="/admin/vai-tro/hien-thi" th:attr="aria-current=${menuActive == 'vai-tro' ? 'page' : null}" th:classappend="${menuActive == 'vai-tro'} ? 'is-active' : ''" class="sp-subtab">Vai trò</a>
+        </div>
+    </nav>
+
+    <!-- =========================================================================
+         MODAL CÀI ĐẶT GIAO DIỆN (THEME SETTINGS)
+         ========================================================================= -->
+    <div id="modalCaiDatGiaoDien"
+         data-modal
+         class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-md w-full p-6 shadow-xl border border-neutral-200 space-y-5">
+            
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                <div>
+                    <p class="text-base font-semibold text-neutral-900">Chế độ giao diện</p>
+                    <p class="text-xs text-neutral-500 mt-0.5">Chọn giao diện hiển thị phù hợp cho khu vực quản trị</p>
+                </div>
+                <button type="button" onclick="dongModal('modalCaiDatGiaoDien')"
+                        aria-label="Đóng hộp thoại giao diện"
+                        class="text-neutral-400 hover:text-neutral-700 w-8 h-8 rounded hover:bg-neutral-100 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Chọn Chế độ Sáng / Tối -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <button type="button" onclick="chonThemeMode('light')" id="btnOptLight"
+                        class="theme-opt-btn p-3 rounded-lg border border-neutral-200 hover:border-neutral-400 flex flex-col items-center gap-1.5 text-center cursor-pointer">
+                    <i class="fa-solid fa-sun text-amber-600 text-base" aria-hidden="true"></i>
+                    <span class="text-xs font-semibold text-neutral-900">Sáng</span>
+                    <span class="text-xs text-neutral-500">Ban ngày</span>
+                </button>
+                <button type="button" onclick="chonThemeMode('dark')" id="btnOptDark"
+                        class="theme-opt-btn p-3 rounded-lg border border-neutral-200 hover:border-neutral-400 flex flex-col items-center gap-1.5 text-center cursor-pointer">
+                    <i class="fa-solid fa-moon text-indigo-600 text-base" aria-hidden="true"></i>
+                    <span class="text-xs font-semibold text-neutral-900">Tối</span>
+                    <span class="text-xs text-neutral-500">Dịu mắt</span>
+                </button>
+                <button type="button" onclick="chonThemeMode('system')" id="btnOptSystem"
+                        class="theme-opt-btn p-3 rounded-lg border border-neutral-200 hover:border-neutral-400 flex flex-col items-center gap-1.5 text-center cursor-pointer">
+                    <i class="fa-solid fa-laptop text-neutral-600 text-base" aria-hidden="true"></i>
+                    <span class="text-xs font-semibold text-neutral-900">Hệ thống</span>
+                    <span class="text-xs text-neutral-500">Tự động</span>
+                </button>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="pt-3 border-t border-neutral-200 flex items-center justify-between">
+                <span class="text-xs text-neutral-500">Tự động lưu trên trình duyệt</span>
+                <button type="button" onclick="dongModal('modalCaiDatGiaoDien')"
+                        class="btn-navy px-4 py-2 text-xs">
+                    Hoàn tất
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL SỬA THÔNG TIN TÀI KHOẢN CÁ NHÂN (USER PROFILE MODAL)
+         ========================================================================= -->
+    <div id="modalSuaThongTinTaiKhoan"
+         data-modal
+         class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
+        
+        <div class="bg-white rounded-lg max-w-lg w-full p-6 shadow-xl border border-neutral-200 max-h-[92vh] overflow-y-auto">
+            
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between pb-3.5 border-b border-neutral-200">
+                <div>
+                    <p class="text-base font-semibold text-neutral-900">Hồ sơ tài khoản</p>
+                    <p class="text-xs text-neutral-500 mt-0.5">Cập nhật thông tin cá nhân và mật khẩu đăng nhập</p>
+                </div>
+                <button type="button"
+                        onclick="dongModalSuaThongTinTaiKhoan()"
+                        aria-label="Đóng hộp thoại hồ sơ"
+                        class="text-neutral-400 hover:text-neutral-700 w-8 h-8 rounded hover:bg-neutral-100 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Form Body -->
+            <form id="formSuaThongTinTaiKhoan" onsubmit="xuLyLuuHoSoCaNhan(event)" class="space-y-4 mt-4" novalidate>
+                
+                <!-- Alert thông báo -->
+                <div id="profileAlertBox" class="hidden p-3 rounded text-xs font-medium border flex items-center gap-2">
+                    <i id="profileAlertIcon" class="fa-solid fa-circle-info text-sm flex-shrink-0" aria-hidden="true"></i>
+                    <span id="profileAlertText" class="flex-1"></span>
+                </div>
+
+                <!-- Thông tin cố định (hairline strip, không lồng card) -->
+                <div class="py-2.5 border-b border-neutral-200 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                    <div>
+                        <span class="text-neutral-500 block">Mã nhân viên</span>
+                        <span id="profileDisplayMaNV" class="font-mono font-semibold text-neutral-900"
+                              th:text="${(nhanVienHienTai != null ? nhanVienHienTai.maNhanVien : (nhanVien != null ? nhanVien.maNhanVien : 'NV001'))}">NV001</span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-500 block">Tên đăng nhập</span>
+                        <span id="profileDisplayTenDangNhap" class="font-mono font-semibold text-neutral-900"
+                              th:text="${(nhanVienHienTai != null ? nhanVienHienTai.tenDangNhap : (nhanVien != null ? nhanVien.tenDangNhap : 'admin'))}">admin</span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-500 block">Vai trò</span>
+                        <span id="profileDisplayVaiTro" class="inline-block font-semibold text-xs text-neutral-900"
+                              th:text="${(nhanVienHienTai != null ? nhanVienHienTai.tenVaiTro : (nhanVien != null ? nhanVien.tenVaiTro : 'ADMIN'))}">ADMIN</span>
+                    </div>
+                </div>
+
+                <!-- Họ và tên (Bắt buộc) -->
+                <div>
+                    <label for="profileInputHoTen" class="block text-xs font-medium text-neutral-700 mb-1">
+                        Họ và tên <span class="text-red-600">*</span>
+                    </label>
+                    <input type="text"
+                           id="profileInputHoTen"
+                           required
+                           placeholder="Nhập họ và tên đầy đủ"
+                           th:value="${nhanVienHienTai != null ? nhanVienHienTai.hoTen : (nhanVien != null ? nhanVien.hoTen : '')}"
+                           class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none">
+                    <p id="profileErrorHoTen" class="text-xs text-red-600 mt-1 hidden"></p>
+                </div>
+
+                <!-- Grid 2 cột: SĐT & Email -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label for="profileInputSoDienThoai" class="block text-xs font-medium text-neutral-700 mb-1">
+                            Số điện thoại
+                        </label>
+                        <input type="tel"
+                               id="profileInputSoDienThoai"
+                               placeholder="VD: 0912345678"
+                               th:value="${nhanVienHienTai != null ? nhanVienHienTai.soDienThoai : (nhanVien != null ? nhanVien.soDienThoai : '')}"
+                               class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none font-mono">
+                        <p id="profileErrorSoDienThoai" class="text-xs text-red-600 mt-1 hidden"></p>
+                    </div>
+
+                    <div>
+                        <label for="profileInputEmail" class="block text-xs font-medium text-neutral-700 mb-1">
+                            Email liên hệ
+                        </label>
+                        <input type="email"
+                               id="profileInputEmail"
+                               placeholder="VD: nhanvien@simplain.vn"
+                               th:value="${nhanVienHienTai != null ? nhanVienHienTai.email : (nhanVien != null ? nhanVien.email : '')}"
+                               class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none">
+                        <p id="profileErrorEmail" class="text-xs text-red-600 mt-1 hidden"></p>
+                    </div>
+                </div>
+
+                <!-- Khối Đổi Mật Khẩu -->
+                <div class="pt-2 border-t border-neutral-200">
+                    <button type="button"
+                            onclick="toggleDoiMatKhauProfile()"
+                            class="flex items-center justify-between w-full py-1.5 text-xs font-semibold text-neutral-700 hover:text-neutral-900 cursor-pointer">
+                        <span class="flex items-center gap-2">
+                            <i class="fa-solid fa-key text-neutral-400 text-xs" aria-hidden="true"></i>
+                            <span>Đổi mật khẩu tài khoản</span>
+                            <span class="text-neutral-400 font-normal">(Để trống nếu không đổi)</span>
+                        </span>
+                        <i id="iconToggleDoiMatKhau" class="fa-solid fa-chevron-down text-neutral-400 text-xs transition-transform" aria-hidden="true"></i>
+                    </button>
+
+                    <div id="boxDoiMatKhauProfile" class="hidden space-y-3 mt-3 pt-3 border-t border-neutral-100">
+                        <div>
+                            <label for="profileInputMatKhauHienTai" class="block text-xs font-medium text-neutral-700 mb-1">
+                                Mật khẩu hiện tại
+                            </label>
+                            <input type="password"
+                                   id="profileInputMatKhauHienTai"
+                                   autocomplete="current-password"
+                                   placeholder="Nhập mật khẩu đang dùng"
+                                   class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none">
+                        </div>
+                        <div>
+                            <label for="profileInputMatKhauMoi" class="block text-xs font-medium text-neutral-700 mb-1">
+                                Mật khẩu mới
+                            </label>
+                            <input type="password"
+                                   id="profileInputMatKhauMoi"
+                                   placeholder="Tối thiểu 6 ký tự"
+                                   class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none">
+                        </div>
+                        <div>
+                            <label for="profileInputXacNhanMatKhau" class="block text-xs font-medium text-neutral-700 mb-1">
+                                Nhập lại mật khẩu mới
+                            </label>
+                            <input type="password"
+                                   id="profileInputXacNhanMatKhau"
+                                   placeholder="Nhập lại chính xác mật khẩu mới"
+                                   class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-xs text-neutral-900 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Buttons -->
+                <div class="pt-4 border-t border-neutral-200 flex items-center justify-between gap-3">
+                    <a href="/admin/dang-xuat"
+                       class="text-xs font-medium text-red-700 hover:bg-red-50 flex items-center gap-1.5 px-2.5 py-1.5 rounded">
+                        <i class="fa-solid fa-arrow-right-from-bracket text-xs" aria-hidden="true"></i>
+                        <span>Đăng xuất</span>
+                    </a>
+                    
+                    <div class="flex items-center gap-2">
+                        <button type="button"
+                                onclick="dongModalSuaThongTinTaiKhoan()"
+                                class="btn-outline px-4 py-2 text-xs">
+                            Hủy bỏ
+                        </button>
+                        <button type="submit"
+                                id="btnLuuHoSoProfile"
+                                class="btn-navy px-4 py-2 text-xs flex items-center gap-1.5">
+                            <i id="btnLuuHoSoIcon" class="fa-solid fa-floppy-disk text-xs" aria-hidden="true"></i>
+                            <span id="btnLuuHoSoText">Lưu thay đổi</span>
+                        </button>
+                    </div>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT HỖ TRỢ SIDEBAR MOBILE & HỆ THỐNG MODAL DÙNG CHUNG TOÀN CMS -->
+    <script>
+        // Khởi tạo trạng thái Theme ngay khi load trang
+        (function() {
+            const currentTheme = localStorage.getItem('simplain_admin_theme') || 'light';
+            apDungTheme(currentTheme, false);
+        })();
+
+        function apDungTheme(theme, save) {
+            if (save) {
+                localStorage.setItem('simplain_admin_theme', theme);
+            }
+            let isDark = false;
+            if (theme === 'dark') {
+                isDark = true;
+            } else if (theme === 'system') {
+                isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+            }
+
+            if (isDark) {
+                document.documentElement.classList.add('dark');
+                document.body.classList.add('dark');
+                const icon = document.getElementById('themeToggleIcon');
+                if (icon) {
+                    icon.className = 'fa-solid fa-sun text-amber-400 text-xs';
+                }
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.body.classList.remove('dark');
+                const icon = document.getElementById('themeToggleIcon');
+                if (icon) {
+                    icon.className = 'fa-solid fa-moon text-neutral-700 text-xs';
+                }
+            }
+            capNhatGiaoDienModalCaiDat(theme);
+            window.dispatchEvent(new CustomEvent('simplain:theme-changed', { detail: { dark: isDark, theme: theme } }));
+        }
+
+        function toggleThemeNhanh() {
+            const currentTheme = localStorage.getItem('simplain_admin_theme') || 'light';
+            let nextTheme = 'dark';
+            if (currentTheme === 'dark') {
+                nextTheme = 'light';
+            } else if (currentTheme === 'system') {
+                const isSysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                nextTheme = isSysDark ? 'light' : 'dark';
+            }
+            apDungTheme(nextTheme, true);
+        }
+
+        function chonThemeMode(theme) {
+            apDungTheme(theme, true);
+        }
+
+        function moModalCaiDatGiaoDien() {
+            const currentTheme = localStorage.getItem('simplain_admin_theme') || 'light';
+            capNhatGiaoDienModalCaiDat(currentTheme);
+            moModal('modalCaiDatGiaoDien');
+        }
+
+        function capNhatGiaoDienModalCaiDat(theme) {
+            const btnLight = document.getElementById('btnOptLight');
+            const btnDark = document.getElementById('btnOptDark');
+            const btnSystem = document.getElementById('btnOptSystem');
+            if (!btnLight || !btnDark || !btnSystem) return;
+
+            const activeClass = ['border-[#C2410C]', 'bg-[#FDEEE6]'];
+            [btnLight, btnDark, btnSystem].forEach(b => b.classList.remove(...activeClass));
+
+            if (theme === 'dark') {
+                btnDark.classList.add(...activeClass);
+            } else if (theme === 'system') {
+                btnSystem.classList.add(...activeClass);
+            } else {
+                btnLight.classList.add(...activeClass);
+            }
+        }
+        function moSidebarMobile() {
+            const sidebar = document.getElementById('adminSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (sidebar) sidebar.classList.remove('-translate-x-full');
+            if (backdrop) backdrop.classList.remove('hidden');
+        }
+
+        function dongSidebarMobile() {
+            const sidebar = document.getElementById('adminSidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (sidebar) sidebar.classList.add('-translate-x-full');
+            if (backdrop) backdrop.classList.add('hidden');
+        }
+
+        // Bật / Tắt hiển thị Card Bộ lọc tìm kiếm
+        function toggleBoLoc() {
+            const content = document.getElementById('boLocContent');
+            const icon = document.getElementById('boLocIcon');
+            if (!content) return;
+            const dangMo = !content.classList.contains('hidden');
+            if (dangMo) {
+                content.classList.add('hidden');
+                if (icon) icon.className = 'fa-solid fa-chevron-down text-xs text-slate-400';
+            } else {
+                content.classList.remove('hidden');
+                if (icon) icon.className = 'fa-solid fa-chevron-up text-xs text-slate-400';
+            }
+        }
+
+        // Mở Modal Form Popup
+        function moModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                document.body.style.overflow = 'hidden';
+            }
+        }
+
+        // Đóng Modal Form Popup
+        function dongModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                document.body.style.overflow = '';
+            }
+        }
+
+        // Bật / Tắt Menu Dropdown của Avatar Profile
+        function toggleProfileDropdown(event) {
+            if (event) event.stopPropagation();
+            const dropdown = document.getElementById('adminProfileDropdown');
+            if (!dropdown) return;
+            dropdown.classList.toggle('hidden');
+        }
+
+        function dongProfileDropdown() {
+            const dropdown = document.getElementById('adminProfileDropdown');
+            if (dropdown) dropdown.classList.add('hidden');
+        }
+
+        // Tự động đóng dropdown profile khi click ra bên ngoài
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('adminProfileDropdown');
+            const btn = document.getElementById('btnAdminProfileMenu');
+            if (dropdown && !dropdown.classList.contains('hidden')) {
+                if (!dropdown.contains(event.target) && (!btn || !btn.contains(event.target))) {
+                    dropdown.classList.add('hidden');
+                }
+            }
+        });
+
+        // Mở Modal Sửa thông tin tài khoản
+        function moModalSuaThongTinTaiKhoan() {
+            dongProfileDropdown();
+            const alertBox = document.getElementById('profileAlertBox');
+            if (alertBox) alertBox.classList.add('hidden');
+            ['profileErrorHoTen', 'profileErrorSoDienThoai', 'profileErrorEmail'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.innerText = ''; el.classList.add('hidden'); }
+            });
+            moModal('modalSuaThongTinTaiKhoan');
+        }
+
+        function dongModalSuaThongTinTaiKhoan() {
+            dongModal('modalSuaThongTinTaiKhoan');
+        }
+
+        // Mở / Đóng khối Đổi mật khẩu
+        function toggleDoiMatKhauProfile() {
+            const box = document.getElementById('boxDoiMatKhauProfile');
+            const icon = document.getElementById('iconToggleDoiMatKhau');
+            if (!box) return;
+            const isHidden = box.classList.contains('hidden');
+            if (isHidden) {
+                box.classList.remove('hidden');
+                if (icon) icon.classList.add('rotate-180');
+            } else {
+                box.classList.add('hidden');
+                if (icon) icon.classList.remove('rotate-180');
+                const p1 = document.getElementById('profileInputMatKhauMoi');
+                const p2 = document.getElementById('profileInputXacNhanMatKhau');
+                const p0 = document.getElementById('profileInputMatKhauHienTai');
+                if (p0) p0.value = '';
+                if (p1) p1.value = '';
+                if (p2) p2.value = '';
+            }
+        }
+
+        // Xử lý gửi AJAX lưu thông tin hồ sơ cá nhân
+        async function xuLyLuuHoSoCaNhan(e) {
+            e.preventDefault();
+            const hoTen = document.getElementById('profileInputHoTen').value.trim();
+            const soDienThoai = document.getElementById('profileInputSoDienThoai').value.trim();
+            const email = document.getElementById('profileInputEmail').value.trim();
+            const matKhauMoi = document.getElementById('profileInputMatKhauMoi') ? document.getElementById('profileInputMatKhauMoi').value.trim() : '';
+            const xacNhanMatKhau = document.getElementById('profileInputXacNhanMatKhau') ? document.getElementById('profileInputXacNhanMatKhau').value.trim() : '';
+            const matKhauHienTai = document.getElementById('profileInputMatKhauHienTai') ? document.getElementById('profileInputMatKhauHienTai').value : '';
+
+            const alertBox = document.getElementById('profileAlertBox');
+            const alertText = document.getElementById('profileAlertText');
+            const alertIcon = document.getElementById('profileAlertIcon');
+            const btnText = document.getElementById('btnLuuHoSoText');
+            const btnIcon = document.getElementById('btnLuuHoSoIcon');
+            const btnLuu = document.getElementById('btnLuuHoSoProfile');
+
+            // Reset thông báo lỗi
+            ['profileErrorHoTen', 'profileErrorSoDienThoai', 'profileErrorEmail'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) { el.innerText = ''; el.classList.add('hidden'); }
+            });
+            if (alertBox) alertBox.classList.add('hidden');
+
+            // Kiểm tra validate client
+            if (!hoTen) {
+                const err = document.getElementById('profileErrorHoTen');
+                if (err) {
+                    err.innerText = 'Họ và tên không được để trống!';
+                    err.classList.remove('hidden');
+                }
+                return;
+            }
+
+            if (matKhauMoi) {
+                if (!matKhauHienTai) {
+                    if (alertBox) {
+                        alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-rose-50 text-rose-700 border-rose-200';
+                        alertIcon.className = 'fa-solid fa-triangle-exclamation text-base flex-shrink-0 text-rose-600';
+                        alertText.innerText = 'Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu!';
+                        alertBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (matKhauMoi.length < 6) {
+                    if (alertBox) {
+                        alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-rose-50 text-rose-700 border-rose-200';
+                        alertIcon.className = 'fa-solid fa-triangle-exclamation text-base flex-shrink-0 text-rose-600';
+                        alertText.innerText = 'Mật khẩu mới phải có ít nhất 6 ký tự!';
+                        alertBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+                if (matKhauMoi !== xacNhanMatKhau) {
+                    if (alertBox) {
+                        alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-rose-50 text-rose-700 border-rose-200';
+                        alertIcon.className = 'fa-solid fa-triangle-exclamation text-base flex-shrink-0 text-rose-600';
+                        alertText.innerText = 'Mật khẩu mới và xác nhận mật khẩu không trùng khớp!';
+                        alertBox.classList.remove('hidden');
+                    }
+                    return;
+                }
+            }
+
+            // Bật hiệu ứng chờ
+            if (btnLuu) btnLuu.disabled = true;
+            if (btnText) btnText.innerText = 'Đang lưu...';
+            if (btnIcon) btnIcon.className = 'fa-solid fa-spinner fa-spin text-xs';
+
+            try {
+                const response = await fetch('/admin/api/tai-khoan/cap-nhat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ hoTen, soDienThoai, email, matKhauHienTai, matKhauMoi, xacNhanMatKhau })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.thanhCong) {
+                    if (alertBox) {
+                        alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-emerald-50 text-emerald-800 border-emerald-200';
+                        alertIcon.className = 'fa-solid fa-circle-check text-base flex-shrink-0 text-emerald-600';
+                        alertText.innerText = data.thongBao || 'Cập nhật thông tin thành công!';
+                        alertBox.classList.remove('hidden');
+                    }
+
+                    // Cập nhật giao diện realtime ngay lập tức
+                    if (data.hoTen) {
+                        const topHoTen = document.getElementById('topbarUserHoTen');
+                        if (topHoTen) topHoTen.innerText = data.hoTen;
+                        const dropHoTen = document.getElementById('dropdownUserHoTen');
+                        if (dropHoTen) dropHoTen.innerText = data.hoTen;
+                        const sideHoTen = document.getElementById('sidebarUserHoTen');
+                        if (sideHoTen) sideHoTen.innerText = data.hoTen;
+                    }
+                    if (data.avatarLetter) {
+                        const topAvatar = document.getElementById('topbarUserAvatar');
+                        if (topAvatar) topAvatar.innerHTML = '<span>' + data.avatarLetter + '</span>';
+                        const dropAvatar = document.getElementById('dropdownUserAvatar');
+                        if (dropAvatar) dropAvatar.innerHTML = '<span>' + data.avatarLetter + '</span>';
+                        const sideAvatar = document.getElementById('sidebarUserAvatar');
+                        if (sideAvatar) sideAvatar.innerHTML = '<span>' + data.avatarLetter + '</span>';
+                    }
+
+                    // Tự động đóng modal sau 1 giây
+                    setTimeout(() => {
+                        dongModalSuaThongTinTaiKhoan();
+                    }, 1000);
+                } else {
+                    if (alertBox) {
+                        alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-rose-50 text-rose-700 border-rose-200';
+                        alertIcon.className = 'fa-solid fa-triangle-exclamation text-base flex-shrink-0 text-rose-600';
+                        alertText.innerText = data.thongBao || 'Cập nhật thất bại, vui lòng kiểm tra lại thông tin!';
+                        alertBox.classList.remove('hidden');
+                    }
+                }
+            } catch (err) {
+                if (alertBox) {
+                    alertBox.className = 'p-3.5 rounded-xl text-xs font-semibold border flex items-center gap-2.5 bg-rose-50 text-rose-700 border-rose-200';
+                    alertIcon.className = 'fa-solid fa-triangle-exclamation text-base flex-shrink-0 text-rose-600';
+                    alertText.innerText = 'Lỗi kết nối máy chủ: ' + err.message;
+                    alertBox.classList.remove('hidden');
+                }
+            } finally {
+                if (btnLuu) btnLuu.disabled = false;
+                if (btnText) btnText.innerText = 'Lưu thay đổi';
+                if (btnIcon) btnIcon.className = 'fa-solid fa-floppy-disk text-xs';
+            }
+        }
+
+        // Đóng modal khi nhấn phím ESC
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('[data-modal]').forEach(m => {
+                    if (!m.classList.contains('hidden')) {
+                        m.classList.add('hidden');
+                        m.classList.remove('flex');
+                        document.body.style.overflow = '';
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- Hệ thống thông báo trực tiếp trên màn hình Simplain Toast (thay thế toàn bộ alert) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <!-- Bấm ra vùng tối bên ngoài để đóng cửa sổ (modal) -->
+    <script src="/js/dong-modal-ngoai.js?v=20261202a"></script>
+    <!-- Menu "..." ở cột Thao tác: nổi trên cùng, không bị bảng cắt -->
+    <script src="/js/menu-thao-tac.js?v=20261202b"></script>
+
+</div>
+
+</body>
+</html>
+
