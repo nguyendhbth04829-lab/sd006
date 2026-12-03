@@ -1,11 +1,15 @@
 package vn.fpoly.simplain.service;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.CapNhatHoSoNhanVienRequest;
 import vn.fpoly.simplain.dto.DangNhapNhanVienRequest;
+import vn.fpoly.simplain.dto.NhanVienRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.entity.VaiTro;
@@ -13,8 +17,10 @@ import vn.fpoly.simplain.entity.VaiTroQuyenHan;
 import vn.fpoly.simplain.enums.ChucNangHeThong;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.repository.VaiTroQuyenHanRepository;
+import vn.fpoly.simplain.repository.VaiTroRepository;
 import vn.fpoly.simplain.util.JwtUtil;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -22,24 +28,31 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Service xử lý xác thực Nhân viên CMS, kiểm tra phân quyền (RBAC) và cập nhật hồ sơ cá nhân.
+ * Service xử lý xác thực Nhân viên CMS, kiểm tra phân quyền (RBAC), cập nhật hồ sơ cá nhân
+ * và quản lý danh sách nhân viên (thêm/sửa/lọc/khóa/xóa, bảo vệ Admin gốc - US1.07).
  */
 @Service
 public class NhanVienService {
 
     private final NhanVienRepository nhanVienRepository;
+    private final VaiTroRepository vaiTroRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final JdbcTemplate jdbcTemplate;
     private final VaiTroQuyenHanRepository vaiTroQuyenHanRepository;
 
     @Autowired
     public NhanVienService(NhanVienRepository nhanVienRepository,
+                           VaiTroRepository vaiTroRepository,
                            PasswordEncoder passwordEncoder,
                            JwtUtil jwtUtil,
+                           JdbcTemplate jdbcTemplate,
                            @Autowired(required = false) VaiTroQuyenHanRepository vaiTroQuyenHanRepository) {
         this.nhanVienRepository = nhanVienRepository;
+        this.vaiTroRepository = vaiTroRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.jdbcTemplate = jdbcTemplate;
         this.vaiTroQuyenHanRepository = vaiTroQuyenHanRepository;
     }
 
@@ -285,5 +298,247 @@ public class NhanVienService {
         return java.security.MessageDigest.isEqual(
                 matKhauNhap.getBytes(java.nio.charset.StandardCharsets.UTF_8),
                 matKhauHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
+    // =========================================================================
+    // PHẦN 2: QUẢN LÝ DANH SÁCH NHÂN VIÊN CRUD & GÁN VAI TRÒ & ACTIVE/DEACTIVE (US04)
+    // =========================================================================
+
+    /**
+     * Lấy danh sách nhân viên có phân trang, tìm kiếm và bộ lọc theo Vai trò, Trạng thái.
+     *
+     * @param tuKhoa từ khóa tìm kiếm (họ tên, mã, tên đăng nhập, email, sđt)
+     * @param vaiTroId lọc theo ID vai trò (tùy chọn)
+     * @param trangThai lọc theo trạng thái (tùy chọn)
+     * @param pageable đối tượng phân trang
+     * @return Trang danh sách nhân viên
+     */
+    public Page<NhanVien> layDanhSach(String tuKhoa, Long vaiTroId, Integer trangThai, Pageable pageable) {
+        String kw = (tuKhoa != null && !tuKhoa.trim().isEmpty()) ? tuKhoa.trim() : null;
+        return nhanVienRepository.timKiemPhanTrang(kw, vaiTroId, trangThai, pageable);
+    }
+
+    /**
+     * Lấy thông tin chi tiết một nhân viên theo ID.
+     *
+     * @param id ID của nhân viên
+     * @return Đối tượng NhanVien
+     */
+    public NhanVien layTheoId(Long id) {
+        return nhanVienRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy nhân viên có ID = " + id));
+    }
+
+    /**
+     * Thêm mới nhân viên, gán vai trò và mã hóa mật khẩu BCrypt.
+     *
+     * @param request dữ liệu nhân viên mới
+     * @return NhanVien sau khi lưu
+     */
+    @Transactional
+    public NhanVien them(NhanVienRequest request) {
+        String maNV = request.getMaNhanVien().trim().toUpperCase();
+        String tenDN = request.getTenDangNhap().trim().toLowerCase();
+
+        // 1. Kiểm tra trùng lặp mã nhân viên
+        if (nhanVienRepository.existsByMaNhanVien(maNV)) {
+            throw new IllegalArgumentException("Mã nhân viên '" + maNV + "' đã tồn tại trên hệ thống");
+        }
+
+        // 2. Kiểm tra trùng lặp tên đăng nhập
+        if (nhanVienRepository.existsByTenDangNhap(tenDN)) {
+            throw new IllegalArgumentException("Tên đăng nhập '" + tenDN + "' đã có người sử dụng");
+        }
+
+        // 3. Kiểm tra mật khẩu bắt buộc khi thêm mới
+        if (request.getMatKhau() == null || request.getMatKhau().trim().length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu tạo mới cho nhân viên phải có ít nhất 6 ký tự");
+        }
+
+        // 4. Kiểm tra trùng lặp email nếu có nhập
+        String email = (request.getEmail() != null && !request.getEmail().trim().isEmpty()) ? request.getEmail().trim() : null;
+        if (email != null && nhanVienRepository.existsByEmail(email)) {
+            throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 5. Kiểm tra trùng lặp số điện thoại nếu có nhập
+        String sdt = (request.getSoDienThoai() != null && !request.getSoDienThoai().trim().isEmpty())
+                ? request.getSoDienThoai().replaceAll("[\\s.-]", "").trim()
+                : null;
+        if (sdt != null && nhanVienRepository.existsBySoDienThoai(sdt)) {
+            throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 6. Tiêu chí 2: Gán vai trò cho nhân viên
+        VaiTro vaiTro = vaiTroRepository.findById(request.getMaVaiTroId())
+                .orElseThrow(() -> new IllegalArgumentException("Vai trò được chọn không tồn tại trong hệ thống (ID: " + request.getMaVaiTroId() + ")"));
+
+        NhanVien nhanVien = NhanVien.builder()
+                .maNhanVien(maNV)
+                .hoTen(request.getHoTen().trim())
+                .tenDangNhap(tenDN)
+                .matKhauHash(passwordEncoder.encode(request.getMatKhau().trim()))
+                .soDienThoai(sdt)
+                .email(email)
+                .vaiTro(vaiTro)
+                .trangThai(request.getTrangThai() != null ? request.getTrangThai() : 1)
+                .ngayTao(LocalDateTime.now())
+                .build();
+
+        return nhanVienRepository.save(nhanVien);
+    }
+
+    /**
+     * Cập nhật thông tin nhân viên, đổi vai trò và đổi mật khẩu nếu có yêu cầu.
+     *
+     * @param id ID của nhân viên cần sửa
+     * @param request dữ liệu cập nhật
+     * @return NhanVien sau khi cập nhật
+     */
+    @Transactional
+    public NhanVien sua(Long id, NhanVienRequest request) {
+        NhanVien nhanVien = layTheoId(id);
+
+        String maNV = request.getMaNhanVien().trim().toUpperCase();
+        String tenDN = request.getTenDangNhap().trim().toLowerCase();
+
+        // 1. Kiểm tra trùng lặp mã nhân viên (ngoại trừ ID chính mình)
+        if (nhanVienRepository.existsByMaNhanVienAndIdNot(maNV, id)) {
+            throw new IllegalArgumentException("Mã nhân viên '" + maNV + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 2. Kiểm tra trùng lặp tên đăng nhập (ngoại trừ ID chính mình)
+        if (nhanVienRepository.existsByTenDangNhapAndIdNot(tenDN, id)) {
+            throw new IllegalArgumentException("Tên đăng nhập '" + tenDN + "' đã có người sử dụng");
+        }
+
+        // 3. Kiểm tra email (ngoại trừ ID chính mình)
+        String email = (request.getEmail() != null && !request.getEmail().trim().isEmpty()) ? request.getEmail().trim() : null;
+        if (email != null && nhanVienRepository.existsByEmailAndIdNot(email, id)) {
+            throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 4. Kiểm tra số điện thoại (ngoại trừ ID chính mình)
+        String sdt = (request.getSoDienThoai() != null && !request.getSoDienThoai().trim().isEmpty())
+                ? request.getSoDienThoai().replaceAll("[\\s.-]", "").trim()
+                : null;
+        if (sdt != null && nhanVienRepository.existsBySoDienThoaiAndIdNot(sdt, id)) {
+            throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 5. Tiêu chí 2: Cập nhật / Gán lại vai trò
+        VaiTro vaiTro = vaiTroRepository.findById(request.getMaVaiTroId())
+                .orElseThrow(() -> new IllegalArgumentException("Vai trò được chọn không tồn tại trong hệ thống"));
+
+        // 6. Cập nhật mật khẩu nếu có nhập mới
+        if (request.getMatKhau() != null && !request.getMatKhau().trim().isEmpty()) {
+            if (request.getMatKhau().trim().length() < 6) {
+                throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự");
+            }
+            nhanVien.setMatKhauHash(passwordEncoder.encode(request.getMatKhau().trim()));
+        }
+
+        nhanVien.setMaNhanVien(maNV);
+        nhanVien.setHoTen(request.getHoTen().trim());
+        nhanVien.setTenDangNhap(tenDN);
+        nhanVien.setSoDienThoai(sdt);
+        nhanVien.setEmail(email);
+        nhanVien.setVaiTro(vaiTro);
+        if (request.getTrangThai() != null) {
+            nhanVien.setTrangThai(request.getTrangThai());
+        }
+
+        return nhanVienRepository.save(nhanVien);
+    }
+
+    /**
+     * Tiêu chí 3 (US04): Active / Deactive (Khóa / Kích hoạt nhanh) tài khoản nhân sự.
+     *
+     * @param id ID của nhân viên cần chuyển trạng thái
+     * @param tenDangNhapHienTai tên đăng nhập của nhân viên đang thao tác (chặn tự khóa chính mình)
+     * @return NhanVien sau khi đổi trạng thái
+     */
+    @Transactional
+    public NhanVien doiTrangThai(Long id, String tenDangNhapHienTai) {
+        NhanVien nhanVien = layTheoId(id);
+
+        // Bảo vệ tài khoản Super Admin root
+        if ("superadmin".equalsIgnoreCase(nhanVien.getTenDangNhap())) {
+            throw new IllegalStateException("Không được phép khóa tài khoản Quản trị viên tối cao (superadmin)!");
+        }
+
+        // Chặn admin tự khóa chính mình
+        if (tenDangNhapHienTai != null && tenDangNhapHienTai.equalsIgnoreCase(nhanVien.getTenDangNhap())) {
+            throw new IllegalStateException("Bạn không thể tự khóa/vô hiệu hóa tài khoản của chính mình!");
+        }
+
+        int trangThaiMoi = (nhanVien.getTrangThai() != null && nhanVien.getTrangThai() == 1) ? 0 : 1;
+        nhanVien.setTrangThai(trangThaiMoi);
+
+        return nhanVienRepository.save(nhanVien);
+    }
+
+    /**
+     * Xóa nhân viên khỏi hệ thống (có kiểm tra an toàn và bảo toàn dữ liệu liên quan).
+     *
+     * @param id ID của nhân viên cần xóa
+     * @param tenDangNhapHienTai tên đăng nhập đang đăng nhập (chặn tự xóa)
+     */
+    @Transactional
+    public void xoa(Long id, String tenDangNhapHienTai) {
+        NhanVien nhanVien = layTheoId(id);
+
+        // 1. Không cho phép xóa Quản trị viên tối cao
+        if ("superadmin".equalsIgnoreCase(nhanVien.getTenDangNhap())) {
+            throw new IllegalStateException("Không được phép xóa tài khoản Quản trị viên tối cao (superadmin)!");
+        }
+
+        // 2. Chặn tự xóa chính mình
+        if (tenDangNhapHienTai != null && tenDangNhapHienTai.equalsIgnoreCase(nhanVien.getTenDangNhap())) {
+            throw new IllegalStateException("Bạn không thể tự xóa tài khoản của chính mình khi đang đăng nhập!");
+        }
+
+        // 3. Kiểm tra ràng buộc khóa ngoại trong các bảng thực tế (đơn hàng, đổi trả RMA, blog)
+        int countLichSu = 0;
+        int countRMA = 0;
+        int countBlog = 0;
+
+        try {
+            Integer c1 = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM [lich_su_trang_thai_don_hang] WHERE [nguoi_thuc_hien_id] = ?",
+                    Integer.class, id);
+            if (c1 != null) countLichSu = c1;
+        } catch (Exception ignored) {}
+
+        try {
+            Integer c2 = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM [yeu_cau_doi_tra] WHERE [nguoi_duyet_id] = ?",
+                    Integer.class, id);
+            if (c2 != null) countRMA = c2;
+        } catch (Exception ignored) {}
+
+        try {
+            Integer c3 = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM [bai_viet_blog] WHERE [ma_tac_gia_id] = ?",
+                    Integer.class, id);
+            if (c3 != null) countBlog = c3;
+        } catch (Exception ignored) {}
+
+        int tongRangBuoc = countLichSu + countRMA + countBlog;
+        if (tongRangBuoc > 0) {
+            throw new IllegalStateException("Không thể xóa nhân viên [" + nhanVien.getHoTen() +
+                    "] vì đã có " + tongRangBuoc + " dữ liệu lịch sử liên kết (" +
+                    countLichSu + " lịch sử đơn hàng, " + countRMA + " duyệt đổi trả RMA, " + countBlog + " bài viết blog). " +
+                    "Để bảo toàn toàn vẹn dữ liệu, vui lòng chọn chức năng Khóa (Deactivate) thay thế!");
+        }
+
+        nhanVienRepository.delete(nhanVien);
+    }
+
+    /**
+     * Đếm tổng số lượng nhân viên trong hệ thống (dùng cho thống kê Dashboard).
+     */
+    public long demTongNhanVien() {
+        return nhanVienRepository.count();
     }
 }

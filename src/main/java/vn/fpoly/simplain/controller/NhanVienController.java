@@ -7,6 +7,10 @@ import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.propertyeditors.StringTrimmerEditor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -17,13 +21,17 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.CapNhatHoSoNhanVienRequest;
 import vn.fpoly.simplain.dto.DangNhapNhanVienRequest;
+import vn.fpoly.simplain.dto.NhanVienRequest;
 import vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest;
+import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
+import vn.fpoly.simplain.repository.VaiTroRepository;
 import vn.fpoly.simplain.service.NhanVienService;
 import vn.fpoly.simplain.service.QuenMatKhauService;
 
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -36,12 +44,15 @@ public class NhanVienController {
     public static final String COOKIE_ADMIN_TOKEN = "jwt_admin_token";
 
     private final NhanVienService nhanVienService;
+    private final VaiTroRepository vaiTroRepository;
     private final QuenMatKhauService quenMatKhauService;
 
     @Autowired
     public NhanVienController(NhanVienService nhanVienService,
+                              VaiTroRepository vaiTroRepository,
                               @Autowired(required = false) QuenMatKhauService quenMatKhauService) {
         this.nhanVienService = nhanVienService;
+        this.vaiTroRepository = vaiTroRepository;
         this.quenMatKhauService = quenMatKhauService;
     }
 
@@ -292,6 +303,189 @@ public class NhanVienController {
         }
     }
 
+    // =========================================================================
+    // PHẦN 2: GIAO DIỆN WEB QUẢN LÝ NHÂN SỰ (US04 - THYMELEAF)
+    // =========================================================================
+
+    /**
+     * Màn hình danh sách nhân viên có phân trang, tìm kiếm và lọc theo vai trò, trạng thái.
+     */
+    @GetMapping({"/nhan-vien", "/nhan-vien/", "/nhan-vien/hien-thi"})
+    public String hienThiDanhSachNhanVien(
+            @RequestParam(name = "tuKhoa", required = false) String tuKhoa,
+            @RequestParam(name = "vaiTroId", required = false) Long vaiTroId,
+            @RequestParam(name = "trangThai", required = false) Integer trangThai,
+            @RequestParam(name = "page", defaultValue = "0") int page,
+            @RequestParam(name = "size", defaultValue = "5") int size,
+            Model model,
+            HttpServletRequest request,
+            HttpSession session) {
+
+        Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
+        Page<NhanVien> pageData = nhanVienService.layDanhSach(tuKhoa, vaiTroId, trangThai, pageable);
+
+        model.addAttribute("pageData", pageData);
+        model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
+        model.addAttribute("vaiTroId", vaiTroId);
+        model.addAttribute("trangThai", trangThai);
+        model.addAttribute("danhSachVaiTro", vaiTroRepository.findAll());
+
+        if (!model.containsAttribute("nhanVienRequest")) {
+            model.addAttribute("nhanVienRequest", new NhanVienRequest());
+        }
+
+        // Lấy thông tin user đang đăng nhập để hiển thị và kiểm tra quyền
+        model.addAttribute("tenDangNhapHienTai", layTenDangNhapHienTai(request, session));
+
+        return "admin/nhan-vien/hien-thi";
+    }
+
+    /**
+     * Màn hình xem chi tiết và form chỉnh sửa thông tin nhân viên, gán lại vai trò.
+     */
+    @GetMapping("/nhan-vien/view/{id}")
+    public String hienThiChiTietNhanVien(@PathVariable("id") Long id,
+                                         Model model,
+                                         RedirectAttributes redirectAttributes) {
+        try {
+            NhanVien nv = nhanVienService.layTheoId(id);
+
+            if (!model.containsAttribute("nhanVienRequest")) {
+                NhanVienRequest request = NhanVienRequest.builder()
+                        .id(nv.getId())
+                        .maNhanVien(nv.getMaNhanVien())
+                        .hoTen(nv.getHoTen())
+                        .tenDangNhap(nv.getTenDangNhap())
+                        .soDienThoai(nv.getSoDienThoai())
+                        .email(nv.getEmail())
+                        .maVaiTroId(nv.getVaiTro() != null ? nv.getVaiTro().getId() : null)
+                        .trangThai(nv.getTrangThai())
+                        .build();
+                model.addAttribute("nhanVienRequest", request);
+            }
+
+            model.addAttribute("nhanVien", nv);
+            model.addAttribute("danhSachVaiTro", vaiTroRepository.findAll());
+            return "admin/nhan-vien/view";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            return "redirect:/admin/nhan-vien/hien-thi";
+        }
+    }
+
+    /**
+     * Xử lý thêm mới nhân viên từ form giao diện web.
+     */
+    @PostMapping("/nhan-vien/them")
+    public String xuLyThemNhanVien(@Valid @ModelAttribute("nhanVienRequest") NhanVienRequest request,
+                                   BindingResult result,
+                                   RedirectAttributes redirectAttributes,
+                                   Model model,
+                                   HttpServletRequest httpRequest,
+                                   HttpSession session) {
+        if (request.getMatKhau() == null || request.getMatKhau().trim().length() < 6) {
+            result.rejectValue("matKhau", "error.matKhau", "Mật khẩu tạo mới cho nhân viên phải có ít nhất 6 ký tự");
+        }
+
+        if (result.hasErrors()) {
+            String loiDauTien = result.getAllErrors().get(0).getDefaultMessage();
+            model.addAttribute("thongBaoLoi", "Dữ liệu không hợp lệ: " + loiDauTien);
+            model.addAttribute("moModalThem", true);
+            return hienThiDanhSachNhanVien(null, null, null, 0, 5, model, httpRequest, session);
+        }
+
+        try {
+            nhanVienService.them(request);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Thêm mới nhân viên [" + request.getHoTen() + "] thành công!");
+            return "redirect:/admin/nhan-vien/hien-thi";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            redirectAttributes.addFlashAttribute("nhanVienRequest", request);
+            redirectAttributes.addFlashAttribute("moModalThem", true);
+            return "redirect:/admin/nhan-vien/hien-thi";
+        }
+    }
+
+    /**
+     * Xử lý cập nhật thông tin nhân viên, gán vai trò từ form giao diện web.
+     */
+    @PostMapping("/nhan-vien/sua/{id}")
+    public String xuLySuaNhanVien(@PathVariable("id") Long id,
+                                  @Valid @ModelAttribute("nhanVienRequest") NhanVienRequest request,
+                                  BindingResult result,
+                                  RedirectAttributes redirectAttributes,
+                                  Model model) {
+        if (result.hasErrors()) {
+            try {
+                NhanVien nv = nhanVienService.layTheoId(id);
+                model.addAttribute("nhanVien", nv);
+                model.addAttribute("danhSachVaiTro", vaiTroRepository.findAll());
+            } catch (Exception ignored) {
+            }
+            String loiDauTien = result.getAllErrors().get(0).getDefaultMessage();
+            model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật chưa hợp lệ: " + loiDauTien);
+            return "admin/nhan-vien/view";
+        }
+
+        try {
+            nhanVienService.sua(id, request);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Cập nhật thông tin nhân viên thành công!");
+            return "redirect:/admin/nhan-vien/hien-thi";
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            redirectAttributes.addFlashAttribute("nhanVienRequest", request);
+            return "redirect:/admin/nhan-vien/view/" + id;
+        }
+    }
+
+    /**
+     * Tiêu chí 3: Active / Deactive nhanh tài khoản nhân sự từ giao diện web.
+     */
+    @GetMapping({"/nhan-vien/doi-trang-thai/{id}", "/nhan-vien/doi-trang-thai"})
+    public String xuLyDoiTrangThai(@PathVariable(value = "id", required = false) Long pathId,
+                                   @RequestParam(value = "id", required = false) Long paramId,
+                                   HttpServletRequest request,
+                                   HttpSession session,
+                                   RedirectAttributes redirectAttributes) {
+        Long targetId = pathId != null ? pathId : paramId;
+        if (targetId == null) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Không tìm thấy ID nhân viên cần đổi trạng thái!");
+            return "redirect:/admin/nhan-vien/hien-thi";
+        }
+        try {
+            String currentUser = layTenDangNhapHienTai(request, session);
+            NhanVien nv = nhanVienService.doiTrangThai(targetId, currentUser);
+            String trangThaiText = (nv.getTrangThai() != null && nv.getTrangThai() == 1) ? "KÍCH HOẠT" : "KHÓA";
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Đã chuyển trạng thái tài khoản [" + nv.getTenDangNhap() + "] sang: " + trangThaiText + " thành công!");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Lỗi: " + e.getMessage());
+        }
+        return "redirect:/admin/nhan-vien/hien-thi";
+    }
+
+    /**
+     * Xử lý xóa nhân viên có kiểm tra an toàn và toàn vẹn dữ liệu.
+     */
+    @GetMapping("/nhan-vien/xoa/{id}")
+    public String xuLyXoaNhanVien(@PathVariable("id") Long id,
+                                  HttpServletRequest request,
+                                  HttpSession session,
+                                  RedirectAttributes redirectAttributes) {
+        try {
+            String currentUser = layTenDangNhapHienTai(request, session);
+            nhanVienService.xoa(id, currentUser);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Xóa nhân viên thành công!");
+        } catch (IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Lỗi khi xóa: " + e.getMessage());
+        }
+        return "redirect:/admin/nhan-vien/hien-thi";
+    }
+
     private String layTokenTuCookie(HttpServletRequest request) {
         if (request.getCookies() == null) {
             return null;
@@ -335,5 +529,45 @@ public class NhanVienController {
             }
         }
         return null;
+    }
+
+    private String layTenDangNhapHienTai(HttpServletRequest request, HttpSession session) {
+        XacThucNhanVienResponse hienTai = layNhanVienHienTai(request, session);
+        return hienTai != null ? hienTai.getTenDangNhap() : "ADMIN_SYSTEM";
+    }
+
+    /**
+     * Thao tác hàng loạt trên danh sách ID nhân viên được chọn (Kích hoạt hoặc Khóa).
+     */
+    @PostMapping("/nhan-vien/thao-tac-hang-loat")
+    public String thaoTacHangLoat(@RequestParam(name = "ids", required = false) List<Long> ids,
+                                  @RequestParam(name = "hanhDong") String hanhDong,
+                                  HttpServletRequest request,
+                                  HttpSession session,
+                                  RedirectAttributes redirectAttributes) {
+        if (ids == null || ids.isEmpty()) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Vui lòng tích chọn ít nhất một nhân viên để thao tác hàng loạt!");
+            return "redirect:/admin/nhan-vien/hien-thi";
+        }
+
+        String currentUser = layTenDangNhapHienTai(request, session);
+        boolean batHoatDong = "KICH_HOAT".equalsIgnoreCase(hanhDong);
+        int targetTrangThai = batHoatDong ? 1 : 0;
+        int soLuong = 0;
+        for (Long id : ids) {
+            try {
+                NhanVien nv = nhanVienService.layTheoId(id);
+                if (nv != null && (nv.getTrangThai() == null || nv.getTrangThai() != targetTrangThai)) {
+                    nhanVienService.doiTrangThai(id, currentUser);
+                    soLuong++;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        String trangThaiMoi = batHoatDong ? "KÍCH HOẠT" : "KHÓA TẠM NGƯNG";
+        redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                "Đã chuyển trạng thái " + soLuong + " nhân viên đã chọn sang: " + trangThaiMoi + " thành công!");
+        return "redirect:/admin/nhan-vien/hien-thi";
     }
 }

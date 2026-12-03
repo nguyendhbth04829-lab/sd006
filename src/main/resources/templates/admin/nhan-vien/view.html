@@ -1,0 +1,215 @@
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chỉnh sửa Nhân viên | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Top Announcement Bar -->
+    <div class="bg-black text-white text-xs py-2 text-center font-medium">
+        Hệ thống Quản trị SIMPLAIN STORE &bull; Cập nhật thông tin Nhân sự &amp; Phân quyền Vai trò
+    </div>
+
+    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('nhan-vien')}"></div>
+
+    <!-- Main Container -->
+    <main class="lg:pl-64 flex-grow min-w-0 w-full p-4 sm:p-6 lg:p-8 bg-[#F7F7F5]">
+        <div class="w-full space-y-6">
+
+        <!-- Card Thông tin & Form chỉnh sửa -->
+        <div class="bg-white rounded border border-neutral-200 p-6 sm:p-10 space-y-6">
+
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 pb-5 gap-4">
+                <div class="flex items-center space-x-4">
+                    <div class="w-14 h-14 rounded bg-neutral-100 text-neutral-700 border border-neutral-200 flex items-center justify-center text-xl font-semibold">
+                        <span th:text="${#strings.substring(nhanVien.hoTen, 0, 1)}">N</span>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-semibold text-neutral-700 bg-neutral-100 px-2 rounded h-[22px] inline-flex items-center">Hồ sơ Nhân sự</span>
+                            <span th:if="${nhanVien.trangThai == 1}" class="status-badge-active">
+                                <span class="pulse-dot bg-emerald-500"></span>
+                                Còn hoạt động
+                            </span>
+                            <span th:if="${nhanVien.trangThai != 1}" class="status-badge-inactive">
+                                <span class="pulse-dot bg-neutral-400"></span>
+                                Tạm ngưng
+                            </span>
+                        </div>
+                        <h1 class="text-2xl font-semibold text-neutral-900" th:text="${nhanVien.hoTen}">Họ và Tên Nhân Viên</h1>
+                        <p class="text-sm text-neutral-500 mt-1">
+                            Mã NV: <span class="font-mono font-bold text-slate-800" th:text="${nhanVien.maNhanVien}">NV001</span> &bull;
+                            Username: <span class="font-mono font-bold text-slate-800" th:text="${nhanVien.tenDangNhap}">superadmin</span> &bull;
+                            ID: <span class="font-mono" th:text="${nhanVien.id}">1</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <a th:href="@{'/admin/nhan-vien/doi-trang-thai/' + ${nhanVien.id}}"
+                       th:class="${nhanVien.trangThai == 1} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
+                       class="px-4 py-3 rounded text-xs font-bold inline-flex items-center transition">
+                        <i th:class="${nhanVien.trangThai == 1} ? 'fa-solid fa-lock mr-1.5' : 'fa-solid fa-lock-open mr-1.5'"></i>
+                        <span th:text="${nhanVien.trangThai == 1} ? 'Khóa tài khoản này' : 'Kích hoạt lại tài khoản'">Khóa/Mở</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Alert Thông báo Lỗi -->
+            <div th:if="${thongBaoLoi}" class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center">
+                <i class="fa-solid fa-circle-exclamation text-base mr-2 text-red-500 flex-shrink-0"></i>
+                <span th:text="${thongBaoLoi}"></span>
+            </div>
+
+            <!-- Form cập nhật -->
+            <form th:action="@{'/admin/nhan-vien/sua/' + ${nhanVien.id}}" th:object="${nhanVienRequest}" method="post" class="space-y-5">
+                
+                <input type="hidden" th:field="*{id}">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Mã nhân viên -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">
+                            Mã nhân viên <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" th:field="*{maNhanVien}"
+                               class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm font-mono transition">
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('maNhanVien')}" th:errors="*{maNhanVien}"></p>
+                    </div>
+
+                    <!-- Họ và tên -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">
+                            Họ và tên <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" th:field="*{hoTen}"
+                               class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm transition">
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('hoTen')}" th:errors="*{hoTen}"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Tên đăng nhập -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">
+                            Tên đăng nhập CMS <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" th:field="*{tenDangNhap}"
+                               class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm font-mono transition">
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('tenDangNhap')}" th:errors="*{tenDangNhap}"></p>
+                    </div>
+
+                    <!-- Gán Vai trò (Tiêu chí 2) -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">
+                            Vai trò phân quyền <span class="text-red-500">*</span>
+                        </label>
+                        <select th:field="*{maVaiTroId}" class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm transition bg-white">
+                            <option th:each="vt : ${danhSachVaiTro}"
+                                    th:value="${vt.id}"
+                                    th:text="${vt.tenVaiTro + ' (' + vt.maVaiTro + ')'}">
+                            </option>
+                        </select>
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('maVaiTroId')}" th:errors="*{maVaiTroId}"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Số điện thoại -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">Số điện thoại</label>
+                        <input type="text" th:field="*{soDienThoai}" placeholder="VD: 0901234567"
+                               class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm font-mono transition">
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('soDienThoai')}" th:errors="*{soDienThoai}"></p>
+                    </div>
+
+                    <!-- Email -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-600 mb-2">Địa chỉ Email</label>
+                        <input type="email" th:field="*{email}" placeholder="VD: nhanvien@simplain.vn"
+                               class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm transition">
+                        <p class="text-red-500 text-xs mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                    </div>
+                </div>
+
+                <!-- Đổi mật khẩu mới (Nếu có nhu cầu) -->
+                <div class="p-4 rounded bg-neutral-50 border border-neutral-200 space-y-2">
+                    <label class="block text-xs font-bold text-neutral-700">
+                        <i class="fa-solid fa-key text-neutral-500 mr-2"></i>Đặt lại Mật khẩu mới
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="inputMatKhauSua" th:field="*{matKhau}" placeholder="Để trống nếu không muốn đổi mật khẩu"
+                               class="w-full pl-4 pr-8 h-9 rounded border border-neutral-300 focus:border-black focus:ring-1 focus:ring-black outline-none text-sm transition bg-white">
+                        <button type="button" onclick="togglePasswordVisibility('inputMatKhauSua', 'eyeSuaIcon')" class="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-black">
+                            <i id="eyeSuaIcon" class="fa-regular fa-eye text-xs"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-neutral-400">Nếu để trống, mật khẩu hiện tại của nhân viên sẽ được giữ nguyên không đổi.</p>
+                </div>
+
+                <!-- Trạng thái nhân viên -->
+                <div>
+                    <label class="block text-xs font-bold text-neutral-600 mb-2">
+                        Trạng thái tài khoản (Active/Deactive)
+                    </label>
+                    <div class="flex items-center space-x-8 text-xs">
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="radio" th:field="*{trangThai}" value="1" class="text-black focus:ring-black w-4 h-4">
+                            <span class="ml-2 font-bold text-green-700 flex items-center">
+                                <i class="fa-solid fa-circle-check text-xs mr-1 text-green-600"></i>Đang làm (Kích hoạt đăng nhập)
+                            </span>
+                        </label>
+                        <label class="inline-flex items-center cursor-pointer">
+                            <input type="radio" th:field="*{trangThai}" value="0" class="text-black focus:ring-black w-4 h-4">
+                            <span class="ml-2 font-bold text-red-700 flex items-center">
+                                <i class="fa-solid fa-ban text-xs mr-1 text-red-600"></i>Đã nghỉ / Khóa (Chặn đăng nhập)
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Nút thao tác -->
+                <div class="flex items-center space-x-3 pt-5 border-t border-slate-100">
+                    <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold h-9 px-4 rounded text-sm flex items-center justify-center gap-2 cursor-pointer transition">
+                        <i class="fa-solid fa-floppy-disk"></i>
+                        <span>Lưu thay đổi</span>
+                    </button>
+                    <a href="/admin/nhan-vien/hien-thi" class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 flex-1 text-center">
+                        <i class="fa-solid fa-arrow-left"></i>
+                        <span>Quay lại</span>
+                    </a>
+                </div>
+
+            </form>
+
+        </div>
+        </div>
+    </main>
+
+    <script>
+        function togglePasswordVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+
+</body>
+</html>
