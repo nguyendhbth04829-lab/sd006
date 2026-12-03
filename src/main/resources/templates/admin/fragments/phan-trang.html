@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!--
+    =============================================================================
+    FRAGMENT PHÂN TRANG CHUẨN ĐỒNG BỘ TOÀN HỆ THỐNG SIMPLAIN (UNIFIED PAGINATION)
+    =============================================================================
+-->
+<div th:fragment="phanTrang"
+     th:with="
+        _pObj=${pageData != null ? pageData : (trangDonHang != null ? trangDonHang : (danhSachKhachHang != null ? danhSachKhachHang : (trangVoucher != null ? trangVoucher : (trangRma != null ? trangRma : (trangGiaoDich != null ? trangGiaoDich : (trangFlashSale != null ? trangFlashSale : (trangCombo != null ? trangCombo : (trangBanner != null ? trangBanner : (trangBlog != null ? trangBlog : (pageSanPham != null ? pageSanPham : null))))))))))},
+        cp=${currentPage != null ? currentPage : (page != null ? page : (_pObj != null ? _pObj.number : 0))},
+        tp=${totalPages != null ? totalPages : (_pObj != null ? _pObj.totalPages : 1)},
+        te=${totalElements != null ? totalElements : (_pObj != null ? _pObj.totalElements : (tongSanPham != null ? tongSanPham : 0))},
+        ps=${pageSize != null ? pageSize : (_pObj != null ? _pObj.size : 10)},
+        startPage=${cp > 2 ? cp - 2 : 0},
+        endPage=${(cp + 2) < (tp - 1) ? (cp + 2) : (tp > 0 ? (tp - 1) : 0)},
+        fromItem=${(cp * ps) + 1},
+        toItem=${((cp + 1) * ps) < te ? ((cp + 1) * ps) : te}"
+     class="px-4 py-3 bg-white border-t border-neutral-200 flex flex-col md:flex-row items-center justify-between gap-3 text-sm w-full">
+
+    <!-- CỘT TRÁI: THÔNG TIN TRANG & TỔNG BẢN GHI -->
+    <div class="flex items-center gap-2 text-sm text-neutral-500 flex-wrap">
+        <span th:if="${te > 0}" class="inline-flex items-center gap-1">
+            <span th:if="${toItem >= fromItem}" th:text="'Hiển thị ' + ${fromItem} + '-' + ${toItem} + ' / '"></span>
+            <span class="tabular-nums" th:text="${#numbers.formatDecimal(te, 0, 'POINT', 0, 'COMMA')}">0</span>
+        </span>
+        <span class="hidden sm:inline-flex items-center gap-1">
+            <span>&bull; Trang</span>
+            <span class="tabular-nums" th:text="${cp + 1}">1</span>
+            <span>/</span>
+            <span class="tabular-nums" th:text="${tp > 0 ? tp : 1}">1</span>
+        </span>
+    </div>
+
+    <!-- CỘT PHẢI: BỘ NÚT ĐIỀU HƯỚNG PHÂN TRANG -->
+    <nav aria-label="Phân trang" class="flex items-center gap-1 flex-wrap justify-center">
+
+        <!-- Nút Về Trang Đầu « -->
+        <a data-page-btn="0"
+           onclick="chuyenTrang(0)"
+           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
+           title="Về trang đầu tiên">
+            <i class="fa-solid fa-angles-left text-[10px]" aria-hidden="true"></i>
+            <span class="sr-only">Đầu</span>
+        </a>
+
+        <!-- Nút Trang Trước ‹ -->
+        <a th:data-page-btn="${cp > 0 ? cp - 1 : 0}"
+           th:onclick="'chuyenTrang(' + ${cp > 0 ? cp - 1 : 0} + ')'"
+           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
+           title="Trang trước">
+            <i class="fa-solid fa-chevron-left text-[10px]" aria-hidden="true"></i>
+            <span class="sr-only">Trước</span>
+        </a>
+
+        <!-- Nút trang 1 nếu startPage > 0 -->
+        <th:block th:if="${startPage > 0}">
+            <a data-page-btn="0"
+               onclick="chuyenTrang(0)"
+               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs cursor-pointer tabular-nums">
+                1
+            </a>
+            <span th:if="${startPage > 1}" class="px-1 text-neutral-500">...</span>
+        </th:block>
+
+        <!-- Các nút số trang trong khoảng [startPage, endPage] -->
+        <th:block th:if="${tp > 0}" th:each="i : ${#numbers.sequence(startPage, endPage)}">
+            <a th:data-page-btn="${i}"
+               th:onclick="'chuyenTrang(' + ${i} + ')'"
+               th:text="${i + 1}"
+               th:attr="aria-current=${i == cp ? 'page' : null}"
+               th:classappend="${i == cp} ? 'bg-[#C2410C] text-white font-semibold border-[#C2410C] pointer-events-none' : 'bg-white hover:bg-neutral-50 text-neutral-700 border-neutral-300 cursor-pointer'"
+               class="w-8 h-8 rounded border flex items-center justify-center text-xs tabular-nums">
+                1
+            </a>
+        </th:block>
+
+        <!-- Dấu ... và trang cuối nếu endPage < tp - 1 -->
+        <th:block th:if="${endPage < tp - 1}">
+            <span th:if="${endPage < tp - 2}" class="px-1 text-neutral-500">...</span>
+            <a th:data-page-btn="${tp - 1}"
+               th:onclick="'chuyenTrang(' + ${tp - 1} + ')'"
+               th:text="${tp}"
+               class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center text-xs cursor-pointer tabular-nums">
+                10
+            </a>
+        </th:block>
+
+        <!-- Nút Trang Sau › -->
+        <a th:data-page-btn="${cp + 1}"
+           th:onclick="'chuyenTrang(' + ${cp + 1} + ')'"
+           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
+           title="Trang sau">
+            <span class="sr-only">Sau</span>
+            <i class="fa-solid fa-chevron-right text-[10px]" aria-hidden="true"></i>
+        </a>
+
+        <!-- Nút Đến Trang Cuối » -->
+        <a th:data-page-btn="${tp > 0 ? tp - 1 : 0}"
+           th:onclick="'chuyenTrang(' + ${tp > 0 ? tp - 1 : 0} + ')'"
+           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-neutral-50 text-neutral-500 border-neutral-200' : 'hover:bg-neutral-50 text-neutral-700 border-neutral-300 bg-white cursor-pointer'"
+           class="w-8 h-8 rounded border text-xs font-semibold flex items-center justify-center"
+           title="Đến trang cuối cùng">
+            <span class="sr-only">Cuối</span>
+            <i class="fa-solid fa-angles-right text-[10px]" aria-hidden="true"></i>
+        </a>
+    </nav>
+
+    <!-- SCRIPT ĐIỀU HƯỚNG TỰ ĐỘNG GIỮ NGUYÊN BỘ LỌC -->
+    <script>
+        if (typeof window.chuyenTrang !== 'function') {
+            window.chuyenTrang = function(targetPage) {
+                if (targetPage === null || targetPage === undefined || targetPage < 0) return;
+                const url = new URL(window.location.href);
+                url.searchParams.set('page', targetPage);
+                window.location.href = url.toString();
+            };
+        }
+        (function() {
+            function updatePaginationHrefs() {
+                document.querySelectorAll('[data-page-btn]').forEach(function(el) {
+                    const p = el.getAttribute('data-page-btn');
+                    if (p !== null && p !== undefined && p !== '') {
+                        try {
+                            const u = new URL(window.location.href);
+                            u.searchParams.set('page', p);
+                            el.setAttribute('href', u.toString());
+                        } catch (e) {}
+                    }
+                });
+            }
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', updatePaginationHrefs);
+            } else {
+                updatePaginationHrefs();
+            }
+        })();
+    </script>
+</div>
+
+</body>
+</html>
