@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Form dáng | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('form-dang')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm form dáng" bên phải -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                    <h1 class="text-2xl font-semibold text-neutral-900">
+                        <span>Quản lý form dáng</span>
+                        <span class="ml-2 text-sm font-normal text-neutral-500 tabular-nums" th:text="${tongFormDang + ' form dáng'}">0 form dáng</span>
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">Danh mục Form dáng sản phẩm chuẩn kết nối trực tiếp với Sản phẩm Simplain Store</p>
+                </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/san-pham/hien-thi"
+                   class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold inline-flex items-center gap-1.5 transition h-9 px-4 text-sm rounded">
+                    <i class="fa-solid fa-shirt text-neutral-500"></i>
+                    <span>Sản phẩm</span>
+                </a>
+                <a href="/admin/chat-lieu/hien-thi"
+                   class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold inline-flex items-center gap-1.5 transition h-9 px-4 text-sm rounded">
+                    <i class="fa-solid fa-scroll text-neutral-500"></i>
+                    <span>Chất liệu vải</span>
+                </a>
+                <button type="button"
+                        onclick="moModalThemMoi()"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition h-9 px-4 text-sm rounded">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Thêm form dáng</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. BỘ LỌC TÌM KIẾM VÀ PHÂN LOẠI TRẠNG THÁI (CHUẨN SIMPLAIN) -->
+        <div class="bg-white rounded-lg border border-slate-200/90 p-5">
+            <form action="/admin/form-dang/hien-thi" method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <div class="sm:col-span-6">
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        <i class="fa-solid fa-magnifying-glass text-neutral-500 mr-1"></i>Tìm kiếm theo từ khóa
+                    </label>
+                    <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                           placeholder="Nhập tên form dáng (Regular, Slim, Oversized, Boxy...) hoặc mô tả đặc điểm..."
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                </div>
+
+                <div class="sm:col-span-3">
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        <i class="fa-solid fa-toggle-on text-neutral-500 mr-1"></i>Trạng thái sử dụng
+                    </label>
+                    <select name="kichHoat" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="true" th:selected="${kichHoatLoc != null and kichHoatLoc == true}">Đang sử dụng</option>
+                        <option value="false" th:selected="${kichHoatLoc != null and kichHoatLoc == false}">Ngưng sử dụng</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-3 flex items-center gap-2">
+                    <button type="submit"
+                            class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs py-2.5 rounded flex items-center justify-center gap-1.5 cursor-pointer transition">
+                        <i class="fa-solid fa-filter text-xs"></i>
+                        <span>Lọc kết quả</span>
+                    </button>
+                    <a href="/admin/form-dang/hien-thi"
+                       title="Đặt lại bộ lọc"
+                       class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold flex items-center justify-center transition h-9 px-4 text-sm rounded">
+                        <i class="fa-solid fa-rotate-right"></i>
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- Thanh Thao Tác Hàng Loạt (Bulk Action Bar) -->
+        <form id="formThaoTacHangLoat" method="post" th:action="@{/admin/form-dang/thao-tac-hang-loat}">
+            <div id="bulkActionBar" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-800">
+                        Đã chọn <span id="soLuongDaChon" class="font-semibold text-blue-600">0</span> form dáng
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" name="hanhDong" value="KICH_HOAT"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn KÍCH HOẠT tất cả các form dáng đã chọn?')"
+                            class="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Chuyển thành: Kích hoạt</span>
+                    </button>
+                    <button type="submit" name="hanhDong" value="NGUNG_HOAT_DONG"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn NGƯNG SỬ DỤNG tất cả các form dáng đã chọn?')"
+                            class="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-pause"></i>
+                        <span>Chuyển thành: Ngưng sử dụng</span>
+                    </button>
+                    <button type="button" onclick="boChonTatCa()"
+                            class="px-3 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-xmark mr-1"></i>Bỏ chọn
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. BẢNG DỮ LIỆU FORM DÁNG -->
+            <div class="bg-white rounded border border-slate-200 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                    <div class="text-xs font-semibold text-slate-700 flex items-center gap-2">
+                        <i class="fa-solid fa-table-list text-neutral-500"></i>
+                        <span>Danh sách Form dáng (<span th:text="${pageData != null ? pageData.totalElements : #lists.size(listFormDang)}">0</span>)</span>
+                    </div>
+                    <div class="text-xs text-slate-500 font-medium">
+                        Trang <strong th:text="${page + 1}">1</strong> / <strong th:text="${totalPages > 0 ? totalPages : 1}">1</strong>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                            <tr>
+                                <th class="py-3 px-3 w-10 text-center">
+                                    <input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"
+                                           class="rounded border-slate-300 text-black focus:ring-black cursor-pointer"
+                                           title="Chọn tất cả trên trang này">
+                                </th>
+                                <th class="py-3 px-4 w-16">ID</th>
+                                <th class="py-3 px-4">Tên form dáng (Fit)</th>
+                                <th class="py-3 px-4">Đặc điểm / Phong cách</th>
+                                <th class="py-3 px-4 text-center w-36">Sản phẩm gắn</th>
+                                <th class="py-3 px-4 w-36 text-center">Trạng thái</th>
+                                <th class="py-3 px-4 w-44 text-center">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100">
+                            <tr th:each="fd : ${listFormDang}" class="hover:bg-slate-50/80 transition">
+                                <td class="py-3.5 px-3 text-center">
+                                    <input type="checkbox" name="ids" th:value="${fd.id}" onchange="capNhatThanhThaoTacHangLoat()"
+                                           class="item-checkbox rounded border-slate-300 text-black focus:ring-black cursor-pointer">
+                                </td>
+                                <td class="py-3.5 px-4 font-mono font-semibold text-slate-400" th:text="${fd.id}">1</td>
+                            <td class="py-3.5 px-4">
+                                <span class="font-semibold text-slate-900 text-sm block" th:text="${fd.tenFormDang}">Regular Fit</span>
+                            </td>
+                            <td class="py-3.5 px-4 text-slate-600" th:text="${fd.moTa != null and !#strings.isEmpty(fd.moTa) ? fd.moTa : '-'}">
+                                Dáng suông vừa vặn chuẩn tỉ lệ nam giới Việt
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="inline-flex items-center gap-1 text-xs font-semibold h-[22px] px-2 rounded"
+                                      th:classappend="${fd.soSanPhamSuDung > 0} ? 'bg-indigo-50 text-indigo-700 border border-indigo-200' : 'bg-slate-100 text-slate-500'">
+                                    <i class="fa-solid fa-shirt text-xs"></i>
+                                    <span th:text="${fd.soSanPhamSuDung + ' SP'}">0 SP</span>
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span th:if="${fd.kichHoat}" class="status-badge-active">
+                                    <i class="fa-solid fa-circle text-[6px]"></i>Đang sử dụng
+                                </span>
+                                <span th:unless="${fd.kichHoat}" class="status-badge-inactive">
+                                    <i class="fa-solid fa-circle text-[6px]"></i>Ngưng sử dụng
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <div class="flex items-center justify-center gap-1.5">
+                                    <!-- Nút Sửa (Mở Modal sửa) -->
+                                    <button type="button"
+                                            onclick="moModalSuaBtn(this)"
+                                            th:data-id="${fd.id}"
+                                            th:data-ten="${fd.tenFormDang}"
+                                            th:data-mo-ta="${fd.moTa != null ? fd.moTa : ''}"
+                                            th:data-kich-hoat="${fd.kichHoat}"
+                                            class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition"
+                                            title="Chỉnh sửa form dáng">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                        <span>Sửa</span>
+                                    </button>
+
+                                    <!-- Nút Đổi trạng thái -->
+                                    <a th:href="@{/admin/form-dang/doi-trang-thai(id=${fd.id})}"
+                                       th:classappend="${fd.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
+                                       class="px-2.5 py-1.5 rounded-lg text-xs font-semibold inline-flex items-center gap-1 transition"
+                                       th:title="${fd.kichHoat} ? 'Bấm để ngưng sử dụng' : 'Bấm để kích hoạt'">
+                                        <i th:class="${fd.kichHoat} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
+                                        <span th:text="${fd.kichHoat} ? 'Ngưng' : 'Kích hoạt'">Đổi</span>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(listFormDang)}">
+                            <td colspan="7" class="py-12 text-center text-slate-400 italic">
+                                <i class="fa-solid fa-inbox text-3xl mb-2 text-slate-300 block"></i>
+                                Không tìm thấy form dáng nào phù hợp với bộ lọc hiện tại!
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
+            <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
+        </div>
+        </form>
+
+    </main>
+
+    <!-- 4. MODAL THÊM MỚI FORM DÁNG -->
+    <div id="modalThemFormDang" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-lg w-full p-6 sm:p-7 space-y-5 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Thêm mới form dáng</h3>
+                        <p class="text-xs text-slate-400">Tạo chuẩn form dáng may mặc thời trang</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dongModal('modalThemFormDang')" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/admin/form-dang/add}" th:object="${formDang}" method="post" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        Tên form dáng (Fit) <span class="text-rose-500 font-semibold">*</span>
+                    </label>
+                    <input type="text" th:field="*{tenFormDang}"
+                           placeholder="VD: Oversized Fit"
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                    <span class="error" th:if="${#fields.hasErrors('tenFormDang')}" th:errors="*{tenFormDang}"></span>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        Mô tả đặc điểm / Phong cách
+                    </label>
+                    <input type="text" th:field="*{moTa}"
+                           placeholder="VD: Rộng rãi thoải mái, tôn dáng trẻ trung cá tính"
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="checkKichHoatThem" th:field="*{kichHoat}" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
+                    <label for="checkKichHoatThem" class="text-xs font-semibold text-slate-700 cursor-pointer">Kích hoạt sử dụng ngay</label>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="dongModal('modalThemFormDang')"
+                            class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer h-9 px-4 text-sm rounded">
+                        <i class="fa-solid fa-check text-xs"></i>
+                        <span>Lưu form dáng</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- 5. MODAL CẬP NHẬT FORM DÁNG -->
+    <div id="modalSuaFormDang" class="fixed inset-0 z-50 hidden bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-lg w-full p-6 sm:p-7 space-y-5 border border-slate-200">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3.5">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Cập nhật form dáng</h3>
+                        <p class="text-xs text-slate-400">Chỉnh sửa thông số form dáng cắt may</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dongModal('modalSuaFormDang')" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/admin/form-dang/update}" method="post" class="space-y-4">
+                <input type="hidden" id="editFormDangId" name="id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        Tên form dáng (Fit) <span class="text-rose-500 font-semibold">*</span>
+                    </label>
+                    <input type="text" id="editTenFormDang" name="tenFormDang" required
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                        Mô tả đặc điểm / Phong cách
+                    </label>
+                    <input type="text" id="editMoTa" name="moTa"
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                </div>
+
+                <div class="flex items-center gap-2 pt-1">
+                    <input type="checkbox" id="editKichHoat" name="kichHoat" value="true" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer">
+                    <label for="editKichHoat" class="text-xs font-semibold text-slate-700 cursor-pointer">Đang kích hoạt sử dụng</label>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-100">
+                    <button type="button" onclick="dongModal('modalSuaFormDang')"
+                            class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                        Hủy bỏ
+                    </button>
+                    <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer h-9 px-4 text-sm rounded">
+                        <i class="fa-solid fa-check text-xs"></i>
+                        <span>Cập nhật thay đổi</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function moModalThemMoi() {
+            document.getElementById('modalThemFormDang').classList.remove('hidden');
+        }
+        function dongModal(id) {
+            document.getElementById(id).classList.add('hidden');
+        }
+        function moModalSuaBtn(btn) {
+            document.getElementById('editFormDangId').value = btn.getAttribute('data-id');
+            document.getElementById('editTenFormDang').value = btn.getAttribute('data-ten');
+            document.getElementById('editMoTa').value = btn.getAttribute('data-mo-ta') || '';
+            const kh = btn.getAttribute('data-kich-hoat');
+            document.getElementById('editKichHoat').checked = (kh === true || kh === 'true');
+            document.getElementById('modalSuaFormDang').classList.remove('hidden');
+        }
+        function moModalSua(id, ten, moTa, kichHoat) {
+            document.getElementById('editFormDangId').value = id;
+            document.getElementById('editTenFormDang').value = ten;
+            document.getElementById('editMoTa').value = moTa || '';
+            document.getElementById('editKichHoat').checked = (kichHoat === true || kichHoat === 'true');
+            document.getElementById('modalSuaFormDang').classList.remove('hidden');
+        }
+
+        function toggleSelectAll(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function capNhatThanhThaoTacHangLoat() {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+            const bar = document.getElementById('bulkActionBar');
+            const countSpan = document.getElementById('soLuongDaChon');
+            const checkAll = document.getElementById('checkAll');
+
+            if (countSpan) countSpan.textContent = checkedCount;
+
+            if (checkedCount > 0) {
+                if (bar) bar.classList.remove('hidden');
+            } else {
+                if (bar) bar.classList.add('hidden');
+            }
+
+            if (checkAll && checkboxes.length > 0) {
+                checkAll.checked = (checkedCount === checkboxes.length);
+                checkAll.indeterminate = (checkedCount > 0 && checkedCount < checkboxes.length);
+            }
+        }
+
+        function boChonTatCa() {
+            const checkAll = document.getElementById('checkAll');
+            if (checkAll) checkAll.checked = false;
+            document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function xacNhanThaoTac(message) {
+            const checkedCount = document.querySelectorAll('.item-checkbox:checked').length;
+            if (checkedCount === 0) {
+                alert('Vui lòng chọn ít nhất một form dáng để thao tác!');
+                return false;
+            }
+            return confirm(message);
+        }
+    </script>
+</body>
+</html>
