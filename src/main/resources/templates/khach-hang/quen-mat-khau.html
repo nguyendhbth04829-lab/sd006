@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quên mật khẩu & Đặt lại qua Gmail | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Main Content -->
+    <main class="flex-grow flex items-start justify-center pt-12 pb-16 px-4">
+        <div class="w-full max-w-md">
+
+            <div class="text-center mb-8">
+                <a href="/cua-hang" class="text-[17px] font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</a>
+            </div>
+
+            <div class="w-full">
+
+                <!-- Header Icon & Title -->
+                <div class="mb-6">
+                    <h1 class="font-display text-3xl font-medium text-neutral-900">Khôi phục mật khẩu</h1>
+                    <p class="text-sm text-neutral-600 mt-2">Nhận mã xác thực OTP qua email để đặt lại mật khẩu.</p>
+                </div>
+
+                <!-- Step Indicator (Quy trình 2 bước) -->
+                <div class="flex items-center gap-2 mb-6 text-xs font-semibold">
+                    <div class="flex items-center px-3 h-8 rounded transition"
+                         th:classappend="${buoc == null or buoc == 1} ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500'">
+                        <span>Nhập email</span>
+                    </div>
+                    <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+                    <div class="flex items-center px-3 h-8 rounded transition"
+                         th:classappend="${buoc == 2} ? 'bg-blue-600 text-white shadow-xs' : 'bg-slate-100 text-slate-500'">
+                        <span>Nhập OTP và mật khẩu mới</span>
+                    </div>
+                </div>
+
+                <!-- Alert Thông báo Lỗi -->
+                <div th:if="${thongBaoLoi}" class="mb-5 p-3 rounded bg-red-50 border border-red-200 flex items-start text-red-700 text-sm">
+                    <i class="fa-solid fa-circle-exclamation text-sm mr-2 mt-0.5 flex-shrink-0"></i>
+                    <span th:text="${thongBaoLoi}"></span>
+                </div>
+
+                <!-- Alert Thông báo Thành công -->
+                <div th:if="${thongBaoThanhCong}" class="mb-5 p-3 rounded bg-neutral-100 border border-neutral-200 flex items-start text-neutral-800 text-sm">
+                    <i class="fa-solid fa-circle-check text-sm mr-2 mt-0.5 flex-shrink-0"></i>
+                    <span th:text="${thongBaoThanhCong}"></span>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- BƯỚC 1: NHẬP ĐỊA CHỈ GMAIL ĐỂ NHẬN MÃ XÁC THỰC OTP                        -->
+                <!-- ========================================================================= -->
+                <div th:if="${buoc == null or buoc == 1}">
+                    <form th:object="${yeuCauQuenMatKhauRequest}" th:action="@{/khach-hang/quen-mat-khau/gui-otp}" method="post" class="space-y-4">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-neutral-800 mb-1.5">
+                                Email đăng ký <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="email" th:field="*{email}" placeholder="Ví dụ: yourname@gmail.com" required
+                                       class="w-full h-11 px-3 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
+                            </div>
+                            <p class="text-red-600 text-xs mt-1" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+                            <p class="text-[11px] text-neutral-400 mt-1.5 flex items-center gap-1">
+                                <i class="fa-solid fa-circle-info text-[10px] text-blue-500"></i>
+                                Hệ thống sẽ gửi mã OTP gồm 6 chữ số có hiệu lực trong 10 phút.
+                            </p>
+                        </div>
+
+                        <button type="submit"
+                                class="w-full h-12 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold px-4 rounded text-sm transition flex items-center justify-center cursor-pointer mt-4">
+                            <span>Gửi mã OTP qua email</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- ========================================================================= -->
+                <!-- BƯỚC 2: NHẬP MÃ OTP & MẬT KHẨU MỚI                                         -->
+                <!-- ========================================================================= -->
+                <div th:if="${buoc == 2}">
+                    <form th:object="${xacNhanDoiMatKhauRequest}" th:action="@{/khach-hang/quen-mat-khau/dat-lai}" method="post" class="space-y-4">
+                        
+                        <!-- Email (Readonly để người dùng kiểm tra) -->
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-neutral-800 mb-1">
+                                Email nhận mã OTP
+                            </label>
+                            <div class="relative">
+                                <input type="email" th:field="*{email}" readonly
+                                       class="w-full h-11 px-3 rounded border border-neutral-300 bg-neutral-100 text-neutral-700 text-sm outline-none cursor-not-allowed">
+                            </div>
+                        </div>
+
+                        <!-- Mã OTP 6 số -->
+                        <div>
+                            <label for="maOtp" class="block text-sm font-medium text-neutral-800 mb-1.5">
+                                Mã xác thực OTP (6 chữ số) <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="text" th:field="*{maOtp}" placeholder="Nhập 6 chữ số (VD: 849201)" maxlength="6" pattern="[0-9]{6}" required
+                                       class="w-full h-11 px-3 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
+                            </div>
+                            <p class="text-red-600 text-xs mt-1" th:if="${#fields.hasErrors('maOtp')}" th:errors="*{maOtp}"></p>
+                        </div>
+
+                        <!-- Mật khẩu mới -->
+                        <div>
+                            <label for="inputPassMoi" class="block text-sm font-medium text-neutral-800 mb-1.5">
+                                Mật khẩu mới <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="password" id="inputPassMoi" th:field="*{matKhauMoi}" placeholder="Ít nhất 6 ký tự..." required minlength="6"
+                                       class="w-full h-11 pl-3 pr-10 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
+                                <button type="button" onclick="togglePassVisibility('inputPassMoi', 'iconPassMoi')" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-500 hover:text-neutral-800">
+                                    <i class="fa-regular fa-eye text-xs" id="iconPassMoi"></i>
+                                </button>
+                            </div>
+                            <p class="text-red-600 text-xs mt-1" th:if="${#fields.hasErrors('matKhauMoi')}" th:errors="*{matKhauMoi}"></p>
+                        </div>
+
+                        <!-- Xác nhận mật khẩu mới -->
+                        <div>
+                            <label for="inputPassConfirm" class="block text-sm font-medium text-neutral-800 mb-1.5">
+                                Nhập lại mật khẩu mới <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="password" id="inputPassConfirm" th:field="*{xacNhanMatKhauMoi}" placeholder="Xác nhận lại mật khẩu..." required minlength="6"
+                                       class="w-full h-11 pl-3 pr-10 rounded border border-neutral-400 focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 outline-none text-sm transition placeholder:text-neutral-400">
+                                <button type="button" onclick="togglePassVisibility('inputPassConfirm', 'iconPassConfirm')" aria-label="Hiện hoặc ẩn mật khẩu" class="absolute inset-y-0 right-0 pr-3 flex items-center text-neutral-500 hover:text-neutral-800">
+                                    <i class="fa-regular fa-eye text-xs" id="iconPassConfirm"></i>
+                                </button>
+                            </div>
+                            <p class="text-red-600 text-xs mt-1" th:if="${#fields.hasErrors('xacNhanMatKhauMoi')}" th:errors="*{xacNhanMatKhauMoi}"></p>
+                        </div>
+
+                        <!-- Nút hoàn tất đổi mật khẩu -->
+                        <button type="submit"
+                                class="w-full h-12 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold px-4 rounded text-sm transition flex items-center justify-center cursor-pointer mt-4">
+                            <span>Đặt lại mật khẩu</span>
+                        </button>
+                    </form>
+
+                    <!-- Gửi lại mã OTP nếu chưa nhận được -->
+                    <div class="mt-4 pt-4 border-t border-neutral-200 text-center">
+                        <form th:action="@{/khach-hang/quen-mat-khau/gui-otp}" method="post" class="inline">
+                            <input type="hidden" name="email" th:value="${xacNhanDoiMatKhauRequest.email}">
+                            <span class="text-sm text-neutral-600">Chưa nhận được mã OTP?</span>
+                            <button type="submit" class="text-xs text-neutral-900 font-semibold underline ml-1 cursor-pointer">
+                                Gửi lại mã mới
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Footer quay về đăng nhập -->
+                <div class="mt-6 pt-5 border-t border-neutral-200 text-center text-sm text-neutral-600">
+                    Nhớ mật khẩu rồi?
+                    <a href="/khach-hang/dang-nhap" class="text-neutral-900 font-semibold underline ml-1">Đăng nhập ngay</a>
+                </div>
+
+            </div>
+
+            <!-- Footer copyright -->
+            <p class="text-center text-xs text-neutral-500 mt-8">
+                &copy; 2026 SIMPLAIN
+            </p>
+        </div>
+    </main>
+
+    <script>
+        function togglePassVisibility(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input || !icon) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+    </script>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
