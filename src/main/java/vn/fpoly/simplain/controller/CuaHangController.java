@@ -47,6 +47,9 @@ public class CuaHangController {
     @Autowired(required = false)
     private GoiComboService goiComboService;
 
+    @Autowired(required = false)
+    private FlashSaleService flashSaleService;
+
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
                              DanhMucService danhMucService,
@@ -201,6 +204,14 @@ public class CuaHangController {
         model.addAttribute("sapXep", sapXep);
         model.addAttribute("soBoLocDangApDung", soBoLocDangApDung);
 
+        // Nạp đợt Flash Sale đang diễn ra (US6.05) và các Gói Combo ưu đãi (US6.06) nếu module Khuyến mãi đã sẵn sàng
+        if (flashSaleService != null) {
+            try {
+                model.addAttribute("flashSaleHienTai", flashSaleService.layFlashSaleHienTai());
+            } catch (Exception ignored) {
+                model.addAttribute("flashSaleHienTai", null);
+            }
+        }
         if (goiComboService != null) {
             try {
                 model.addAttribute("danhSachComboTrangChu", goiComboService.layDanhSachGoiCombo(
@@ -378,6 +389,37 @@ public class CuaHangController {
                 ? bienTheDangChon.getGiaGoc()
                 : giaBanHienThi;
 
+        ChiTietFlashSale chiTietFlashSaleDangChon = null;
+        Map<Long, Map<String, Object>> mapFlashSaleData = new HashMap<>();
+        if (flashSaleService != null) {
+            Map<Long, ChiTietFlashSale> mapFs = flashSaleService.layMapFlashSaleHienTaiTheoBienTheId();
+            if (mapFs != null) {
+                for (Map.Entry<Long, ChiTietFlashSale> entry : mapFs.entrySet()) {
+                    ChiTietFlashSale ct = entry.getValue();
+                    int daBan = ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0;
+                    int moBan = ct.getSoLuongMoBan() != null ? ct.getSoLuongMoBan() : 0;
+                    Map<String, Object> fsInfo = new HashMap<>();
+                    fsInfo.put("giaFlashSale", ct.getGiaFlashSale());
+                    fsInfo.put("giaBanGoc", ct.getGiaBanGoc());
+                    fsInfo.put("soLuongMoBan", moBan);
+                    fsInfo.put("soLuongDaBan", daBan);
+                    fsInfo.put("conLai", Math.max(0, moBan - daBan));
+                    fsInfo.put("phanTramGiamGia", ct.getPhanTramGiamGia());
+                    mapFlashSaleData.put(entry.getKey(), fsInfo);
+                }
+                if (bienTheDangChon != null && mapFlashSaleData.containsKey(bienTheDangChon.getId())) {
+                    Map<String, Object> curFs = mapFlashSaleData.get(bienTheDangChon.getId());
+                    int conLai = (int) curFs.get("conLai");
+                    if (conLai > 0) {
+                        BigDecimal giaThuong = bienTheDangChon.getGiaBan() != null ? bienTheDangChon.getGiaBan() : giaBanHienThi;
+                        giaGocHienThi = giaGocHienThi != null && giaGocHienThi.compareTo(giaThuong) > 0 ? giaGocHienThi : giaThuong;
+                        giaBanHienThi = (BigDecimal) curFs.get("giaFlashSale");
+                        chiTietFlashSaleDangChon = mapFs.get(bienTheDangChon.getId());
+                    }
+                }
+            }
+        }
+
         String maSkuHienThi = (bienTheDangChon != null && bienTheDangChon.getMaSku() != null)
                 ? bienTheDangChon.getMaSku()
                 : sp.getMaSanPham();
@@ -429,9 +471,9 @@ public class CuaHangController {
         model.addAttribute("danhSachAnhMauDuyNhat", danhSachAnhMauDuyNhat);
         model.addAttribute("danhSachBienThe", dsBienThe);
         model.addAttribute("bienTheDangChon", bienTheDangChon);
-        model.addAttribute("chiTietFlashSaleDangChon", null);
+        model.addAttribute("chiTietFlashSaleDangChon", chiTietFlashSaleDangChon);
         model.addAttribute("giaGocHienThi", giaGocHienThi);
-        model.addAttribute("mapFlashSaleData", Collections.emptyMap());
+        model.addAttribute("mapFlashSaleData", mapFlashSaleData);
         model.addAttribute("anhChinhHienThi", anhChinhHienThi);
         model.addAttribute("soLuongTonKhoHienThi", soLuongTonKhoHienThi);
         model.addAttribute("giaBanHienThi", giaBanHienThi);
