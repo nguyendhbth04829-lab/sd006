@@ -1,0 +1,121 @@
+package vn.fpoly.simplain.controller.advice;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.web.bind.annotation.ControllerAdvice;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import vn.fpoly.simplain.entity.DanhMuc;
+import vn.fpoly.simplain.service.DanhMucService;
+import vn.fpoly.simplain.service.KhachHangService;
+
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Nạp dữ liệu cho header dùng chung của các trang khách hàng
+ * (templates/fragments/header-khach.html): cây danh mục cho mega menu
+ * và khách hàng đang đăng nhập. Chỉ chạy cho trang HTML phía cửa hàng,
+ * bỏ qua /admin, /api và các lời gọi fetch/JSON.
+ */
+@ControllerAdvice(basePackages = "vn.fpoly.simplain.controller")
+public class StoreHeaderModelAttributes {
+
+    private static final String COOKIE_TOKEN = "jwt_token";
+
+    private final DanhMucService danhMucService;
+    private final KhachHangService khachHangService;
+
+    public StoreHeaderModelAttributes(DanhMucService danhMucService, KhachHangService khachHangService) {
+        this.danhMucService = danhMucService;
+        this.khachHangService = khachHangService;
+    }
+
+    @ModelAttribute("headerCayDanhMuc")
+    public List<DanhMuc> napCayDanhMucHeader(HttpServletRequest request) {
+        if (!laTrangCuaHang(request)) return Collections.emptyList();
+        try {
+            return danhMucService.layCayDanhMuc(null, true);
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /** Mega menu Nam / Nữ trên header (dựng từ cây danh mục thật trong CSDL). */
+    @ModelAttribute("headerMenuGioiTinh")
+    public List<DanhMucService.MenuGioiTinh> napMenuGioiTinhHeader(HttpServletRequest request) {
+        if (!laTrangCuaHang(request)) return Collections.emptyList();
+        try {
+            return danhMucService.layMenuTheoGioiTinh();
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
+    }
+
+    /**
+     * Khách hàng đang đăng nhập cho header. Cookie JWT là nguồn chuẩn (giống các controller);
+     * dùng bản lưu trong session nếu có để khỏi truy vấn lại.
+     */
+    @ModelAttribute("headerKhachHang")
+    public Object napKhachHangHeader(HttpServletRequest request) {
+        if (!laTrangCuaHang(request)) return null;
+        String token = layTokenTuCookie(request);
+        if (token == null || token.isBlank()) return null;
+
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            Object daLuu = session.getAttribute("khachHangHienTai");
+            if (daLuu != null) return daLuu;
+        }
+        try {
+            return khachHangService.layThongTinTuToken(token);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private boolean laTrangCuaHang(HttpServletRequest request) {
+        if (request == null) return false;
+        String method = request.getMethod();
+        if (!"GET".equalsIgnoreCase(method) && !"POST".equalsIgnoreCase(method)) return false;
+
+        String uri = request.getRequestURI();
+        if (uri == null
+                || uri.startsWith("/admin")
+                || uri.startsWith("/api")
+                || uri.contains("/api/")
+                || uri.startsWith("/css/")
+                || uri.startsWith("/js/")
+                || uri.startsWith("/images/")
+                || uri.startsWith("/uploads/")
+                || uri.startsWith("/favicon")
+                || uri.startsWith("/v3/api-docs")
+                || uri.startsWith("/docs")) {
+            return false;
+        }
+
+        if ("XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))) {
+            return false;
+        }
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.toLowerCase().contains("application/json")) {
+            return false;
+        }
+        String accept = request.getHeader("Accept");
+        if (accept != null && !accept.isBlank()) {
+            String acceptLower = accept.toLowerCase();
+            if (!acceptLower.contains("text/html") && !acceptLower.contains("*/*")) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private String layTokenTuCookie(HttpServletRequest request) {
+        if (request.getCookies() == null) return null;
+        for (Cookie cookie : request.getCookies()) {
+            if (COOKIE_TOKEN.equals(cookie.getName())) return cookie.getValue();
+        }
+        return null;
+    }
+}

@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    Header dùng chung cho mọi trang khách hàng (Store / hướng A).
+    Dùng: <th:block th:replace="~{fragments/header-khach :: header('danh-muc')}"></th:block>
+    active: 'trang-chu' | 'danh-muc' (Nam/Nữ tự tô theo maDanhMucId) | 'uu-dai' | 'blog' | '' (không mục nào)
+    Null-safe với mọi model attribute: khachHangDangNhap, khachHang, headerKhachHang, hoiVien,
+    soLuongYeuThich, gioHang, cayDanhMuc, headerCayDanhMuc, headerMenuGioiTinh, tuKhoa, maDanhMucId...
+-->
+<th:block th:fragment="header(active)"
+          th:with="kh=${khachHangDangNhap != null ? khachHangDangNhap : (khachHang != null ? khachHang : headerKhachHang)},
+                   cay=${cayDanhMuc != null ? cayDanhMuc : headerCayDanhMuc},
+                   menuGT=${headerMenuGioiTinh != null ? headerMenuGioiTinh : {}},
+                   slYeuThich=${soLuongYeuThich != null ? soLuongYeuThich : 0},
+                   slGioHang=${gioHang != null and gioHang.tongSoLuongItem != null ? gioHang.tongSoLuongItem : 0},
+                   kyTuDau=${kh != null and kh.hoTen != null and !kh.hoTen.isEmpty() ? kh.hoTen.substring(0, 1) : 'K'},
+                   lopActive='text-neutral-900 font-semibold underline underline-offset-[10px] decoration-2 decoration-[#2F4A3A]',
+                   lopThuong='text-neutral-700 hover:text-neutral-900'">
+
+    <!-- Top bar -->
+    <div class="bg-neutral-100 text-neutral-700 text-xs border-b border-neutral-200">
+        <div class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 h-9 flex items-center justify-between gap-4">
+            <p class="truncate">Giao hàng toàn quốc. Đổi trả trong 15 ngày.</p>
+            <div class="hidden sm:flex items-center gap-5 shrink-0">
+                <a href="/khach-hang/don-hang" class="hover:text-neutral-900 hover:underline underline-offset-4">Tra cứu đơn</a>
+                <a href="/khach-hang/voucher" class="hover:text-neutral-900 hover:underline underline-offset-4">Mã giảm giá</a>
+                <a href="tel:1900272737" class="hover:text-neutral-900">1900 272 737</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header class="site-header bg-white border-b border-neutral-200 sticky top-0 z-40">
+        <div class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 h-[66px] flex items-center gap-3 sm:gap-6">
+
+            <!-- Trái: menu mobile + logo + điều hướng -->
+            <div class="flex items-center gap-3 lg:gap-6 xl:gap-10 flex-1 min-w-0">
+                <button type="button" onclick="moMenuMobile()"
+                        class="w-10 h-10 -ml-2 inline-flex items-center justify-center text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100 transition lg:hidden"
+                        aria-label="Mở menu" title="Mở menu">
+                    <i class="fa-solid fa-bars text-lg"></i>
+                </button>
+
+                <a href="/" class="shrink-0 text-[17px] font-bold tracking-[0.16em] text-neutral-900" aria-label="Simplain, về trang chủ">SIMPLAIN</a>
+
+                <nav class="hidden lg:flex ml-auto items-center gap-1 xl:gap-3 text-[15px] whitespace-nowrap" aria-label="Danh mục chính">
+                    <a href="/" class="px-3 xl:px-4 py-2 transition"
+                       th:classappend="${active == 'trang-chu'} ? ${lopActive} : ${lopThuong}"
+                       th:attr="aria-current=${active == 'trang-chu'} ? 'page' : null">Trang chủ</a>
+
+                    <!-- Mega menu Nam / Nữ (kiểu Coolmate): mỗi cột là một nhóm danh mục cha, bên dưới là danh mục con.
+                         Dữ liệu: headerMenuGioiTinh (DanhMucService.layMenuTheoGioiTinh). -->
+                    <a th:if="${menuGT.isEmpty()}" href="/cua-hang" class="px-3 xl:px-4 py-2 transition"
+                       th:classappend="${active == 'danh-muc'} ? ${lopActive} : ${lopThuong}">Sản phẩm</a>
+                    <div th:each="menu : ${menuGT}" th:id="'mega-' + ${menu.ma}" data-mega
+                         class="h-[66px] flex items-center">
+                        <button type="button" data-mega-nut
+                                class="px-3 xl:px-4 py-2 transition cursor-pointer"
+                                th:classappend="${menu.chua(maDanhMucId)} ? ${lopActive} : ${lopThuong}"
+                                th:attr="aria-controls='panel-mega-' + ${menu.ma}"
+                                aria-haspopup="true" aria-expanded="false">
+                            <span th:text="${menu.ten}">Nam</span>
+                        </button>
+
+                        <!-- Đóng/mở bằng JS (rê chuột vào mở, rời ra đóng, bấm nút để bật/tắt, Esc / bấm ra ngoài để đóng) -->
+                        <div th:id="'panel-mega-' + ${menu.ma}" data-mega-panel
+                             class="invisible opacity-0 transition-all duration-200 absolute inset-x-0 top-full z-50 px-4 sm:px-6 lg:px-8 xl:px-12 pointer-events-none">
+                            <div data-mega-hop
+                                 class="pointer-events-auto mx-auto max-w-[1240px] bg-white border border-neutral-200 border-t-0 shadow-[0_8px_24px_rgba(22,22,21,0.08)] flex max-h-[calc(100vh-7rem)] overflow-y-auto">
+                                <!-- Cột trái: lối tắt -->
+                                <div class="w-52 shrink-0 bg-neutral-50 border-r border-neutral-200 p-6 space-y-1 text-sm">
+                                    <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc})} : @{/cua-hang}"
+                                       class="flex items-center justify-between gap-2 py-2 font-semibold text-neutral-900 hover:underline underline-offset-4">
+                                        <span th:text="'Tất cả đồ ' + ${#strings.toLowerCase(menu.ten)}">Tất cả đồ nam</span>
+                                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                                    </a>
+                                    <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc},sapXep='moi-nhat')} : @{/cua-hang(sapXep='moi-nhat')}"
+                                       class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Sản phẩm mới</a>
+                                    <a href="/bo-suu-tap" class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Bộ sưu tập</a>
+                                    <a href="/cua-hang" class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Tất cả sản phẩm</a>
+                                </div>
+
+                                <!-- Các cột nhóm danh mục -->
+                                <div class="flex-1 min-w-0 p-6 xl:p-8 grid grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-7 content-start">
+                                    <div th:each="nhom : ${menu.nhom}" class="min-w-0">
+                                        <a th:href="@{/cua-hang(maDanhMucId=${nhom.id})}"
+                                           th:classappend="${maDanhMucId != null and maDanhMucId == nhom.id} ? 'text-[#2F4A3A]' : 'text-neutral-900'"
+                                           class="group/nhom flex items-center gap-2 pb-2 mb-1.5 border-b border-neutral-200 text-[13px] font-semibold uppercase tracking-[0.04em] hover:text-[#2F4A3A]">
+                                            <span th:text="${nhom.ten}" class="truncate">Áo</span>
+                                            <i class="fa-solid fa-arrow-right text-[11px] transition-transform group-hover/nhom:translate-x-0.5"></i>
+                                        </a>
+                                        <a th:each="con : ${nhom.danhSachCon}"
+                                           th:href="@{/cua-hang(maDanhMucId=${con.id})}"
+                                           th:text="${con.tenDanhMuc}"
+                                           th:classappend="${maDanhMucId != null and maDanhMucId == con.id} ? 'text-[#2F4A3A] font-semibold' : 'text-neutral-600 hover:text-neutral-900'"
+                                           class="block py-1.5 text-sm transition">Áo thun</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="/khach-hang/voucher" class="px-3 xl:px-4 py-2 transition"
+                       th:classappend="${active == 'uu-dai'} ? ${lopActive} : ${lopThuong}"
+                       th:attr="aria-current=${active == 'uu-dai'} ? 'page' : null">Ưu đãi</a>
+                    <a href="/blog" class="px-3 xl:px-4 py-2 transition"
+                       th:classappend="${active == 'blog'} ? ${lopActive} : ${lopThuong}"
+                       th:attr="aria-current=${active == 'blog'} ? 'page' : null">Blog</a>
+                </nav>
+            </div>
+
+            <!-- Giữa: tìm kiếm (phần co giãn) -->
+            <form action="/cua-hang" method="get" role="search"
+                  class="hidden md:flex w-64 lg:w-[240px] xl:w-[380px] 2xl:w-[420px] shrink-0 items-center relative">
+                <input type="hidden" name="maDanhMucId" th:if="${maDanhMucId != null}" th:value="${maDanhMucId}">
+                <input type="hidden" name="maMauSacId" th:if="${maMauSacId != null}" th:value="${maMauSacId}">
+                <input type="hidden" name="maKichThuocId" th:if="${maKichThuocId != null}" th:value="${maKichThuocId}">
+                <input type="hidden" name="mucGia" th:if="${mucGia != null and !mucGia.isEmpty()}" th:value="${mucGia}">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-neutral-500 text-xs pointer-events-none"></i>
+                <input type="search" name="tuKhoa" th:value="${tuKhoa}"
+                       placeholder="Tìm áo polo, sơ mi, quần short..." aria-label="Tìm sản phẩm"
+                       class="w-full h-10 pl-9 pr-3 rounded-[2px] border border-neutral-300 bg-white focus:border-neutral-900 outline-none text-sm transition placeholder:text-neutral-500">
+            </form>
+
+            <!-- Phải: yêu thích, giỏ hàng, tài khoản -->
+            <div class="flex items-center gap-1 sm:gap-2 shrink-0 ml-auto md:ml-0">
+                <a href="/khach-hang/yeu-thich"
+                   class="relative w-10 h-10 inline-flex items-center justify-center text-neutral-900 hover:bg-neutral-100 transition"
+                   aria-label="Yêu thích" title="Yêu thích">
+                    <i class="fa-regular fa-heart text-[17px]"></i>
+                    <span id="badgeWishlistHeader"
+                          th:text="${slYeuThich}"
+                          th:classappend="${slYeuThich == 0} ? 'hidden'"
+                          class="header-badge absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-neutral-900 text-white text-[11px] leading-[18px] font-semibold text-center">0</span>
+                </a>
+
+                <a href="/gio-hang"
+                   class="relative w-10 h-10 inline-flex items-center justify-center text-neutral-900 hover:bg-neutral-100 transition"
+                   aria-label="Giỏ hàng" title="Giỏ hàng">
+                    <i class="fa-solid fa-bag-shopping text-[17px]"></i>
+                    <span id="badgeGioHangHeader"
+                          th:text="${slGioHang}"
+                          th:classappend="${slGioHang == 0} ? 'hidden'"
+                          class="header-badge absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-neutral-900 text-white text-[11px] leading-[18px] font-semibold text-center">0</span>
+                </a>
+
+                <!-- Đã đăng nhập: dropdown tài khoản -->
+                <div th:if="${kh != null}" class="relative group" id="userMenuDropdown">
+                    <button type="button" class="h-10 flex items-center gap-2 pl-1.5 pr-2 hover:bg-neutral-100 transition text-left cursor-pointer"
+                            aria-haspopup="true" aria-label="Tài khoản">
+                        <span class="w-7 h-7 rounded-full bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs uppercase shrink-0 overflow-hidden">
+                            <img loading="lazy" decoding="async"
+                                 th:if="${kh.anhDaiDien != null and !kh.anhDaiDien.isBlank()}"
+                                 th:src="${kh.anhDaiDien}" th:alt="${kh.hoTen}"
+                                 class="w-full h-full object-cover">
+                            <span th:if="${kh.anhDaiDien == null or kh.anhDaiDien.isBlank()}" th:text="${kyTuDau}">K</span>
+                        </span>
+                        <span class="hidden xl:block text-sm text-neutral-900 max-w-[110px] truncate" th:text="${kh.hoTen}">Khách hàng</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-neutral-400 group-hover:rotate-180 transition-transform duration-200"></i>
+                    </button>
+
+                    <div class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-all duration-200 absolute right-0 top-full pt-2 w-72 z-50">
+                        <div class="bg-white border border-neutral-200 shadow-[0_8px_24px_rgba(22,22,21,0.08)] divide-y divide-neutral-200">
+                            <div class="p-4">
+                                <div class="text-sm font-semibold text-neutral-900 truncate" th:text="${kh.hoTen}">Khách hàng</div>
+                                <div class="text-xs text-neutral-500 truncate" th:text="${kh.email != null ? kh.email : kh.soDienThoai}">email@example.com</div>
+                                <div th:if="${hoiVien != null}" class="mt-2 flex items-center justify-between text-xs">
+                                    <span class="inline-flex items-center gap-1 text-neutral-700">
+                                        <i class="fa-solid fa-crown text-[10px] text-[#2F4A3A]"></i>
+                                        <span th:text="${hoiVien.tenHang != null ? hoiVien.tenHang : 'Hội viên'}">Hạng Đồng</span>
+                                    </span>
+                                    <span class="font-mono text-neutral-700"
+                                          th:text="${hoiVien.soDuCoolcash != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
+                                </div>
+                            </div>
+                            <div class="py-1.5 text-sm text-neutral-700">
+                                <a href="/khach-hang/don-hang" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-box text-neutral-400 w-4 text-center"></i><span>Đơn mua của tôi</span>
+                                </a>
+                                <a href="/khach-hang/hoi-vien" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-crown text-neutral-400 w-4 text-center"></i><span>Hội viên &amp; điểm tích lũy</span>
+                                </a>
+                                <a href="/khach-hang/voucher" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-ticket text-neutral-400 w-4 text-center"></i><span>Kho voucher của tôi</span>
+                                </a>
+                                <a href="/khach-hang/yeu-thich" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-regular fa-heart text-neutral-400 w-4 text-center"></i><span>Sản phẩm yêu thích</span>
+                                </a>
+                                <a href="/khach-hang/so-dia-chi" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-location-dot text-neutral-400 w-4 text-center"></i><span>Sổ địa chỉ</span>
+                                </a>
+                                <a href="/khach-hang/thong-tin" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-user-gear text-neutral-400 w-4 text-center"></i><span>Hồ sơ tài khoản</span>
+                                </a>
+                                <a href="/khach-hang/quen-mat-khau" class="flex items-center gap-3 px-4 py-2 hover:bg-neutral-50 hover:text-neutral-900 transition">
+                                    <i class="fa-solid fa-key text-neutral-400 w-4 text-center"></i><span>Đổi mật khẩu</span>
+                                </a>
+                            </div>
+                            <div class="py-1.5">
+                                <a href="/khach-hang/dang-xuat" class="flex items-center gap-3 px-4 py-2 text-sm text-[#B91C1C] hover:bg-neutral-50 transition">
+                                    <i class="fa-solid fa-arrow-right-from-bracket w-4 text-center"></i><span>Đăng xuất</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chưa đăng nhập -->
+                <a th:if="${kh == null}" href="/khach-hang/dang-nhap"
+                   class="h-10 inline-flex items-center gap-2 px-2 sm:px-3 text-sm text-neutral-900 hover:bg-neutral-100 transition"
+                   aria-label="Đăng nhập" title="Đăng nhập">
+                    <i class="fa-regular fa-user text-[17px]"></i>
+                    <span class="hidden sm:inline lg:hidden xl:inline">Đăng nhập</span>
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Drawer menu cho mobile / tablet -->
+    <div id="mobileMenuDrawer" class="fixed inset-0 z-[60] bg-black/40 hidden" onclick="if (event.target === this) dongMenuMobile()">
+        <div class="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white shadow-[0_8px_24px_rgba(22,22,21,0.12)] flex flex-col p-5 overflow-y-auto" role="dialog" aria-label="Menu">
+            <div class="flex items-center justify-between pb-4 border-b border-neutral-200">
+                <a href="/" class="text-[17px] font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</a>
+                <button type="button" onclick="dongMenuMobile()" class="w-10 h-10 inline-flex items-center justify-center text-neutral-500 hover:text-neutral-900 cursor-pointer" aria-label="Đóng menu">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form action="/cua-hang" method="get" role="search" class="relative mt-4">
+                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-neutral-500 text-xs pointer-events-none"></i>
+                <input type="search" name="tuKhoa" th:value="${tuKhoa}" placeholder="Tìm kiếm sản phẩm..." aria-label="Tìm sản phẩm"
+                       class="w-full h-10 pl-9 pr-3 rounded-[2px] border border-neutral-300 bg-white text-sm focus:border-neutral-900 outline-none">
+            </form>
+
+            <nav class="mt-4 space-y-0.5 text-sm" aria-label="Menu mobile">
+                <a href="/" class="block px-3 py-2.5 hover:bg-neutral-50"
+                   th:classappend="${active == 'trang-chu'} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">Trang chủ</a>
+                <a href="/cua-hang" class="block px-3 py-2.5 text-neutral-700 hover:bg-neutral-50">Tất cả sản phẩm</a>
+                <details th:each="menu : ${menuGT}" class="group/gt" th:attr="open=${menu.chua(maDanhMucId)} ? 'open' : null">
+                    <summary class="flex items-center justify-between px-3 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-neutral-50"
+                             th:classappend="${menu.chua(maDanhMucId)} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">
+                        <span th:text="${menu.ten}">Nam</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] text-neutral-400 transition-transform group-open/gt:rotate-180"></i>
+                    </summary>
+                    <div class="pl-3 pb-2">
+                        <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc})} : @{/cua-hang}"
+                           th:text="'Tất cả đồ ' + ${#strings.toLowerCase(menu.ten)}"
+                           class="block px-3 py-2 font-semibold text-neutral-900 hover:bg-neutral-50">Tất cả đồ nam</a>
+                        <div th:each="nhom : ${menu.nhom}" class="mt-1">
+                            <a th:href="@{/cua-hang(maDanhMucId=${nhom.id})}" th:text="${nhom.ten}"
+                               class="block px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.04em] text-neutral-500 hover:text-neutral-900">Áo</a>
+                            <a th:each="con : ${nhom.danhSachCon}"
+                               th:href="@{/cua-hang(maDanhMucId=${con.id})}"
+                               th:text="${con.tenDanhMuc}"
+                               th:classappend="${maDanhMucId != null and maDanhMucId == con.id} ? 'font-semibold text-neutral-900' : 'text-neutral-700'"
+                               class="block px-3 py-1.5 hover:bg-neutral-50">Áo thun</a>
+                        </div>
+                    </div>
+                </details>
+                <div class="h-px bg-neutral-200 my-2"></div>
+                <a href="/khach-hang/voucher" class="block px-3 py-2.5 hover:bg-neutral-50"
+                   th:classappend="${active == 'uu-dai'} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">Ưu đãi</a>
+                <a href="/blog" class="block px-3 py-2.5 hover:bg-neutral-50"
+                   th:classappend="${active == 'blog'} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">Blog</a>
+                <a href="/khach-hang/don-hang" class="block px-3 py-2.5 text-neutral-700 hover:bg-neutral-50">Tra cứu đơn hàng</a>
+            </nav>
+
+            <div class="mt-auto pt-4 border-t border-neutral-200 space-y-3">
+                <div th:if="${kh != null}" class="flex items-center gap-3">
+                    <span class="w-8 h-8 rounded-full bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs uppercase shrink-0" th:text="${kyTuDau}">K</span>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-sm font-semibold text-neutral-900 truncate" th:text="${kh.hoTen}">Khách hàng</div>
+                        <div class="text-xs text-neutral-500" th:if="${hoiVien != null}" th:text="${hoiVien.tenHang}">Hạng Đồng</div>
+                    </div>
+                </div>
+                <div th:if="${kh != null}" class="grid grid-cols-2 gap-2 text-sm">
+                    <a href="/khach-hang/thong-tin" class="h-10 inline-flex items-center justify-center border border-neutral-300 text-neutral-900">Hồ sơ</a>
+                    <a href="/khach-hang/dang-xuat" class="h-10 inline-flex items-center justify-center border border-neutral-300 text-[#B91C1C]">Đăng xuất</a>
+                </div>
+                <div th:if="${kh == null}" class="grid grid-cols-2 gap-2 text-sm">
+                    <a href="/khach-hang/dang-nhap" class="h-10 inline-flex items-center justify-center border border-neutral-300 text-neutral-900">Đăng nhập</a>
+                    <a href="/khach-hang/dang-ky" class="h-10 inline-flex items-center justify-center bg-neutral-900 text-white">Đăng ký</a>
+                </div>
+                <div class="text-center text-xs text-neutral-500">Hotline: <a href="tel:1900272737" class="text-neutral-900">1900 272 737</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Nút lên đầu trang -->
+    <button type="button" id="nutLenDauTrang" aria-label="Lên đầu trang" title="Lên đầu trang"
+            onclick="window.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })"
+            class="fixed right-4 bottom-4 sm:right-6 sm:bottom-6 z-40 w-11 h-11 rounded-full bg-white border border-neutral-300 text-neutral-900 hover:border-neutral-900 flex items-center justify-center shadow-[0_2px_8px_rgba(22,22,21,0.08)] transition-opacity duration-200 opacity-0 pointer-events-none cursor-pointer"
+            tabindex="-1">
+        <i class="fa-solid fa-chevron-up text-sm" aria-hidden="true"></i>
+    </button>
+
+    <script>
+        (function () {
+            // Nút lên đầu trang: hiện sau khi cuộn 600px
+            var nutLen = document.getElementById('nutLenDauTrang');
+            if (nutLen) {
+                var capNhatNutLen = function () {
+                    // Ẩn khi đã cuộn tới vùng footer để không che chữ / link ở cuối trang
+                    var ganCuoiTrang = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 320);
+                    var hien = window.scrollY > 600 && !ganCuoiTrang;
+                    nutLen.classList.toggle('opacity-0', !hien);
+                    nutLen.classList.toggle('pointer-events-none', !hien);
+                    nutLen.tabIndex = hien ? 0 : -1;
+                };
+                window.addEventListener('scroll', capNhatNutLen, { passive: true });
+                capNhatNutLen();
+            }
+
+            // Mega menu Nam / Nữ: điều khiển bằng trạng thái rõ ràng thay vì :focus-within
+            // (bấm vào nút thì nút giữ focus nên menu không đóng khi rê chuột ra ngoài). Mỗi lúc chỉ mở một menu.
+            var dsMega = [];
+            var dongMegaKhac = function (giuLai) {
+                dsMega.forEach(function (m) { if (m !== giuLai) m.dat(false); });
+            };
+            Array.prototype.forEach.call(document.querySelectorAll('[data-mega]'), function (mega) {
+                var nutMega = mega.querySelector('[data-mega-nut]');
+                var panelMega = mega.querySelector('[data-mega-panel]');
+                var muiTen = mega.querySelector('[data-mega-muiten]');
+                if (!nutMega || !panelMega) return;
+                // Chỉ tính là "đang ở trong menu" khi chuột nằm trên nút hoặc trên hộp trắng của menu.
+                // Lớp bọc ngoài trong suốt (rộng hết màn hình) không bắt chuột nên rê ra hai bên / xuống banner sẽ đóng.
+                var hopMega = mega.querySelector('[data-mega-hop]') || panelMega;
+                var hengioDong = null;
+                var m = {};
+                var datMega = m.dat = function (mo) {
+                    clearTimeout(hengioDong);
+                    hengioDong = null;
+                    if (mo) dongMegaKhac(m);
+                    panelMega.classList.toggle('invisible', !mo);
+                    panelMega.classList.toggle('opacity-0', !mo);
+                    nutMega.setAttribute('aria-expanded', mo ? 'true' : 'false');
+                    if (muiTen) muiTen.classList.toggle('rotate-180', mo);
+                };
+                dsMega.push(m);
+                var dangMo = function () { return nutMega.getAttribute('aria-expanded') === 'true'; };
+                var trongMenu = function (el) { return !!el && (nutMega.contains(el) || hopMega.contains(el)); };
+                var huyDong = function () { clearTimeout(hengioDong); hengioDong = null; };
+                var henDong = function () {
+                    clearTimeout(hengioDong);
+                    hengioDong = setTimeout(function () { datMega(false); }, 150);
+                };
+                nutMega.addEventListener('mouseenter', function () { huyDong(); datMega(true); });
+                hopMega.addEventListener('mouseenter', function () { if (dangMo()) huyDong(); });
+                nutMega.addEventListener('mouseleave', function (e) { if (!trongMenu(e.relatedTarget)) henDong(); });
+                hopMega.addEventListener('mouseleave', function (e) { if (!trongMenu(e.relatedTarget)) henDong(); });
+                // Dự phòng: chuột đang ở ngoài cả nút lẫn hộp menu thì đóng (kể cả khi trình duyệt bỏ sót mouseleave)
+                document.addEventListener('mousemove', function (e) {
+                    if (!dangMo()) return;
+                    if (trongMenu(e.target)) { huyDong(); } else if (hengioDong === null) { henDong(); }
+                }, { passive: true });
+                nutMega.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    datMega(!dangMo());
+                    if (!dangMo()) nutMega.blur();
+                });
+                document.addEventListener('click', function (e) {
+                    if (dangMo() && !mega.contains(e.target)) datMega(false);
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape' && dangMo()) { datMega(false); nutMega.focus(); }
+                });
+                mega.addEventListener('focusout', function (e) {
+                    if (!mega.contains(e.relatedTarget)) datMega(false);
+                });
+                // Bấm một mục trong menu thì đóng lại
+                panelMega.addEventListener('click', function (e) {
+                    if (e.target.closest('a')) datMega(false);
+                });
+            });
+
+            // Menu mobile
+            window.moMenuMobile = function () {
+                var d = document.getElementById('mobileMenuDrawer');
+                if (d) d.classList.remove('hidden');
+            };
+            window.dongMenuMobile = function () {
+                var d = document.getElementById('mobileMenuDrawer');
+                if (d) d.classList.add('hidden');
+            };
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') window.dongMenuMobile();
+            });
+
+            // Badge header: đặt số, ẩn khi bằng 0
+            window.datBadgeHeader = function (id, soLuong) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                var n = Math.max(0, parseInt(soLuong, 10) || 0);
+                el.textContent = n > 99 ? '99+' : String(n);
+                el.dataset.soLuong = String(n);
+                el.classList.toggle('hidden', n === 0);
+            };
+            window.congBadgeHeader = function (id, delta) {
+                var el = document.getElementById(id);
+                if (!el) return;
+                var hienTai = parseInt(el.dataset.soLuong || el.textContent, 10) || 0;
+                window.datBadgeHeader(id, hienTai + delta);
+            };
+
+            // Đồng bộ số lượng thật từ máy chủ (mọi trang đều đúng, kể cả khi controller không nạp)
+            function dongBo() {
+                fetch('/gio-hang/api/dem-so-luong', { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) { if (d && d.tongSoLuong !== undefined) window.datBadgeHeader('badgeGioHangHeader', d.tongSoLuong); })
+                    .catch(function () {});
+                fetch('/khach-hang/yeu-thich/so-luong', { headers: { 'Accept': 'application/json' } })
+                    .then(function (r) { return r.ok ? r.json() : null; })
+                    .then(function (d) { if (d && d.soLuong !== undefined) window.datBadgeHeader('badgeWishlistHeader', d.soLuong); })
+                    .catch(function () {});
+            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', dongBo);
+            else dongBo();
+            // Trang được khôi phục từ bfcache (nút Back) cũng cần số mới
+            window.addEventListener('pageshow', function (e) { if (e.persisted) dongBo(); });
+        })();
+    </script>
+    <!-- Bấm ra vùng tối bên ngoài để đóng cửa sổ (modal) -->
+    <script src="/js/dong-modal-ngoai.js?v=20261202a"></script>
+    <script src="/js/anh-du-phong.js?v=20261202a"></script>
+</th:block>
+</body>
+</html>

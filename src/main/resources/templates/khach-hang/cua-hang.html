@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cửa hàng Thời trang Nam — Tìm kiếm &amp; Lọc Sản phẩm | SIMPLAIN STORE</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('danh-muc')}"></th:block>
+
+
+    <!-- Ô danh mục: danh mục cha (hoặc danh mục con của nhánh đang chọn); bấm để lọc -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-8" aria-label="Danh mục sản phẩm">
+        <div class="flex items-end justify-between gap-4 mb-5">
+            <div>
+                <h1 class="font-display text-4xl text-neutral-900"
+                    th:text="${nhanhDanhMucDangChon != null ? nhanhDanhMucDangChon.tenDanhMuc : 'Tất cả sản phẩm'}">Tất cả sản phẩm</h1>
+            </div>
+            <a th:if="${maDanhMucId != null}" href="/cua-hang" class="text-sm text-neutral-900 underline underline-offset-4 shrink-0">Tất cả danh mục</a>
+        </div>
+        <div th:if="${oDanhMuc != null and !oDanhMuc.isEmpty()}" data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto snap-x">
+                <a th:each="dm, it : ${oDanhMuc}"
+                   th:href="@{/cua-hang(maDanhMucId=${dm.id})}"
+                   th:with="dangChon=${maDanhMucId != null and maDanhMucId == dm.id},
+                            anh=${anhDanhMuc != null and anhDanhMuc.get(dm.id) != null ? anhDanhMuc.get(dm.id) : '/images/tam/danh-muc-' + (it.index % 8 + 1) + '.jpg'}"
+                   th:attr="aria-current=${dangChon} ? 'page' : null"
+                   class="group snap-start shrink-0 w-[36%] sm:w-[22%] lg:w-[calc((100%-7rem)/8)] min-w-[110px]">
+                    <span class="block aspect-[4/3] overflow-hidden bg-white border border-neutral-200"
+                          th:classappend="${dangChon} ? 'outline outline-2 outline-offset-2 outline-neutral-900' : ''">
+                        <img th:src="${anh}" th:alt="${dm.tenDanhMuc}" loading="lazy" decoding="async"
+                             onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/danh-muc-1.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+                             class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.04]">
+                    </span>
+                    <span class="block pt-2 text-sm text-neutral-900 truncate group-hover:underline underline-offset-4"
+                          th:classappend="${dangChon} ? 'font-semibold' : ''" th:text="${dm.tenDanhMuc}">Áo thun</span>
+                </a>
+            </div>
+            <button type="button" data-truoc aria-label="Danh mục trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-xs"></i>
+            </button>
+            <button type="button" data-sau aria-label="Danh mục tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-10 h-10 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Thẻ neo cuộn tới danh sách -->
+    <div id="danhSachSanPhamSection"></div>
+
+    <!-- Nội dung chính: Cột Trái (Sidebar Bộ Lọc Filter) + Cột Phải (Grid Sản phẩm) Full Màn Hình -->
+    <main class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-6 pb-8 flex-1">
+
+        <!-- Cảnh báo lỗi chuyển hướng (ví dụ từ Thanh toán / Sản phẩm ngừng bán) -->
+        <div th:if="${thongBaoLoi}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fa-solid fa-circle-exclamation mr-2 text-base"></i>
+                <span th:text="${thongBaoLoi}"></span>
+            </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-red-700 hover:text-red-900 ml-4 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- Cảnh báo lỗi Validate Khoảng Giá (nếu có) -->
+        <div th:if="${loiLoc}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
+            <div class="flex items-center">
+                <i class="fa-solid fa-triangle-exclamation mr-2 text-base"></i>
+                <span th:text="${loiLoc}"></span>
+            </div>
+            <a href="/cua-hang" class="text-red-700 underline font-medium ml-4">Đặt lại bộ lọc</a>
+        </div>
+
+        <div class="flex items-center justify-between gap-4 mb-6">
+            <button type="button" id="nutAnHienBoLoc" onclick="anHienBoLoc()" aria-controls="cotBoLoc" aria-expanded="true"
+                    class="inline-flex items-center gap-2 h-10 px-4 border border-neutral-300 hover:border-neutral-900 text-sm text-neutral-900 transition cursor-pointer">
+                <i class="fa-solid fa-sliders text-xs" aria-hidden="true"></i>
+                <span data-nhan>Ẩn bộ lọc</span>
+                <span th:if="${soBoLocDangApDung > 0}" class="min-w-[20px] h-5 px-1 rounded-full bg-neutral-900 text-white text-xs leading-5 text-center" th:text="${soBoLocDangApDung}">1</span>
+            </button>
+        </div>
+
+        <div id="luoiCuaHang" class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- ======================================================================= -->
+            <!-- CỘT TRÁI (3/12): BỘ LỌC FILTER THEO GIÁ, MÀU, SIZE, DANH MỤC & TÌM KIẾM -->
+            <!-- ======================================================================= -->
+            <aside id="cotBoLoc" class="lg:col-span-3" aria-label="Bộ lọc sản phẩm">
+                <form action="/cua-hang" method="get" id="formBoLocStorefront" onsubmit="event.preventDefault(); locSanPhamAjax();"
+                      class="bg-white p-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:pr-2 no-scrollbar">
+
+                    <input type="hidden" name="sapXep" id="hiddenSapXep" th:value="${sapXep}">
+
+                    <div class="flex items-center justify-between pb-2">
+                        <h2 class="font-display text-2xl font-medium text-neutral-900">
+                            <span>Bộ lọc</span>
+                        </h2>
+                        <a th:if="${soBoLocDangApDung > 0}" href="/cua-hang"
+                           class="text-xs font-medium text-neutral-700 underline underline-offset-4 hover:text-neutral-900 flex items-center gap-1">
+                            Xóa lọc (<span th:text="${soBoLocDangApDung}">0</span>)
+                        </a>
+                    </div>
+
+                    <!-- 1. TÌM KIẾM TEXT (tuKhoa) -->
+                    <div class="space-y-2">
+                        <label class="block text-sm font-semibold text-neutral-900">
+                            Tìm kiếm
+                        </label>
+                        <div class="relative">
+                            <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                                   placeholder="Tên, mã, chất liệu..."
+                                   oninput="clearTimeout(window.searchDebounce); window.searchDebounce = setTimeout(locSanPhamAjax, 450);"
+                                   class="w-full h-10 px-3 border border-neutral-400 bg-white focus:border-neutral-900 outline-none text-sm transition">
+                        </div>
+                    </div>
+
+                    <details class="bo-loc-nhom border-t border-neutral-200" th:open="${maDanhMucId != null}">
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Danh mục</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 space-y-2.5">
+                        <div class="space-y-1.5 max-h-72 overflow-y-auto pr-1">
+                            <!-- Tất cả danh mục -->
+                            <label class="flex items-center justify-between px-3 py-2 cursor-pointer transition text-sm select-none"
+                                   th:classappend="${maDanhMucId == null} ? 'bg-neutral-900 text-white font-medium' : 'hover:bg-neutral-100 text-neutral-700'">
+                                <span class="flex items-center gap-2">
+                                    <input type="radio" name="maDanhMucId" value=""
+                                           th:checked="${maDanhMucId == null}"
+                                           onchange="locSanPhamAjax()"
+                                           class="accent-blue-600">
+                                    <span class="font-medium">Tất cả sản phẩm</span>
+                                </span>
+                            </label>
+
+                            <!-- Khối Phân Cấp Cha - Con -->
+                            <div th:if="${cayDanhMuc != null and !cayDanhMuc.empty}" th:each="cha : ${cayDanhMuc}" class="space-y-1">
+                                <!-- Danh mục Cha -->
+                                <label class="flex items-center justify-between px-3 py-2 cursor-pointer transition text-sm select-none"
+                                       th:classappend="${maDanhMucId != null and maDanhMucId == cha.id} ? 'bg-neutral-900 text-white font-semibold' : 'hover:bg-neutral-100 text-neutral-900 font-semibold'">
+                                    <span class="flex items-center gap-2">
+                                        <input type="radio" name="maDanhMucId" th:value="${cha.id}"
+                                               th:checked="${maDanhMucId != null and maDanhMucId == cha.id}"
+                                               onchange="locSanPhamAjax()"
+                                               class="accent-blue-600">
+                                        <i class="fa-solid fa-folder text-xs" th:classappend="${maDanhMucId != null and maDanhMucId == cha.id} ? 'text-white' : 'text-neutral-500'"></i>
+                                        <span th:text="${cha.tenDanhMuc}">Áo</span>
+                                    </span>
+                                    <span class="text-xs px-1.5"
+                                          th:classappend="${maDanhMucId != null and maDanhMucId == cha.id} ? 'text-white' : 'text-neutral-500'"
+                                          th:text="${cha.danhMucConList != null ? cha.danhMucConList.size() : 0}">4</span>
+                                </label>
+
+                                <!-- Danh mục Con thụt lề -->
+                                <div class="pl-4 space-y-0.5 border-l border-neutral-200 ml-3">
+                                    <label th:each="con : ${cha.danhMucConList}"
+                                           class="flex items-center justify-between px-2.5 py-1.5 cursor-pointer transition text-sm select-none"
+                                           th:classappend="${maDanhMucId != null and maDanhMucId == con.id} ? 'bg-neutral-900 text-white font-medium' : 'hover:bg-neutral-100 text-neutral-700'">
+                                        <span class="flex items-center gap-1.5">
+                                            <input type="radio" name="maDanhMucId" th:value="${con.id}"
+                                                   th:checked="${maDanhMucId != null and maDanhMucId == con.id}"
+                                                   onchange="locSanPhamAjax()"
+                                                   class="accent-blue-600">
+                                            <span th:text="${con.tenDanhMuc}">Áo thun</span>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Fallback dạng phẳng nếu không có cayDanhMuc -->
+                            <div th:unless="${cayDanhMuc != null and !cayDanhMuc.empty}">
+                                <label th:each="dm : ${danhSachDanhMuc}"
+                                       class="flex items-center justify-between px-3 py-2 cursor-pointer transition text-sm"
+                                       th:classappend="${maDanhMucId != null and maDanhMucId == dm.id} ? 'bg-neutral-900 text-white font-medium' : 'hover:bg-neutral-100 text-neutral-700'">
+                                    <span class="flex items-center gap-2">
+                                        <input type="radio" name="maDanhMucId" th:value="${dm.id}"
+                                               th:checked="${maDanhMucId != null and maDanhMucId == dm.id}"
+                                               onchange="locSanPhamAjax()"
+                                               class="accent-blue-600">
+                                        <span th:text="${dm.maDanhMucCha != null ? '↳ ' + dm.tenDanhMuc : dm.tenDanhMuc}">Áo Polo Nam</span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+                        </div>
+                    </details>
+                    <details class="bo-loc-nhom border-t border-neutral-200" th:if="${danhSachBoSuuTap != null and !danhSachBoSuuTap.empty}" th:open="${maBoSuuTapId != null}">
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Bộ sưu tập</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 space-y-2.5">
+                            <a href="/bo-suu-tap" class="inline-block text-xs text-neutral-900 underline underline-offset-4">Xem tất cả bộ sưu tập</a>
+                        <div class="space-y-1 max-h-48 overflow-y-auto pr-1">
+                            <label class="flex items-center justify-between px-3 py-2 cursor-pointer transition text-sm"
+                                   th:classappend="${maBoSuuTapId == null} ? 'bg-neutral-900 text-white font-medium' : 'hover:bg-neutral-100 text-neutral-700'">
+                                <span class="flex items-center gap-2">
+                                    <input type="radio" name="maBoSuuTapId" value=""
+                                           th:checked="${maBoSuuTapId == null}"
+                                           onchange="locSanPhamAjax()"
+                                           class="accent-blue-600">
+                                    <span>Tất cả BST</span>
+                                </span>
+                            </label>
+
+                            <label th:each="bst : ${danhSachBoSuuTap}"
+                                   class="flex items-center justify-between px-3 py-2 cursor-pointer transition text-sm"
+                                   th:classappend="${maBoSuuTapId != null and maBoSuuTapId == bst.id} ? 'bg-neutral-900 text-white font-medium' : 'hover:bg-neutral-100 text-neutral-700'">
+                                <span class="flex items-center gap-2 truncate">
+                                    <input type="radio" name="maBoSuuTapId" th:value="${bst.id}"
+                                           th:checked="${maBoSuuTapId != null and maBoSuuTapId == bst.id}"
+                                           onchange="locSanPhamAjax()"
+                                           class="accent-blue-600">
+                                    <span th:text="${bst.tenBoSuuTap}" class="truncate">BST</span>
+                                </span>
+                            </label>
+                        </div>
+                        </div>
+                    </details>
+                    <details class="bo-loc-nhom border-t border-neutral-200" th:open="${(mucGia != null and !mucGia.isEmpty()) or (giaTu != null and !giaTu.isEmpty()) or (giaDen != null and !giaDen.isEmpty())}">
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Khoảng giá</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 space-y-2.5">
+                        <!-- Các mức giá chọn nhanh -->
+                        <div class="grid grid-cols-2 gap-2 text-sm">
+                            <button type="button" onclick="chonMucGiaNhanh('')"
+                                    th:classappend="${(mucGia == null or mucGia.empty) and (giaTu == null or giaTu.empty) and (giaDen == null or giaDen.empty)} ? 'bg-neutral-900 text-white font-medium border-neutral-900' : 'bg-white text-neutral-700 border-neutral-400 hover:border-neutral-900'"
+                                    class="h-10 px-2.5 border text-center transition cursor-pointer">
+                                Tất cả giá
+                            </button>
+                            <button type="button" onclick="chonMucGiaNhanh('duoi-200k')"
+                                    th:classappend="${mucGia == 'duoi-200k'} ? 'bg-neutral-900 text-white font-medium border-neutral-900' : 'bg-white text-neutral-700 border-neutral-400 hover:border-neutral-900'"
+                                    class="h-10 px-2.5 border text-center transition cursor-pointer">
+                                Dưới 200k
+                            </button>
+                            <button type="button" onclick="chonMucGiaNhanh('200k-350k')"
+                                    th:classappend="${mucGia == '200k-350k'} ? 'bg-neutral-900 text-white font-medium border-neutral-900' : 'bg-white text-neutral-700 border-neutral-400 hover:border-neutral-900'"
+                                    class="h-10 px-2.5 border text-center transition cursor-pointer">
+                                200k - 350k
+                            </button>
+                            <button type="button" onclick="chonMucGiaNhanh('tren-350k')"
+                                    th:classappend="${mucGia == 'tren-350k'} ? 'bg-neutral-900 text-white font-medium border-neutral-900' : 'bg-white text-neutral-700 border-neutral-400 hover:border-neutral-900'"
+                                    class="h-10 px-2.5 border text-center transition cursor-pointer">
+                                Trên 350k
+                            </button>
+                        </div>
+                        <input type="hidden" name="mucGia" id="inputMucGia" th:value="${mucGia}">
+
+                        <!-- Nhập khoảng giá tùy chỉnh -->
+                        <div class="pt-1">
+                            <span class="block text-xs text-neutral-500 mb-2">Hoặc nhập khoảng giá:</span>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="number" name="giaTu" id="inputGiaTu" th:value="${giaTu}" min="0" step="any"
+                                       placeholder="Giá từ (0)"
+                                       oninput="document.getElementById('inputMucGia').value=''"
+                                       class="w-full h-10 px-3 border border-neutral-400 bg-white focus:border-neutral-900 outline-none text-sm">
+                                <input type="number" name="giaDen" id="inputGiaDen" th:value="${giaDen}" min="0" step="any"
+                                       placeholder="Giá đến"
+                                       oninput="document.getElementById('inputMucGia').value=''"
+                                       class="w-full h-10 px-3 border border-neutral-400 bg-white focus:border-neutral-900 outline-none text-sm">
+                            </div>
+                        </div>
+                        </div>
+                    </details>
+                    <details class="bo-loc-nhom border-t border-neutral-200" th:open="${maMauSacId != null}">
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Màu sắc</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 space-y-2.5">
+                            <button th:if="${maMauSacId != null}" type="button" onclick="chonMauSac('')"
+                                    class="text-xs font-medium text-neutral-900 underline underline-offset-4 cursor-pointer">Bỏ chọn màu</button>
+                        <input type="hidden" name="maMauSacId" id="inputMaMauSacId" th:value="${maMauSacId}">
+
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button"
+                                    th:each="ms : ${danhSachMauSac}"
+                                    th:onclick="'chonMauSac(' + ${ms.id} + ')'"
+                                    th:classappend="${maMauSacId != null and maMauSacId == ms.id} ? 'border-neutral-900 bg-neutral-900 text-white font-medium' : 'border-neutral-400 bg-white text-neutral-700 hover:border-neutral-900'"
+                                    class="flex items-center gap-2 h-10 px-3 border text-left text-sm transition cursor-pointer">
+                                <span class="w-4 h-4 rounded-full border border-neutral-300 flex-shrink-0"
+                                      th:style="'background-color:' + ${ms.maMau}"></span>
+                                <span class="truncate text-sm" th:text="${ms.tenMau}">Đen</span>
+                            </button>
+                        </div>
+                        </div>
+                    </details>
+                    <details class="bo-loc-nhom border-t border-neutral-200" th:open="${maKichThuocId != null}">
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Kích thước</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 space-y-2.5">
+                            <button th:if="${maKichThuocId != null}" type="button" onclick="chonKichThuoc('')"
+                                    class="text-xs font-medium text-neutral-900 underline underline-offset-4 cursor-pointer">Bỏ chọn size</button>
+                        <input type="hidden" name="maKichThuocId" id="inputMaKichThuocId" th:value="${maKichThuocId}">
+
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button"
+                                    th:each="kt : ${danhSachKichThuoc}"
+                                    th:onclick="'chonKichThuoc(' + ${kt.id} + ')'"
+                                    th:text="${kt.maKichThuoc != null and #strings.length(kt.maKichThuoc) <= 4 ? kt.maKichThuoc : kt.tenKichThuoc}"
+                                    th:title="${kt.tenKichThuoc}"
+                                    th:classappend="${maKichThuocId != null and maKichThuocId == kt.id} ? 'bg-neutral-900 text-white border-neutral-900 font-semibold' : 'bg-white text-neutral-900 border-neutral-400 hover:border-neutral-900 font-medium'"
+                                    class="h-10 px-2 border text-sm text-center transition cursor-pointer">
+                                L
+                            </button>
+                        </div>
+                        </div>
+                    </details>
+
+                    <!-- Nút Submit Áp dụng Bộ lọc -->
+                    <div class="pt-2 space-y-2">
+                        <button type="submit"
+                                class="w-full h-10 bg-neutral-900 hover:bg-black text-white font-medium px-4 text-sm transition cursor-pointer">
+                            Áp dụng bộ lọc
+                        </button>
+                        <a href="/cua-hang"
+                           class="block w-full text-center py-2 px-4 text-neutral-700 hover:text-neutral-900 underline underline-offset-4 text-sm transition">
+                            Đặt lại
+                        </a>
+                    </div>
+                </form>
+            </aside>
+
+            <!-- ======================================================================= -->
+            <!-- CỘT PHẢI (9/12): HIỂN THỊ GRID SẢN PHẨM (PRODUCT GRID - US10)          -->
+            <!-- ======================================================================= -->
+            <section class="lg:col-span-9 space-y-6 transition-opacity duration-200" id="khuVucDanhSachSanPham" th:fragment="khuVucDanhSachSanPham">
+
+                <!-- Thanh Toolbar: Tổng số kết quả + Sắp xếp -->
+                <div class="border-b border-neutral-200 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="text-sm text-neutral-700">
+                            Hiển thị <span class="font-semibold text-neutral-900" th:text="${#lists.size(danhSachSanPham)}">0</span>
+                            trên tổng số <span class="font-semibold text-neutral-900" th:text="${tongKetQua}">0</span> sản phẩm
+                        </span>
+
+                        <!-- Nhãn từ khóa đang tìm -->
+                        <span th:if="${tuKhoa != null and !tuKhoa.empty}"
+                              class="inline-flex items-center gap-1.5 bg-neutral-100 text-neutral-700 px-2.5 py-1 text-xs font-medium">
+                            <span>Từ khóa: "<span th:text="${tuKhoa}"></span>"</span>
+                        </span>
+                    </div>
+
+                    <!-- Bộ chọn Sắp xếp sản phẩm -->
+                    <div class="flex items-center gap-3 sm:ml-auto">
+                        <label for="chonSapXep" class="text-sm text-neutral-500 whitespace-nowrap">Sắp xếp theo</label>
+                        <div class="relative">
+                            <select id="chonSapXep" onchange="doiSapXep(this.value)"
+                                    class="appearance-none h-10 pl-0 pr-7 bg-transparent border-0 border-b border-neutral-900 rounded-none focus:outline-none focus:border-b-2 text-sm font-medium text-neutral-900 cursor-pointer">
+                                <option value="noi-bat" th:selected="${sapXep == null or sapXep == 'noi-bat'}">Mặc định</option>
+                                <option value="moi-nhat" th:selected="${sapXep == 'moi-nhat'}">Mới nhất</option>
+                                <option value="gia-tang" th:selected="${sapXep == 'gia-tang'}">Giá thấp đến cao</option>
+                                <option value="gia-giam" th:selected="${sapXep == 'gia-giam'}">Giá cao đến thấp</option>
+                                <option value="ten-az" th:selected="${sapXep == 'ten-az'}">Tên A đến Z</option>
+                                <option value="ten-za" th:selected="${sapXep == 'ten-za'}">Tên Z đến A</option>
+                            </select>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-900 absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GRID SẢN PHẨM (3 CỘT TRÊN DESKTOP, 2 CỘT TABLET, 1 CỘT MOBILE) -->
+                <div th:if="${not #lists.isEmpty(danhSachSanPham)}"
+                     class="luoi-san-pham grid grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-6">
+                    <th:block th:each="sp : ${danhSachSanPham}"><article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article></th:block>
+                </div>
+
+                <!-- Trạng thái Không tìm thấy sản phẩm nào khớp bộ lọc -->
+                <div th:if="${#lists.isEmpty(danhSachSanPham)}"
+                     class="border border-neutral-200 p-12 text-center space-y-4">
+                    <div class="space-y-2">
+                        <h3 class="font-display text-2xl font-medium text-neutral-900">Không tìm thấy sản phẩm phù hợp</h3>
+                        <p class="text-sm text-neutral-500 max-w-md mx-auto">
+                            Hãy thử đổi từ khóa, mở rộng khoảng giá hoặc bỏ bớt lựa chọn màu sắc và kích thước.
+                        </p>
+                    </div>
+                    <div>
+                        <a href="/cua-hang"
+                           class="inline-flex items-center gap-2 bg-neutral-900 hover:bg-black text-white text-sm font-medium h-10 px-5 transition">
+                            Xem tất cả sản phẩm
+                        </a>
+                    </div>
+                </div>
+
+                <!-- BANNER GIỮA TRANG (HOME_MIDDLE - US30) -->
+                <div th:if="${bannerMiddle != null}" class="my-6 overflow-hidden border border-neutral-200">
+                    <a th:href="${bannerMiddle.duongDanDich != null && !bannerMiddle.duongDanDich.isBlank() ? bannerMiddle.duongDanDich : '/cua-hang'}">
+                        <img loading="lazy" decoding="async" th:src="${bannerMiddle.hinhAnhUrl}" th:alt="${bannerMiddle.tieuDe}" class="w-full object-cover max-h-60">
+                    </a>
+                </div>
+
+                <!-- Thanh Phân trang (Pagination) chuẩn đồng bộ toàn hệ thống -->
+                <div th:if="${pageSanPham.totalPages > 1}"
+                     th:with="
+                        cp=${pageSanPham.number},
+                        tp=${pageSanPham.totalPages},
+                        te=${pageSanPham.totalElements},
+                        ps=${pageSanPham.size},
+                        startPage=${cp > 2 ? cp - 2 : 0},
+                        endPage=${(cp + 2) < (tp - 1) ? (cp + 2) : (tp > 0 ? (tp - 1) : 0)},
+                        fromItem=${(cp * ps) + 1},
+                        toItem=${((cp + 1) * ps) < te ? ((cp + 1) * ps) : te}"
+                     class="border-t border-neutral-200 pt-4 flex flex-col md:flex-row items-center justify-between gap-3 text-sm w-full">
+
+                    <!-- CỘT TRÁI: THÔNG TIN TRANG & TỔNG SẢN PHẨM -->
+                    <div class="flex items-center gap-2 text-neutral-500 flex-wrap">
+                        <span class="inline-flex items-center gap-1.5 text-neutral-700">
+                            <span>Trang</span>
+                            <span class="text-neutral-900 font-semibold" th:text="${cp + 1}">1</span>
+                            <span>/</span>
+                            <span class="text-neutral-900" th:text="${tp > 0 ? tp : 1}">1</span>
+                        </span>
+                        <span th:if="${te > 0}" class="text-neutral-300">&bull;</span>
+                        <span th:if="${te > 0}" class="text-neutral-700">
+                            Tổng <strong class="text-neutral-900 font-semibold" th:text="${#numbers.formatDecimal(te, 0, 'POINT', 0, 'COMMA')}">0</strong> sản phẩm
+                            <span th:if="${toItem >= fromItem}" class="text-neutral-500 hidden sm:inline" th:text="'(Hiển thị ' + ${fromItem} + ' - ' + ${toItem} + ')'"></span>
+                        </span>
+                    </div>
+
+                    <!-- CỘT PHẢI: BỘ NÚT ĐIỀU HƯỚNG PHÂN TRANG -->
+                    <div class="flex items-center gap-1 flex-wrap justify-center">
+
+                        <!-- Nút Về Trang Đầu « -->
+                        <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                           onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
+                           class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
+                           title="Về trang đầu tiên">
+                            <i class="fa-solid fa-angles-left text-xs"></i>
+                            <span class="hidden sm:inline">Đầu</span>
+                        </a>
+
+                        <!-- Nút Trang Trước ‹ -->
+                        <a th:href="@{/cua-hang(page=${cp > 0 ? cp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                           onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
+                           class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
+                           title="Trang trước">
+                            <i class="fa-solid fa-chevron-left text-xs"></i>
+                            <span>Trước</span>
+                        </a>
+
+                        <!-- Nút trang 1 nếu startPage > 0 -->
+                        <th:block th:if="${startPage > 0}">
+                            <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                               onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                               class="w-10 h-10 border border-neutral-400 bg-white hover:border-neutral-900 text-neutral-700 font-medium flex items-center justify-center text-sm transition cursor-pointer">
+                                1
+                            </a>
+                            <span th:if="${startPage > 1}" class="px-1 text-neutral-500">...</span>
+                        </th:block>
+
+                        <!-- Các nút số trang trong khoảng [startPage, endPage] -->
+                        <th:block th:each="i : ${#numbers.sequence(startPage, endPage)}">
+                            <a th:href="@{/cua-hang(page=${i}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                               onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                               th:text="${i + 1}"
+                               th:classappend="${i == cp} ? 'bg-neutral-900 text-white font-semibold border-neutral-900 pointer-events-none' : 'bg-white hover:border-neutral-900 text-neutral-700 border-neutral-400 font-medium cursor-pointer'"
+                               class="w-10 h-10 border flex items-center justify-center text-sm transition">
+                                1
+                            </a>
+                        </th:block>
+
+                        <!-- Dấu ... và trang cuối nếu endPage < tp - 1 -->
+                        <th:block th:if="${endPage < tp - 1}">
+                            <span th:if="${endPage < tp - 2}" class="px-1 text-neutral-500">...</span>
+                            <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                               onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                               th:text="${tp}"
+                               class="w-10 h-10 border border-neutral-400 bg-white hover:border-neutral-900 text-neutral-700 font-medium flex items-center justify-center text-sm transition cursor-pointer">
+                                10
+                            </a>
+                        </th:block>
+
+                        <!-- Nút Trang Sau › -->
+                        <a th:href="@{/cua-hang(page=${cp + 1}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                           onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
+                           class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
+                           title="Trang sau">
+                            <span>Sau</span>
+                            <i class="fa-solid fa-chevron-right text-xs"></i>
+                        </a>
+
+                        <!-- Nút Đến Trang Cuối » -->
+                        <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                           onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
+                           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
+                           class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
+                           title="Đến trang cuối cùng">
+                            <span class="hidden sm:inline">Cuối</span>
+                            <i class="fa-solid fa-angles-right text-xs"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+    </main>
+
+    <!-- BANNER FOOTER QUẢNG CÁO (FOOTER - US30) -->
+    <div th:if="${bannerFooter != null}" class="w-full px-4 sm:px-8 lg:px-12 my-6">
+        <div class="max-w-7xl mx-auto overflow-hidden border border-neutral-200">
+            <a th:href="${bannerFooter.duongDanDich != null && !bannerFooter.duongDanDich.isBlank() ? bannerFooter.duongDanDich : '/cua-hang'}">
+                <img loading="lazy" decoding="async" th:src="${bannerFooter.hinhAnhUrl}" th:alt="${bannerFooter.tieuDe}" class="w-full object-cover max-h-48">
+            </a>
+        </div>
+    </div>
+
+    <!-- POPUP KHUYẾN MÃI (POPUP - US30) -->
+    <div th:if="${bannerPopup != null}" id="modalBannerPopup" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70">
+        <div class="relative bg-white max-w-lg w-full overflow-hidden border border-neutral-200">
+            <button type="button" onclick="document.getElementById('modalBannerPopup').remove()"
+                    class="absolute top-3 right-3 w-10 h-10 bg-neutral-900 hover:bg-black text-white flex items-center justify-center text-sm transition z-20 cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <a th:href="${bannerPopup.duongDanDich != null && !bannerPopup.duongDanDich.isBlank() ? bannerPopup.duongDanDich : '/cua-hang'}" class="block">
+                <img loading="lazy" decoding="async" th:src="${bannerPopup.hinhAnhUrl}" th:alt="${bannerPopup.tieuDe}" class="w-full object-cover max-h-[500px]">
+            </a>
+        </div>
+    </div>
+
+    <footer th:replace="~{fragments/footer-khach :: footer}"></footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toastContainerStorefront" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <script src="/js/simplain-store.js?v=20261201b"></script>
+    <script>
+        function locSanPhamAjax(urlOrForm, isPageUrl = false) {
+            let url;
+            if (isPageUrl && typeof urlOrForm === 'string') {
+                url = urlOrForm;
+            } else {
+                const form = document.getElementById('formBoLocStorefront');
+                const formData = new FormData(form);
+                const params = new URLSearchParams(formData);
+                url = '/cua-hang?' + params.toString();
+            }
+
+            const khuVuc = document.getElementById('khuVucDanhSachSanPham');
+            if (khuVuc) {
+                khuVuc.style.opacity = '0.4';
+                khuVuc.style.pointerEvents = 'none';
+            }
+
+            fetch(url, {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(res => {
+                if (!res.ok) throw new Error('Network error ' + res.status);
+                return res.text();
+            })
+            .then(html => {
+                if (khuVuc) {
+                    khuVuc.outerHTML = html;
+                    window.history.pushState(null, '', url);
+                    const targetEl = document.getElementById('danhSachSanPhamSection');
+                    if (targetEl && window.scrollY > targetEl.offsetTop) {
+                        targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Lỗi lọc mượt AJAX:', err);
+                window.location.href = url;
+            })
+            .finally(() => {
+                const el = document.getElementById('khuVucDanhSachSanPham');
+                if (el) {
+                    el.style.opacity = '1';
+                    el.style.pointerEvents = 'auto';
+                }
+            });
+        }
+
+        function chonMucGiaNhanh(muc) {
+            document.getElementById('inputMucGia').value = muc;
+            document.getElementById('inputGiaTu').value = '';
+            document.getElementById('inputGiaDen').value = '';
+            locSanPhamAjax();
+        }
+
+        function chonMauSac(id) {
+            const input = document.getElementById('inputMaMauSacId');
+            input.value = (input.value === String(id)) ? '' : id;
+            locSanPhamAjax();
+        }
+
+        function chonKichThuoc(id) {
+            const input = document.getElementById('inputMaKichThuocId');
+            input.value = (input.value === String(id)) ? '' : id;
+            locSanPhamAjax();
+        }
+
+        function doiSapXep(giaTri) {
+            document.getElementById('hiddenSapXep').value = giaTri;
+            locSanPhamAjax();
+        }
+
+
+        // Ẩn / hiện cột bộ lọc (nhớ lựa chọn trong localStorage)
+        function datTrangThaiBoLoc(an) {
+            const luoi = document.getElementById('luoiCuaHang');
+            const nut = document.getElementById('nutAnHienBoLoc');
+            if (!luoi || !nut) return;
+            luoi.toggleAttribute('data-an-bo-loc', an);
+            nut.setAttribute('aria-expanded', an ? 'false' : 'true');
+            const nhan = nut.querySelector('[data-nhan]');
+            if (nhan) nhan.textContent = an ? 'Hiện bộ lọc' : 'Ẩn bộ lọc';
+        }
+        function anHienBoLoc() {
+            const an = !document.getElementById('luoiCuaHang').hasAttribute('data-an-bo-loc');
+            datTrangThaiBoLoc(an);
+            try { localStorage.setItem('simplain.anBoLoc', an ? '1' : '0'); } catch (e) {}
+        }
+        (function () {
+            // Mặc định: hiện trên desktop, ẩn trên màn hình nhỏ (bộ lọc nằm trên lưới sản phẩm)
+            let an = window.innerWidth < 1024;
+            try {
+                const daLuu = localStorage.getItem('simplain.anBoLoc');
+                if (daLuu !== null) an = daLuu === '1';
+            } catch (e) {}
+            datTrangThaiBoLoc(an);
+        })();
+    </script>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

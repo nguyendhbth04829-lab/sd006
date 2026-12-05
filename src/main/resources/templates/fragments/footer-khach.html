@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Footer dùng chung cho toàn bộ trang storefront. -->
+<footer th:fragment="footer" class="bg-neutral-100 text-neutral-700 border-t border-neutral-200 py-10 mt-16 text-sm">
+    <div class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span class="font-display text-xl font-medium text-neutral-900">Simplain</span>
+            <span class="text-neutral-500">&copy; 2026 Thời trang nam tối giản.</span>
+            <span class="text-neutral-300 hidden sm:inline" aria-hidden="true">|</span>
+            <a href="tel:1900272737" class="text-neutral-600 hover:text-neutral-900 hover:underline underline-offset-4 transition font-mono text-xs">Hotline: 1900 272 737</a>
+        </div>
+        <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <a href="/" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Trang chủ</a>
+            <a href="/cua-hang" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Tất cả sản phẩm</a>
+            <a href="/bo-suu-tap" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Bộ sưu tập</a>
+            <a href="/blog" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Blog và tin tức</a>
+            <a href="/khach-hang/hoi-vien" class="text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4 transition">Hội viên Simplain Club</a>
+        </div>
+    </div>
+</footer>
+</body>
+</html>

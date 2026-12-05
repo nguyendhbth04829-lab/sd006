@@ -1,0 +1,1925 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${sanPham.tenSanPham + ' | SIMPLAIN STORE'}">Chi tiết sản phẩm | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+        .swatch-selected { ring-2 ring-black ring-offset-2; }
+        .size-selected { background-color: #000 !important; color: #fff !important; border-color: #000 !important; }
+        .thumb-selected { border-color: #2F4A3A !important; ring-2 ring-blue-500/30; }
+    </style>
+</head>
+<body class="bg-white text-neutral-800 flex flex-col min-h-screen">
+
+    <th:block th:replace="~{fragments/header-khach :: header('danh-muc')}"></th:block>
+
+    <!-- Breadcrumb điều hướng -->
+    <nav class="w-full px-4 sm:px-8 lg:px-12 py-6">
+        <ol class="flex items-center flex-wrap gap-2 text-xs text-neutral-500">
+            <li><a href="/" class="hover:text-black transition">Trang chủ</a></li>
+            <li><i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i></li>
+            <li><a href="/cua-hang" class="hover:text-black transition">Cửa hàng</a></li>
+            <li th:if="${sanPham.tenDanhMuc != null}"><i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i></li>
+            <li th:if="${sanPham.tenDanhMuc != null}">
+                <a th:href="@{/cua-hang(maDanhMucId=${sanPham.maDanhMucId})}" th:text="${sanPham.tenDanhMuc}" class="hover:text-black transition">Danh mục</a>
+            </li>
+            <li><i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i></li>
+            <li class="font-medium text-neutral-900 truncate max-w-xs sm:max-w-md" th:text="${sanPham.tenSanPham}">Tên sản phẩm</li>
+        </ol>
+    </nav>
+
+    <!-- Main Content Container: CHI TIẾT SẢN PHẨM - Full Màn Hình -->
+    <main class="flex-grow w-full px-4 sm:px-8 lg:px-12 pb-16 space-y-16"
+          th:with="vUrl=${videoUrlHienThi != null ? videoUrlHienThi : (videoSanPham != null ? videoSanPham.videoUrl : null)}">
+
+        <!-- Grid 2 Cột: Bên trái là Thư viện ảnh, Bên phải là Thông tin & Chọn Biến thể -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+
+            <!-- CỘT TRÁI (7/12): GALLERY MEDIA SẢN PHẨM (VIDEO Ở VỊ TRÍ ĐẦU TIÊN + CÁC ẢNH SAU VIDEO CHO GỌN) -->
+            <div class="lg:col-span-7 flex flex-col-reverse md:flex-row gap-4">
+                
+                <!-- Dải ảnh nhỏ Thumbnail dạng cuộn dọc (Video thumbnail ở đầu + các ảnh tiếp theo) -->
+                <div id="galleryThumbnails" class="flex md:flex-col gap-3 overflow-x-auto md:overflow-y-auto max-h-[560px] pb-2 md:pb-0 scrollbar-none flex-shrink-0">
+                    
+                    <!-- THUMBNAIL 1: VIDEO QUẢNG CÁO NẰM Ở VỊ TRÍ ĐẦU TIÊN (NẾU SẢN PHẨM CÓ VIDEO) -->
+                    <th:block th:if="${vUrl != null and !#strings.isEmpty(vUrl)}">
+                        <button type="button"
+                                id="thumbBtnVideo"
+                                onclick="hienThiVideoChinh()"
+                                class="w-16 h-20 border-2 border-neutral-900 overflow-hidden flex-shrink-0 relative group thumb-btn thumb-selected focus:outline-none transition-all cursor-pointer bg-neutral-100"
+                                title="Xem video quảng cáo / review thực tế của sản phẩm">
+                            <img loading="lazy" decoding="async" th:src="${sanPham.anhDaiDienUrl != null ? sanPham.anhDaiDienUrl : anhChinhHienThi}" th:alt="${sanPham.tenSanPham}" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 flex flex-col items-center justify-center bg-neutral-900/40 transition">
+                                <span class="w-6 h-6 rounded-full bg-white text-neutral-900 flex items-center justify-center">
+                                    <i class="fa-solid fa-play text-xs ml-0.5"></i>
+                                </span>
+                                <span class="text-xs font-medium text-white mt-1">Video</span>
+                            </div>
+                        </button>
+                    </th:block>
+
+                    <!-- THUMBNAIL 2: Ảnh chính mặc định của sản phẩm -->
+                    <button type="button"
+                            onclick="chuyenAnhChinh(this.getAttribute('data-img-src'))"
+                            th:data-img-src="${sanPham.anhDaiDienUrl != null ? sanPham.anhDaiDienUrl : anhChinhHienThi}"
+                            class="w-16 h-20 border-2 border-neutral-200 overflow-hidden flex-shrink-0 hover:border-neutral-900 transition thumb-btn thumb-selected focus:outline-none cursor-pointer"
+                            title="Xem ảnh chính sản phẩm">
+                        <img loading="lazy" decoding="async" th:src="${sanPham.anhDaiDienUrl != null ? sanPham.anhDaiDienUrl : anhChinhHienThi}" th:alt="${sanPham.tenSanPham}" class="w-full h-full object-cover">
+                    </button>
+
+                    <!-- THUMBNAIL 3..N: CÁC ẢNH PHỤ CỦA SẢN PHẨM (Album ảnh chi tiết cấp sản phẩm) -->
+                    <th:block th:if="${danhSachAnhPhu != null and !#lists.isEmpty(danhSachAnhPhu)}">
+                        <button th:each="ha, haStat : ${danhSachAnhPhu}"
+                                th:if="${ha.duongDanAnh != null and !#strings.isEmpty(ha.duongDanAnh) and ha.duongDanAnh != sanPham.anhDaiDienUrl}"
+                                type="button"
+                                onclick="chuyenAnhChinh(this.getAttribute('data-img-src'))"
+                                th:data-img-src="${ha.duongDanAnh}"
+                                class="w-16 h-20 border-2 border-neutral-200 overflow-hidden flex-shrink-0 hover:border-neutral-900 transition thumb-btn focus:outline-none cursor-pointer"
+                                th:title="${'Ảnh chi tiết ' + (haStat.index + 1) + ' - ' + sanPham.tenSanPham}">
+                            <img loading="lazy" decoding="async" th:src="${ha.duongDanAnh}" th:alt="${'Ảnh chi tiết ' + (haStat.index + 1)}" class="w-full h-full object-cover">
+                        </button>
+                    </th:block>
+
+                    <!-- THUMBNAIL TIẾP THEO: Lặp qua các ảnh của các biến thể màu (Các size cùng màu dùng chung 1 ảnh chuẩn) -->
+                    <th:block th:each="bt : ${danhSachAnhMauDuyNhat != null ? danhSachAnhMauDuyNhat : danhSachBienThe}">
+                        <button th:if="${bt.anhDaiDienUrl != null and !#strings.isEmpty(bt.anhDaiDienUrl) and bt.anhDaiDienUrl != sanPham.anhDaiDienUrl}"
+                                type="button"
+                                onclick="chuyenAnhChinh(this.getAttribute('data-img-src'))"
+                                th:data-img-src="${bt.anhDaiDienUrl}"
+                                th:data-color-id="${bt.maMauSacId}"
+                                th:data-sku="${bt.maSku}"
+                                class="w-16 h-20 border-2 border-neutral-200 overflow-hidden flex-shrink-0 hover:border-neutral-900 transition thumb-btn focus:outline-none cursor-pointer"
+                                th:title="${'Phân loại màu: ' + bt.tenMauSac + ' (Áp dụng cho mọi kích thước)'}">
+                            <img loading="lazy" decoding="async" th:src="${bt.anhDaiDienUrl}" th:alt="${bt.maSku}" class="w-full h-full object-cover">
+                        </button>
+                    </th:block>
+                </div>
+
+                <!-- Khung hiển thị media chính: Video ở slot đầu tiên hoặc Ảnh sản phẩm -->
+                <div id="mainMediaContainer" class="flex-grow relative bg-white border border-neutral-200 overflow-hidden aspect-[3/4] flex items-center justify-center select-none">
+                    
+                    <!-- Khung Video Player: hiển thị khi chọn video slot đầu tiên -->
+                    <div th:if="${vUrl != null and !#strings.isEmpty(vUrl)}"
+                         id="mainVideoBox"
+                         class="w-full h-full absolute inset-0 z-10 flex items-center justify-center bg-black">
+                        <!-- Video trực tiếp (MP4, WebM, MOV, OGG hoặc file tải lên máy trong thư mục /uploads/) -->
+                        <video th:if="${#strings.endsWith(vUrl.toLowerCase(), '.mp4') or #strings.endsWith(vUrl.toLowerCase(), '.webm') or #strings.endsWith(vUrl.toLowerCase(), '.mov') or #strings.endsWith(vUrl.toLowerCase(), '.ogg') or #strings.contains(vUrl.toLowerCase(), '/uploads/')}"
+                               id="mainGalleryVideo"
+                               controls playsinline autoplay muted loop
+                               class="w-full h-full object-contain">
+                            <source th:src="${vUrl}">
+                            Trình duyệt không hỗ trợ HTML5 video.
+                        </video>
+                        <!-- Video YouTube / Shorts / Embed -->
+                        <iframe th:unless="${#strings.endsWith(vUrl.toLowerCase(), '.mp4') or #strings.endsWith(vUrl.toLowerCase(), '.webm') or #strings.endsWith(vUrl.toLowerCase(), '.mov') or #strings.endsWith(vUrl.toLowerCase(), '.ogg') or #strings.contains(vUrl.toLowerCase(), '/uploads/')}"
+                                id="mainGalleryIframe"
+                                th:src="${#strings.contains(vUrl, 'youtube.com/watch?v=') ? #strings.replace(vUrl, 'youtube.com/watch?v=', 'youtube.com/embed/') : (#strings.contains(vUrl, 'youtu.be/') ? #strings.replace(vUrl, 'youtu.be/', 'youtube.com/embed/') : (#strings.contains(vUrl, 'youtube.com/shorts/') ? #strings.replace(vUrl, 'youtube.com/shorts/', 'youtube.com/embed/') : vUrl))}"
+                                class="w-full h-full border-0"
+                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                                allowfullscreen>
+                        </iframe>
+                        
+                        <!-- Badge video góc trên -->
+                        <div class="absolute top-4 left-4 z-20 pointer-events-none">
+                            <span class="bg-white text-neutral-900 text-xs font-medium px-2.5 py-1 flex items-center gap-1.5">
+                                Video thực tế
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Ảnh lớn hiển thị chính -->
+                    <img id="anhChinhDisplay"
+                         th:src="${anhChinhHienThi}"
+                         th:alt="${sanPham.tenSanPham}"
+                         class="w-full h-full object-cover transition-all duration-300 z-10 bg-white">
+
+                    <!-- Nút Chuyển Lùi (Prev) -->
+                    <button type="button"
+                            onclick="chuyenMediaLui()"
+                            title="Xem mục trước (Mũi tên trái)"
+                            class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white hover:bg-neutral-900 text-neutral-900 hover:text-white flex items-center justify-center text-sm border border-neutral-200 transition z-30 focus:outline-none cursor-pointer">
+                        <i class="fa-solid fa-chevron-left"></i>
+                    </button>
+
+                    <!-- Nút Chuyển Tiến (Next) -->
+                    <button type="button"
+                            onclick="chuyenMediaTien()"
+                            title="Xem mục kế tiếp (Mũi tên phải)"
+                            class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white hover:bg-neutral-900 text-neutral-900 hover:text-white flex items-center justify-center text-sm border border-neutral-200 transition z-30 focus:outline-none cursor-pointer">
+                        <i class="fa-solid fa-chevron-right"></i>
+                    </button>
+
+                    <!-- Chỉ số media (Badge: Ví dụ Video 1 / 4 hoặc Ảnh 2 / 4) -->
+                    <div id="imageCounterBadge"
+                         class="absolute bottom-4 left-4 bg-white text-neutral-700 text-xs font-medium px-3 py-1 z-30 flex items-center gap-1.5">
+                        <i id="counterIcon" class="fa-regular fa-image text-xs text-neutral-500"></i>
+                        <span id="imageCounterText">1 / 1</span>
+                    </div>
+
+                    <!-- Badges góc ảnh (Nổi bật, BST) khi xem ảnh -->
+                    <div id="productBadgesCorner" class="absolute top-4 left-4 flex flex-col gap-2 z-20"
+                         th:classappend="${vUrl != null and !#strings.isEmpty(vUrl)} ? 'hidden' : ''">
+                        <span th:if="${sanPham.noiBat}" class="bg-white text-neutral-900 text-xs font-medium px-2.5 py-1 flex items-center gap-1">
+                            Nổi bật
+                        </span>
+                        <a th:if="${sanPham.tenBoSuuTap != null}"
+                           th:href="@{/cua-hang(maBoSuuTapId=${sanPham.maBoSuuTapId})}"
+                           class="bg-white hover:bg-neutral-900 hover:text-white text-neutral-900 text-xs font-medium px-2.5 py-1 flex items-center gap-1 transition"
+                           title="Xem các sản phẩm khác cùng bộ sưu tập">
+                            <span th:text="${sanPham.tenBoSuuTap}">BST</span>
+                        </a>
+                    </div>
+
+                    
+                </div>
+
+            </div>
+
+            <!-- CỘT PHẢI (5/12): THÔNG TIN SẢN PHẨM & CỤM CHỌN MÀU / SIZE & TỒN KHO THỰC TẾ -->
+            <div class="lg:col-span-5 flex flex-col justify-between space-y-6 lg:sticky lg:top-24 lg:self-start">
+                <div class="space-y-6">
+
+                    <!-- Thương hiệu Simplain -->
+                    <div class="text-xs text-neutral-500">
+                        <span>Simplain Menswear</span>
+                    </div>
+
+                    <!-- Tên sản phẩm -->
+                    <h1 class="font-display text-3xl font-medium text-neutral-900 leading-tight" th:text="${sanPham.tenSanPham}">
+                        Áo Polo Nam Pique Cotton Khử Mùi
+                    </h1>
+
+                    <!-- Banner Flash Sale Deal Sốc -->
+                    <div id="flashSaleBanner" th:classappend="${chiTietFlashSaleDangChon != null} ? '' : 'hidden'"
+                         class="py-3 border-y border-neutral-200 flex items-center justify-between">
+                        <div>
+                            <div class="text-sm font-semibold text-red-700">Flash sale</div>
+                            <div class="text-xs text-neutral-500">Đang áp dụng giá ưu đãi có hạn</div>
+                        </div>
+                        <span class="text-xs text-neutral-700">
+                            Còn <span id="labelFlashSaleConLai" class="price" th:text="${chiTietFlashSaleDangChon != null ? (chiTietFlashSaleDangChon.soLuongMoBan - (chiTietFlashSaleDangChon.soLuongDaBan != null ? chiTietFlashSaleDangChon.soLuongDaBan : 0)) : 0}">10</span> suất
+                        </span>
+                    </div>
+
+                    <!-- Giá bán & Giá gốc -->
+                    <div class="flex items-baseline gap-3">
+                        <div class="price text-xl font-semibold text-neutral-900 flex items-baseline">
+                            <span id="labelGiaBan" th:text="${#numbers.formatDecimal(giaBanHienThi, 0, 'POINT', 0, 'COMMA')}">299.000</span>
+                            <span class="ml-0.5">₫</span>
+                        </div>
+                        <div id="boxGiaGoc" th:classappend="${chiTietFlashSaleDangChon != null or (giaGocHienThi != null and giaGocHienThi > giaBanHienThi)} ? '' : 'hidden'"
+                             class="text-sm text-neutral-500 line-through">
+                            <span id="labelGiaGoc" th:text="${#numbers.formatDecimal(giaGocHienThi, 0, 'POINT', 0, 'COMMA')}">399.000</span>₫
+                        </div>
+                        <span id="badgeTietKiem" th:classappend="${chiTietFlashSaleDangChon != null} ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-red-50 text-red-600 border-red-200'"
+                              class="border text-xs font-medium px-2 py-0.5 rounded-full">
+                            <span id="labelTietKiem"
+                                  th:text="${chiTietFlashSaleDangChon != null ? ('-' + chiTietFlashSaleDangChon.phanTramGiamGia + '% Flash Sale') : ((giaGocHienThi != null and giaBanHienThi != null and giaGocHienThi > giaBanHienThi and giaGocHienThi > 0) ? ('-' + #numbers.formatDecimal(((giaGocHienThi - giaBanHienThi) * 100) / giaGocHienThi, 1, 0) + '%') : 'Chính hãng')}">Chính hãng</span>
+                        </span>
+                    </div>
+
+                    <!-- Đặc tính nhanh: Form dáng & Chất liệu -->
+                    <div class="grid grid-cols-2 gap-4 text-sm border-t border-neutral-200 pt-6">
+                        <div>
+                            <span class="text-neutral-500 text-xs block">Form dáng</span>
+                            <span class="font-medium text-neutral-900 flex items-center gap-1.5 mt-1">
+                                <span th:text="${sanPham.formDang}">Regular Fit</span>
+                            </span>
+                        </div>
+                        <div>
+                            <span class="text-neutral-500 text-xs block">Chất liệu</span>
+                            <span class="font-medium text-neutral-900 truncate block mt-1" th:text="${sanPham.chatLieu}">Cotton Compact</span>
+                        </div>
+                    </div>
+
+                    <div class="border-t border-neutral-200 pt-6 space-y-6">
+
+                        <!-- CHỌN MÀU SẮC (Color Swatches) - US11 Tiêu chí 1: Nhảy ảnh tương ứng -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-sm font-semibold text-neutral-900">
+                                    Màu sắc: <span id="labelTenMau" class="font-normal text-neutral-700" th:text="${bienTheDangChon != null ? bienTheDangChon.tenMauSac : 'Chọn màu'}">Đen</span>
+                                </label>
+                                <span class="text-xs text-neutral-500">Chọn màu để đổi ảnh</span>
+                            </div>
+                            
+                            <div class="flex flex-wrap items-center gap-2.5" id="colorSwatchList">
+                                <!-- Lặp qua danh sách Màu sắc duy nhất của sản phẩm (US11: Nhảy ảnh tương ứng) -->
+                                <button th:each="ms : ${sanPham.danhSachMauSac}"
+                                        type="button"
+                                        onclick="chonMau(this)"
+                                        th:data-color-id="${ms.id}"
+                                        th:data-color-name="${ms.tenMau}"
+                                        th:classappend="${ms.id == mauDangChonId} ? 'swatch-selected scale-110 ring-2 ring-blue-600 ring-offset-2' : 'hover:scale-105'"
+                                        class="color-swatch w-7 h-7 rounded-full border border-neutral-300 relative transition-all duration-150 cursor-pointer focus:outline-none"
+                                        th:style="${'background-color: ' + (ms.maMau != null ? ms.maMau : '#333333')}"
+                                        th:title="${ms.tenMau}">
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- CHỌN KÍCH THƯỚC (Size Buttons) - Chỉ hiển thị Size (S, M, L, XL...) không hiển thị gợi ý cân nặng -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <label class="text-sm font-semibold text-neutral-900">
+                                    Kích thước: <span id="labelTenSize" class="font-normal text-neutral-700"
+                                          th:text="${bienTheDangChon != null ? (bienTheDangChon.maKichThuoc != null and !bienTheDangChon.maKichThuoc.empty ? bienTheDangChon.maKichThuoc : (bienTheDangChon.tenKichThuoc != null and #strings.contains(bienTheDangChon.tenKichThuoc, '(') ? #strings.substringBefore(bienTheDangChon.tenKichThuoc, '(').trim() : bienTheDangChon.tenKichThuoc)) : 'Chọn size'}">L</span>
+                                </label>
+                                <button type="button" onclick="moModalBangSize()" class="text-sm text-blue-600 hover:text-blue-700 underline underline-offset-4 cursor-pointer">
+                                    Hướng dẫn chọn size
+                                </button>
+                            </div>
+
+                            <div class="flex flex-wrap gap-2" id="sizeButtonList">
+                                <button th:each="kt : ${sanPham.danhSachKichThuoc}"
+                                        type="button"
+                                        onclick="chonSize(this)"
+                                        th:data-size-id="${kt.id}"
+                                        th:data-size-code="${kt.maKichThuoc != null and !kt.maKichThuoc.empty ? kt.maKichThuoc : (kt.tenKichThuoc != null and #strings.contains(kt.tenKichThuoc, '(') ? #strings.substringBefore(kt.tenKichThuoc, '(').trim() : kt.tenKichThuoc)}"
+                                        th:classappend="${kt.id == sizeDangChonId} ? 'size-selected font-black border-[#161615] bg-[#161615] text-white shadow-sm' : 'bg-white text-neutral-800 hover:border-black'"
+                                        class="size-btn min-w-11 h-11 px-3 border border-neutral-400 text-sm font-medium transition text-center focus:outline-none cursor-pointer">
+                                    <span th:text="${kt.maKichThuoc != null and !kt.maKichThuoc.empty ? kt.maKichThuoc : (kt.tenKichThuoc != null and #strings.contains(kt.tenKichThuoc, '(') ? #strings.substringBefore(kt.tenKichThuoc, '(').trim() : kt.tenKichThuoc)}">L</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- HIỂN THỊ TỒN KHO THỰC TẾ CỦA BIẾN THỂ ĐANG CHỌN (US11 Tiêu chí 2) -->
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div id="stockBadgeIcon" class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">
+                                    <i class="fa-solid fa-boxes-packing"></i>
+                                </div>
+                                <div>
+                                    <div class="text-xs text-neutral-500">Tồn kho</div>
+                                    <div class="text-sm text-neutral-900 flex items-center gap-1.5 mt-0.5">
+                                        <span id="stockStatusText" th:class="${soLuongTonKhoHienThi != null and soLuongTonKhoHienThi > 0} ? 'text-emerald-700 font-bold' : 'text-red-600 font-bold'"
+                                              th:text="${soLuongTonKhoHienThi != null and soLuongTonKhoHienThi > 0} ? 'Còn hàng' : 'Tạm hết hàng'">Còn hàng</span>
+                                        <span class="text-neutral-400">&bull;</span>
+                                        <span class="text-neutral-700">
+                                            Số lượng: <strong id="labelSoLuongTon" class="price text-neutral-900" th:text="${soLuongTonKhoHienThi}">50</strong> chiếc
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <span id="stockPillBadge" class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider">
+                                Có sẵn
+                            </span>
+                        </div>
+
+                    </div>
+
+                    <!-- Nút Mua hàng & Thêm Giỏ Hàng -->
+                    <div class="pt-2 space-y-3">
+                        <div class="flex gap-3">
+                            <!-- Bộ chọn số lượng -->
+                            <div class="inline-flex items-center border border-neutral-400 bg-white h-12">
+                                <button type="button" onclick="thayDoiSoLuongMua(-1)" class="w-10 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 focus:outline-none">-</button>
+                                <input type="number" inputmode="numeric" id="inputSoLuongMua" value="1" min="1" max="99" onchange="this.value = Math.max(1, Math.min(99, parseInt(this.value) || 1))" class="o-so-luong w-12 h-full text-center text-sm font-medium outline-none border-x border-neutral-200">
+                                <button type="button" onclick="thayDoiSoLuongMua(1)" class="w-10 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 focus:outline-none">+</button>
+                            </div>
+
+                            <!-- Nút Thêm vào giỏ hàng -->
+                            <button type="button"
+                                    id="btnThemGioHang"
+                                    th:disabled="${soLuongTonKhoHienThi == null or soLuongTonKhoHienThi <= 0}"
+                                    onclick="thongBaoThemGioHang()"
+                                    class="flex-1 h-12 bg-blue-600 hover:bg-blue-700 text-white font-medium px-4 text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <span>Thêm vào giỏ</span>
+                            </button>
+
+                            <!-- Nút Nhấn Tim Yêu Thích Chi Tiết -->
+                            <button type="button"
+                                    id="btnYeuThichChiTiet"
+                                    th:onclick="'toggleYeuThichChiTiet(this, ' + ${sanPham.id} + ')'"
+                                    th:classappend="${daYeuThich} ? 'text-rose-600 bg-rose-50 border-rose-300 ring-2 ring-rose-500/20' : 'text-slate-600 bg-slate-50 border-slate-200 hover:border-rose-400 hover:text-rose-600'"
+                                    class="h-12 px-4 border font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+                                    th:title="${daYeuThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'">
+                                <i th:class="${daYeuThich} ? 'fa-solid fa-heart text-base text-rose-600' : 'fa-regular fa-heart text-base'"></i>
+                                <span id="labelYeuThichChiTiet" class="hidden sm:inline" th:text="${daYeuThich} ? 'Đã thích' : 'Yêu thích'">Yêu thích</span>
+                            </button>
+                        </div>
+
+                        <button type="button"
+                                id="btnMuaNgay"
+                                th:disabled="${soLuongTonKhoHienThi == null or soLuongTonKhoHienThi <= 0}"
+                                onclick="thucHienMuaNgay()"
+                                class="w-full h-12 border border-neutral-900 hover:bg-neutral-900 hover:text-white text-neutral-900 font-medium px-4 text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                            <span>Mua ngay, thanh toán khi nhận hàng</span>
+                        </button>
+                    </div>
+
+                    <!-- Các chính sách cam kết chất lượng Simplain -->
+                    <ul class="pt-6 border-t border-neutral-200 space-y-2 text-sm text-neutral-700">
+                        <li>Miễn phí vận chuyển cho đơn từ 200k</li>
+                        <li>Đổi trả trong 15 ngày</li>
+                        <li>Bảo hành chính hãng</li>
+                        <li>Tư vấn qua hotline hằng ngày</li>
+                    </ul>
+
+                </div>
+            </div>
+
+        </div>
+
+
+
+        <!-- MẶC CÙNG: gợi ý phối đồ (áo <-> quần/váy, xem GoiYMacCungService). Không có gợi ý thì không hiện. -->
+        <section th:if="${goiYMacCung != null and !goiYMacCung.isEmpty()}" id="khoiMacCung" class="space-y-5" aria-labelledby="tieuDeMacCung">
+            <div class="border-b border-neutral-200 pb-3">
+                <h3 id="tieuDeMacCung" class="font-display text-2xl font-medium text-neutral-900">Mặc cùng</h3>
+                <p class="text-sm text-neutral-500 mt-1">Phối sẵn với sản phẩm này, chọn màu và size ngay tại đây.</p>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                <div th:each="gy : ${goiYMacCung}" class="the-mac-cung flex gap-4 p-4 border border-neutral-200 bg-white"
+                     th:attr="data-sp-id=${gy.id}">
+                    <a th:href="@{/cua-hang/san-pham/{id}(id=${gy.id})}" class="w-20 sm:w-28 shrink-0 aspect-[3/4] bg-white border border-neutral-200 overflow-hidden">
+                        <img loading="lazy" decoding="async" th:src="${gy.anhDaiDienUrl}" th:alt="${gy.tenSanPham}" class="mc-anh w-full h-full object-cover">
+                    </a>
+                    <div class="flex-1 min-w-0 flex flex-col">
+                        <a th:href="@{/cua-hang/san-pham/{id}(id=${gy.id})}" th:text="${gy.tenSanPham}"
+                           class="text-sm font-medium text-neutral-900 hover:underline underline-offset-4 line-clamp-2">Quần</a>
+                        <div class="price text-sm font-semibold text-neutral-900 mt-1">
+                            <span class="mc-gia" th:text="${#numbers.formatDecimal(gy.giaThapNhat, 0, 'POINT', 0, 'COMMA')}">299.000</span>₫
+                        </div>
+                        <div class="mt-auto pt-3 flex items-center gap-2">
+                            <label class="sr-only" th:for="'mcMau' + ${gy.id}">Màu sắc</label>
+                            <select th:id="'mcMau' + ${gy.id}" class="mc-mau h-9 min-w-0 flex-1 border border-neutral-300 bg-white px-2 text-sm text-neutral-900 focus:border-neutral-900 outline-none cursor-pointer"></select>
+                            <label class="sr-only" th:for="'mcSize' + ${gy.id}">Kích thước</label>
+                            <select th:id="'mcSize' + ${gy.id}" class="mc-size h-9 w-[68px] sm:w-[84px] shrink-0 border border-neutral-300 bg-white px-2 text-sm text-neutral-900 focus:border-neutral-900 outline-none cursor-pointer"></select>
+                            <button type="button" class="mc-them w-9 h-9 shrink-0 border border-neutral-900 text-neutral-900 hover:bg-neutral-900 hover:text-white flex items-center justify-center transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+                                    title="Thêm vào giỏ" aria-label="Thêm vào giỏ">
+                                <i class="fa-solid fa-cart-plus text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MÔ TẢ CHI TIẾT SẢN PHẨM & FORM DÁNG & BẢO QUẢN -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 border-t border-neutral-200 pt-6 space-y-4">
+                <h3 class="font-display text-2xl font-medium text-neutral-900">
+                    <span>Mô tả sản phẩm</span>
+                </h3>
+                <div class="prose prose-sm max-w-none text-neutral-700 leading-relaxed space-y-3">
+                    <p class="whitespace-pre-line text-sm" th:text="${sanPham.moTaChiTiet}">Mô tả chi tiết sản phẩm Simplain...</p>
+                </div>
+            </div>
+
+            <!-- Cam kết chất lượng dịch vụ -->
+            <div class="border-t border-neutral-200 pt-6 space-y-4">
+                <h3 class="text-base font-semibold text-neutral-900">
+                    <span>Dịch vụ của Simplain</span>
+                </h3>
+                <div class="divide-y divide-neutral-200 text-sm text-neutral-700">
+                    <div class="py-3 first:pt-0">
+                        <div class="font-medium text-neutral-900">Đổi trả trong 15 ngày</div>
+                        <p class="text-sm text-neutral-500">Nhân viên giao hàng đến tận nhà lấy hàng đổi, miễn phí.</p>
+                    </div>
+                    <div class="py-3">
+                        <div class="font-medium text-neutral-900">Giao hàng toàn quốc</div>
+                        <p class="text-sm text-neutral-500">Nội thành Hà Nội và TP.HCM giao trong 24 giờ.</p>
+                    </div>
+                    <div class="py-3">
+                        <div class="font-medium text-neutral-900">Sản xuất tại Việt Nam</div>
+                        <p class="text-sm text-neutral-500">Chất lượng dệt may chuẩn xuất khẩu, kiểm tra từng lô hàng.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- KHỐI ĐÁNH GIÁ SẢN PHẨM TỪ KHÁCH HÀNG ĐÃ MUA HÀNG (US15 - ĐẦY ĐỦ 3 TIÊU CHÍ) -->
+        <!-- ========================================================================= -->
+        <section id="khungDanhGia" class="border-t border-neutral-200 pt-8 space-y-8 scroll-mt-24">
+            
+            <!-- Tiêu đề khối đánh giá -->
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2">
+                <div>
+                    <h3 class="font-display text-2xl font-medium text-neutral-900">
+                        Đánh giá của khách hàng
+                    </h3>
+                    <p class="text-sm text-neutral-500 mt-1">
+                        Ý kiến từ khách hàng đã mua và nhận sản phẩm.
+                    </p>
+                </div>
+
+                <!-- Nút Viết Đánh Giá: Chỉ cho phép khi khách hàng đã mua và đơn hoàn thành -->
+                <div>
+                    <!-- 1. Có quyền đánh giá: Khách đã mua, đơn HOAN_THANH và chưa đánh giá -->
+                    <button type="button"
+                            th:if="${coQuyenDanhGia}"
+                            onclick="kiemTraVaMoModalDanhGia()"
+                            class="h-10 px-5 bg-neutral-900 hover:bg-black text-white text-sm font-medium transition flex items-center gap-2 cursor-pointer">
+                        <span>Viết đánh giá</span>
+                    </button>
+
+                    <!-- 2. Đã mua và ĐÃ ĐÁNH GIÁ rồi -->
+                    <div th:if="${daDangNhapKhachHang and daDanhGiaSanPhamNay}"
+                         class="px-4 py-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
+                        <span>Bạn đã gửi đánh giá cho sản phẩm này</span>
+                    </div>
+
+                    <!-- 3. Đã đăng nhập nhưng CHƯA MUA hàng hoặc đơn chưa hoàn thành -->
+                    <div th:if="${daDangNhapKhachHang and !daDanhGiaSanPhamNay and !coQuyenDanhGia}"
+                         class="px-4 py-2.5 bg-neutral-100 border border-neutral-200 text-neutral-500 text-sm flex items-center gap-2 cursor-not-allowed"
+                         title="Bạn chỉ có thể gửi đánh giá sau khi đơn hàng mua sản phẩm này đã được giao thành công (HOAN_THANH)!">
+                        <i class="fa-solid fa-lock text-neutral-500 text-xs"></i>
+                        <span>Chỉ khách đã mua mới được đánh giá</span>
+                    </div>
+
+                    <!-- 4. Chưa đăng nhập -->
+                    <a th:if="${!daDangNhapKhachHang}"
+                       href="/khach-hang/dang-nhap"
+                       class="h-10 px-5 border border-neutral-400 hover:border-neutral-900 text-neutral-900 text-sm font-medium transition flex items-center gap-2 cursor-pointer"
+                       title="Chỉ khách hàng đã mua và nhận hàng thành công mới có thể đánh giá">
+                        <i class="fa-solid fa-lock text-neutral-500 text-xs"></i>
+                        <span>Đăng nhập để đánh giá</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Cảnh báo chính sách đánh giá minh bạch khi người dùng chưa đủ điều kiện -->
+            <div th:unless="${coQuyenDanhGia}" class="p-4 bg-neutral-50 border border-neutral-200 text-neutral-700 text-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                    <i class="fa-solid fa-shield-halved text-neutral-500 text-base shrink-0 mt-0.5"></i>
+                    <div>
+                        <div class="font-medium text-neutral-900">Chính sách đánh giá:</div>
+                        <p class="text-xs text-neutral-500 mt-0.5">
+                            Để bảo vệ tính chân thực của nhận xét, chỉ những khách hàng đã mua sản phẩm này và đơn hàng được giao thành công (<span class="font-mono font-bold">HOAN_THANH</span>) mới có thể gửi đánh giá chất lượng sản phẩm. Khách hàng chưa mua sẽ không thể gửi đánh giá.
+                        </p>
+                    </div>
+                </div>
+                <a th:unless="${daDangNhapKhachHang}" href="/khach-hang/dang-nhap"
+                   class="shrink-0 h-10 px-5 inline-flex items-center justify-center bg-neutral-900 hover:bg-black text-white font-medium text-sm transition text-center">
+                    Đăng nhập ngay
+                </a>
+            </div>
+
+            <!-- Flash Message Alert Thành công / Lỗi -->
+            <div th:if="${thongBaoThanhCong != null}"
+                 th:data-toast-message="${thongBaoThanhCong}" data-toast-type="success"
+                 class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 text-sm flex items-center gap-3 animate-fade-in">
+                <i class="fa-solid fa-circle-check text-emerald-500 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Cảm ơn bạn đã gửi đánh giá sản phẩm thành công!</span>
+            </div>
+            <div th:if="${loiDanhGia != null}"
+                 th:data-toast-message="${loiDanhGia}" data-toast-type="error"
+                 class="p-4 bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-3 animate-fade-in">
+                <i class="fa-solid fa-triangle-exclamation text-rose-500 text-base"></i>
+                <span th:text="${loiDanhGia}">Đã có lỗi xảy ra khi gửi đánh giá!</span>
+            </div>
+
+            <!-- Cụm Thống kê Điểm sao & Biểu đồ thanh sao (Tiêu chí 3: Rating 1-5 sao) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 py-6 border-y border-neutral-200 items-center">
+                
+                <!-- Cột trái: Điểm số trung bình -->
+                <div class="text-center md:border-r md:border-neutral-200 md:pr-6 space-y-2"
+                     th:with="tongDg=${thongKeDanhGia != null and thongKeDanhGia.tongDanhGia != null ? thongKeDanhGia.tongDanhGia : 0},
+                              avgSao=${thongKeDanhGia != null and thongKeDanhGia.saoTrungBinh != null ? thongKeDanhGia.saoTrungBinh : 0.0}">
+                    <div class="price text-5xl font-semibold text-neutral-900"
+                         th:text="${tongDg > 0 ? #numbers.formatDecimal(avgSao, 1, 1) : '—'}">
+                        —
+                    </div>
+                    <div class="flex items-center justify-center gap-1 text-base" th:title="${avgSao + ' / 5 sao'}">
+                        <th:block th:each="i : ${#numbers.sequence(1, 5)}">
+                            <i th:if="${tongDg > 0 and avgSao >= i}" class="fa-solid fa-star text-neutral-900"></i>
+                            <i th:if="${tongDg > 0 and avgSao < i and avgSao >= (i - 0.5)}" class="fa-solid fa-star-half-stroke text-neutral-900"></i>
+                            <i th:if="${tongDg == 0 or avgSao < (i - 0.5)}" class="fa-regular fa-star text-neutral-300"></i>
+                        </th:block>
+                    </div>
+                    <div class="text-sm text-neutral-500">
+                        Dựa trên <span class="font-semibold text-neutral-900" th:text="${tongDg}">0</span> lượt đánh giá
+                    </div>
+                </div>
+
+                <!-- Cột giữa: 5 Thanh phần trăm sao (5 sao -> 1 sao) -->
+                <div class="md:col-span-2 space-y-2 text-sm text-neutral-700">
+                    <!-- 5 sao -->
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 text-neutral-500 flex items-center gap-1">5 <i class="fa-solid fa-star text-neutral-900 text-xs"></i></span>
+                        <div class="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                            <div class="h-full bg-neutral-900 transition-all duration-500"
+                                 th:style="'width: ' + ${thongKeDanhGia != null ? thongKeDanhGia.phanTram5Sao : 0} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right text-neutral-500 price text-xs"
+                              th:text="${thongKeDanhGia != null ? thongKeDanhGia.soLuong5Sao : 0}">0</span>
+                    </div>
+
+                    <!-- 4 sao -->
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 text-neutral-500 flex items-center gap-1">4 <i class="fa-solid fa-star text-neutral-900 text-xs"></i></span>
+                        <div class="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                            <div class="h-full bg-neutral-900 transition-all duration-500"
+                                 th:style="'width: ' + ${thongKeDanhGia != null ? thongKeDanhGia.phanTram4Sao : 0} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right text-neutral-500 price text-xs"
+                              th:text="${thongKeDanhGia != null ? thongKeDanhGia.soLuong4Sao : 0}">0</span>
+                    </div>
+
+                    <!-- 3 sao -->
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 text-neutral-500 flex items-center gap-1">3 <i class="fa-solid fa-star text-neutral-900 text-xs"></i></span>
+                        <div class="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                            <div class="h-full bg-neutral-900 transition-all duration-500"
+                                 th:style="'width: ' + ${thongKeDanhGia != null ? thongKeDanhGia.phanTram3Sao : 0} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right text-neutral-500 price text-xs"
+                              th:text="${thongKeDanhGia != null ? thongKeDanhGia.soLuong3Sao : 0}">0</span>
+                    </div>
+
+                    <!-- 2 sao -->
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 text-neutral-500 flex items-center gap-1">2 <i class="fa-solid fa-star text-neutral-900 text-xs"></i></span>
+                        <div class="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                            <div class="h-full bg-neutral-900 transition-all duration-500"
+                                 th:style="'width: ' + ${thongKeDanhGia != null ? thongKeDanhGia.phanTram2Sao : 0} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right text-neutral-500 price text-xs"
+                              th:text="${thongKeDanhGia != null ? thongKeDanhGia.soLuong2Sao : 0}">0</span>
+                    </div>
+
+                    <!-- 1 sao -->
+                    <div class="flex items-center gap-3">
+                        <span class="w-12 text-neutral-500 flex items-center gap-1">1 <i class="fa-solid fa-star text-neutral-900 text-xs"></i></span>
+                        <div class="flex-1 h-1.5 bg-neutral-100 overflow-hidden">
+                            <div class="h-full bg-neutral-900 transition-all duration-500"
+                                 th:style="'width: ' + ${thongKeDanhGia != null ? thongKeDanhGia.phanTram1Sao : 0} + '%'"></div>
+                        </div>
+                        <span class="w-10 text-right text-neutral-500 price text-xs"
+                              th:text="${thongKeDanhGia != null ? thongKeDanhGia.soLuong1Sao : 0}">0</span>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- ================= DANH SÁCH CÁC BÀI ĐÁNH GIÁ TỪ KHÁCH HÀNG ================= -->
+            <div class="space-y-4">
+                
+                <!-- Trạng thái chưa có đánh giá nào -->
+                <div th:if="${#lists.isEmpty(danhSachDanhGia)}"
+                     class="text-center py-12 px-4 border border-neutral-200 space-y-2">
+                    <div class="text-base font-semibold text-neutral-900">Chưa có đánh giá nào</div>
+                    <p class="text-sm text-neutral-500 max-w-md mx-auto leading-relaxed">
+                        Hãy là người đầu tiên chia sẻ cảm nhận về chất vải và form dáng sau khi nhận sản phẩm.
+                    </p>
+                </div>
+
+                <!-- Thẻ từng đánh giá -->
+                <div th:each="dg : ${danhSachDanhGia}"
+                     class="py-6 border-b border-neutral-200 space-y-3">
+                    
+                    <div class="flex items-start justify-between gap-3">
+                        <!-- Thông tin người đánh giá -->
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-full bg-neutral-100 overflow-hidden flex-shrink-0 flex items-center justify-center text-neutral-500 font-semibold text-sm">
+                                <img loading="lazy" decoding="async" th:if="${dg.khachHang != null and dg.khachHang.anhDaiDien != null}"
+                                     th:src="${dg.khachHang.anhDaiDien}"
+                                     class="w-full h-full object-cover">
+                                <span th:unless="${dg.khachHang != null and dg.khachHang.anhDaiDien != null}"
+                                      th:text="${dg.khachHang != null ? #strings.substring(dg.khachHang.hoTen, 0, 1) : 'K'}">K</span>
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="text-sm font-semibold text-neutral-900"
+                                          th:text="${dg.khachHang != null ? dg.khachHang.hoTen : 'Khách hàng Simplain'}">Nguyễn Hoàng Minh</span>
+                                    <span class="inline-flex items-center gap-1 text-xs text-neutral-500">
+                                        Đã mua hàng
+                                    </span>
+                                </div>
+                                <div class="text-xs text-neutral-500 mt-0.5"
+                                     th:text="${#temporals.format(dg.ngayTao, 'dd/MM/yyyy HH:mm')}">
+                                    25/10/2026 09:30
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Số sao đánh giá (Tiêu chí 3: Rating 1-5 sao) -->
+                        <div class="flex items-center gap-0.5 text-neutral-900 text-xs">
+                            <i th:each="i : ${#numbers.sequence(1, 5)}"
+                               th:class="${i <= dg.soSao} ? 'fa-solid fa-star text-neutral-900' : 'fa-solid fa-star text-neutral-200'"></i>
+                        </div>
+                    </div>
+
+                    <!-- Tên mặt hàng biến thể đã mua (nếu có) -->
+                    <div th:if="${dg.chiTietDonHang != null}" class="text-xs text-neutral-500 inline-block">
+                        <span>Phân loại:</span>
+                        <span class="text-neutral-700" th:text="${dg.chiTietDonHang.maSku}">SP-POLO-L-DEN</span>
+                    </div>
+
+                    <!-- Nội dung nhận xét -->
+                    <p class="text-sm text-neutral-700 leading-relaxed whitespace-pre-line"
+                       th:text="${dg.noiDung}">
+                        Chất liệu vải Excool co giãn cực tốt, mặc mát mẻ, form dáng vừa vặn tôn dáng người mặc. Rất đáng tiền!
+                    </p>
+
+                    <!-- Lưới hình ảnh thực tế (Tiêu chí 2: JSON ảnh) -->
+                    <div th:if="${not #lists.isEmpty(dg.danhSachAnh)}" class="flex flex-wrap gap-2 pt-1">
+                        <a th:each="anhUrl : ${dg.danhSachAnh}"
+                           th:href="${anhUrl}" target="_blank"
+                           class="w-16 h-16 sm:w-20 sm:h-20 overflow-hidden bg-neutral-100 hover:opacity-90 transition block cursor-pointer">
+                            <img loading="lazy" decoding="async" th:src="${anhUrl}" alt="Ảnh đánh giá" class="w-full h-full object-cover">
+                        </a>
+                    </div>
+
+                    <!-- Phản hồi từ Quản trị viên / CSKH Simplain (Admin Reply) -->
+                    <div th:if="${dg.phanHoiAdmin != null and !dg.phanHoiAdmin.empty}"
+                         class="mt-3 p-4 bg-neutral-50 border-l-2 border-neutral-900 space-y-2">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold text-neutral-900">
+                                    Phản hồi từ Simplain
+                                </span>
+                                <span class="text-xs text-neutral-500"
+                                      th:text="${dg.nhanVienPhanHoi != null ? dg.nhanVienPhanHoi.hoTen : 'Bộ phận CSKH Simplain'}">
+                                    CSKH Simplain
+                                </span>
+                            </div>
+                            <span class="text-xs text-neutral-500"
+                                  th:if="${dg.ngayPhanHoiAdmin != null}"
+                                  th:text="${#temporals.format(dg.ngayPhanHoiAdmin, 'dd/MM/yyyy HH:mm')}">
+                                26/10/2026 10:15
+                            </span>
+                        </div>
+                        <p class="text-sm text-neutral-700 leading-relaxed whitespace-pre-line"
+                           th:text="${dg.phanHoiAdmin}">
+                            Cảm ơn bạn đã tin tưởng và ủng hộ Simplain! Chúc bạn luôn có những trải nghiệm tuyệt vời cùng sản phẩm.
+                        </p>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- MODAL VIẾT ĐÁNH GIÁ SẢN PHẨM: CHỈ HIỂN THỊ KHI ĐỦ ĐIỀU KIỆN MUA HÀNG -->
+        <!-- ========================================================================= -->
+        <div th:if="${coQuyenDanhGia}" id="modalVietDanhGia" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+            <div class="bg-white max-w-xl w-full my-8 overflow-hidden border border-neutral-200 flex flex-col">
+                
+                <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
+                    <div class="flex items-center gap-2.5">
+                        <div>
+                            <h3 class="font-display text-xl font-medium text-neutral-900">Đánh giá sản phẩm đã mua</h3>
+                            <p class="text-sm text-neutral-500">Chia sẻ về chất liệu và form dáng.</p>
+                        </div>
+                    </div>
+                    <button type="button" onclick="dongModalVietDanhGia()" class="text-neutral-500 hover:text-neutral-900 p-1.5 transition">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <form action="/khach-hang/danh-gia/gui" method="post" enctype="multipart/form-data" class="space-y-4 p-6" novalidate>
+                    <input type="hidden" name="maSanPhamId" th:value="${sanPham.id}">
+                    <input type="hidden" name="duongDanSlug" th:value="${sanPham.duongDanSlug}">
+                    <input type="hidden" id="inputSoSaoRating" name="soSao" value="5">
+
+                    <!-- Chọn chi tiết đơn hàng đã mua (Tiêu chí 1: Check điều kiện ma_chi_tiet_don_hang_id đã hoàn thành) -->
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-900 mb-1">
+                            Mặt hàng từ đơn đã hoàn thành <span class="text-red-500">*</span>
+                        </label>
+                        <select id="selectChiTietDonHang" name="maChiTietDonHangId" required
+                                class="w-full px-3 py-2.5 border border-neutral-400 focus:border-neutral-900 outline-none text-sm text-neutral-900 transition">
+                            <option value="">-- Chọn đơn hàng bạn đã mua sản phẩm này --</option>
+                            <option th:each="ct : ${dsChiTietDuDieuKien}"
+                                    th:value="${ct.id}"
+                                    th:text="'Đơn #' + ${ct.maDonHangId} + ' - ' + ${ct.tenSanPham} + ' (' + ${ct.maSku} + ') - SL: ' + ${ct.soLuong}">
+                                Đơn #1 - Áo Polo Nam - SL: 1
+                            </option>
+                        </select>
+                        <p class="text-xs text-neutral-500 mt-1">Chỉ những đơn hàng ở trạng thái HOAN_THANH mới đủ điều kiện đánh giá.</p>
+                    </div>
+
+                    <!-- Tiêu chí 3: Chọn số sao đánh giá (Interactive Star Rating) -->
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-900 mb-1">
+                            Mức độ hài lòng <span class="text-red-500">*</span>
+                        </label>
+                        <div class="flex items-center gap-2 py-1">
+                            <div id="cumNgoiSao" class="flex items-center gap-1.5 text-2xl cursor-pointer">
+                                <i class="fa-solid fa-star text-amber-400 transition hover:scale-110" data-sao="1" onclick="chonSaoDanhGia(1)"></i>
+                                <i class="fa-solid fa-star text-amber-400 transition hover:scale-110" data-sao="2" onclick="chonSaoDanhGia(2)"></i>
+                                <i class="fa-solid fa-star text-amber-400 transition hover:scale-110" data-sao="3" onclick="chonSaoDanhGia(3)"></i>
+                                <i class="fa-solid fa-star text-amber-400 transition hover:scale-110" data-sao="4" onclick="chonSaoDanhGia(4)"></i>
+                                <i class="fa-solid fa-star text-amber-400 transition hover:scale-110" data-sao="5" onclick="chonSaoDanhGia(5)"></i>
+                            </div>
+                            <span id="labelMucDoHaiLong" class="text-sm font-medium text-neutral-700">
+                                5 sao - Cực kỳ hài lòng
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Nội dung nhận xét -->
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-900 mb-1">
+                            Nội dung nhận xét <span class="text-red-500">*</span>
+                        </label>
+                        <textarea name="noiDung" rows="4" required minlength="5" maxlength="2000"
+                                  placeholder="Hãy chia sẻ chi tiết về chất vải, độ co giãn, form dáng mặc có vừa vặn không, sự hài lòng về sản phẩm..."
+                                  class="w-full px-3 py-2.5 border border-neutral-400 focus:border-neutral-900 outline-none text-sm text-neutral-900 transition"></textarea>
+                    </div>
+
+                    <!-- Tiêu chí 2: Upload JSON ảnh (chọn nhiều file ảnh từ máy hoặc URL) -->
+                    <div>
+                        <label class="block text-sm font-semibold text-neutral-900 mb-1">
+                            Hình ảnh đính kèm
+                        </label>
+                        <input type="file" id="inputAnhDanhGia" name="anhFiles" multiple accept="image/*"
+                               onchange="xemTruocAnhReview(event)"
+                               class="w-full text-sm text-neutral-500 file:mr-3 file:h-10 file:px-4 file:border-0 file:text-sm file:font-medium file:bg-neutral-100 file:text-neutral-700 hover:file:bg-neutral-200 cursor-pointer">
+                        <div id="previewAnhContainer" class="flex flex-wrap gap-2 pt-2"></div>
+                    </div>
+
+                    <!-- Nút Thao tác -->
+                    <div class="pt-4 border-t border-neutral-200 flex items-center justify-end gap-3">
+                        <button type="button" onclick="dongModalVietDanhGia()"
+                                class="h-10 px-5 border border-neutral-400 hover:border-neutral-900 text-sm font-medium text-neutral-900 transition cursor-pointer">
+                            Hủy
+                        </button>
+                        <button type="submit"
+                                class="h-10 px-5 bg-neutral-900 hover:bg-black text-white text-sm font-medium transition flex items-center gap-2 cursor-pointer">
+                            <span>Gửi đánh giá</span>
+                        </button>
+                    </div>
+
+                </form>
+
+            </div>
+        </div>
+        <div th:if="${not #lists.isEmpty(sanPhamLienQuan)}" class="space-y-6">
+            <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+                <h3 class="font-display text-2xl font-medium text-neutral-900">
+                    Sản phẩm liên quan
+                </h3>
+                <a href="/cua-hang" class="text-sm text-blue-600 hover:text-blue-700 underline underline-offset-4">Xem thêm</a>
+            </div>
+
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+                <div th:each="spLq : ${sanPhamLienQuan}" class="group flex flex-col justify-between">
+                    <div>
+                        <div class="relative bg-white border border-neutral-200 aspect-[3/4] overflow-hidden">
+                            <img loading="lazy" decoding="async" th:src="${spLq.anhDaiDienUrl}" th:alt="${spLq.tenSanPham}" class="w-full h-full object-cover">
+                        </div>
+                        <div class="pt-3 space-y-1">
+                            <span class="text-xs text-neutral-500 block" th:text="${spLq.tenDanhMuc}">Danh mục</span>
+                            <a th:href="@{/cua-hang/san-pham/{id}(id=${spLq.id})}" class="font-medium text-sm text-neutral-900 hover:underline line-clamp-2 transition" th:text="${spLq.tenSanPham}">Tên sản phẩm</a>
+                        </div>
+                    </div>
+                    <div class="pt-1 flex items-center justify-between">
+                        <span class="price text-sm text-neutral-900">
+                            <span th:text="${#numbers.formatDecimal(spLq.giaCoBan, 0, 'POINT', 0, 'COMMA')}">299.000</span>₫
+                        </span>
+                        <a th:href="@{/cua-hang/san-pham/{id}(id=${spLq.id})}" class="w-8 h-8 border border-neutral-300 hover:bg-neutral-900 hover:text-white hover:border-neutral-900 flex items-center justify-center text-xs transition">
+                            <i class="fa-solid fa-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Bảng Thông số Size & Gợi ý Chọn Size -->
+    <div id="modalBangSize" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white max-w-xl w-full p-6 sm:p-8 space-y-6 border border-neutral-200">
+            <div class="flex items-center justify-between border-b border-neutral-200 pb-4">
+                <div class="flex items-center gap-2">
+                    <h3 class="font-display text-xl font-medium text-neutral-900">Bảng chọn size</h3>
+                </div>
+                <button type="button" onclick="dongModalBangSize()" class="text-neutral-400 hover:text-black text-lg focus:outline-none">&times;</button>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Hướng dẫn chọn size riêng của sản phẩm do quản trị viên nhập (nếu có) -->
+                <div th:if="${sanPham.huongDanChonSize != null and !#strings.isEmpty(#strings.trim(sanPham.huongDanChonSize))}"
+                     class="p-4 bg-neutral-50 border border-neutral-200 text-sm space-y-1.5">
+                    <div class="font-semibold text-neutral-900">Hướng dẫn chọn size riêng cho sản phẩm này</div>
+                    <div class="text-sm leading-relaxed whitespace-pre-line text-neutral-700"
+                         th:text="${sanPham.huongDanChonSize}"></div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-center text-sm border border-neutral-200">
+                        <thead class="bg-neutral-100 text-xs font-semibold text-neutral-700">
+                            <tr>
+                                <th class="p-2.5">Size</th>
+                                <th class="p-2.5">Chiều cao (cm)</th>
+                                <th class="p-2.5">Cân nặng (kg)</th>
+                                <th class="p-2.5">Rộng ngực (cm)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-200 text-neutral-600">
+                            <tr><td class="p-2 font-semibold text-neutral-900 bg-neutral-50">S</td><td>155 - 164</td><td>48 - 56</td><td>90 - 94</td></tr>
+                            <tr><td class="p-2 font-semibold text-neutral-900 bg-neutral-50">M</td><td>165 - 171</td><td>57 - 65</td><td>94 - 98</td></tr>
+                            <tr><td class="p-2 font-semibold text-neutral-900 bg-neutral-50">L</td><td>172 - 177</td><td>66 - 74</td><td>98 - 102</td></tr>
+                            <tr><td class="p-2 font-semibold text-neutral-900 bg-neutral-50">XL</td><td>178 - 183</td><td>75 - 83</td><td>102 - 106</td></tr>
+                            <tr><td class="p-2 font-semibold text-neutral-900 bg-neutral-50">2XL</td><td>184 - 188</td><td>84 - 92</td><td>106 - 110</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="p-4 bg-neutral-50 border border-neutral-200 text-neutral-700 text-sm">
+                    <div class="font-medium text-neutral-900 flex items-center gap-1.5 mb-1">
+                        Chọn nhanh
+                    </div>
+                    <p class="text-sm leading-relaxed">
+                        Nếu số đo Chiều cao và Cân nặng của bạn nằm ở 2 size khác nhau, hãy ưu tiên chọn size theo Cân nặng để vừa vặn thoải mái nhất.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button type="button" onclick="dongModalBangSize()" class="bg-neutral-900 hover:bg-black text-white font-medium text-sm h-10 px-5 transition">
+                    Đã hiểu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- THANH MUA NHANH: hiện khi đã cuộn qua nút "Thêm vào giỏ" gốc; mọi lựa chọn dùng lại logic của phần chính -->
+    <div id="thanhMuaNhanh" aria-hidden="true"
+         class="fixed inset-x-0 z-30 bg-white border-b border-neutral-200 shadow-[0_6px_16px_rgba(22,22,21,0.08)] -translate-y-full opacity-0 pointer-events-none transition duration-200"
+         style="top:0">
+        <div class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 flex items-stretch">
+            <div class="flex items-center gap-3 py-2.5 min-w-0 flex-1 lg:flex-none lg:w-[28%] lg:pr-5 lg:border-r border-neutral-200">
+                <img id="tmnAnh" th:src="${anhChinhHienThi}" th:alt="${sanPham.tenSanPham}" class="w-12 h-16 object-cover bg-white border border-neutral-200 shrink-0">
+                <div class="min-w-0">
+                    <div class="text-sm font-medium text-neutral-900 truncate" th:text="${sanPham.tenSanPham}">Tên sản phẩm</div>
+                    <div class="price text-sm font-semibold text-neutral-900 mt-0.5"><span id="tmnGia">0</span>₫</div>
+                </div>
+            </div>
+            <div class="hidden lg:flex flex-col justify-center gap-1.5 px-5 border-r border-neutral-200 min-w-0">
+                <div class="text-xs text-neutral-500">Màu sắc: <span id="tmnTenMau" class="font-semibold text-neutral-900"></span></div>
+                <div id="tmnMau" class="flex flex-wrap items-center gap-2"></div>
+            </div>
+            <div class="hidden lg:flex flex-col justify-center gap-1.5 px-5 border-r border-neutral-200 flex-1 min-w-0">
+                <div class="text-xs text-neutral-500">Kích thước: <span id="tmnTenSize" class="font-semibold text-neutral-900"></span></div>
+                <div id="tmnSize" class="flex flex-wrap items-center gap-1.5"></div>
+            </div>
+            <div class="flex items-center gap-3 py-2.5 pl-3 lg:pl-5 shrink-0">
+                <div class="hidden sm:inline-flex items-center border border-neutral-400 bg-white h-11">
+                    <button type="button" id="tmnGiam" class="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 cursor-pointer" aria-label="Giảm số lượng">-</button>
+                    <input type="number" inputmode="numeric" id="tmnSoLuong" value="1" min="1" max="99" aria-label="Số lượng"
+                           class="o-so-luong w-10 h-full text-center text-sm font-medium outline-none border-x border-neutral-200">
+                    <button type="button" id="tmnTang" class="w-9 h-full flex items-center justify-center text-neutral-500 hover:text-neutral-900 cursor-pointer" aria-label="Tăng số lượng">+</button>
+                </div>
+                <button type="button" id="tmnNutThem"
+                        class="h-11 px-5 lg:px-8 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium flex items-center gap-2 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-bag-shopping text-sm"></i><span>Thêm vào giỏ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const bienTheMacCung = /*[[${bienTheMacCung}]]*/ {};
+        /*]]>*/
+        // Chạy sau khi các script phía dưới (dsBienTheData, thongBaoThemGioHang, toast) đã nạp
+        document.addEventListener('DOMContentLoaded', function () {
+            const dinhDangGia = n => Number(n || 0).toLocaleString('vi-VN');
+
+            // ---------- Thanh mua nhanh ----------
+            const thanh = document.getElementById('thanhMuaNhanh');
+            const nutGoc = document.getElementById('btnThemGioHang');
+            const header = document.querySelector('header.site-header');
+            const inputGoc = document.getElementById('inputSoLuongMua');
+            const inputNhanh = document.getElementById('tmnSoLuong');
+            if (thanh && nutGoc) {
+                const hopMau = document.getElementById('tmnMau');
+                const hopSize = document.getElementById('tmnSize');
+                const lopMauChon = ['ring-2', 'ring-blue-600', 'ring-offset-2'];
+                const lopSizeChon = ['bg-[#161615]', 'text-white', 'border-[#161615]'];
+
+                document.querySelectorAll('#colorSwatchList .color-swatch').forEach(goc => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'relative w-6 h-6 rounded-full border border-neutral-300 cursor-pointer transition';
+                    b.style.backgroundColor = goc.style.backgroundColor;
+                    b.title = goc.getAttribute('data-color-name') || '';
+                    b.setAttribute('aria-label', 'Màu ' + b.title);
+                    b.dataset.colorId = goc.getAttribute('data-color-id');
+                    b.addEventListener('click', () => { goc.click(); dongBo(); });
+                    hopMau.appendChild(b);
+                });
+                document.querySelectorAll('#sizeButtonList .size-btn').forEach(goc => {
+                    const b = document.createElement('button');
+                    b.type = 'button';
+                    b.className = 'tmn-size min-w-9 h-8 px-2 border border-neutral-300 text-xs font-medium bg-white text-neutral-800 cursor-pointer transition hover:border-neutral-900';
+                    b.textContent = goc.getAttribute('data-size-code') || goc.textContent.trim();
+                    b.dataset.sizeId = goc.getAttribute('data-size-id');
+                    b.addEventListener('click', () => { goc.click(); dongBo(); });
+                    hopSize.appendChild(b);
+                });
+
+                function dongBo() {
+                    const mauChon = document.querySelector('#colorSwatchList .color-swatch.swatch-selected');
+                    const sizeChon = document.querySelector('#sizeButtonList .size-btn.size-selected');
+                    const mauId = mauChon ? mauChon.getAttribute('data-color-id') : null;
+                    const sizeId = sizeChon ? sizeChon.getAttribute('data-size-id') : null;
+                    hopMau.querySelectorAll('button').forEach(b => {
+                        const chon = b.dataset.colorId === mauId;
+                        lopMauChon.forEach(c => b.classList.toggle(c, chon));
+                        b.setAttribute('aria-pressed', chon ? 'true' : 'false');
+                    });
+                    hopSize.querySelectorAll('button').forEach(b => {
+                        const chon = b.dataset.sizeId === sizeId;
+                        lopSizeChon.forEach(c => b.classList.toggle(c, chon));
+                        b.classList.toggle('bg-white', !chon);
+                        b.classList.toggle('text-neutral-800', !chon);
+                        b.setAttribute('aria-pressed', chon ? 'true' : 'false');
+                    });
+                    const tenMau = document.getElementById('labelTenMau');
+                    const tenSize = document.getElementById('labelTenSize');
+                    document.getElementById('tmnTenMau').textContent = tenMau ? tenMau.innerText : '';
+                    document.getElementById('tmnTenSize').textContent = tenSize ? tenSize.innerText : '';
+                    const gia = document.getElementById('labelGiaBan');
+                    document.getElementById('tmnGia').textContent = gia ? gia.innerText : '';
+                    // Ảnh đang hiển thị ở khung chính (đã đổi theo màu được chọn)
+                    const anh = (document.getElementById('anhChinhDisplay') || {}).src;
+                    if (anh) document.getElementById('tmnAnh').src = anh;
+                    document.getElementById('tmnNutThem').disabled = nutGoc.disabled;
+                    if (typeof capNhatKhaDungMauSize === 'function') capNhatKhaDungMauSize();
+                    if (inputGoc && inputNhanh) inputNhanh.value = inputGoc.value;
+                }
+
+                let henDongBo = null;
+                const quanSat = new MutationObserver(() => {
+                    if (henDongBo) return;
+                    henDongBo = setTimeout(() => { henDongBo = null; dongBo(); }, 0);
+                });
+                ['colorSwatchList', 'sizeButtonList', 'labelGiaBan', 'labelTenMau', 'labelTenSize', 'btnThemGioHang', 'anhChinhDisplay'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) quanSat.observe(el, { attributes: true, childList: true, characterData: true, subtree: true });
+                });
+
+                const datSoLuong = v => {
+                    const n = Math.max(1, Math.min(99, parseInt(v, 10) || 1));
+                    if (inputGoc) inputGoc.value = n;
+                    if (inputNhanh) inputNhanh.value = n;
+                };
+                document.getElementById('tmnGiam').addEventListener('click', () => datSoLuong((parseInt(inputNhanh.value, 10) || 1) - 1));
+                document.getElementById('tmnTang').addEventListener('click', () => datSoLuong((parseInt(inputNhanh.value, 10) || 1) + 1));
+                inputNhanh.addEventListener('change', () => datSoLuong(inputNhanh.value));
+                if (inputGoc) inputGoc.addEventListener('change', () => { inputNhanh.value = inputGoc.value; });
+                // Nút +/- gốc chỉ đổi value (không phát sự kiện) nên đồng bộ lại khi bấm
+                document.querySelectorAll('[onclick^="thayDoiSoLuongMua"]').forEach(b => b.addEventListener('click', () => { inputNhanh.value = inputGoc.value; }));
+
+                document.getElementById('tmnNutThem').addEventListener('click', () => {
+                    datSoLuong(inputNhanh.value);
+                    thongBaoThemGioHang();
+                });
+
+                let dangHien = false;
+                const capNhatHienThi = () => {
+                    const day = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+                    thanh.style.top = day + 'px';
+                    const hien = nutGoc.getBoundingClientRect().bottom < day;
+                    if (hien === dangHien) return;
+                    dangHien = hien;
+                    if (hien) dongBo();
+                    thanh.classList.toggle('-translate-y-full', !hien);
+                    thanh.classList.toggle('opacity-0', !hien);
+                    thanh.classList.toggle('pointer-events-none', !hien);
+                    thanh.setAttribute('aria-hidden', hien ? 'false' : 'true');
+                    thanh.querySelectorAll('button, input').forEach(el => { el.tabIndex = hien ? 0 : -1; });
+                };
+                thanh.querySelectorAll('button, input').forEach(el => { el.tabIndex = -1; });
+                window.addEventListener('scroll', capNhatHienThi, { passive: true });
+                window.addEventListener('resize', capNhatHienThi);
+                dongBo();
+                capNhatHienThi();
+            }
+
+            // ---------- Mặc cùng: chọn nhanh màu / size và thêm giỏ ----------
+            document.querySelectorAll('.the-mac-cung').forEach(the => {
+                const ds = (bienTheMacCung && bienTheMacCung[the.dataset.spId]) || [];
+                const chonMau = the.querySelector('.mc-mau');
+                const chonSize = the.querySelector('.mc-size');
+                const nut = the.querySelector('.mc-them');
+                const anh = the.querySelector('.mc-anh');
+                const gia = the.querySelector('.mc-gia');
+                if (!ds.length) { nut.disabled = true; return; }
+
+                const mauDaCo = new Map();
+                ds.forEach(bt => { if (!mauDaCo.has(bt.mauId)) mauDaCo.set(bt.mauId, bt.tenMau || 'Màu'); });
+                mauDaCo.forEach((ten, id) => {
+                    const conHang = ds.some(bt => bt.mauId === id && bt.ton > 0);
+                    const o = new Option(ten + (conHang ? '' : ' (hết hàng)'), id);
+                    o.disabled = !conHang;
+                    chonMau.add(o);
+                });
+                const mauDau = ds.find(bt => bt.ton > 0) || ds[0];
+                chonMau.value = String(mauDau.mauId);
+
+                const bienTheDangChon = () => ds.find(bt => String(bt.mauId) === chonMau.value && String(bt.sizeId) === chonSize.value);
+                const veSize = () => {
+                    const giu = chonSize.value;
+                    chonSize.innerHTML = '';
+                    chonSize.add(new Option('Size', ''));
+                    ds.filter(bt => String(bt.mauId) === chonMau.value).forEach(bt => {
+                        const o = new Option(bt.size + (bt.ton > 0 ? '' : ' (hết hàng)'), bt.sizeId);
+                        o.disabled = !(bt.ton > 0);
+                        chonSize.add(o);
+                    });
+                    const conHang = Array.from(chonSize.options).filter(o => o.value && !o.disabled);
+                    if (giu && conHang.some(o => o.value === giu)) chonSize.value = giu;
+                    else if (conHang.length === 1) chonSize.value = conHang[0].value;
+                    else chonSize.value = '';
+                };
+                const capNhat = () => {
+                    const bt = bienTheDangChon() || ds.find(x => String(x.mauId) === chonMau.value);
+                    if (bt && bt.anh && anh.getAttribute('src') !== bt.anh) anh.src = bt.anh;
+                    if (bt && bt.gia != null) gia.textContent = dinhDangGia(bt.gia);
+                    nut.disabled = !ds.some(x => String(x.mauId) === chonMau.value && x.ton > 0);
+                };
+                chonMau.addEventListener('change', () => { veSize(); capNhat(); });
+                chonSize.addEventListener('change', capNhat);
+                veSize();
+                capNhat();
+
+                nut.addEventListener('click', () => {
+                    const bt = bienTheDangChon();
+                    if (!bt) {
+                        showToast('Vui lòng chọn size trước khi thêm vào giỏ hàng!', 'warning');
+                        chonSize.focus();
+                        return;
+                    }
+                    nut.disabled = true;
+                    fetch('/gio-hang/them', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+                        body: JSON.stringify({ maBienTheId: bt.id, soLuong: 1 })
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        nut.disabled = false;
+                        if (res.success) {
+                            if (res.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', res.tongSoLuong);
+                            thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+                        } else {
+                            showToast('Không thể thêm vào giỏ hàng: ' + (res.message || 'Lỗi'), 'error');
+                        }
+                    })
+                    .catch(err => { nut.disabled = false; showToast('Có lỗi kết nối: ' + err, 'error'); });
+                });
+            });
+        });
+    </script>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- Dữ liệu JSON biến thể phục vụ tương tác Client-side -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const dsBienTheData = /*[[${danhSachBienThe}]]*/ [];
+        const mapFlashSaleData = /*[[${mapFlashSaleData}]]*/ {};
+        let curMauId = /*[[${mauDangChonId}]]*/ null;
+        let curSizeId = /*[[${sizeDangChonId}]]*/ null;
+        let bienTheHienTai = /*[[${bienTheDangChon}]]*/ null;
+        const videoPromoUrl = /*[[${videoUrlHienThi != null ? videoUrlHienThi : (videoSanPham != null ? videoSanPham.videoUrl : null)}]]*/ null;
+        const coChonBienTheChuDong = /*[[${coChonBienTheChuDong}]]*/ false;
+        /*]]>*/
+
+        // Danh sách Media đa phương tiện: Video quảng cáo ở vị trí số 0 (nếu có), tiếp theo là các ảnh sản phẩm
+        let danhSachTatCaMedia = [];
+        let indexMediaHienTai = 0;
+
+        function khoiTaoDanhSachMedia() {
+            danhSachTatCaMedia = [];
+
+            // 1. Thêm Video quảng cáo vào slot đầu tiên nếu sản phẩm có video
+            if (videoPromoUrl && videoPromoUrl.trim() !== '') {
+                danhSachTatCaMedia.push({
+                    type: 'video',
+                    url: videoPromoUrl.trim(),
+                    title: 'Video Review'
+                });
+            }
+
+            // 2. Thu thập danh sách ảnh từ các thumbnail
+            const thumbBtns = document.querySelectorAll('.thumb-btn');
+            thumbBtns.forEach(btn => {
+                const src = btn.getAttribute('data-img-src');
+                if (src && !danhSachTatCaMedia.some(m => m.type === 'image' && m.url === src)) {
+                    danhSachTatCaMedia.push({
+                        type: 'image',
+                        url: src,
+                        title: btn.getAttribute('title') || 'Ảnh sản phẩm'
+                    });
+                }
+            });
+
+            // 3. Fallback ảnh nếu chưa có ảnh nào trong mảng
+            const mainImg = document.getElementById('anhChinhDisplay');
+            if (!danhSachTatCaMedia.some(m => m.type === 'image') && mainImg && mainImg.getAttribute('src')) {
+                danhSachTatCaMedia.push({
+                    type: 'image',
+                    url: mainImg.getAttribute('src'),
+                    title: 'Ảnh đại diện'
+                });
+            }
+
+            // 4. Mặc định: Nếu có Video thì xem Video đầu tiên; Nếu không thì xem Ảnh đầu tiên
+            if (danhSachTatCaMedia.length > 0 && danhSachTatCaMedia[0].type === 'video') {
+                indexMediaHienTai = 0;
+                hienThiVideoChinh(false);
+            } else {
+                indexMediaHienTai = 0;
+                if (danhSachTatCaMedia.length > 0 && danhSachTatCaMedia[0].type === 'image') {
+                    chuyenAnhChinh(danhSachTatCaMedia[0].url, false);
+                }
+            }
+
+            capNhatChiSoMedia();
+        }
+
+        function capNhatChiSoMedia() {
+            const counterEl = document.getElementById('imageCounterText');
+            if (counterEl) {
+                const tong = danhSachTatCaMedia.length || 1;
+                const hienTai = (indexMediaHienTai >= 0 && indexMediaHienTai < tong) ? (indexMediaHienTai + 1) : 1;
+                const isVideo = danhSachTatCaMedia[indexMediaHienTai] && danhSachTatCaMedia[indexMediaHienTai].type === 'video';
+                counterEl.innerText = isVideo ? `${hienTai} / ${tong} (Video)` : `${hienTai} / ${tong}`;
+            }
+        }
+
+        // Hiển thị Video quảng cáo ở vị trí đầu tiên
+        function hienThiVideoChinh(scrollIntoView = true) {
+            const videoBox = document.getElementById('mainVideoBox');
+            const mainImg = document.getElementById('anhChinhDisplay');
+            if (videoBox) videoBox.classList.remove('hidden');
+            if (mainImg) mainImg.classList.add('hidden');
+
+            const videoIdx = danhSachTatCaMedia.findIndex(m => m.type === 'video');
+            if (videoIdx !== -1) {
+                indexMediaHienTai = videoIdx;
+            }
+
+            // Highlight thumbnail Video
+            const thumbVid = document.getElementById('thumbBtnVideo');
+            if (thumbVid) {
+                thumbVid.classList.add('thumb-selected');
+                if (scrollIntoView) {
+                    thumbVid.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+                }
+            }
+
+            // Bỏ highlight ở tất cả thumbnail ảnh
+            document.querySelectorAll('.thumb-btn').forEach(btn => {
+                if (btn !== thumbVid) {
+                    btn.classList.remove('thumb-selected');
+                }
+            });
+
+            // Tự động phát video HTML5 (nếu có thẻ video)
+            const html5Vid = document.getElementById('mainGalleryVideo');
+            if (html5Vid) {
+                html5Vid.play().catch(() => {});
+            }
+
+            capNhatChiSoMedia();
+        }
+
+        // Chuyển sang hiển thị Ảnh sản phẩm (và tạm dừng video cho gọn)
+        function chuyenAnhChinh(imgSrc, autoUpdateIndex = true) {
+            if (!imgSrc) return;
+
+            // 1. Tạm dừng phát video và ẩn khung video player
+            const html5Vid = document.getElementById('mainGalleryVideo');
+            if (html5Vid) {
+                html5Vid.pause();
+            }
+            const videoBox = document.getElementById('mainVideoBox');
+            if (videoBox) {
+                videoBox.classList.add('hidden');
+            }
+
+            // 2. Hiển thị ảnh sản phẩm với hiệu ứng mượt
+            const img = document.getElementById('anhChinhDisplay');
+            if (img && img.getAttribute('src') === imgSrc) {
+                img.classList.remove('hidden');
+            } else if (img) {
+                img.classList.remove('hidden');
+                img.classList.add('opacity-40');
+                setTimeout(() => {
+                    img.src = imgSrc;
+                    img.classList.remove('opacity-40');
+                }, 100);
+            }
+
+            // 3. Cập nhật chỉ số vị trí
+            if (autoUpdateIndex && danhSachTatCaMedia.length > 0) {
+                const idx = danhSachTatCaMedia.findIndex(m => m.type === 'image' && m.url === imgSrc);
+                if (idx !== -1) {
+                    indexMediaHienTai = idx;
+                }
+            }
+            capNhatChiSoMedia();
+
+            // 4. Highlight thumbnail ảnh tương ứng
+            const thumbVid = document.getElementById('thumbBtnVideo');
+            if (thumbVid) {
+                thumbVid.classList.remove('thumb-selected');
+            }
+
+            document.querySelectorAll('.thumb-btn').forEach(btn => {
+                if (btn !== thumbVid) {
+                    if (btn.getAttribute('data-img-src') === imgSrc) {
+                        btn.classList.add('thumb-selected');
+                        // Chỉ cuộn dải ảnh nhỏ, không kéo cả trang (khi chọn màu từ thanh mua nhanh ở dưới)
+                        const hopThumb = document.getElementById('galleryThumbnails');
+                        if (hopThumb) {
+                            const hr = hopThumb.getBoundingClientRect(), br = btn.getBoundingClientRect();
+                            hopThumb.scrollBy({ top: br.top - hr.top - (hr.height - br.height) / 2,
+                                                left: br.left - hr.left - (hr.width - br.width) / 2, behavior: 'smooth' });
+                        }
+                    } else {
+                        btn.classList.remove('thumb-selected');
+                    }
+                }
+            });
+        }
+
+        // Chuyển sang mục media kế tiếp (Next / Mũi tên phải)
+        function chuyenMediaTien() {
+            if (!danhSachTatCaMedia || danhSachTatCaMedia.length <= 1) return;
+            indexMediaHienTai = (indexMediaHienTai + 1) % danhSachTatCaMedia.length;
+            hienThiMediaTheoIndex(indexMediaHienTai);
+        }
+
+        // Chuyển sang mục media trước đó (Prev / Mũi tên trái)
+        function chuyenMediaLui() {
+            if (!danhSachTatCaMedia || danhSachTatCaMedia.length <= 1) return;
+            indexMediaHienTai = (indexMediaHienTai - 1 + danhSachTatCaMedia.length) % danhSachTatCaMedia.length;
+            hienThiMediaTheoIndex(indexMediaHienTai);
+        }
+
+        // Hiển thị media tương ứng theo chỉ số
+        function hienThiMediaTheoIndex(idx) {
+            if (idx < 0 || idx >= danhSachTatCaMedia.length) return;
+            const target = danhSachTatCaMedia[idx];
+            if (target.type === 'video') {
+                hienThiVideoChinh();
+            } else {
+                chuyenAnhChinh(target.url, false);
+            }
+            capNhatChiSoMedia();
+        }
+
+        // Alias tương thích các hàm cũ
+        const chuyenAnhTien = chuyenMediaTien;
+        const chuyenAnhLui = chuyenMediaLui;
+
+        // Chọn Màu sắc -> Nhảy ảnh và cập nhật tồn kho
+        function chonMau(btn) {
+            if (btn.classList.contains('bt-het')) return;
+            const colorId = btn.getAttribute('data-color-id');
+            const colorName = btn.getAttribute('data-color-name');
+
+            curMauId = colorId ? parseInt(colorId) : null;
+            document.getElementById('labelTenMau').innerText = colorName || 'Màu đã chọn';
+
+            // Cập nhật giao diện swatch
+            document.querySelectorAll('.color-swatch').forEach(b => {
+                b.classList.remove('swatch-selected', 'scale-110', 'ring-2', 'ring-blue-600', 'ring-offset-2');
+            });
+            btn.classList.add('swatch-selected', 'scale-110', 'ring-2', 'ring-blue-600', 'ring-offset-2');
+
+            // Nhảy ảnh chính sang ảnh của màu này (Tiêu chí 1 US11)
+            if (curMauId && dsBienTheData && dsBienTheData.length > 0) {
+                let matchedVar = dsBienTheData.find(bt => bt.maMauSacId === curMauId && bt.maKichThuocId === curSizeId && bt.anhDaiDienUrl);
+                if (!matchedVar) {
+                    matchedVar = dsBienTheData.find(bt => bt.maMauSacId === curMauId && bt.anhDaiDienUrl);
+                }
+                if (matchedVar && matchedVar.anhDaiDienUrl) {
+                    chuyenAnhChinh(matchedVar.anhDaiDienUrl);
+                }
+            }
+
+            // Ảnh đã đổi theo màu ở trên, không nạp lại lần nữa
+            capNhatThongTinBienTheHienTai(false);
+        }
+
+        // Chọn Kích thước -> Cập nhật tồn kho thực tế và nhảy ảnh nếu có
+        function chonSize(btn) {
+            if (btn.classList.contains('bt-het')) return;
+            const sizeId = btn.getAttribute('data-size-id');
+            let sizeCode = btn.getAttribute('data-size-code') || '';
+            if (sizeCode.includes('(')) {
+                sizeCode = sizeCode.split('(')[0].trim();
+            }
+
+            curSizeId = sizeId ? parseInt(sizeId) : null;
+            document.getElementById('labelTenSize').innerText = sizeCode || 'Size đã chọn';
+
+            document.querySelectorAll('.size-btn').forEach(b => {
+                b.classList.remove('size-selected', 'font-black', 'border-[#161615]', 'bg-[#161615]', 'text-white', 'shadow-sm');
+                b.classList.add('bg-white', 'text-neutral-800');
+            });
+            btn.classList.add('size-selected', 'font-black', 'border-[#161615]', 'bg-[#161615]', 'text-white', 'shadow-sm');
+            btn.classList.remove('bg-white', 'text-neutral-800');
+
+            // Ảnh chỉ phụ thuộc màu: đổi size không nạp lại ảnh
+            capNhatThongTinBienTheHienTai(false);
+        }
+
+        // ===== Màu / size còn hàng theo tổ hợp đang chọn =====
+        function bienTheConHang(bt) {
+            return !!bt && (bt.soLuong || 0) > 0 && bt.kichHoat !== false;
+        }
+        function datTrangThaiHet(btn, het) {
+            // Chỉ ghi DOM khi trạng thái đổi (tránh vòng lặp với MutationObserver của thanh mua nhanh)
+            if (btn.dataset.daXetHet === (het ? '1' : '0')) return;
+            btn.dataset.daXetHet = het ? '1' : '0';
+            if (!btn.dataset.titleGoc) btn.dataset.titleGoc = btn.getAttribute('title') || btn.getAttribute('data-color-name') || '';
+            btn.classList.toggle('bt-het', het);
+            if (het) {
+                btn.setAttribute('aria-disabled', 'true');
+                btn.tabIndex = -1;
+                btn.title = (btn.dataset.titleGoc ? btn.dataset.titleGoc + ': ' : '') + 'Hết hàng';
+            } else {
+                btn.removeAttribute('aria-disabled');
+                btn.removeAttribute('tabindex');
+                btn.title = btn.dataset.titleGoc || '';
+            }
+        }
+        function capNhatKhaDungMauSize() {
+            const ds = dsBienTheData || [];
+            document.querySelectorAll('#colorSwatchList .color-swatch').forEach(b => {
+                const id = parseInt(b.getAttribute('data-color-id'));
+                const mauConHang = ds.some(bt => bt.maMauSacId === id && bienTheConHang(bt));
+                const coSizeDangChon = !curSizeId || ds.some(bt => bt.maMauSacId === id && bt.maKichThuocId === curSizeId && bienTheConHang(bt));
+                datTrangThaiHet(b, !(mauConHang && coSizeDangChon));
+            });
+            document.querySelectorAll('#sizeButtonList .size-btn').forEach(b => {
+                const id = parseInt(b.getAttribute('data-size-id'));
+                const conHang = ds.some(bt => bt.maKichThuocId === id && (!curMauId || bt.maMauSacId === curMauId) && bienTheConHang(bt));
+                datTrangThaiHet(b, !conHang);
+            });
+            // Thanh mua nhanh: chép trạng thái từ nút gốc
+            document.querySelectorAll('#tmnMau button').forEach(b => {
+                const goc = document.querySelector('#colorSwatchList .color-swatch[data-color-id="' + b.dataset.colorId + '"]');
+                if (goc) datTrangThaiHet(b, goc.classList.contains('bt-het'));
+            });
+            document.querySelectorAll('#tmnSize button').forEach(b => {
+                const goc = document.querySelector('#sizeButtonList .size-btn[data-size-id="' + b.dataset.sizeId + '"]');
+                if (goc) datTrangThaiHet(b, goc.classList.contains('bt-het'));
+            });
+        }
+        // Mở trang: nếu tổ hợp mặc định hết hàng thì chọn tổ hợp còn hàng đầu tiên (ưu tiên cùng màu)
+        function chonToHopConHangMacDinh() {
+            const ds = dsBienTheData || [];
+            if (bienTheConHang(bienTheHienTai) || !ds.length) return false;
+            const bt = ds.find(x => x.maMauSacId === curMauId && bienTheConHang(x)) || ds.find(bienTheConHang);
+            if (!bt) return false;
+            curMauId = bt.maMauSacId;
+            curSizeId = bt.maKichThuocId;
+            const nutMau = document.querySelector('#colorSwatchList .color-swatch[data-color-id="' + bt.maMauSacId + '"]');
+            const nutSize = document.querySelector('#sizeButtonList .size-btn[data-size-id="' + bt.maKichThuocId + '"]');
+            capNhatKhaDungMauSize();
+            if (nutMau) chonMau(nutMau);
+            if (nutSize) chonSize(nutSize);
+            return true;
+        }
+
+        // Cập nhật tồn kho thực tế dựa trên cặp Màu + Size đang chọn (US11 Tiêu chí 2)
+        // Bật/tắt nút mua theo tồn kho của phân loại đang chọn
+        function datTrangThaiNutMua(choPhep) {
+            ['btnThemGioHang', 'btnMuaNgay'].forEach(id => {
+                const b = document.getElementById(id);
+                if (!b) return;
+                b.disabled = !choPhep;
+                b.classList.toggle('opacity-50', !choPhep);
+                b.classList.toggle('cursor-not-allowed', !choPhep);
+            });
+        }
+
+        function hienThiHetPhanLoai(thongBao) {
+            const statusText = document.getElementById('stockStatusText');
+            if (statusText) {
+                statusText.innerText = thongBao;
+                statusText.className = 'text-red-600 font-bold';
+            }
+            const lb = document.getElementById('labelSoLuongTon');
+            if (lb) lb.innerText = 0;
+            datTrangThaiNutMua(false);
+        }
+
+        function capNhatThongTinBienTheHienTai(nhayAnh = true) {
+            capNhatThongTinBienTheLoi(nhayAnh);
+            capNhatKhaDungMauSize();
+        }
+
+        function capNhatThongTinBienTheLoi(nhayAnh) {
+            if (!dsBienTheData || dsBienTheData.length === 0) {
+                bienTheHienTai = null;
+                hienThiHetPhanLoai('Tạm hết hàng');
+                return;
+            }
+
+            // Tìm biến thể khớp với cả MauId và SizeId
+            let matched = dsBienTheData.find(bt => {
+                const matchM = !curMauId || (bt.maMauSacId === curMauId);
+                const matchS = !curSizeId || (bt.maKichThuocId === curSizeId);
+                return matchM && matchS;
+            });
+
+            // KHÔNG tự đổi sang size khác: nếu cặp màu + size không tồn tại thì báo hết phân loại,
+            // tránh khách bấm 3XL nhưng giỏ hàng nhận size S.
+            bienTheHienTai = matched || null;
+            if (!matched) {
+                hienThiHetPhanLoai('Tạm hết phân loại này');
+                return;
+            }
+            if (matched) {
+                // Nhảy ảnh nếu có ảnh đại diện của biến thể và nhayAnh = true (tránh đè ảnh chính / video khi vừa vào trang)
+                if (nhayAnh && matched.anhDaiDienUrl) {
+                    chuyenAnhChinh(matched.anhDaiDienUrl);
+                }
+
+                // Cập nhật tên kích thước (chỉ hiển thị mã Size, không kèm gợi ý cân nặng)
+                let cleanSize = matched.maKichThuoc || matched.tenKichThuoc || '';
+                if (cleanSize.includes('(')) {
+                    cleanSize = cleanSize.split('(')[0].trim();
+                }
+                const labelSizeEl = document.getElementById('labelTenSize');
+                if (labelSizeEl && cleanSize) {
+                    labelSizeEl.innerText = cleanSize;
+                }
+
+                // Cập nhật giá bán & Flash Sale
+                const fsInfo = (typeof mapFlashSaleData !== 'undefined' && mapFlashSaleData && matched.id) ? mapFlashSaleData[matched.id] : null;
+                const fsBanner = document.getElementById('flashSaleBanner');
+                const boxGiaGoc = document.getElementById('boxGiaGoc');
+                const labelGiaGoc = document.getElementById('labelGiaGoc');
+                const badgeTietKiem = document.getElementById('badgeTietKiem');
+                const labelTietKiem = document.getElementById('labelTietKiem');
+                const labelFlashSaleConLai = document.getElementById('labelFlashSaleConLai');
+
+                if (fsInfo && fsInfo.conLai > 0 && fsInfo.giaFlashSale) {
+                    document.getElementById('labelGiaBan').innerText = Number(fsInfo.giaFlashSale).toLocaleString('vi-VN');
+                    if (fsBanner) fsBanner.classList.remove('hidden');
+                    if (boxGiaGoc && labelGiaGoc && fsInfo.giaBanGoc) {
+                        boxGiaGoc.classList.remove('hidden');
+                        labelGiaGoc.innerText = Number(fsInfo.giaBanGoc).toLocaleString('vi-VN');
+                    }
+                    if (badgeTietKiem && labelTietKiem) {
+                        badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border-amber-300';
+                        labelTietKiem.innerText = '-' + (fsInfo.phanTramGiamGia || 0) + '% Flash Sale';
+                    }
+                    if (labelFlashSaleConLai) {
+                        labelFlashSaleConLai.innerText = fsInfo.conLai;
+                    }
+                } else {
+                    const giaBanNum = matched.giaBan != null ? Number(matched.giaBan) : 0;
+                    const giaGocNum = matched.giaGoc != null ? Number(matched.giaGoc) : 0;
+                    if (matched.giaBan != null) {
+                        document.getElementById('labelGiaBan').innerText = giaBanNum.toLocaleString('vi-VN');
+                    }
+                    if (fsBanner) fsBanner.classList.add('hidden');
+                    if (boxGiaGoc && labelGiaGoc && giaGocNum > giaBanNum && giaBanNum > 0) {
+                        boxGiaGoc.classList.remove('hidden');
+                        labelGiaGoc.innerText = giaGocNum.toLocaleString('vi-VN');
+                        if (badgeTietKiem && labelTietKiem) {
+                            const pct = Math.round(((giaGocNum - giaBanNum) / giaGocNum) * 100);
+                            badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border-red-200';
+                            labelTietKiem.innerText = pct > 0 ? ('-' + pct + '%') : 'Chính hãng';
+                        }
+                    } else {
+                        if (boxGiaGoc) boxGiaGoc.classList.add('hidden');
+                        if (badgeTietKiem && labelTietKiem) {
+                            badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border-red-200';
+                            labelTietKiem.innerText = 'Chính hãng';
+                        }
+                    }
+                }
+
+                // Cập nhật mã SKU (nếu có element)
+                const skuEl = document.getElementById('labelMaSku');
+                if (skuEl && matched.maSku) {
+                    skuEl.innerText = matched.maSku;
+                }
+
+                // Cập nhật số lượng tồn kho thực tế (Tiêu chí 2 US11)
+                const tonKho = matched.soLuong != null ? matched.soLuong : 0;
+                document.getElementById('labelSoLuongTon').innerText = tonKho;
+                datTrangThaiNutMua(tonKho > 0);
+
+                const statusText = document.getElementById('stockStatusText');
+                const pillBadge = document.getElementById('stockPillBadge');
+                const badgeIcon = document.getElementById('stockBadgeIcon');
+
+                if (tonKho > 10) {
+                    statusText.innerText = 'Còn hàng sẵn sàng giao';
+                    statusText.className = 'text-emerald-700 font-bold';
+                    pillBadge.innerText = 'Có sẵn (' + tonKho + ')';
+                    pillBadge.className = 'bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider';
+                    badgeIcon.className = 'w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold';
+                } else if (tonKho > 0) {
+                    statusText.innerText = 'Sắp hết hàng';
+                    statusText.className = 'text-amber-700 font-bold';
+                    pillBadge.innerText = 'Chỉ còn ' + tonKho;
+                    pillBadge.className = 'bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider';
+                    badgeIcon.className = 'w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-sm font-bold';
+                } else {
+                    statusText.innerText = 'Tạm hết hàng';
+                    statusText.className = 'text-red-600 font-bold';
+                    pillBadge.innerText = 'Hết hàng';
+                    pillBadge.className = 'bg-red-50 text-red-600 border border-red-200 text-[10px] font-bold px-2.5 py-1 rounded-full uppercase tracking-wider';
+                    badgeIcon.className = 'w-8 h-8 rounded-xl bg-red-100 text-red-600 flex items-center justify-center text-sm font-bold';
+                }
+            }
+        }
+
+        // Chọn trực tiếp từ bảng SKU tra cứu
+        function chonBienTheTrucTiep(row) {
+            const colorId = row.getAttribute('data-color-id');
+            const colorName = row.getAttribute('data-color-name');
+            const sizeId = row.getAttribute('data-size-id');
+            const sizeCode = row.getAttribute('data-size-code');
+            const imgSrc = row.getAttribute('data-img-src');
+            const stock = row.getAttribute('data-stock');
+            const price = row.getAttribute('data-price');
+            const sku = row.getAttribute('data-sku-code');
+
+            if (colorId) curMauId = parseInt(colorId);
+            if (sizeId) curSizeId = parseInt(sizeId);
+            capNhatThongTinBienTheHienTai();
+
+            if (colorName) document.getElementById('labelTenMau').innerText = colorName;
+            if (sizeCode) document.getElementById('labelTenSize').innerText = sizeCode;
+            const skuEl = document.getElementById('labelMaSku');
+            if (sku && skuEl) skuEl.innerText = sku;
+            if (price) document.getElementById('labelGiaBan').innerText = price;
+            if (stock != null) document.getElementById('labelSoLuongTon').innerText = stock;
+
+            if (imgSrc) chuyenAnhChinh(imgSrc);
+
+            // Cập nhật active swatch và button
+            document.querySelectorAll('.color-swatch').forEach(b => {
+                b.classList.toggle('swatch-selected', b.getAttribute('data-color-id') == colorId);
+            });
+            document.querySelectorAll('.size-btn').forEach(b => {
+                b.classList.toggle('size-selected', b.getAttribute('data-size-id') == sizeId);
+            });
+
+            // Cuộn mượt lên khu vực mua hàng
+            window.scrollTo({ top: 120, behavior: 'smooth' });
+        }
+
+        function thayDoiSoLuongMua(delta) {
+            const inp = document.getElementById('inputSoLuongMua');
+            let val = parseInt(inp.value) || 1;
+            val = Math.max(1, Math.min(99, val + delta));
+            inp.value = val;
+        }
+
+        function thongBaoThemGioHang() {
+            if (!bienTheHienTai || !bienTheHienTai.id) {
+                showToast('Vui lòng chọn màu sắc và kích thước sản phẩm trước khi thêm vào giỏ hàng!', 'warning');
+                return;
+            }
+            const sl = parseInt(document.getElementById('inputSoLuongMua').value) || 1;
+            const btn = document.getElementById('btnThemGioHang');
+            const oldHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang thêm...</span>';
+            btn.disabled = true;
+
+            fetch('/gio-hang/them', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    maBienTheId: bienTheHienTai.id,
+                    soLuong: sl
+                })
+            })
+            .then(r => r.json())
+            .then(res => {
+                btn.innerHTML = oldHtml;
+                btn.disabled = false;
+                if (res.success) {
+                    if (res.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', res.tongSoLuong);
+                    thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+                } else {
+                    showToast('Không thể thêm vào giỏ hàng: ' + (res.message || 'Lỗi'), 'error');
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = oldHtml;
+                btn.disabled = false;
+                showToast('Có lỗi kết nối: ' + err, 'error');
+            });
+        }
+
+        function thucHienMuaNgay() {
+            if (!bienTheHienTai || !bienTheHienTai.id) {
+                capNhatThongTinBienTheHienTai();
+            }
+            if (!bienTheHienTai || !bienTheHienTai.id) {
+                if (dsBienTheData && dsBienTheData.length === 1) {
+                    bienTheHienTai = dsBienTheData[0];
+                } else {
+                    showToast('Vui lòng chọn Màu sắc và Kích thước trước khi bấm Mua ngay!', 'warning');
+                    const swatch = document.querySelector('.color-swatch') || document.querySelector('.size-btn');
+                    if (swatch) swatch.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    return;
+                }
+            }
+            if (bienTheHienTai.soLuong !== undefined && bienTheHienTai.soLuong <= 0) {
+                showToast('Rất tiếc! Biến thể này hiện đã tạm hết hàng, vui lòng chọn màu hoặc kích cỡ khác.', 'warning');
+                return;
+            }
+            const sl = parseInt(document.getElementById('inputSoLuongMua').value) || 1;
+            if (bienTheHienTai.soLuong !== undefined && sl > bienTheHienTai.soLuong) {
+                showToast('Số lượng mua (' + sl + ') vượt quá số lượng tồn kho hiện còn (' + bienTheHienTai.soLuong + ')!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnMuaNgay');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i><span>Đang chuyển sang thanh toán...</span>';
+            }
+
+            // Chuyển thẳng sang trang thanh toán cho riêng 1 sản phẩm đang xem, không làm ảnh hưởng giỏ hàng hiện tại
+            window.location.href = '/thanh-toan?bienTheId=' + encodeURIComponent(bienTheHienTai.id) + '&soLuong=' + encodeURIComponent(sl);
+        }
+        const thongBaoMuaNgay = thucHienMuaNgay;
+
+        function moModalBangSize() {
+            const m = document.getElementById('modalBangSize');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function dongModalBangSize() {
+            const m = document.getElementById('modalBangSize');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        // Bắt phím Mũi tên Trái / Phải để chuyển media thuận tiện
+        window.addEventListener('keydown', function(e) {
+            if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            if (e.key === 'ArrowLeft') {
+                chuyenMediaLui();
+            } else if (e.key === 'ArrowRight') {
+                chuyenMediaTien();
+            }
+        });
+
+        // Khởi tạo danh sách media (Video & Ảnh) khi tải trang
+        document.addEventListener('DOMContentLoaded', function() {
+            khoiTaoDanhSachMedia();
+            capNhatThongTinBienTheHienTai(coChonBienTheChuDong);
+            if (!coChonBienTheChuDong) chonToHopConHangMacDinh();
+            // Số lượng badge header được đồng bộ trong fragments/header-khach.html
+        });
+
+        function hienThiToastChiTiet(message, type = 'success') {
+            const container = document.getElementById('toastContainerStorefront');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            const bgClass = type === 'success' ? 'bg-slate-900 text-white border-slate-700' : (type === 'warning' ? 'bg-amber-600 text-white border-amber-500' : 'bg-rose-600 text-white border-rose-500');
+            const iconClass = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400' : (type === 'warning' ? 'fa-solid fa-triangle-exclamation text-amber-200' : 'fa-solid fa-circle-exclamation text-rose-200');
+
+            toast.className = `${bgClass} border px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 transform translate-y-3 opacity-0 pointer-events-auto`;
+            toast.innerHTML = `<i class="${iconClass} text-sm"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function toggleYeuThichChiTiet(btn, spId) {
+            btn.disabled = true;
+            fetch(`/khach-hang/yeu-thich/toggle/${spId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(res => {
+                if (res.status === 401) {
+                    hienThiToastChiTiet('Vui lòng đăng nhập để lưu sản phẩm yêu thích!', 'warning');
+                    setTimeout(() => {
+                        window.location.href = '/khach-hang/dang-nhap';
+                    }, 1200);
+                    return null;
+                }
+                return res.json();
+            })
+            .then(data => {
+                if (!data) return;
+                if (data.thanhCong) {
+                    const icon = btn.querySelector('i');
+                    const label = document.getElementById('labelYeuThichChiTiet');
+                    if (data.daYeuThich) {
+                        btn.className = 'h-12 px-4 border font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer text-rose-600 bg-rose-50 border-rose-300 ring-2 ring-rose-500/20';
+                        if (icon) icon.className = 'fa-solid fa-heart text-base text-rose-600';
+                        if (label) label.innerText = 'Đã thích';
+                        btn.title = 'Bỏ yêu thích';
+                    } else {
+                        btn.className = 'h-12 px-4 border font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer text-slate-600 bg-slate-50 border-slate-200 hover:border-rose-400 hover:text-rose-600';
+                        if (icon) icon.className = 'fa-regular fa-heart text-base';
+                        if (label) label.innerText = 'Yêu thích';
+                        btn.title = 'Thêm vào yêu thích';
+                    }
+                    if (data.tongSoYeuThich !== undefined && data.tongSoYeuThich !== null) {
+                        datBadgeHeader('badgeWishlistHeader', data.tongSoYeuThich);
+                    } else {
+                        congBadgeHeader('badgeWishlistHeader', data.daYeuThich ? 1 : -1);
+                    }
+                } else {
+                    hienThiToastChiTiet(data.thongBao || 'Có lỗi xảy ra', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                hienThiToastChiTiet('Lỗi kết nối, vui lòng thử lại sau!', 'error');
+            })
+            .finally(() => {
+                btn.disabled = false;
+            });
+        }
+
+        // ==========================================
+        // JS XỬ LÝ ĐÁNH GIÁ SẢN PHẨM
+        // ==========================================
+
+        const nhanXetSaoText = {
+            1: '1 sao - Rất tệ',
+            2: '2 sao - Chưa hài lòng',
+            3: '3 sao - Bình thường',
+            4: '4 sao - Hài lòng',
+            5: '5 sao - Cực kỳ hài lòng'
+        };
+
+        function chonSaoDanhGia(sao) {
+            document.getElementById('inputSoSaoRating').value = sao;
+            const stars = document.querySelectorAll('#cumNgoiSao i');
+            stars.forEach((s, idx) => {
+                if (idx < sao) {
+                    s.className = 'fa-solid fa-star text-amber-400 transition hover:scale-110';
+                } else {
+                    s.className = 'fa-solid fa-star text-slate-200 transition hover:scale-110';
+                }
+            });
+            const lbl = document.getElementById('labelMucDoHaiLong');
+            if (lbl) {
+                lbl.innerText = nhanXetSaoText[sao] || `${sao} sao`;
+            }
+        }
+
+        function kiemTraVaMoModalDanhGia() {
+            const spId = [[${sanPham.id}]];
+            fetch(`/khach-hang/danh-gia/kiem-tra-dieu-kien/${spId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.chuaDangNhap) {
+                        showToast(data.thongBao || 'Vui lòng đăng nhập tài khoản đã mua sản phẩm để đánh giá!', 'warning');
+                        setTimeout(() => {
+                            window.location.href = '/khach-hang/dang-nhap';
+                        }, 1200);
+                        return;
+                    }
+
+                    if (data.daDanhGia) {
+                        showToast(data.thongBao || 'Bạn đã gửi đánh giá cho sản phẩm này rồi!', 'info');
+                        return;
+                    }
+
+                    if (!data.duDieuKien) {
+                        showToast(data.thongBao || 'Bạn chỉ có thể đánh giá sản phẩm sau khi đã mua và đơn hàng được giao thành công (HOAN_THANH)!', 'error');
+                        return;
+                    }
+
+                    // Đủ điều kiện: Nạp danh sách chi tiết đơn hàng vào select nếu có dữ liệu mới
+                    const select = document.getElementById('selectChiTietDonHang');
+                    if (data.danhSachChiTiet && data.danhSachChiTiet.length > 0) {
+                        select.innerHTML = '<option value="">-- Chọn đơn hàng bạn đã mua sản phẩm này --</option>';
+                        data.danhSachChiTiet.forEach(ct => {
+                            const opt = document.createElement('option');
+                            opt.value = ct.id;
+                            opt.text = `Đơn #${ct.maDonHangId} - ${ct.tenSanPham} (${ct.maSku}) - SL: ${ct.soLuong}`;
+                            select.appendChild(opt);
+                        });
+                        if (data.danhSachChiTiet.length === 1) {
+                            select.selectedIndex = 1;
+                        }
+                    }
+
+                    const modal = document.getElementById('modalVietDanhGia');
+                    if (modal) {
+                        modal.classList.remove('hidden');
+                        modal.classList.add('flex');
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    hienThiToastChiTiet('Lỗi kiểm tra điều kiện đánh giá, vui lòng thử lại sau!', 'error');
+                });
+        }
+
+        function dongModalVietDanhGia() {
+            const modal = document.getElementById('modalVietDanhGia');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function xemTruocAnhReview(e) {
+            const container = document.getElementById('previewAnhContainer');
+            if (!container) return;
+            container.innerHTML = '';
+            const files = e.target.files;
+            if (!files) return;
+
+            for (let i = 0; i < files.length; i++) {
+                const f = files[i];
+                if (!f.type.startsWith('image/')) continue;
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    const img = document.createElement('img');
+                    img.src = evt.target.result;
+                    img.className = 'w-16 h-16 object-cover rounded-xl border border-slate-200 shadow-2xs';
+                    container.appendChild(img);
+                };
+                reader.readAsDataURL(f);
+            }
+        }
+    </script>
+
+    <!-- Toast Notification Container & Script -->
+    <div id="toastContainerStorefront" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

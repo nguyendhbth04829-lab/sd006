@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    Thẻ sản phẩm storefront (ảnh 3:4, tên, giá, chấm màu, tim yêu thích).
+    Dùng: <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
+    Cần simplain-store.js (toggleYeuThichStorefront). danhSachYeuThichIds có thể null.
+-->
+<article th:fragment="the(sp)" class="group flex flex-col min-w-0"
+         th:with="daThich=${danhSachYeuThichIds != null and #lists.contains(danhSachYeuThichIds, sp.id)},
+                  anh=${sp.anhDaiDienUrl != null and !sp.anhDaiDienUrl.isBlank() ? sp.anhDaiDienUrl : '/images/tam/san-pham.jpg'}">
+    <a th:href="@{/cua-hang/san-pham/{id}(id=${sp.id})}" class="relative block aspect-[3/4] w-full bg-white border border-neutral-200 overflow-hidden">
+        <img loading="lazy" decoding="async" th:src="${anh}" th:alt="${sp.tenSanPham}" width="600" height="800"
+             onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/san-pham.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+             class="w-full h-full object-cover object-top transition-opacity duration-200 group-hover:opacity-90">
+        <span th:if="${sp.noiBat}" class="absolute top-3 left-3 bg-white text-neutral-900 text-xs font-medium px-2 py-1">Bán chạy</span>
+        <span th:if="${sp.tongTonKho <= 0}" class="absolute bottom-3 left-3 bg-white text-neutral-700 text-xs px-2 py-1">Tạm hết hàng</span>
+    </a>
+    <button type="button"
+            th:onclick="'toggleYeuThichStorefront(event, this, ' + ${sp.id} + ')'"
+            class="self-end -mt-11 mr-2 relative z-10 w-9 h-9 flex items-center justify-center bg-white border border-neutral-200 hover:border-neutral-900 text-neutral-900 transition cursor-pointer"
+            th:title="${daThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'"
+            th:aria-label="${daThich} ? 'Bỏ yêu thích' : 'Thêm vào yêu thích'"
+            th:aria-pressed="${daThich}">
+        <i th:class="${daThich} ? 'fa-solid fa-heart text-sm text-[#B42318]' : 'fa-regular fa-heart text-sm'"></i>
+    </button>
+    <div class="pt-3 space-y-1">
+        <p class="text-xs text-neutral-500" th:text="${sp.tenDanhMuc}">Áo polo</p>
+        <a th:href="@{/cua-hang/san-pham/{id}(id=${sp.id})}" class="block">
+            <h3 class="text-[15px] leading-6 text-neutral-900 line-clamp-2 group-hover:underline underline-offset-4" th:text="${sp.tenSanPham}">Áo polo nam</h3>
+        </a>
+        <p class="price text-[15px] font-semibold text-neutral-900">
+            <span th:text="${#numbers.formatDecimal(sp.giaThapNhat != null ? sp.giaThapNhat : sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">299.000 ₫</span>
+            <span th:if="${sp.giaCaoNhat != null and sp.giaThapNhat != null and sp.giaCaoNhat.compareTo(sp.giaThapNhat) > 0}"
+                  class="font-normal text-neutral-500" th:text="${'– ' + #numbers.formatDecimal(sp.giaCaoNhat, 0, 'POINT', 0, 'COMMA') + ' ₫'}"></span>
+        </p>
+        <div th:if="${sp.danhSachMauSac != null and not #lists.isEmpty(sp.danhSachMauSac)}" class="flex items-center gap-1.5 pt-1">
+            <span th:each="ms, it : ${sp.danhSachMauSac}" th:if="${it.index < 5}"
+                  th:style="'background-color:' + ${ms.maMau}" th:title="${ms.tenMau}"
+                  class="w-3.5 h-3.5 rounded-full border border-neutral-300 inline-block"></span>
+            <span th:if="${#lists.size(sp.danhSachMauSac) > 5}" class="text-xs text-neutral-500" th:text="'+' + ${#lists.size(sp.danhSachMauSac) - 5}">+2</span>
+        </div>
+    </div>
+</article>
+</body>
+</html>
