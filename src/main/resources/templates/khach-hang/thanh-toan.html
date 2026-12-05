@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán đơn hàng | Simplain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <!-- Google Fonts Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <!-- Dữ liệu Địa giới hành chính Việt Nam (Tỉnh - Huyện - Xã) -->
+    <script src="/js/vietnam-address.js"></script>
+
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #FFFFFF;
+            color: #2A2A27;
+        }
+        /* Design System Button & Card */
+        .btn-navy {
+            background-color: #161615;
+            color: #ffffff;
+            transition: all 0.2s ease;
+        }
+        .btn-navy:hover {
+            background-color: #2F4A3A;
+            color: #ffffff;
+        }
+        .btn-outline {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            color: #3D3D39;
+            transition: all 0.2s ease;
+        }
+        .btn-outline:hover {
+            border-color: #94a3b8;
+            background-color: #F7F7F5;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* The chon: vien trung tinh, dang chon vien den (JS van bat/tat border-blue-600) */
+        form .dia-chi-card, form .pttt-card { border-color: #A8A8A2; background-color: #FFFFFF; }
+        form .dia-chi-card.border-blue-600, form .pttt-card.border-blue-600 { border-color: #161615; background-color: #FFFFFF; box-shadow: none; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Container -->
+    <main class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 w-full flex-1">
+
+        <!-- Breadcrumb & Header Title -->
+        <div class="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 pb-4 border-b border-neutral-200">
+            <div>
+                <nav class="flex items-center gap-2 text-xs text-neutral-500 mb-2">
+                    <a href="/cua-hang" class="hover:text-neutral-900 transition">Cửa hàng</a>
+                    <span>/</span>
+                    <a href="/gio-hang" class="hover:text-neutral-900 transition">Giỏ hàng</a>
+                    <span>/</span>
+                    <span class="text-neutral-900">Thanh toán</span>
+                </nav>
+                <h1 class="font-display text-3xl font-medium text-neutral-900">Thanh toán</h1>
+            </div>
+
+            <div class="text-sm text-neutral-500">
+                Thanh toán bảo mật, đổi trả trong 15 ngày
+            </div>
+        </div>
+
+        <!-- Thông báo lỗi (nếu có) -->
+        <div th:if="${thongBaoLoi}" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-3">
+            <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i>
+            <span class="font-medium" th:text="${thongBaoLoi}">Đã xảy ra lỗi trong quá trình đặt hàng!</span>
+        </div>
+
+        <!-- FORM ĐẶT HÀNG (POST /thanh-toan/dat-hang) -->
+        <form th:action="@{/thanh-toan/dat-hang}" th:object="${datHangRequest}" method="post" id="formCheckout">
+            <!-- Hidden inputs cho trường hợp Mua Ngay 1 sản phẩm -->
+            <input type="hidden" th:field="*{bienTheId}" id="inputBienTheId">
+            <input type="hidden" th:field="*{soLuong}" id="inputSoLuongMuaNgay">
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+                <!-- ============================================================== -->
+                <!-- CỘT TRÁI (7/12): THÔNG TIN GIAO HÀNG & PHƯƠNG THỨC THANH TOÁN (AC 2) -->
+                <!-- ============================================================== -->
+                <div class="lg:col-span-8 space-y-10">
+
+                    <!-- KHỐI 1: XÁC NHẬN ĐỊA CHỈ GIAO HÀNG -->
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between pb-4 border-b border-neutral-200">
+                            <div>
+                                <h2 class="text-lg font-semibold text-neutral-900">Địa chỉ nhận hàng</h2>
+                                <p class="text-sm text-neutral-500">Thông tin để giao hàng cho bạn</p>
+                            </div>
+
+
+                            <a th:if="${daDangNhap}" href="/khach-hang/so-dia-chi?redirect=/thanh-toan"
+                           class="text-sm text-neutral-700 underline hover:text-neutral-900 transition">
+                            <span>Thêm địa chỉ mới</span>
+                            </a>
+                        </div>
+
+                        <!-- Nếu khách hàng đã đăng nhập và có sổ địa chỉ -->
+                        <div th:if="${dsDiaChi != null and not #lists.isEmpty(dsDiaChi)}" class="space-y-3">
+                        <label class="block text-sm font-medium text-neutral-900">Chọn từ sổ địa chỉ đã lưu</label>
+                            <div class="grid grid-cols-1 gap-3">
+                                <div th:each="dc : ${dsDiaChi}"
+                                     th:data-id="${dc.id}"
+                                     th:data-ten="${dc.tenNguoiNhan}"
+                                     th:data-sdt="${dc.soDienThoai}"
+                                     th:data-tinh="${dc.tinhThanh}"
+                                     th:data-huyen="${dc.quanHuyen}"
+                                     th:data-xa="${dc.phuongXa}"
+                                     th:data-chitiet="${dc.diaChiChiTiet}"
+                                     th:data-daydu="${dc.diaChiDayDu}"
+                                     onclick="chonDiaChiTuCard(this)"
+                                     class="p-4 border transition cursor-pointer flex items-start gap-3 dia-chi-card hover:border-neutral-900"
+                                     th:classappend="${datHangRequest.diaChiId == dc.id or (datHangRequest.diaChiId == null and dc.laMacDinh)} ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-100' : 'border-slate-200 bg-white'">
+                                    <input type="radio" name="diaChiRadio" th:value="${dc.id}"
+                                           th:checked="${datHangRequest.diaChiId == dc.id or (datHangRequest.diaChiId == null and dc.laMacDinh)}"
+                                           class="mt-1 w-4 h-4 text-blue-600 border-neutral-300 focus:ring-blue-500 pointer-events-none">
+                                    <div class="flex-1 text-sm">
+                                        <div class="flex items-center gap-2 font-bold text-neutral-900">
+                                            <span th:text="${dc.tenNguoiNhan}">Nguyễn Văn A</span>
+                                            <span class="text-neutral-400">|</span>
+                                            <span class="text-neutral-600 font-normal font-mono" th:text="${dc.soDienThoai}">0987654321</span>
+                                    <span th:if="${dc.laMacDinh}" class="text-xs text-neutral-500">
+                                                Mặc định
+                                            </span>
+                                        </div>
+                                        <div class="text-neutral-700 font-semibold mt-1" th:text="${dc.diaChiChiTiet}">Số nhà...</div>
+                                        <div class="text-neutral-500 text-xs mt-0.5" th:text="${dc.phuongXa + ', ' + dc.quanHuyen + ', ' + dc.tinhThanh}">Phường..., Quận..., Tỉnh...</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <input type="hidden" th:field="*{diaChiId}" id="inputDiaChiId">
+
+                        <!-- Các trường nhập thông tin người nhận -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                            <div>
+                                <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                    Họ và tên người nhận <span class="text-rose-500 font-bold">*</span>
+                                </label>
+                                <input type="text" th:field="*{tenNguoiNhan}" id="inputTenNguoiNhan" required
+                                       placeholder="VD: Nguyễn Văn A"
+                                       class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                                <span th:if="${#fields.hasErrors('tenNguoiNhan')}" th:errors="*{tenNguoiNhan}" class="text-xs text-rose-500 mt-1 block"></span>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                    Số điện thoại nhận hàng <span class="text-rose-500 font-bold">*</span>
+                                </label>
+                                <input type="tel" th:field="*{soDienThoaiNhan}" id="inputSoDienThoaiNhan" required
+                                       placeholder="VD: 0987654321"
+                                       class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                                <span th:if="${#fields.hasErrors('soDienThoaiNhan')}" th:errors="*{soDienThoaiNhan}" class="text-xs text-rose-500 mt-1 block"></span>
+                            </div>
+                        </div>
+
+                        <!-- CỤM DROPDOWN PHÂN CẤP ĐẦY ĐỦ: TỈNH / THÀNH PHỐ -> QUẬN / HUYỆN -> PHƯỜNG / XÃ -->
+                        <div class="space-y-3 pt-2">
+                            <div class="text-sm font-medium text-neutral-900">Khu vực nhận hàng</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                        Tỉnh / Thành phố <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select id="selectTinhCheckout" th:field="*{tinhThanh}" th:data-init="*{tinhThanh}" required
+                                            class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                                        <option value="">-- Chọn Tỉnh / Thành --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                        Quận / Huyện <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select id="selectHuyenCheckout" th:field="*{quanHuyen}" th:data-init="*{quanHuyen}" required
+                                            class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                                        <option value="">-- Chọn Quận / Huyện --</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                        Phường / Xã <span class="text-rose-500">*</span>
+                                    </label>
+                                    <select id="selectXaCheckout" th:field="*{phuongXa}" th:data-init="*{phuongXa}" required
+                                            class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                                        <option value="">-- Chọn Phường / Xã --</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                                Số nhà, tòa nhà, ngõ/ngách, tên đường <span class="text-rose-500 font-bold">*</span>
+                            </label>
+                            <input type="text" th:field="*{diaChiChiTiet}" id="inputDiaChiChiTiet" required
+                                   placeholder="VD: Số 25 ngõ 12 đường Trần Duy Hưng"
+                                   oninput="capNhatDiaChiGiaoHangDayDu()"
+                                   class="w-full h-11 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition">
+                        </div>
+
+                        <!-- Preview Địa chỉ giao hàng đầy đủ & Hidden Input -->
+                        <div class="p-4 bg-neutral-50 border border-neutral-200 text-sm">
+                            <div class="text-xs font-medium text-neutral-500 mb-1">Địa chỉ giao hàng hoàn chỉnh</div>
+                            <div id="previewDiaChiDayDu" class="font-medium text-neutral-900 text-sm"
+                                 th:text="${datHangRequest.diaChiGiaoHang != null and not #strings.isEmpty(datHangRequest.diaChiGiaoHang) ? datHangRequest.diaChiGiaoHang : 'Chưa thiết lập địa chỉ cụ thể'}">
+                                Chưa thiết lập địa chỉ cụ thể
+                            </div>
+                            <input type="hidden" th:field="*{diaChiGiaoHang}" id="inputDiaChiGiaoHang">
+                            <span th:if="${#fields.hasErrors('diaChiGiaoHang')}" th:errors="*{diaChiGiaoHang}" class="text-xs text-rose-500 mt-1 block font-semibold"></span>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1.5">
+                            Ghi chú cho đơn hàng (tùy chọn)
+                            </label>
+                            <textarea th:field="*{ghiChu}" rows="2"
+                                      placeholder="VD: Giao hàng vào giờ hành chính, gọi trước khi giao..."
+                                      class="w-full px-3 py-2 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900 transition"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- KHỐI 2: XÁC NHẬN PHƯƠNG THỨC THANH TOÁN (US18 - DANH SÁCH CỔNG KÍCH HOẠT) -->
+                    <div class="space-y-5 pt-10 border-t border-neutral-200">
+                        <div class="pb-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <h2 class="text-lg font-semibold text-neutral-900">Phương thức thanh toán</h2>
+                                <p class="text-sm text-neutral-500">Hỗ trợ thanh toán nhanh qua VNPay, MoMo, ZaloPay hoặc tiền mặt (COD)</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
+                                <i class="fa-solid fa-lock text-[11px]"></i> Bảo mật HMAC &amp; SSL
+                            </span>
+                        </div>
+
+                        <div class="grid grid-cols-1 gap-3">
+                            <div th:each="pt, iter : ${dsPhuongThuc}"
+                                 th:with="ptCode=${((pt.maPhuongThuc != null ? pt.maPhuongThuc : '') + ' ' + (pt.loaiCong != null ? pt.loaiCong : '')).toUpperCase()},
+                                          laVnpay=${#strings.contains(ptCode, 'VNPAY')},
+                                          laMomo=${#strings.contains(ptCode, 'MOMO')},
+                                          laZalo=${#strings.contains(ptCode, 'ZALO')}"
+                                 th:data-id="${pt.id}"
+                                 th:data-la-truc-tuyen="${pt.laTrucTuyen}"
+                                 th:data-ma="${pt.maPhuongThuc}"
+                                 th:id="${'card_pttt_' + pt.id}"
+                                 onclick="chonPhuongThuc(this.getAttribute('data-id'))"
+                                 class="p-4 border rounded-lg transition cursor-pointer flex flex-col gap-2 pttt-card hover:border-neutral-900"
+                                 th:classappend="${(!pt.laTrucTuyen or pt.maPhuongThuc == 'COD') and !chiPhi.choPhepCod} ? 'opacity-60 bg-slate-100 cursor-not-allowed border-dashed border-rose-300' : ((datHangRequest.phuongThucThanhToanId == pt.id) ? 'border-blue-600 bg-blue-50/40 ring-2 ring-blue-100' : 'border-slate-200 bg-white')">
+
+                                <div class="flex items-center gap-4 w-full">
+                                    <input type="radio" name="phuongThucThanhToanId" th:value="${pt.id}"
+                                           th:id="${'pttt_' + pt.id}"
+                                           th:checked="${datHangRequest.phuongThucThanhToanId == pt.id}"
+                                           th:disabled="${(!pt.laTrucTuyen or pt.maPhuongThuc == 'COD') and !chiPhi.choPhepCod}"
+                                           class="w-4 h-4 text-blue-600 border-neutral-300 focus:ring-blue-500 pointer-events-none">
+
+                                    <!-- Logo chuẩn thương hiệu cổng thanh toán -->
+                                    <div class="w-14 h-11 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                                        <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${pt.maPhuongThuc}, ${pt.loaiCong}, ${pt.bieuTuong})}"></th:block>
+                                    </div>
+
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center gap-2 flex-wrap">
+                                            <span class="text-sm font-medium text-neutral-900" th:text="${pt.tenPhuongThuc}">
+                                                Thanh toán khi nhận hàng (COD)
+                                            </span>
+                                            <span th:if="${laVnpay}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EAF3FF] text-[#005BAA]">
+                                                VNPAY-QR &bull; ATM &bull; Visa/Master
+                                            </span>
+                                            <span th:if="${!laVnpay and laMomo}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FCE7F3] text-[#A50064]">
+                                                Ví MoMo &bull; Quét mã 1 chạm
+                                            </span>
+                                            <span th:if="${!laVnpay and !laMomo and laZalo}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E8F1FF] text-[#0068FF]">
+                                                ZaloPay &bull; App Zalo
+                                            </span>
+                                            <span th:if="${!laVnpay and !laMomo and !laZalo and pt.laTrucTuyen}" class="text-[11px] font-medium px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
+                                                Trực tuyến
+                                            </span>
+                                            <span th:unless="${pt.laTrucTuyen}" class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
+                                                COD &bull; Tiền mặt
+                                            </span>
+                                        </div>
+                                        <p class="text-xs text-neutral-500 mt-1 line-clamp-1"
+                                           th:text="${pt.moTa != null ? pt.moTa : 'Thanh toán trực tiếp bằng tiền mặt khi shipper giao hàng tận nơi'}">
+                                            Mô tả phương thức thanh toán
+                                        </p>
+                                    </div>
+
+                                    <div class="hidden sm:flex items-center text-xs font-medium text-neutral-400">
+                                        <i th:if="${pt.laTrucTuyen}" class="fa-solid fa-qrcode text-sm"></i>
+                                        <i th:unless="${pt.laTrucTuyen}" class="fa-solid fa-truck-fast text-sm"></i>
+                                    </div>
+                                </div>
+
+                                <!-- Huy hiệu cảnh báo hạn chế COD (Chống bom hàng & chống gom hàng) -->
+                                <div th:if="${(!pt.laTrucTuyen or pt.maPhuongThuc == 'COD') and !chiPhi.choPhepCod}"
+                                     class="pttt-cod-warning mt-1 p-2.5 bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2 font-medium rounded">
+                                    <i class="fa-solid fa-shield-halved text-rose-600 text-sm shrink-0"></i>
+                                    <span th:text="${chiPhi.lyDoChanCod != null ? chiPhi.lyDoChanCod : 'Hình thức COD tạm thời bị khóa cho đơn hàng này. Vui lòng thanh toán trực tuyến qua VNPay, MoMo hoặc ZaloPay!'}">Lý do khóa COD</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-500 bg-neutral-50 border border-neutral-200 rounded px-3.5 py-2.5">
+                            <span class="inline-flex items-center gap-1.5">
+                                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                                Xác nhận tự động ngay khi quét mã QR thành công
+                            </span>
+                            <span class="font-mono text-[11px] text-neutral-500">Hỗ trợ 40+ Ngân hàng &amp; Ví điện tử</span>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- ============================================================== -->
+                <!-- CỘT PHẢI (5/12): TÓM TẮT ĐƠN HÀNG, VOUCHER, ĐIỂM & TỔNG TIỀN (AC 1) -->
+                <!-- ============================================================== -->
+                <div class="lg:col-span-4 space-y-6 lg:sticky lg:top-24">
+
+                    <div class="bg-white border border-neutral-200 p-6 space-y-5">
+                        <div class="flex items-center justify-between pb-4 border-b border-neutral-100">
+                            <h2 class="text-lg font-semibold text-neutral-900">Tóm tắt đơn hàng</h2>
+                            <span class="text-xs font-semibold text-neutral-500" th:text="${gioHang.tongSoLuongItem + ' sản phẩm'}">
+                                0 sản phẩm
+                            </span>
+                        </div>
+
+                        <!-- Danh sách sản phẩm thu gọn trong giỏ -->
+                        <div id="danhSachSanPhamCheckout" class="divide-y divide-neutral-100 max-h-64 overflow-y-auto pr-1 space-y-3">
+                            <!-- Danh sách mục lẻ -->
+                            <div th:each="it : ${gioHang.danhSachItemLe}" class="pt-3 first:pt-0 flex items-center justify-between gap-3 text-xs">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <img loading="lazy" decoding="async" th:src="${it.anhDaiDien != null ? it.anhDaiDien : '/images/tam/san-pham.jpg'}" alt="" class="w-12 aspect-[3/4] object-cover bg-white border border-neutral-200 flex-shrink-0">
+                                    <div class="min-w-0">
+                                        <div class="text-sm font-medium text-neutral-900 truncate" th:text="${it.tenSanPham}">Tên sản phẩm</div>
+                                        <div class="text-xs text-neutral-500 mt-0.5">
+                                            <span th:text="${it.tenMau}">Đen</span> / <span th:text="${it.tenKichThuoc}">L</span>
+                                            <span class="mx-1">x</span>
+                                            <span class="font-semibold text-neutral-800" th:text="${it.soLuong}">1</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="font-bold text-neutral-900 whitespace-nowrap"
+                                     th:text="${#numbers.formatDecimal(it.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    0 đ
+                                </div>
+                            </div>
+
+                            <!-- Danh sách Bó Combo -->
+                            <div th:each="cb : ${gioHang.danhSachBocCombo}" class="pt-3 flex flex-col gap-2 text-xs">
+                                <div class="flex items-center justify-between font-medium text-neutral-900">
+                                    <span class="flex items-center gap-1.5 truncate">
+                                        <span th:text="${'[Combo] ' + cb.tenCombo + ' (x' + cb.soLuong + ')'}">Combo Khuyến Mãi</span>
+                                    </span>
+                                    <span th:text="${#numbers.formatDecimal(cb.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</span>
+                                </div>
+                                <div th:each="mc : ${cb.danhSachMonCon}" class="pl-4 text-xs text-neutral-500 flex items-center justify-between">
+                                    <span class="truncate" th:text="${'- ' + mc.tenSanPham + ' (' + mc.tenMau + '/' + mc.tenKichThuoc + ')'}">Món con</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 1. KHỐI NHẬP MÃ VOUCHER GIẢM GIÁ (AC 1 & US27) -->
+                        <div class="pt-4 border-t border-neutral-100 space-y-2">
+                        <label class="block text-sm font-medium text-neutral-900" for="inputMaVoucher">Mã voucher</label>
+                            <div class="flex items-center gap-2">
+                                <div class="relative flex-1">
+                                    <input type="text" th:field="*{maVoucher}" id="inputMaVoucher" placeholder="Nhập mã voucher"
+                                           oninput="xuLyNhapMaVoucher(this.value)"
+                                           class="w-full h-10 pl-3 pr-8 border border-neutral-400 bg-white text-sm outline-none focus:border-neutral-900 uppercase font-mono text-neutral-900">
+                                    <button type="button" id="btnXoaNhanhVoucher" onclick="boChonVoucher()" title="Bỏ chọn mã"
+                                            class="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-rose-500 font-bold hidden transition cursor-pointer p-1">
+                                        <i class="fa-solid fa-circle-xmark text-sm"></i>
+                                    </button>
+                                </div>
+                                <button type="button" onclick="apDungVoucher()"
+                                        class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-sm font-semibold cursor-pointer transition">
+                                    Áp dụng
+                                </button>
+                                <button type="button" id="btnBoChonVoucher" onclick="boChonVoucher()"
+                                        class="hidden h-10 px-3 text-sm font-semibold text-rose-600 border border-rose-200 hover:bg-rose-50 transition cursor-pointer items-center gap-1">
+                                    <i class="fa-solid fa-xmark"></i> Bỏ chọn
+                                </button>
+                            </div>
+
+                            <!-- Gợi ý mã & Nút mở popup Ví voucher -->
+                            <div class="flex items-center justify-between flex-wrap gap-1.5 pt-1 text-xs">
+                                <div class="flex items-center flex-wrap gap-1.5">
+                                    <span class="text-neutral-400 font-semibold">Gợi ý:</span>
+                                    <button type="button" onclick="dienNhanhVoucher('COOL20')" class="px-2 py-0.5 border border-neutral-300 text-neutral-700 font-mono hover:bg-neutral-100 transition cursor-pointer">
+                                        COOL20
+                                    </button>
+                                    <button type="button" onclick="dienNhanhVoucher('FREESHIP30K')" class="px-2 py-0.5 border border-neutral-300 text-neutral-700 font-mono hover:bg-neutral-100 transition cursor-pointer">
+                                        FREESHIP30K
+                                    </button>
+                                </div>
+                                <button type="button" onclick="moModalChonVoucher()" class="text-neutral-700 underline hover:text-neutral-900 font-medium cursor-pointer">
+                            Chọn từ ví voucher
+                                </button>
+                            </div>
+                            <div id="thongBaoVoucher" class="text-xs font-semibold p-2.5 border hidden transition"></div>
+                        </div>
+
+                        <!-- 2. KHỐI SỬ DỤNG ĐIỂM TÍCH LŨY THÀNH VIÊN (AC 1 & US16) -->
+                        <div class="pt-4 border-t border-neutral-100 space-y-2.5" th:if="${daDangNhap}">
+                            <div class="flex items-center justify-between">
+                            <label class="text-sm font-medium text-neutral-900">Dùng điểm tích lũy</label>
+                            <span class="text-sm text-neutral-500"
+                                      th:text="${'Số dư: ' + #numbers.formatDecimal(soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm'}">
+                                    Số dư: 0 điểm
+                                </span>
+                            </div>
+
+                            <div th:if="${soDuCoolcash > 0}" class="flex items-center gap-2">
+                                <input type="number" th:field="*{soDiemCoolcash}" id="inputSoDiemCoolcash" min="0" th:max="${soDuCoolcash}"
+                                       placeholder="Số điểm muốn dùng (1 điểm = 1 đ)"
+                                       oninput="tinhPhiAsync()"
+                                       class="flex-1 h-10 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900">
+                                <button type="button" th:data-sodu="${soDuCoolcash}" onclick="dungToiDaCoolcash(this.getAttribute('data-sodu'))"
+                                        class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-sm font-semibold whitespace-nowrap cursor-pointer transition">
+                                    Dùng tối đa
+                                </button>
+                            </div>
+                            <p th:if="${soDuCoolcash <= 0}" class="text-xs text-neutral-500">
+                                Bạn chưa có điểm thưởng tích lũy. Hãy hoàn thành đơn hàng để được tích điểm lên tới 5%!
+                            </p>
+                        </div>
+
+                        <!-- 3. BẢNG TÍNH TIỀN THEO CÔNG THỨC AC 1: Tổng = Hàng - Voucher - Điểm + Ship -->
+                        <div class="pt-4 border-t border-neutral-200 space-y-3 text-sm">
+                            <div class="flex items-center justify-between text-neutral-600">
+                                <span>Tạm tính</span>
+                                <span class="price font-semibold text-neutral-900" id="hienThiTienHang"
+                                      th:text="${#numbers.formatDecimal(chiPhi.tongTienHang, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    0 đ
+                                </span>
+                            </div>
+
+                        <div class="flex items-center justify-between text-neutral-700" id="dongVoucherGiam">
+                            <span id="nhanTienVoucher" th:text="${chiPhi.voucherVanChuyen ? 'Giảm phí vận chuyển (freeship)' : 'Giảm giá voucher'}">Giảm giá voucher</span>
+                                <span class="price font-semibold text-neutral-900" id="hienThiTienVoucher"
+                                      th:text="${'- ' + #numbers.formatDecimal(chiPhi.tienGiamGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    - 0 đ
+                                </span>
+                            </div>
+
+                        <div class="flex items-center justify-between text-neutral-700" id="dongCoolcashGiam" th:if="${daDangNhap}">
+                            <span>Trừ điểm tích lũy</span>
+                                <span class="price font-semibold text-neutral-900" id="hienThiTienCoolcash"
+                                      th:text="${'- ' + #numbers.formatDecimal(chiPhi.tienCoolcashDung, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    - 0 đ
+                                </span>
+                            </div>
+
+                            <div class="flex items-center justify-between text-neutral-700">
+                                <span>Phí vận chuyển</span>
+                                <span class="font-semibold text-slate-900" id="hienThiPhiShip"
+                                      th:text="${!chiPhi.daTinhPhiVanChuyen ? 'Chọn địa chỉ để tính' : (chiPhi.phiVanChuyen > 0 ? (#numbers.formatDecimal(chiPhi.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ') : 'MIỄN PHÍ')}">
+                                    Chọn địa chỉ để tính
+                                </span>
+                            </div>
+                            <div class="text-xs text-neutral-400 -mt-2 text-right" id="hienThiChiTietPhiShip"
+                                 th:text="${chiPhi.daTinhPhiVanChuyen ? (chiPhi.tenVungGiaoHang + ': giao ' + #numbers.formatDecimal(chiPhi.phiGiaoHang, 0, 'POINT', 0, 'COMMA') + ' đ' + (chiPhi.phiThuHoCod > 0 ? ' + thu hộ COD ' + #numbers.formatDecimal(chiPhi.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ' : '') + ' · dự kiến ' + chiPhi.thoiGianGiaoDuKien) : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ'}">
+                            </div>
+
+                            <!-- TỔNG CỘNG THANH TOÁN (AC 1) -->
+                            <div class="pt-3 border-t border-neutral-200 flex items-baseline justify-between">
+                            <div class="text-lg font-semibold text-neutral-900">Tổng cộng</div>
+                                <div class="price text-lg font-semibold text-neutral-900" id="hienThiTongThanhToan"
+                                     th:text="${#numbers.formatDecimal(chiPhi.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    0 đ
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nút Xác nhận Đặt hàng -->
+                        <button type="submit" id="btnDatHang"
+                                class="w-full h-12 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                            <span>Xác nhận đặt hàng</span>
+                        </button>
+
+                        <div class="text-center text-xs text-neutral-400">
+                            Bằng cách đặt hàng, bạn đồng ý với Điều khoản dịch vụ và Chính sách bảo mật của Simplain.
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+        </form>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- JavaScript Xử lý Tương tác Checkout Động -->
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // 1. Khởi tạo cụm 3 Dropdown Tỉnh/Huyện/Xã liên cấp
+            if (typeof khoiTaoDropdownDiaChi === 'function') {
+                khoiTaoDropdownDiaChi('selectTinhCheckout', 'selectHuyenCheckout', 'selectXaCheckout');
+
+                // Lấy giá trị khởi tạo sẵn từ model
+                const elTinh = document.getElementById('selectTinhCheckout');
+                const elHuyen = document.getElementById('selectHuyenCheckout');
+                const elXa = document.getElementById('selectXaCheckout');
+
+                const initTinh = elTinh ? elTinh.getAttribute('data-init') : '';
+                const initHuyen = elHuyen ? elHuyen.getAttribute('data-init') : '';
+                const initXa = elXa ? elXa.getAttribute('data-init') : '';
+
+                if (initTinh && elTinh) {
+                    elTinh.value = initTinh;
+                    if (typeof napQuanHuyen === 'function') {
+                        napQuanHuyen(elTinh, elHuyen, elXa, initTinh, initHuyen, initXa);
+                    }
+                }
+            }
+
+            // 2. Lắng nghe sự kiện thay đổi trên 3 dropdown & số nhà chi tiết để tự động cập nhật chuỗi địa chỉ giao hàng
+            const selTinh = document.getElementById('selectTinhCheckout');
+            const selHuyen = document.getElementById('selectHuyenCheckout');
+            const selXa = document.getElementById('selectXaCheckout');
+            const inputCT = document.getElementById('inputDiaChiChiTiet');
+
+            if (selTinh) selTinh.addEventListener('change', () => { capNhatDiaChiGiaoHangDayDu(); tinhPhiAsync(false); });
+            if (selHuyen) selHuyen.addEventListener('change', () => capNhatDiaChiGiaoHangDayDu());
+            if (selXa) selXa.addEventListener('change', () => capNhatDiaChiGiaoHangDayDu());
+            if (inputCT) inputCT.addEventListener('input', () => capNhatDiaChiGiaoHangDayDu());
+
+            // Đảm bảo cập nhật chuỗi địa chỉ đầy đủ ban đầu
+            capNhatDiaChiGiaoHangDayDu();
+
+            // Lắng nghe submit form checkout để mở Form Xác nhận đặt hàng trước khi gửi lên máy chủ
+            const formCheckout = document.getElementById('formCheckout');
+            if (formCheckout) {
+                formCheckout.addEventListener('submit', function(e) {
+                    capNhatDiaChiGiaoHangDayDu();
+                    if (window.daXacNhanDatHangOnline) {
+                        return;
+                    }
+                    e.preventDefault();
+                    moModalXacNhanDatHang();
+                });
+            }
+
+            // Đóng modal xác nhận khi bấm Escape
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') {
+                    dongModalXacNhanDatHang();
+                    dongModalChonVoucher();
+                }
+            });
+        });
+
+        window.daXacNhanDatHangOnline = false;
+
+        function moModalXacNhanDatHang() {
+            capNhatDiaChiGiaoHangDayDu();
+
+            const ten = (document.getElementById('inputTenNguoiNhan')?.value || '').trim();
+            const sdt = (document.getElementById('inputSoDienThoaiNhan')?.value || '').trim();
+            const tinh = (document.getElementById('selectTinhCheckout')?.value || '').trim();
+            const diaChi = (document.getElementById('inputDiaChiGiaoHang')?.value || '').trim();
+            const ghiChu = (document.querySelector('textarea[name="ghiChu"]')?.value || '').trim();
+            const ptttRadio = document.querySelector('input[name="phuongThucThanhToanId"]:checked');
+
+            if (!ten || !sdt || !tinh || !diaChi) {
+                if (typeof showToast === 'function') {
+                    showToast('Vui lòng điền đầy đủ thông tin người nhận và địa chỉ giao hàng!', 'warning');
+                }
+                return;
+            }
+            if (!ptttRadio) {
+                if (typeof showToast === 'function') {
+                    showToast('Vui lòng chọn phương thức thanh toán trước khi đặt hàng!', 'warning');
+                }
+                return;
+            }
+
+            const ptttCard = ptttRadio.closest('.pttt-card');
+            const tenPttt = ptttCard ? (ptttCard.querySelector('.text-sm.font-medium')?.innerText || '').trim() : 'Đã chọn';
+
+            document.getElementById('cfOnlineTen').innerText = ten;
+            document.getElementById('cfOnlineSdt').innerText = sdt;
+            document.getElementById('cfOnlineDiaChi').innerText = diaChi;
+            document.getElementById('cfOnlinePttt').innerText = tenPttt;
+
+            const rowGhiChu = document.getElementById('cfOnlineRowGhiChu');
+            if (ghiChu) {
+                document.getElementById('cfOnlineGhiChu').innerText = ghiChu;
+                rowGhiChu.classList.remove('hidden');
+            } else {
+                rowGhiChu.classList.add('hidden');
+            }
+
+            const srcList = document.getElementById('danhSachSanPhamCheckout');
+            const dstList = document.getElementById('cfOnlineDanhSachSp');
+            if (srcList && dstList) {
+                dstList.innerHTML = srcList.innerHTML;
+            }
+
+            const maVoucher = (document.getElementById('inputMaVoucher')?.value || '').trim().toUpperCase();
+            const tienHangTxt = document.getElementById('hienThiTienHang')?.innerText || '0 đ';
+            const tienVoucherTxt = document.getElementById('hienThiTienVoucher')?.innerText || '- 0 đ';
+            const tienCoolcashEl = document.getElementById('hienThiTienCoolcash');
+            const tienShipTxt = document.getElementById('hienThiPhiShip')?.innerText || '0 đ';
+            const tongTxt = document.getElementById('hienThiTongThanhToan')?.innerText || '0 đ';
+
+            document.getElementById('cfOnlineTienHang').innerText = tienHangTxt;
+            document.getElementById('cfOnlineMaVoucher').innerText = maVoucher ? `(${maVoucher})` : '';
+            document.getElementById('cfOnlineTienVoucher').innerText = tienVoucherTxt;
+
+            const rowCool = document.getElementById('cfOnlineRowCoolcash');
+            if (tienCoolcashEl && rowCool) {
+                document.getElementById('cfOnlineTienCoolcash').innerText = tienCoolcashEl.innerText;
+                rowCool.classList.remove('hidden');
+            } else if (rowCool) {
+                rowCool.classList.add('hidden');
+            }
+
+            document.getElementById('cfOnlinePhiShip').innerText = tienShipTxt;
+            document.getElementById('cfOnlineTongThanhToan').innerText = tongTxt;
+
+            const modal = document.getElementById('modalXacNhanDatHang');
+            if (modal) modal.classList.remove('hidden');
+        }
+
+        function dongModalXacNhanDatHang() {
+            const modal = document.getElementById('modalXacNhanDatHang');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function xacNhanGuiDonHangOnline() {
+            const btn = document.getElementById('btnDongYDatHangOnline');
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tạo đơn hàng...';
+            }
+            window.daXacNhanDatHangOnline = true;
+            const formCheckout = document.getElementById('formCheckout');
+            if (formCheckout) {
+                formCheckout.submit();
+            }
+        }
+
+        // Hàm ghép địa chỉ giao hàng đầy đủ & cập nhật khung preview
+        function capNhatDiaChiGiaoHangDayDu() {
+            const elTinh = document.getElementById('selectTinhCheckout');
+            const elHuyen = document.getElementById('selectHuyenCheckout');
+            const elXa = document.getElementById('selectXaCheckout');
+            const elCT = document.getElementById('inputDiaChiChiTiet');
+
+            const tinh = elTinh ? elTinh.value.trim() : '';
+            const huyen = elHuyen ? elHuyen.value.trim() : '';
+            const xa = elXa ? elXa.value.trim() : '';
+            const chitiet = elCT ? elCT.value.trim() : '';
+
+            const parts = [];
+            if (chitiet) parts.push(chitiet);
+            if (xa) parts.push(xa);
+            if (huyen) parts.push(huyen);
+            if (tinh) parts.push(tinh);
+
+            const dayDu = parts.join(', ');
+            const inputHidden = document.getElementById('inputDiaChiGiaoHang');
+            const preview = document.getElementById('previewDiaChiDayDu');
+
+            if (inputHidden) {
+                inputHidden.value = dayDu;
+            }
+            if (preview) {
+                preview.innerText = dayDu || 'Chưa thiết lập địa chỉ cụ thể';
+            }
+        }
+
+        // Chọn nhanh địa chỉ từ thẻ card Sổ địa chỉ
+        function chonDiaChiTuCard(element) {
+            if (!element) return;
+            const id = element.getAttribute('data-id');
+            const ten = element.getAttribute('data-ten');
+            const sdt = element.getAttribute('data-sdt');
+            const tinh = element.getAttribute('data-tinh') || '';
+            const huyen = element.getAttribute('data-huyen') || '';
+            const xa = element.getAttribute('data-xa') || '';
+            const chiTiet = element.getAttribute('data-chitiet') || '';
+            const dayDu = element.getAttribute('data-daydu') || '';
+
+            // 1. Điền các ô thông tin
+            const inputId = document.getElementById('inputDiaChiId');
+            const inputTen = document.getElementById('inputTenNguoiNhan');
+            const inputSdt = document.getElementById('inputSoDienThoaiNhan');
+            const inputChiTiet = document.getElementById('inputDiaChiChiTiet');
+
+            if (inputId) inputId.value = id;
+            if (inputTen) inputTen.value = ten || '';
+            if (inputSdt) inputSdt.value = sdt || '';
+            if (inputChiTiet) inputChiTiet.value = chiTiet || '';
+
+            // 2. Đồng bộ 3 Dropdown Tỉnh - Quận - Xã
+            const elTinh = document.getElementById('selectTinhCheckout');
+            const elHuyen = document.getElementById('selectHuyenCheckout');
+            const elXa = document.getElementById('selectXaCheckout');
+            if (elTinh && elHuyen && elXa) {
+                elTinh.value = tinh;
+                if (typeof napQuanHuyen === 'function') {
+                    napQuanHuyen(elTinh, elHuyen, elXa, tinh, huyen, xa);
+                }
+            }
+
+            // 3. Cập nhật chuỗi địa chỉ giao hàng và Preview
+            const chuoiChuan = dayDu || [chiTiet, xa, huyen, tinh].filter(Boolean).join(', ');
+            const inputHidden = document.getElementById('inputDiaChiGiaoHang');
+            const preview = document.getElementById('previewDiaChiDayDu');
+
+            if (inputHidden) inputHidden.value = chuoiChuan;
+            if (preview) preview.innerText = chuoiChuan || 'Chưa thiết lập địa chỉ cụ thể';
+
+            // 4. Cập nhật trạng thái Active giao diện Card & Radio
+            document.querySelectorAll('.dia-chi-card').forEach(card => {
+                card.classList.remove('border-blue-600', 'bg-blue-50/40', 'ring-2', 'ring-blue-100');
+                card.classList.add('border-slate-200', 'bg-white');
+            });
+            element.classList.remove('border-slate-200', 'bg-white');
+            element.classList.add('border-blue-600', 'bg-blue-50/40', 'ring-2', 'ring-blue-100');
+
+            const radio = element.querySelector('input[name="diaChiRadio"]');
+            if (radio) radio.checked = true;
+
+            // 5. Đổi địa chỉ thì tính lại phí vận chuyển theo tỉnh/thành mới
+            tinhPhiAsync(false);
+        }
+
+        // Chọn phương thức thanh toán
+        function chonPhuongThuc(id) {
+            const radio = document.getElementById('pttt_' + id);
+            if (!radio || radio.disabled) {
+                const card = document.getElementById('card_pttt_' + id);
+                const warn = card ? card.querySelector('.pttt-cod-warning span') : null;
+                const msg = warn ? warn.textContent.trim() : 'Phương thức thanh toán này hiện không khả dụng cho đơn hàng của bạn. Vui lòng chọn cổng thanh toán trực tuyến!';
+                if (typeof showToast === 'function') {
+                    showToast('warning', 'Không khả dụng', msg);
+                } else {
+                    alert(msg);
+                }
+                return;
+            }
+            radio.checked = true;
+
+            document.querySelectorAll('.pttt-card').forEach(card => {
+                if (!card.classList.contains('cursor-not-allowed')) {
+                    card.classList.remove('border-blue-600', 'bg-blue-50/40', 'ring-2', 'ring-blue-100');
+                    card.classList.add('border-slate-200', 'bg-white');
+                }
+            });
+
+            const currentCard = radio.closest('.pttt-card');
+            if (currentCard) {
+                currentCard.classList.remove('border-slate-200', 'bg-white');
+                currentCard.classList.add('border-blue-600', 'bg-blue-50/40', 'ring-2', 'ring-blue-100');
+                const btnDatHang = document.getElementById('btnDatHang');
+                if (btnDatHang) {
+                    const labelSpan = btnDatHang.querySelector('span');
+                    const maPt = (currentCard.getAttribute('data-ma') || '').toUpperCase();
+                    const laOnline = currentCard.getAttribute('data-la-truc-tuyen') === 'true';
+                    if (labelSpan) {
+                        if (maPt.includes('VNPAY')) {
+                            labelSpan.textContent = 'Tiếp tục thanh toán qua VNPay';
+                        } else if (maPt.includes('MOMO')) {
+                            labelSpan.textContent = 'Tiếp tục thanh toán qua MoMo';
+                        } else if (maPt.includes('ZALO')) {
+                            labelSpan.textContent = 'Tiếp tục thanh toán qua ZaloPay';
+                        } else if (laOnline) {
+                            labelSpan.textContent = 'Tiếp tục thanh toán trực tuyến';
+                        } else {
+                            labelSpan.textContent = 'Xác nhận đặt hàng';
+                        }
+                    }
+                }
+            }
+
+            // COD có phụ phí thu hộ nên đổi phương thức thanh toán thì tính lại phí
+            tinhPhiAsync(false);
+        }
+
+        // Điền nhanh mã voucher từ danh sách gợi ý
+        function dienNhanhVoucher(code) {
+            document.getElementById('inputMaVoucher').value = code;
+            capNhatTrangThaiNutBoChon(true);
+            apDungVoucher();
+        }
+
+        // Lắng nghe người dùng gõ mã voucher
+        function xuLyNhapMaVoucher(val) {
+            const coChu = val && val.trim().length > 0;
+            const btnXoaNhanh = document.getElementById('btnXoaNhanhVoucher');
+            if (btnXoaNhanh) {
+                if (coChu) {
+                    btnXoaNhanh.classList.remove('hidden');
+                } else {
+                    btnXoaNhanh.classList.add('hidden');
+                    capNhatTrangThaiNutBoChon(false);
+                }
+            }
+        }
+
+        // Cập nhật hiển thị nút Bỏ chọn voucher
+        function capNhatTrangThaiNutBoChon(daCoMa) {
+            const btnBoChon = document.getElementById('btnBoChonVoucher');
+            const btnXoaNhanh = document.getElementById('btnXoaNhanhVoucher');
+            if (btnBoChon) {
+                if (daCoMa) {
+                    btnBoChon.classList.remove('hidden');
+                    btnBoChon.classList.add('inline-flex');
+                } else {
+                    btnBoChon.classList.add('hidden');
+                    btnBoChon.classList.remove('inline-flex');
+                }
+            }
+            if (btnXoaNhanh) {
+                if (daCoMa) {
+                    btnXoaNhanh.classList.remove('hidden');
+                } else {
+                    btnXoaNhanh.classList.add('hidden');
+                }
+            }
+        }
+
+        // Áp dụng mã Voucher
+        function apDungVoucher() {
+            tinhPhiAsync(true);
+        }
+
+        // Bỏ chọn Voucher đã áp dụng
+        function boChonVoucher() {
+            const input = document.getElementById('inputMaVoucher');
+            if (input) {
+                input.value = '';
+            }
+            capNhatTrangThaiNutBoChon(false);
+
+            // Gọi API tính toán lại chi phí đơn hàng khi không còn voucher
+            tinhPhiAsync(false);
+
+            // Cập nhật thông báo đã hủy voucher
+            const tbVoucher = document.getElementById('thongBaoVoucher');
+            if (tbVoucher) {
+                tbVoucher.innerText = 'Đã bỏ chọn mã giảm giá thành công.';
+                tbVoucher.classList.remove('hidden', 'text-emerald-700', 'text-rose-700', 'bg-emerald-50', 'bg-rose-50', 'border-emerald-200', 'border-rose-200');
+                tbVoucher.classList.add('text-slate-600', 'bg-slate-50', 'border', 'border-slate-200');
+                setTimeout(() => {
+                    const currentInput = document.getElementById('inputMaVoucher');
+                    if (currentInput && !currentInput.value.trim()) {
+                        tbVoucher.classList.add('hidden');
+                    }
+                }, 3000);
+            }
+        }
+
+        // Sử dụng tối đa điểm tích lũy thành viên
+        function dungToiDaCoolcash(soDu) {
+            const input = document.getElementById('inputSoDiemCoolcash');
+            if (input) {
+                input.value = soDu;
+                tinhPhiAsync();
+            }
+        }
+
+        // Tính toán chi phí động qua AJAX (AC 1)
+        function tinhPhiAsync(laBamVoucher = false) {
+            const maVoucher = document.getElementById('inputMaVoucher') ? document.getElementById('inputMaVoucher').value.trim() : '';
+            const inputCoolcash = document.getElementById('inputSoDiemCoolcash');
+            // Không cho số âm / vượt số dư: kẹp giá trị ngay trên ô nhập
+            if (inputCoolcash && inputCoolcash.value !== '') {
+                let v = parseInt(inputCoolcash.value);
+                const toiDa = parseInt(inputCoolcash.getAttribute('max')) || 0;
+                if (isNaN(v) || v < 0) v = 0;
+                if (toiDa > 0 && v > toiDa) v = toiDa;
+                if (String(v) !== inputCoolcash.value) inputCoolcash.value = v;
+            }
+            const soDiem = inputCoolcash && inputCoolcash.value ? inputCoolcash.value : 0;
+            const bienTheId = document.getElementById('inputBienTheId') ? document.getElementById('inputBienTheId').value : '';
+            const soLuongMua = document.getElementById('inputSoLuongMuaNgay') ? document.getElementById('inputSoLuongMuaNgay').value : '';
+
+            const params = new URLSearchParams();
+            const elTinhShip = document.getElementById('selectTinhCheckout');
+            if (elTinhShip && elTinhShip.value) params.append('tinhThanh', elTinhShip.value);
+            const ptttChon = document.querySelector('input[name="phuongThucThanhToanId"]:checked');
+            if (ptttChon) params.append('phuongThucThanhToanId', ptttChon.value);
+            if (maVoucher) params.append('maVoucher', maVoucher);
+            if (soDiem) params.append('soDiemCoolcash', soDiem);
+            if (bienTheId) params.append('bienTheId', bienTheId);
+            if (soLuongMua) params.append('soLuong', soLuongMua);
+
+            fetch('/thanh-toan/tinh-phi', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: params.toString()
+            })
+            .then(res => res.json())
+            .then(data => {
+                // Cập nhật số tiền hiển thị
+                document.getElementById('hienThiTienHang').innerText = dinhDangTien(data.tongTienHang);
+                document.getElementById('hienThiTienVoucher').innerText = '- ' + dinhDangTien(data.tienGiamGia);
+                // Mã freeship chỉ trừ vào phí vận chuyển, không trừ vào tiền hàng
+                const nhanVoucher = document.getElementById('nhanTienVoucher');
+                if (nhanVoucher) nhanVoucher.innerText = data.voucherVanChuyen ? 'Giảm phí vận chuyển (freeship)' : 'Giảm giá voucher';
+                if (document.getElementById('hienThiTienCoolcash')) {
+                    document.getElementById('hienThiTienCoolcash').innerText = '- ' + dinhDangTien(data.tienCoolcashDung);
+                }
+
+                const elChiTietShip = document.getElementById('hienThiChiTietPhiShip');
+                if (elChiTietShip) {
+                    elChiTietShip.innerText = data.daTinhPhiVanChuyen
+                        ? (data.tenVungGiaoHang + ': giao ' + dinhDangTien(data.phiGiaoHang)
+                            + (data.phiThuHoCod > 0 ? ' + thu hộ COD ' + dinhDangTien(data.phiThuHoCod) : '')
+                            + ' · dự kiến ' + data.thoiGianGiaoDuKien)
+                        : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ';
+                }
+                if (!data.daTinhPhiVanChuyen) {
+                    document.getElementById('hienThiPhiShip').innerText = 'Chọn địa chỉ để tính';
+                    document.getElementById('hienThiPhiShip').classList.remove('text-emerald-600');
+                    document.getElementById('hienThiPhiShip').classList.add('text-slate-900');
+                } else if (data.phiVanChuyen > 0) {
+                    document.getElementById('hienThiPhiShip').innerText = dinhDangTien(data.phiVanChuyen);
+                    document.getElementById('hienThiPhiShip').classList.remove('text-emerald-600');
+                    document.getElementById('hienThiPhiShip').classList.add('text-slate-900');
+                } else {
+                    document.getElementById('hienThiPhiShip').innerText = 'MIỄN PHÍ';
+                    document.getElementById('hienThiPhiShip').classList.remove('text-slate-900');
+                    document.getElementById('hienThiPhiShip').classList.add('text-emerald-600');
+                }
+
+                document.getElementById('hienThiTongThanhToan').innerText = dinhDangTien(data.tongThanhToan);
+
+                // Cập nhật trạng thái nút Bỏ chọn Voucher
+                if (data.hopLe && data.tienGiamGia > 0) {
+                    capNhatTrangThaiNutBoChon(true);
+                } else if (!maVoucher) {
+                    capNhatTrangThaiNutBoChon(false);
+                }
+
+                // Cập nhật thông báo voucher nếu người dùng bấm nút với thông báo lỗi rõ ràng
+                const tbVoucher = document.getElementById('thongBaoVoucher');
+                if (tbVoucher && (laBamVoucher || maVoucher)) {
+                    tbVoucher.innerText = data.thongBao;
+                    tbVoucher.classList.remove('hidden', 'text-emerald-700', 'text-rose-700', 'text-slate-600', 'bg-emerald-50', 'bg-rose-50', 'bg-slate-50', 'border-emerald-200', 'border-rose-200', 'border-slate-200');
+                    if (data.hopLe && data.tienGiamGia > 0) {
+                        tbVoucher.classList.add('text-emerald-700', 'bg-emerald-50', 'border', 'border-emerald-200');
+                    } else {
+                        tbVoucher.classList.add('text-rose-700', 'bg-rose-50', 'border', 'border-rose-200');
+                    }
+                }
+
+                // Cập nhật trạng thái cho phép COD động (Chống gom hàng & chống bom hàng)
+                const codCard = document.querySelector('.pttt-card[data-ma="COD"]') || document.querySelector('.pttt-card[data-la-truc-tuyen="false"]');
+                if (codCard) {
+                    const codRadio = codCard.querySelector('input[type="radio"]');
+                    let codWarn = codCard.querySelector('.pttt-cod-warning');
+                    if (data.choPhepCod === false) {
+                        codCard.classList.add('opacity-60', 'bg-slate-100', 'cursor-not-allowed', 'border-dashed', 'border-rose-300');
+                        codCard.classList.remove('border-blue-600', 'bg-blue-50/40', 'ring-2', 'ring-blue-100');
+                        if (codRadio) {
+                            codRadio.disabled = true;
+                            if (codRadio.checked) {
+                                // Tự động chuyển sang cổng Online khả dụng
+                                const onlineCard = document.querySelector('.pttt-card:not([data-ma="COD"]):not([data-la-truc-tuyen="false"])');
+                                if (onlineCard) {
+                                    const onlineId = onlineCard.getAttribute('data-id');
+                                    chonPhuongThuc(onlineId);
+                                }
+                            }
+                        }
+                        const lyDo = data.lyDoChanCod || 'Đơn hàng từ 3.000.000 đ trở lên chỉ áp dụng thanh toán trực tuyến qua VNPay / Ví MoMo!';
+                        if (!codWarn) {
+                            codWarn = document.createElement('div');
+                            codWarn.className = 'pttt-cod-warning mt-1 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[11px] flex items-center gap-2 font-medium';
+                            codWarn.innerHTML = `<i class="fa-solid fa-shield-halved text-rose-600 text-sm shrink-0"></i> <span>${lyDo}</span>`;
+                            codCard.appendChild(codWarn);
+                        } else {
+                            const span = codWarn.querySelector('span');
+                            if (span) span.textContent = lyDo;
+                            codWarn.style.display = '';
+                        }
+                    } else if (data.choPhepCod === true) {
+                        codCard.classList.remove('opacity-60', 'bg-slate-100', 'cursor-not-allowed', 'border-dashed', 'border-rose-300');
+                        if (codRadio) codRadio.disabled = false;
+                        if (codWarn) codWarn.style.display = 'none';
+                    }
+                }
+            })
+            .catch(err => {
+                console.error('Lỗi tính phí Checkout:', err);
+            });
+        }
+
+        function dinhDangTien(so) {
+            if (so === null || so === undefined) return '0 đ';
+            return new Intl.NumberFormat('vi-VN').format(so) + ' đ';
+        }
+
+        // Xử lý Modal chọn Voucher từ Ví cá nhân
+        function moModalChonVoucher() {
+            const modal = document.getElementById('modalChonVoucher');
+            const container = document.getElementById('danhSachVoucherModal');
+            if (modal) modal.classList.remove('hidden');
+
+            const maDangDung = document.getElementById('inputMaVoucher') ? document.getElementById('inputMaVoucher').value.trim().toUpperCase() : '';
+
+            // Cập nhật nút Bỏ chọn ở footer modal
+            const footerBoChon = document.getElementById('modalFooterBoChon');
+            if (footerBoChon) {
+                if (maDangDung) {
+                    footerBoChon.classList.remove('hidden');
+                    footerBoChon.classList.add('inline-flex');
+                } else {
+                    footerBoChon.classList.add('hidden');
+                    footerBoChon.classList.remove('inline-flex');
+                }
+            }
+
+            fetch('/khach-hang/api/voucher/vi-voucher')
+                .then(res => {
+                    if (res.status === 401) {
+                        container.innerHTML = `
+                            <div class="text-center py-6 space-y-2">
+                                <i class="fa-solid fa-lock text-amber-500 text-2xl"></i>
+                                <p class="text-xs text-slate-600 font-medium">Vui lòng đăng nhập để xem các voucher trong ví!</p>
+                                <a href="/khach-hang/dang-nhap?redirect=/thanh-toan" class="inline-block px-3 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-xs">Đăng nhập</a>
+                            </div>
+                        `;
+                        return null;
+                    }
+                    return res.json();
+                })
+                .then(data => {
+                    if (!data) return;
+                    if (!Array.isArray(data) || data.length === 0) {
+                        container.innerHTML = `
+                            <div class="text-center py-6 space-y-2">
+                                <i class="fa-solid fa-ticket-simple text-slate-300 text-2xl"></i>
+                                <p class="text-xs text-slate-500">Ví của bạn chưa có mã giảm giá nào khả dụng.</p>
+                                <a href="/khach-hang/voucher" target="_blank" class="inline-block px-3 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 font-bold text-xs">Mở Kho Voucher để thu thập</a>
+                            </div>
+                        `;
+                        return;
+                    }
+
+                    let html = '';
+                    data.forEach(vc => {
+                        const laDangDung = maDangDung && (maDangDung === vc.maCode.toUpperCase());
+                        html += `
+                            <div class="p-3 rounded-2xl border ${laDangDung ? 'border-blue-500 bg-blue-50/50 ring-2 ring-blue-100' : 'border-slate-200 bg-white'} hover:border-blue-300 transition flex items-center justify-between gap-3 shadow-2xs">
+                                <div class="space-y-1">
+                                    <div class="flex items-center gap-2">
+                                        <span class="font-mono font-black text-xs text-blue-700 bg-blue-50 border border-blue-200 px-2 py-0.5 rounded-md">${vc.maCode}</span>
+                                        <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${vc.trangThaiLabel}</span>
+                                        ${laDangDung ? '<span class="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full flex items-center gap-1"><i class="fa-solid fa-check"></i> Đang chọn</span>' : ''}
+                                    </div>
+                                    <h4 class="text-xs font-bold text-slate-800">${vc.tenVoucher}</h4>
+                                    <p class="text-[11px] text-slate-500">${vc.dieuKienApDung}</p>
+                                    <div class="text-[10px] text-slate-400">HSD: <span class="font-mono">${vc.hanSuDungFormatted}</span></div>
+                                </div>
+                                <div>
+                                    ${laDangDung ? `
+                                        <button type="button" onclick="boChonVoucherTuModal()" class="px-3.5 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-xs whitespace-nowrap shadow-xs cursor-pointer flex items-center gap-1">
+                                            <i class="fa-solid fa-xmark"></i> Bỏ chọn
+                                        </button>
+                                    ` : `
+                                        <button type="button" onclick="chonVoucherTuModal('${vc.maCode}')" class="px-3.5 py-1.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-xs whitespace-nowrap shadow-xs cursor-pointer">
+                                            Áp dụng
+                                        </button>
+                                    `}
+                                </div>
+                            </div>
+                        `;
+                    });
+                    container.innerHTML = html;
+                })
+                .catch(err => {
+                    console.error(err);
+                    container.innerHTML = `<p class="text-xs text-rose-500 text-center py-4">Không thể tải ví voucher. Vui lòng thử lại sau!</p>`;
+                });
+        }
+
+        function dongModalChonVoucher() {
+            const modal = document.getElementById('modalChonVoucher');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        function chonVoucherTuModal(code) {
+            document.getElementById('inputMaVoucher').value = code;
+            capNhatTrangThaiNutBoChon(true);
+            dongModalChonVoucher();
+            apDungVoucher();
+        }
+
+        function boChonVoucherTuModal() {
+            dongModalChonVoucher();
+            boChonVoucher();
+        }
+
+        // Tự động kiểm tra trạng thái ban đầu khi tải trang
+        document.addEventListener('DOMContentLoaded', function() {
+            const inputVc = document.getElementById('inputMaVoucher');
+            if (inputVc && inputVc.value.trim().length > 0) {
+                capNhatTrangThaiNutBoChon(true);
+                // Mã được điền sẵn (từ ví voucher): tính lại tiền ngay
+                if (typeof tinhPhiAsync === 'function') tinhPhiAsync(true);
+            }
+        });
+    </script>
+
+    <!-- MODAL XÁC NHẬN ĐẶT HÀNG (ONLINE CHECKOUT CONFIRMATION FORM) -->
+    <div id="modalXacNhanDatHang" class="fixed inset-0 z-50 bg-neutral-900/60 flex items-center justify-center p-4 hidden">
+        <div class="bg-white max-w-xl w-full max-h-[90vh] flex flex-col border border-neutral-200 shadow-2xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-neutral-200 bg-neutral-50 flex items-center justify-between">
+                <div>
+                    <h3 class="text-base font-semibold text-neutral-900">Xác nhận thông tin đặt hàng</h3>
+                    <p class="text-xs text-neutral-500 mt-0.5">Vui lòng kiểm tra kỹ địa chỉ nhận hàng, sản phẩm và số tiền trước khi xác nhận</p>
+                </div>
+                <button type="button" onclick="dongModalXacNhanDatHang()" class="text-neutral-400 hover:text-neutral-800 p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4 text-sm flex-grow">
+                <!-- Thông tin người nhận & giao hàng -->
+                <div class="p-4 bg-neutral-50 border border-neutral-200 space-y-2 text-xs">
+                    <div class="font-semibold text-neutral-900 uppercase tracking-wide text-[11px] pb-1.5 border-b border-neutral-200">
+                        Thông tin nhận hàng &amp; thanh toán
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-neutral-500 shrink-0">Người nhận:</span>
+                        <span id="cfOnlineTen" class="font-semibold text-neutral-900 text-right">---</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-neutral-500 shrink-0">Số điện thoại:</span>
+                        <span id="cfOnlineSdt" class="font-mono font-semibold text-neutral-900 text-right">---</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-neutral-500 shrink-0">Địa chỉ giao hàng:</span>
+                        <span id="cfOnlineDiaChi" class="font-medium text-neutral-800 text-right">---</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-neutral-500 shrink-0">Phương thức thanh toán:</span>
+                        <span id="cfOnlinePttt" class="font-semibold text-neutral-900 text-right">---</span>
+                    </div>
+                    <div id="cfOnlineRowGhiChu" class="hidden flex justify-between gap-3 pt-1 border-t border-neutral-200">
+                        <span class="text-neutral-500 shrink-0">Ghi chú:</span>
+                        <span id="cfOnlineGhiChu" class="italic text-neutral-700 text-right">---</span>
+                    </div>
+                </div>
+
+                <!-- Danh sách sản phẩm -->
+                <div class="space-y-2">
+                    <div class="text-xs font-semibold text-neutral-900 uppercase tracking-wide">Sản phẩm trong đơn hàng</div>
+                    <div id="cfOnlineDanhSachSp" class="border border-neutral-200 p-3 divide-y divide-neutral-100 max-h-44 overflow-y-auto space-y-2.5 bg-white"></div>
+                </div>
+
+                <!-- Chi tiết thanh toán -->
+                <div class="p-4 border border-neutral-200 bg-white space-y-2 text-xs">
+                    <div class="flex justify-between text-neutral-600">
+                        <span>Tạm tính:</span>
+                        <span id="cfOnlineTienHang" class="font-semibold text-neutral-900 font-mono">0 đ</span>
+                    </div>
+                    <div class="flex justify-between text-emerald-700">
+                        <span>Giảm giá voucher <b id="cfOnlineMaVoucher" class="font-mono"></b>:</span>
+                        <span id="cfOnlineTienVoucher" class="font-semibold font-mono">- 0 đ</span>
+                    </div>
+                    <div id="cfOnlineRowCoolcash" class="hidden flex justify-between text-amber-700">
+                        <span>Trừ điểm tích lũy:</span>
+                        <span id="cfOnlineTienCoolcash" class="font-semibold font-mono">- 0 đ</span>
+                    </div>
+                    <div class="flex justify-between text-neutral-600">
+                        <span>Phí vận chuyển:</span>
+                        <span id="cfOnlinePhiShip" class="font-semibold text-neutral-900 font-mono">0 đ</span>
+                    </div>
+                    <div class="pt-2.5 border-t border-neutral-200 flex justify-between items-baseline">
+                        <span class="text-sm font-semibold text-neutral-900">Tổng thanh toán:</span>
+                        <span id="cfOnlineTongThanhToan" class="text-lg font-semibold text-neutral-900 font-mono">0 đ</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 border-t border-neutral-200 bg-neutral-50 flex items-center justify-end gap-2.5">
+                <button type="button" onclick="dongModalXacNhanDatHang()"
+                        class="h-10 px-4 border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 font-semibold text-xs cursor-pointer transition">
+                    Kiểm tra lại
+                </button>
+                <button type="button" id="btnDongYDatHangOnline" onclick="xacNhanGuiDonHangOnline()"
+                        class="h-10 px-5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition">
+                    <i class="fa-solid fa-check"></i>
+                    <span>Đồng ý đặt hàng</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL CHỌN VOUCHER TỪ VÍ CÁ NHÂN -->
+    <div id="modalChonVoucher" class="fixed inset-0 z-50 bg-neutral-900/50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white max-w-lg w-full max-h-[85vh] flex flex-col border border-neutral-200 overflow-hidden">
+            <div class="p-4 border-b border-neutral-100 flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                    <h3 class="text-base font-semibold text-neutral-900">Ví voucher của bạn</h3>
+                </div>
+                <button type="button" onclick="dongModalChonVoucher()" class="text-neutral-400 hover:text-neutral-700 text-sm p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Danh sách Voucher trong Ví tải qua API -->
+            <div id="danhSachVoucherModal" class="p-4 overflow-y-auto space-y-3 flex-grow max-h-[60vh]">
+                <div class="text-center py-6 text-neutral-400 text-xs">
+                    <i class="fa-solid fa-spinner fa-spin text-base mb-2"></i>
+                    <p>Đang tải danh sách voucher khả dụng...</p>
+                </div>
+            </div>
+
+            <div class="p-3 border-t border-neutral-100 bg-neutral-50 flex items-center justify-between text-xs">
+                <a href="/khach-hang/voucher" target="_blank" class="text-blue-600 font-bold hover:underline flex items-center gap-1">
+                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i> Mở Kho Voucher để tìm thêm
+                </a>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="modalFooterBoChon" onclick="boChonVoucherTuModal()" class="hidden px-3.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200 font-bold text-xs cursor-pointer items-center gap-1">
+                        <i class="fa-solid fa-xmark"></i> Bỏ chọn voucher đang dùng
+                    </button>
+                    <button type="button" onclick="dongModalChonVoucher()" class="px-4 py-1.5 border border-neutral-300 hover:bg-neutral-200 font-bold text-neutral-700 cursor-pointer">
+                        Đóng
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

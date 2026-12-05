@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán không thành công | Simplain</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #F7F7F5; color: #2A2A27; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <main class="max-w-xl mx-auto px-4 py-10 flex-grow w-full flex items-center justify-center">
+        <div class="bg-white border border-neutral-200 rounded-xl p-6 sm:p-8 space-y-6 w-full shadow-sm">
+
+            <div class="flex items-start gap-4">
+                <div class="w-12 h-12 rounded-full bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center flex-shrink-0">
+                    <i class="fa-solid fa-circle-xmark text-xl"></i>
+                </div>
+                <div class="flex-1">
+                    <h1 class="font-display text-2xl sm:text-3xl font-medium text-neutral-900">Thanh toán chưa hoàn tất</h1>
+                    <p class="text-sm text-rose-700 mt-1.5" th:text="${lyDo}">Giao dịch thanh toán đã bị hủy hoặc xảy ra lỗi.</p>
+                </div>
+            </div>
+
+            <div class="bg-neutral-50 rounded-lg p-4 text-sm space-y-2.5 border border-neutral-200">
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Mã đơn hàng</span>
+                    <span class="font-semibold text-neutral-900 font-mono" th:text="${'#' + donHang.maDonHang}">#DH123456</span>
+                </div>
+                <div th:if="${donHang.phuongThucThanhToan != null}" class="flex items-center justify-between gap-3">
+                    <span class="text-neutral-600">Phương thức đã chọn</span>
+                    <div class="flex items-center gap-2">
+                        <div class="w-10 h-8 flex-shrink-0">
+                            <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${donHang.phuongThucThanhToan.maPhuongThuc}, ${donHang.phuongThucThanhToan.loaiCong}, ${donHang.phuongThucThanhToan.bieuTuong})}"></th:block>
+                        </div>
+                        <span class="font-medium text-neutral-900" th:text="${donHang.phuongThucThanhToan.tenPhuongThuc}">VNPay</span>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-neutral-600">Số tiền cần thanh toán</span>
+                    <span class="font-semibold text-neutral-900 font-mono tabular-nums"
+                          th:text="${#numbers.formatDecimal(donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">270.000 đ</span>
+                </div>
+                <div class="flex items-center justify-between border-t border-neutral-200 pt-2">
+                    <span class="text-neutral-600">Trạng thái</span>
+                    <span th:if="${daBiHuy}" class="inline-flex items-center h-[22px] px-2.5 rounded bg-rose-100 text-rose-800 font-semibold text-xs">Đã hủy (Quá hạn 15 phút)</span>
+                    <span th:unless="${daBiHuy}" class="inline-flex items-center h-[22px] px-2.5 rounded bg-rose-50 text-rose-700 font-semibold text-xs">Chưa thanh toán</span>
+                </div>
+            </div>
+
+            <div class="space-y-3">
+                <a th:unless="${daBiHuy}" th:href="@{'/thanh-toan/qr/' + ${donHang.maDonHang}}"
+                   class="w-full h-12 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i>
+                    <span>Thanh toán lại với cổng hiện tại</span>
+                </a>
+
+                <a th:if="${daBiHuy}" href="/cua-hang"
+                   class="w-full h-12 px-4 rounded-lg bg-neutral-900 hover:bg-black text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                    <i class="fa-solid fa-bag-shopping"></i>
+                    <span>Tiếp tục mua sắm / Đặt lại đơn mới</span>
+                </a>
+
+                <div th:if="${!daBiHuy and dsCongTrucTuyen != null and dsCongTrucTuyen.size() > 1}" class="pt-2 border-t border-neutral-200 space-y-2.5">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">Hoặc đổi nhanh sang cổng thanh toán khác</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <form th:each="pt : ${dsCongTrucTuyen}"
+                              th:if="${donHang.phuongThucThanhToan == null or pt.id != donHang.phuongThucThanhToan.id}"
+                              th:action="@{'/thanh-toan/doi-cong/' + ${donHang.maDonHang}}" method="post">
+                            <input type="hidden" name="phuongThucThanhToanId" th:value="${pt.id}">
+                            <button type="submit"
+                                    class="w-full p-2.5 rounded-lg border border-neutral-200 hover:border-neutral-900 bg-white flex items-center gap-2.5 text-left transition cursor-pointer">
+                                <div class="w-10 h-8 flex-shrink-0">
+                                    <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${pt.maPhuongThuc}, ${pt.loaiCong}, ${pt.bieuTuong})}"></th:block>
+                                </div>
+                                <span class="text-xs font-semibold text-neutral-900 truncate" th:text="${pt.tenPhuongThuc}">Ví khác</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 pt-1">
+                    <a th:href="@{'/khach-hang/don-hang/' + ${donHang.maDonHang}}"
+                       class="h-11 px-3 rounded-lg border border-neutral-300 bg-white hover:border-neutral-900 text-neutral-800 font-medium text-xs sm:text-sm flex items-center justify-center transition">
+                        Chi tiết đơn hàng
+                    </a>
+                    <a href="/gio-hang"
+                       class="h-11 px-3 rounded-lg border border-neutral-300 bg-white hover:border-neutral-900 text-neutral-800 font-medium text-xs sm:text-sm flex items-center justify-center transition">
+                        Quay lại giỏ hàng
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

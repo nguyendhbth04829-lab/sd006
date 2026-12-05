@@ -19,3 +19,22 @@ BEGIN
     PRINT 'Đã tạo bảng quen_mat_khau_otp thành công!';
 END
 GO
+
+-- 2. Thêm cột cổng thanh toán cho phương thức thanh toán nếu chưa có
+IF NOT EXISTS (
+    SELECT * FROM sys.columns
+    WHERE object_id = OBJECT_ID('phuong_thuc_thanh_toan') AND name = 'loai_cong'
+)
+BEGIN
+    ALTER TABLE phuong_thuc_thanh_toan ADD loai_cong VARCHAR(50) DEFAULT 'KHAC';
+    PRINT 'Đã thêm cột loai_cong vào bảng phuong_thuc_thanh_toan!';
+END
+GO
+
+-- 3. Chuẩn hóa loại cổng cho dữ liệu hiện tại
+UPDATE phuong_thuc_thanh_toan SET loai_cong = 'COD' WHERE ma_phuong_thuc LIKE '%COD%' OR ma_phuong_thuc LIKE '%TIEN_MAT%';
+UPDATE phuong_thuc_thanh_toan SET loai_cong = 'VNPAY' WHERE ma_phuong_thuc LIKE '%VNPAY%';
+UPDATE phuong_thuc_thanh_toan SET loai_cong = 'MOMO' WHERE ma_phuong_thuc LIKE '%MOMO%';
+UPDATE phuong_thuc_thanh_toan SET loai_cong = 'VIETQR' WHERE ma_phuong_thuc LIKE '%CHUYEN_KHOAN%';
+UPDATE phuong_thuc_thanh_toan SET loai_cong = 'KHAC' WHERE loai_cong IS NULL;
+GO

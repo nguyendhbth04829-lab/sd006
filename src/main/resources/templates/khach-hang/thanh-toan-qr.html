@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thanh toán trực tuyến | Simplain</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #F7F7F5; color: #171717; }
+        @keyframes scanLine {
+            0%, 100% { transform: translateY(8px); opacity: 0.35; }
+            50% { transform: translateY(216px); opacity: 0.9; }
+        }
+        .qr-scan-line { animation: scanLine 2.8s ease-in-out infinite; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between"
+      th:with="gatewayCode=${(paymentInfo.loaiCong != null ? paymentInfo.loaiCong : (paymentInfo.maPhuongThuc != null ? paymentInfo.maPhuongThuc : '')).toUpperCase()},
+               isVnpay=${#strings.contains(gatewayCode, 'VNPAY')},
+               isMomo=${!isVnpay and #strings.contains(gatewayCode, 'MOMO')},
+               isZalo=${!isVnpay and !isMomo and #strings.contains(gatewayCode, 'ZALO')},
+               brandAccent=${isVnpay ? '#005BAA' : (isMomo ? '#A50064' : (isZalo ? '#0068FF' : '#171717'))}">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 py-8 flex-grow w-full space-y-6">
+
+        <!-- Thanh tiến trình đơn hàng -->
+        <nav aria-label="Tiến trình thanh toán" class="bg-white border border-neutral-200 rounded-lg px-5 py-3.5">
+            <ol class="flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+                <li class="flex items-center gap-2 text-emerald-700 font-medium">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]"><i class="fa-solid fa-check"></i></span>
+                    <span>Giỏ hàng</span>
+                </li>
+                <li class="hidden sm:block flex-1 h-px bg-emerald-200"></li>
+                <li class="flex items-center gap-2 text-emerald-700 font-medium">
+                    <span class="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center text-[11px]"><i class="fa-solid fa-check"></i></span>
+                    <span>Thông tin nhận hàng</span>
+                </li>
+                <li class="hidden sm:block flex-1 h-px bg-neutral-200"></li>
+                <li class="flex items-center gap-2 font-semibold text-neutral-900">
+                    <span class="w-5 h-5 rounded-full text-white flex items-center justify-center text-[11px]" th:style="'background-color:' + ${brandAccent}">3</span>
+                    <span>Thanh toán (<span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : 'VietQR'))}">VNPay</span>)</span>
+                </li>
+                <li class="hidden sm:block flex-1 h-px bg-neutral-200"></li>
+                <li class="flex items-center gap-2 text-neutral-400">
+                    <span class="w-5 h-5 rounded-full bg-neutral-100 text-neutral-500 flex items-center justify-center text-[11px]">4</span>
+                    <span>Hoàn tất</span>
+                </li>
+            </ol>
+        </nav>
+
+        <!-- Thông báo nếu vừa đổi cổng hoặc có lỗi -->
+        <div th:if="${thongBaoLoi}" class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2.5">
+            <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
+            <span th:text="${thongBaoLoi}">Thông báo</span>
+        </div>
+
+        <!-- Khung 2 cột chuẩn cổng thanh toán thương mại điện tử -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- CỘT TRÁI (7/12): THẺ QR THANH TOÁN THEO THƯƠNG HIỆU CỔNG -->
+            <section class="lg:col-span-7 bg-white border border-neutral-200 rounded-xl overflow-hidden shadow-sm">
+                <!-- Thanh màu thương hiệu trên cùng -->
+                <div class="h-1.5 w-full" th:style="'background-color:' + ${brandAccent}"></div>
+
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- Header thương hiệu cổng -->
+                    <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-neutral-200">
+                        <div class="flex items-center gap-3.5">
+                            <div class="w-14 h-11 flex-shrink-0">
+                                <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${paymentInfo.maPhuongThuc}, ${paymentInfo.loaiCong}, null)}"></th:block>
+                            </div>
+                            <div>
+                                <div class="text-xs font-medium uppercase tracking-wider text-neutral-500">Cổng thanh toán được mã hóa</div>
+                                <h1 class="text-lg sm:text-xl font-semibold text-neutral-900" th:text="${paymentInfo.tenPhuongThuc}">Cổng thanh toán trực tuyến</h1>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs text-neutral-500">Số tiền thanh toán</div>
+                            <div class="text-2xl font-bold font-mono tabular-nums" th:style="'color:' + ${brandAccent}"
+                                 th:text="${#numbers.formatDecimal(paymentInfo.soTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">270.000 đ</div>
+                        </div>
+                    </div>
+
+                    <!-- Khung QR + 4 góc scanner -->
+                    <div class="flex flex-col items-center text-center space-y-4">
+                        <div class="relative inline-block p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                            <!-- 4 góc khung quét -->
+                            <span class="absolute top-2.5 left-2.5 w-5 h-5 border-t-2 border-l-2 rounded-tl" th:style="'border-color:' + ${brandAccent}"></span>
+                            <span class="absolute top-2.5 right-2.5 w-5 h-5 border-t-2 border-r-2 rounded-tr" th:style="'border-color:' + ${brandAccent}"></span>
+                            <span class="absolute bottom-2.5 left-2.5 w-5 h-5 border-b-2 border-l-2 rounded-bl" th:style="'border-color:' + ${brandAccent}"></span>
+                            <span class="absolute bottom-2.5 right-2.5 w-5 h-5 border-b-2 border-r-2 rounded-br" th:style="'border-color:' + ${brandAccent}"></span>
+                            <div class="qr-scan-line pointer-events-none absolute left-5 right-5 h-[2px] rounded-full"
+                                 th:style="'background: linear-gradient(90deg, transparent, ' + ${brandAccent} + ', transparent)'"></div>
+
+                            <img loading="eager" decoding="async" th:src="${paymentInfo.qrCodeUrl}"
+                                 alt="Mã QR Thanh Toán"
+                                 onerror="this.onerror=null;this.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(this.alt || 'SIMPLAIN');"
+                                 class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto bg-white">
+                        </div>
+
+                        <!-- Đếm ngược + Progress Bar -->
+                        <div class="w-full max-w-sm space-y-2">
+                            <div class="flex items-center justify-between text-xs sm:text-sm">
+                                <span class="text-neutral-600 inline-flex items-center gap-1.5">
+                                    <i class="fa-regular fa-clock"></i> Mã thanh toán hết hạn sau
+                                </span>
+                                <span id="countdownTimer" class="font-mono font-bold text-rose-600 tabular-nums">15:00</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
+                                <div id="countdownProgress" class="h-full transition-all duration-1000 rounded-full"
+                                     th:style="'width: 100%; background-color:' + ${brandAccent}"></div>
+                            </div>
+                        </div>
+
+                        <!-- Trạng thái polling -->
+                        <div id="trangThaiGiaoDich"
+                             class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold">
+                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                            <span>Hệ thống đang tự động kiểm tra giao dịch...</span>
+                        </div>
+                    </div>
+
+                    <!-- Hướng dẫn 3 bước theo đúng từng cổng -->
+                    <div class="bg-neutral-50 border border-neutral-200 rounded-lg p-4 space-y-3">
+                        <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                            Hướng dẫn thanh toán nhanh qua <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : 'Ngân hàng'))}">VNPay</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-neutral-700">
+                            <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
+                                <div class="font-semibold text-neutral-900">1. Mở ứng dụng</div>
+                                <p th:text="${isVnpay ? 'Mở app Ngân hàng hoặc ví VNPAY trên điện thoại.' : (isMomo ? 'Mở ứng dụng Ví MoMo trên điện thoại của bạn.' : (isZalo ? 'Mở ứng dụng ZaloPay hoặc mục Thanh toán trên Zalo.' : 'Mở ứng dụng Mobile Banking hỗ trợ VietQR.'))}">Mở ứng dụng</p>
+                            </div>
+                            <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
+                                <div class="font-semibold text-neutral-900">2. Quét mã QR</div>
+                                <p>Chọn tính năng <strong>Quét mã QR</strong> và hướng camera vào mã phía trên.</p>
+                            </div>
+                            <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
+                                <div class="font-semibold text-neutral-900">3. Xác nhận</div>
+                                <p>Kiểm tra đúng số tiền và xác nhận. Trang tự chuyển khi hoàn tất.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Các nút hành động -->
+                    <div class="space-y-3 pt-1">
+                        <!-- Khi dùng cổng Sandbox nội bộ (mặc định khi demo): mở thẳng giao diện cổng VNPay/MoMo/ZaloPay chuyên nghiệp -->
+                        <a th:if="${dungCongSandboxChinh}"
+                           th:href="${paymentInfo.sandboxGatewayUrl}"
+                           class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
+                           th:style="'background-color:' + ${brandAccent}">
+                            <i class="fa-solid fa-shield-halved"></i>
+                            <span>Thanh toán qua cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : paymentInfo.tenPhuongThuc))}">VNPay</span></span>
+                        </a>
+
+                        <!-- Khi cấu hình cổng Production thật -->
+                        <a th:unless="${dungCongSandboxChinh}"
+                           th:href="${paymentInfo.paymentUrl}" target="_blank"
+                           class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
+                           th:style="'background-color:' + ${brandAccent}">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Mở cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : paymentInfo.tenPhuongThuc))}">VNPay</span> để thanh toán</span>
+                        </a>
+
+                        <a th:if="${dungCongSandboxChinh and paymentInfo.paymentUrl != null and #strings.startsWith(paymentInfo.paymentUrl, 'http')}"
+                           th:href="${paymentInfo.paymentUrl}" target="_blank"
+                           class="w-full h-10 px-4 rounded-lg border border-neutral-300 bg-white hover:border-neutral-900 text-neutral-700 font-medium text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            <span>Mở cổng ngoài (nếu đã cấu hình tài khoản doanh nghiệp thật)</span>
+                        </a>
+
+                        <button th:if="${choPhepGiaLapThanhToan}" type="button" onclick="giaLapThanhToanThanhCong()"
+                                class="w-full h-11 px-4 rounded-lg border border-emerald-700 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span>Giả lập thanh toán thành công</span>
+                        </button>
+
+                        <div class="flex items-center justify-between pt-2 text-xs sm:text-sm">
+                            <a th:href="@{'/khach-hang/don-hang/' + ${donHang.maDonHang}}" class="text-neutral-600 hover:text-neutral-900 underline underline-offset-4">
+                                Xem chi tiết đơn hàng
+                            </a>
+                            <a href="/gio-hang" class="text-neutral-600 hover:text-neutral-900 underline underline-offset-4">
+                                Hủy và quay lại giỏ hàng
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CỘT PHẢI (5/12): CHI TIẾT GIAO DỊCH + SAO CHÉP + ĐỔI CỔNG THANH TOÁN -->
+            <aside class="lg:col-span-5 space-y-5 lg:sticky lg:top-24">
+
+                <!-- Thông tin đơn hàng & Sao chép nhanh -->
+                <div class="bg-white border border-neutral-200 rounded-xl p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <h2 class="text-base font-semibold text-neutral-900">Chi tiết giao dịch</h2>
+                        <span class="text-xs font-mono text-neutral-500" th:text="${paymentInfo.maGiaoDichNoiBo}">TXN_123</span>
+                    </div>
+
+                    <dl class="space-y-3 text-sm">
+                        <div class="flex items-center justify-between gap-2">
+                            <dt class="text-neutral-500">Mã đơn hàng</dt>
+                            <dd class="flex items-center gap-2">
+                                <span class="font-mono font-semibold text-neutral-900" th:text="${'#' + donHang.maDonHang}">#DH123</span>
+                                <button type="button" th:data-copy="${donHang.maDonHang}" onclick="saoChep(this.getAttribute('data-copy'), 'mã đơn hàng')"
+                                        class="text-xs text-neutral-500 hover:text-neutral-900 px-1.5 py-0.5 border border-neutral-200 rounded cursor-pointer" title="Sao chép">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <dt class="text-neutral-500">Số tiền cần trả</dt>
+                            <dd class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-neutral-900"
+                                      th:text="${#numbers.formatDecimal(paymentInfo.soTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">270.000 đ</span>
+                                <button type="button" th:data-copy="${paymentInfo.soTien != null ? paymentInfo.soTien.longValue() : 0}"
+                                        onclick="saoChep(this.getAttribute('data-copy'), 'số tiền')"
+                                        class="text-xs text-neutral-500 hover:text-neutral-900 px-1.5 py-0.5 border border-neutral-200 rounded cursor-pointer" title="Sao chép">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </dd>
+                        </div>
+                        <div th:if="${paymentInfo.noiDungChuyenKhoan != null}" class="flex items-center justify-between gap-2">
+                            <dt class="text-neutral-500">Nội dung CK</dt>
+                            <dd class="flex items-center gap-2">
+                                <span class="font-mono text-xs font-semibold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded"
+                                      th:text="${paymentInfo.noiDungChuyenKhoan}">TT DH123</span>
+                                <button type="button" th:data-copy="${paymentInfo.noiDungChuyenKhoan}"
+                                        onclick="saoChep(this.getAttribute('data-copy'), 'nội dung chuyển khoản')"
+                                        class="text-xs text-neutral-500 hover:text-neutral-900 px-1.5 py-0.5 border border-neutral-200 rounded cursor-pointer" title="Sao chép">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+                            <dt class="text-neutral-500">Đơn vị thụ hưởng</dt>
+                            <dd class="font-semibold text-neutral-900" th:text="${paymentInfo.tenDonViThuHuong != null ? paymentInfo.tenDonViThuHuong : 'SIMPLAIN STORE'}">SIMPLAIN STORE</dd>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <dt class="text-neutral-500">Người nhận</dt>
+                            <dd class="font-medium text-neutral-900 text-right" th:text="${donHang.tenNguoiNhan + ' • ' + donHang.soDienThoaiNhan}">Nguyễn Văn A</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Đổi nhanh sang cổng thanh toán trực tuyến khác (VNPay / MoMo / ZaloPay) -->
+                <div th:if="${dsCongTrucTuyen != null and dsCongTrucTuyen.size() > 1}"
+                     class="bg-white border border-neutral-200 rounded-xl p-6 space-y-3.5">
+                    <div>
+                        <h3 class="text-sm font-semibold text-neutral-900">Đổi cổng thanh toán khác</h3>
+                        <p class="text-xs text-neutral-500 mt-0.5">Chuyển nhanh giữa VNPay, MoMo hoặc ZaloPay cho đơn này</p>
+                    </div>
+
+                    <div class="space-y-2">
+                        <form th:each="pt : ${dsCongTrucTuyen}"
+                              th:action="@{'/thanh-toan/doi-cong/' + ${donHang.maDonHang}}" method="post">
+                            <input type="hidden" name="phuongThucThanhToanId" th:value="${pt.id}">
+                            <button type="submit"
+                                    th:disabled="${donHang.phuongThucThanhToan != null and donHang.phuongThucThanhToan.id == pt.id}"
+                                    th:classappend="${donHang.phuongThucThanhToan != null and donHang.phuongThucThanhToan.id == pt.id} ? 'border-neutral-900 bg-neutral-50 cursor-default' : 'border-neutral-200 hover:border-neutral-900 bg-white cursor-pointer'"
+                                    class="w-full p-2.5 border rounded-lg flex items-center gap-3 text-left transition">
+                                <div class="w-11 h-9 flex-shrink-0">
+                                    <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${pt.maPhuongThuc}, ${pt.loaiCong}, ${pt.bieuTuong})}"></th:block>
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-xs font-semibold text-neutral-900 truncate" th:text="${pt.tenPhuongThuc}">Cổng</div>
+                                </div>
+                                <span th:if="${donHang.phuongThucThanhToan != null and donHang.phuongThucThanhToan.id == pt.id}"
+                                      class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Đang chọn</span>
+                                <span th:unless="${donHang.phuongThucThanhToan != null and donHang.phuongThucThanhToan.id == pt.id}"
+                                      class="text-[11px] font-medium text-neutral-600">Chuyển &rarr;</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Cam kết bảo mật -->
+                <div class="bg-white border border-neutral-200 rounded-xl p-4 text-xs text-neutral-600 flex items-start gap-3">
+                    <i class="fa-solid fa-shield-halved text-emerald-600 text-base mt-0.5"></i>
+                    <div>
+                        <div class="font-semibold text-neutral-900">Xác thực chữ ký số đa lớp</div>
+                        <p class="mt-0.5 leading-relaxed">Mọi giao dịch VNPay (HMAC-SHA512), MoMo và ZaloPay (HMAC-SHA256) đều được đối chiếu chữ ký và số tiền tự động trước khi xác nhận đơn.</p>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const maDonHang = /*[[${donHang.maDonHang}]]*/ '';
+        const tongGiay = 15 * 60;
+        let giayConLai = /*[[${soGiayConLai != null ? soGiayConLai : 900}]]*/ 900;
+
+        function saoChep(giaTri, nhan) {
+            if (!giaTri) return;
+            navigator.clipboard.writeText(String(giaTri)).then(() => {
+                if (typeof showToast === 'function') {
+                    showToast('Đã sao chép ' + nhan + ': ' + giaTri, 'success');
+                }
+            }).catch(() => {});
+        }
+
+        function capNhatDongHo() {
+            const elTime = document.getElementById('countdownTimer');
+            const elBar = document.getElementById('countdownProgress');
+            if (giayConLai <= 0) {
+                if (elTime) elTime.innerText = '00:00 (Hết hạn)';
+                if (elBar) elBar.style.width = '0%';
+                return false;
+            }
+            const phut = Math.floor(giayConLai / 60);
+            const giay = giayConLai % 60;
+            if (elTime) elTime.innerText = (phut < 10 ? '0' : '') + phut + ':' + (giay < 10 ? '0' : '') + giay;
+            if (elBar) elBar.style.width = Math.min(100, Math.max(0, (giayConLai / tongGiay) * 100)).toFixed(1) + '%';
+            return true;
+        }
+
+        function xuLyDonDaHuyHetHan(redirectUrl) {
+            clearInterval(timerInterval);
+            clearInterval(pollInterval);
+            const stEl = document.getElementById('trangThaiGiaoDich');
+            if (stEl) {
+                stEl.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold';
+                stEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i><span>Đơn hàng đã tự động hủy do quá 15 phút chưa thanh toán!</span>';
+            }
+            setTimeout(() => {
+                window.location.href = redirectUrl || ('/thanh-toan/that-bai/' + maDonHang);
+            }, 1500);
+        }
+
+        capNhatDongHo();
+
+        const timerInterval = setInterval(function() {
+            giayConLai--;
+            if (!capNhatDongHo()) {
+                clearInterval(timerInterval);
+                if (maDonHang) {
+                    fetch('/thanh-toan/kiem-tra-trang-thai/' + maDonHang)
+                        .then(res => res.json())
+                        .then(data => xuLyDonDaHuyHetHan(data && data.redirectThatBaiUrl))
+                        .catch(() => xuLyDonDaHuyHetHan());
+                } else {
+                    xuLyDonDaHuyHetHan();
+                }
+            }
+        }, 1000);
+
+        const pollInterval = setInterval(function() {
+            if (!maDonHang) return;
+            fetch('/thanh-toan/kiem-tra-trang-thai/' + maDonHang)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.daThanhCong) {
+                        clearInterval(pollInterval);
+                        clearInterval(timerInterval);
+                        document.getElementById('trangThaiGiaoDich').className =
+                            'inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold';
+                        document.getElementById('trangThaiGiaoDich').innerHTML =
+                            '<i class="fa-solid fa-circle-check"></i><span>Đã thanh toán thành công! Đang chuyển hướng...</span>';
+                        setTimeout(() => {
+                            window.location.href = data.redirectUrl || ('/thanh-toan/thanh-cong/' + maDonHang);
+                        }, 1000);
+                    } else if (data && (data.daHuy || data.hetHan)) {
+                        xuLyDonDaHuyHetHan(data.redirectThatBaiUrl);
+                    } else if (data && typeof data.soGiayConLai === 'number') {
+                        giayConLai = data.soGiayConLai;
+                    }
+                })
+                .catch(() => {});
+        }, 3000);
+
+        function giaLapThanhToanThanhCong() {
+            if (!confirm('Bạn có muốn giả lập thanh toán QR thành công qua cổng Sandbox không?')) {
+                return;
+            }
+            fetch('/thanh-toan/gia-lap-thanh-cong/' + maDonHang, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success) {
+                    window.location.href = data.redirectUrl || ('/thanh-toan/thanh-cong/' + maDonHang);
+                } else {
+                    if (typeof showToast === 'function') {
+                        showToast('Lỗi: ' + (data ? data.message : 'Không thể giả lập'), 'error');
+                    }
+                }
+            })
+            .catch(err => {
+                if (typeof showToast === 'function') showToast('Có lỗi xảy ra: ' + err, 'error');
+            });
+        }
+        /*]]>*/
+    </script>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+
+<!-- Fragment SVG logo chuẩn thương hiệu cho các cổng thanh toán: VNPAY, MOMO, ZALOPAY, COD -->
+<th:block th:fragment="badge(maPt, loaiCong, bieuTuong)">
+    <div th:with="code=${(maPt != null ? maPt.toUpperCase() : '') + ' ' + (loaiCong != null ? loaiCong.toUpperCase() : '')}"
+         class="w-full h-full flex items-center justify-center">
+
+        <!-- VNPay -->
+        <div th:if="${#strings.contains(code, 'VNPAY')}"
+             class="w-full h-full rounded-lg bg-[#F0F7FF] border border-[#BFD9F8] flex flex-col items-center justify-center px-1 select-none">
+            <svg viewBox="0 0 64 24" class="w-11 h-5" aria-label="VNPay">
+                <text x="4" y="17" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="13" fill="#ED1C24">VN</text>
+                <text x="24" y="17" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="13" fill="#005BAA">PAY</text>
+            </svg>
+        </div>
+
+        <!-- MoMo -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and #strings.contains(code, 'MOMO')}"
+             class="w-full h-full rounded-lg bg-[#A50064] flex items-center justify-center shadow-inner select-none">
+            <svg viewBox="0 0 48 48" class="w-8 h-8" aria-label="MoMo">
+                <circle cx="15" cy="17" r="4.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+                <circle cx="33" cy="17" r="4.5" fill="none" stroke="#FFFFFF" stroke-width="2.6"/>
+                <path d="M10.5 34V26.5C10.5 24 12.5 22 15 22C17.5 22 19.5 24 19.5 26.5V34M19.5 26.5C19.5 24 21.5 22 24 22C26.5 22 28.5 24 28.5 26.5V34M28.5 26.5C28.5 24 30.5 22 33 22C35.5 22 37.5 24 37.5 26.5V34"
+                      fill="none" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+        </div>
+
+        <!-- ZaloPay -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and #strings.contains(code, 'ZALO')}"
+             class="w-full h-full rounded-lg bg-[#0068FF] flex flex-col items-center justify-center relative overflow-hidden select-none">
+            <span class="font-bold text-white text-[11px] tracking-tight leading-none">Zalo</span>
+            <span class="mt-0.5 px-1.5 py-[1px] rounded bg-[#03CA77] text-white font-extrabold text-[9px] tracking-wide leading-none">Pay</span>
+        </div>
+
+        <!-- COD / Tiền mặt -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and (#strings.contains(code, 'COD') or #strings.contains(code, 'TIEN_MAT'))}"
+             class="w-full h-full rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
+            <i class="fa-solid fa-money-bill-wave text-lg"></i>
+        </div>
+
+        <!-- Khác: ưu tiên ảnh upload nếu có -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'COD') and !#strings.contains(code, 'TIEN_MAT')}"
+             class="w-full h-full rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden">
+            <img loading="lazy" decoding="async"
+                 th:if="${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"
+                 th:src="${bieuTuong}" alt="Cổng thanh toán" class="w-full h-full object-contain p-1">
+            <i th:unless="${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"
+               th:class="${bieuTuong != null ? bieuTuong : 'fa-solid fa-qrcode text-neutral-700 text-lg'}"></i>
+        </div>
+    </div>
+</th:block>
+
+</body>
+</html>

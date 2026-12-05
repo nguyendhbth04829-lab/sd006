@@ -1,0 +1,180 @@
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt hàng thành công | Simplain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <!-- Google Fonts Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', sans-serif;
+            background-color: #FFFFFF;
+            color: #2A2A27;
+        }
+        .btn-navy {
+            background-color: #171717;
+            color: #ffffff;
+            transition: background-color 0.2s ease;
+        }
+        .btn-navy:hover {
+            background-color: #262626;
+            color: #ffffff;
+        }
+        .btn-outline {
+            background-color: #ffffff;
+            border: 1px solid #171717;
+            color: #171717;
+            transition: background-color 0.2s ease;
+        }
+        .btn-outline:hover {
+            background-color: #F5F5F4;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Content -->
+    <main class="max-w-[1120px] mx-auto px-4 sm:px-6 lg:px-10 pt-10 pb-16 lg:pt-14 w-full flex-1">
+
+        <!-- Xác nhận -->
+        <section class="pb-8 mb-10 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+            <div class="flex items-start gap-4">
+                <span class="w-11 h-11 rounded-full bg-[#E6ECE8] text-[#2F4A3A] flex items-center justify-center shrink-0 mt-1" aria-hidden="true">
+                    <i class="fa-solid fa-check text-lg"></i>
+                </span>
+                <div>
+                    <h1 class="sp-page-title">Đặt hàng thành công</h1>
+                    <p class="text-[15px] leading-6 text-neutral-700 mt-2 max-w-xl">
+                        Cảm ơn bạn đã mua sắm tại Simplain. Đơn hàng đã được ghi nhận, chúng tôi sẽ gọi xác nhận trước khi giao.
+                    </p>
+                </div>
+            </div>
+            <div class="sm:text-right shrink-0">
+                <div class="text-xs text-neutral-500">Mã đơn hàng</div>
+                <div class="font-mono text-lg font-semibold text-neutral-900" th:text="${'#' + donHang.maDonHang}">#DH123456</div>
+                <div class="text-xs text-neutral-500 mt-0.5" th:text="${'Đặt lúc ' + #temporals.format(donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">25/10/2026 14:30</div>
+            </div>
+        </section>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+
+            <!-- Trái: giao nhận + mặt hàng -->
+            <div class="lg:col-span-7 space-y-10">
+                <section>
+                    <h2 class="sp-section-title mb-4">Giao đến</h2>
+                    <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5 text-sm">
+                        <div>
+                            <dt class="text-xs text-neutral-500 mb-1">Người nhận</dt>
+                            <dd class="font-semibold text-neutral-900" th:text="${donHang.tenNguoiNhan}">Nguyễn Văn A</dd>
+                            <dd class="text-neutral-700 tabular-nums" th:text="${donHang.soDienThoaiNhan}">0987654321</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs text-neutral-500 mb-1">Trạng thái</dt>
+                            <dd class="flex items-center gap-2 flex-wrap">
+                                <span class="sp-badge sp-badge--warning" th:text="${donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
+                                <span th:if="${donHang.daThanhToan}" class="sp-badge sp-badge--success">Đã thanh toán</span>
+                                <span th:unless="${donHang.daThanhToan}" class="sp-badge sp-badge--neutral">Thanh toán khi nhận hàng</span>
+                            </dd>
+                        </div>
+                        <div th:if="${donHang.phuongThucThanhToan != null}" class="sm:col-span-2">
+                            <dt class="text-xs text-neutral-500 mb-1">Phương thức thanh toán</dt>
+                            <dd class="inline-flex items-center gap-2.5 bg-neutral-50 border border-neutral-200 rounded px-3 py-1.5">
+                                <div class="w-9 h-7 flex-shrink-0">
+                                    <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${donHang.phuongThucThanhToan.maPhuongThuc}, ${donHang.phuongThucThanhToan.loaiCong}, ${donHang.phuongThucThanhToan.bieuTuong})}"></th:block>
+                                </div>
+                                <span class="font-medium text-neutral-900" th:text="${donHang.phuongThucThanhToan.tenPhuongThuc}">Thanh toán</span>
+                            </dd>
+                        </div>
+                        <div class="sm:col-span-2">
+                            <dt class="text-xs text-neutral-500 mb-1">Địa chỉ</dt>
+                            <dd class="text-neutral-900 leading-6" th:text="${donHang.diaChiGiaoHang}">Số 123 Đường Cầu Giấy, Quan Hoa, Cầu Giấy, Hà Nội</dd>
+                            <dd th:if="${donHang.ghiChu != null and not #strings.isEmpty(donHang.ghiChu)}" class="text-xs text-neutral-500 mt-1" th:text="${'Ghi chú: ' + donHang.ghiChu}">Giao hàng giờ hành chính</dd>
+                        </div>
+                    </dl>
+                </section>
+
+                <section>
+                    <h2 class="sp-section-title mb-4">Mặt hàng đã đặt</h2>
+                    <ul class="divide-y divide-neutral-200 border-y border-neutral-200">
+                        <li th:each="ct : ${danhSachChiTiet}" class="py-4 flex items-start justify-between gap-4 text-sm">
+                            <div class="min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span th:if="${ct.nhomComboToken != null and ct.thanhTien != null and ct.thanhTien > 0}" class="sp-badge sp-badge--info">Gói combo</span>
+                                    <span th:if="${ct.nhomComboToken != null and (ct.thanhTien == null or ct.thanhTien == 0)}" class="sp-badge sp-badge--neutral">Món trong combo</span>
+                                    <span class="font-medium text-neutral-900" th:text="${ct.tenSanPham}">Áo Polo Excool</span>
+                                </div>
+                                <div class="text-xs text-neutral-500 font-mono mt-1" th:text="${'SKU ' + ct.maSku}">SKU-001</div>
+                            </div>
+                            <div class="text-right shrink-0">
+                                <div th:if="${ct.nhomComboToken != null and (ct.thanhTien == null or ct.thanhTien == 0)}" class="text-xs text-neutral-500">Đã gồm trong gói</div>
+                                <div th:unless="${ct.nhomComboToken != null and (ct.thanhTien == null or ct.thanhTien == 0)}"
+                                     class="font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">199.000 đ</div>
+                                <div class="text-xs text-neutral-500 tabular-nums" th:text="${'SL ' + ct.soLuong}">SL 1</div>
+                            </div>
+                        </li>
+                    </ul>
+                </section>
+            </div>
+
+            <!-- Phải: tổng tiền + hành động -->
+            <aside class="lg:col-span-5 lg:sticky lg:top-24 bg-neutral-50 border border-neutral-200 p-6 space-y-3 text-sm">
+                <h2 class="sp-section-title mb-2">Thanh toán</h2>
+                <div class="flex items-center justify-between text-neutral-700">
+                    <span>Tạm tính</span>
+                    <span class="text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(donHang.tongTienHang, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</span>
+                </div>
+                <div th:if="${donHang.tienGiamGia != null and donHang.tienGiamGia > 0}" class="flex items-center justify-between text-[#166534]">
+                    <span>Giảm giá voucher</span>
+                    <span class="tabular-nums" th:text="${'- ' + #numbers.formatDecimal(donHang.tienGiamGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">- 0 đ</span>
+                </div>
+                <div th:if="${donHang.tienCoolcashDung != null and donHang.tienCoolcashDung > 0}" class="flex items-center justify-between text-neutral-700">
+                    <span>Điểm tích lũy đã dùng</span>
+                    <span class="tabular-nums" th:text="${'- ' + #numbers.formatDecimal(donHang.tienCoolcashDung, 0, 'POINT', 0, 'COMMA') + ' đ'}">- 0 đ</span>
+                </div>
+                <div class="flex items-center justify-between text-neutral-700">
+                    <span>Phí vận chuyển</span>
+                    <span class="text-neutral-900 tabular-nums"
+                          th:text="${donHang.phiVanChuyen > 0 ? (#numbers.formatDecimal(donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ') : 'Miễn phí'}">Miễn phí</span>
+                </div>
+                <div th:if="${donHang.phiThuHoCod != null and donHang.phiThuHoCod > 0}" class="-mt-2 text-right text-xs text-neutral-500"
+                     th:text="${'Gồm phí thu hộ COD ' + #numbers.formatDecimal(donHang.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ'}"></div>
+                <div class="pt-4 mt-1 border-t border-neutral-200 flex items-baseline justify-between">
+                    <span class="font-semibold text-neutral-900">Tổng thanh toán</span>
+                    <span class="text-2xl font-semibold text-neutral-900 tabular-nums"
+                          th:text="${#numbers.formatDecimal(donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</span>
+                </div>
+
+                <div class="pt-4 space-y-3">
+                    <a th:href="@{'/khach-hang/don-hang/' + ${donHang.maDonHang}}"
+                       class="w-full h-12 px-5 bg-[#2F4A3A] hover:bg-[#233A2D] text-white font-semibold text-sm flex items-center justify-center transition">
+                        Theo dõi đơn hàng
+                    </a>
+                    <a href="/cua-hang"
+                       class="w-full h-12 px-5 border border-neutral-900 bg-white hover:bg-neutral-100 text-neutral-900 font-semibold text-sm flex items-center justify-center transition">
+                        Tiếp tục mua sắm
+                    </a>
+                    <div class="flex items-center justify-center gap-6 pt-2 text-sm">
+                        <a href="/khach-hang/don-hang" class="text-neutral-700 hover:text-neutral-900 underline underline-offset-4">Lịch sử đơn</a>
+                        <a href="/khach-hang/hoi-vien" class="text-neutral-700 hover:text-neutral-900 underline underline-offset-4">Thẻ hội viên</a>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
