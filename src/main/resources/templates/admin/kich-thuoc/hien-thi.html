@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Kích thước Sản phẩm | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('kich-thuoc')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER: Title bên trái + Nút Đen "+ Thêm kích thước" bên phải -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                    <h1 class="text-2xl font-semibold text-neutral-900">
+                        <span>Quản lý kích thước (Size)</span>
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">Thiết lập bảng size chuẩn (S, M, L, XL, 2XL, 3XL) kèm thông số cân nặng Simplain</p>
+                </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/mau-sac/hien-thi"
+                   class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold inline-flex items-center gap-1.5 transition h-9 px-4 text-sm rounded">
+                    <i class="fa-solid fa-palette text-neutral-500"></i>
+                    <span>Sang Màu sắc</span>
+                </a>
+                <button type="button"
+                        onclick="moModal('modalThemKichThuoc')"
+                        class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition h-9 px-4 text-sm rounded">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Thêm kích thước</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- KPI THỐNG KÊ NHANH & TAB LỌC TRẠNG THÁI -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <a th:href="@{/admin/kich-thuoc/hien-thi(tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${kichHoat == null ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block">Tất cả kích thước</span>
+                    <span class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums " th:text="${tongKichThuoc}">0</span>
+                </div>
+            </a>
+
+            <a th:href="@{/admin/kich-thuoc/hien-thi(kichHoat=true, tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${kichHoat != null && kichHoat ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block flex items-center gap-1.5">
+                        Đang hoạt động
+                    </span>
+                    <span class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums " th:text="${soDangHoatDong}">0</span>
+                </div>
+            </a>
+
+            <a th:href="@{/admin/kich-thuoc/hien-thi(kichHoat=false, tuKhoa=${tuKhoa})}"
+               class="p-4 rounded border transition flex items-center justify-between"
+               th:classappend="${kichHoat != null && !kichHoat ? 'bg-slate-50 border-slate-700 ring-2 ring-slate-800' : 'bg-white border-slate-200 hover:border-slate-300'}">
+                <div>
+                    <span class="text-xs font-semibold text-slate-500 block flex items-center gap-1.5">
+                        Tạm ngưng
+                    </span>
+                    <span class="text-3xl font-semibold text-neutral-900 mt-1 tabular-nums " th:text="${soVoHieuHoa}">0</span>
+                </div>
+            </a>
+        </div>
+
+        <!-- 2. CARD BỘ LỌC TÌM KIẾM -->
+        <div class="bg-white rounded-lg border border-slate-200/90 p-5 space-y-4">
+            
+            <div class="flex items-center justify-between cursor-pointer select-none" onclick="toggleBoLoc()">
+                <div class="flex items-center gap-2 text-sm font-semibold text-slate-800">
+                    <i class="fa-solid fa-filter text-neutral-500"></i>
+                    <span>Bộ lọc tìm kiếm</span>
+                </div>
+                <button type="button" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i id="boLocIcon" class="fa-solid fa-chevron-up text-xs"></i>
+                </button>
+            </div>
+
+            <form id="boLocContent" action="/admin/kich-thuoc/hien-thi" method="get" class="space-y-4 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                    
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Tìm kiếm</label>
+                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                               placeholder="Tìm mã size (S, M, L...) hoặc thông số cân nặng..."
+                               class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">Trạng thái hoạt động</label>
+                        <select name="kichHoat" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                            <option value="">Tất cả trạng thái</option>
+                            <option value="true" th:selected="${kichHoat != null && kichHoat}">Đang hoạt động</option>
+                            <option value="false" th:selected="${kichHoat != null && !kichHoat}">Tạm ngưng</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-end gap-2">
+                        <button type="submit"
+                                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer transition h-9 px-4 text-sm rounded">
+                            <i class="fa-solid fa-filter text-xs"></i>
+                            <span>Lọc</span>
+                        </button>
+                        <a href="/admin/kich-thuoc/hien-thi"
+                           class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold inline-flex items-center gap-1.5 transition h-9 px-4 text-sm rounded">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                            <span>Bỏ lọc</span>
+                        </a>
+                    </div>
+
+                </div>
+            </form>
+
+        </div>
+
+        <!-- Thanh Thao Tác Hàng Loạt (Bulk Action Bar) -->
+        <form id="formThaoTacHangLoat" method="post" th:action="@{/admin/kich-thuoc/thao-tac-hang-loat}">
+            <div id="bulkActionBar" class="hidden mb-4 p-3 bg-blue-50 border border-blue-200 rounded-lg flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-semibold text-slate-800">
+                        Đã chọn <span id="soLuongDaChon" class="font-semibold text-blue-600">0</span> kích thước
+                    </span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="submit" name="hanhDong" value="KICH_HOAT"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn KÍCH HOẠT tất cả các kích thước đã chọn?')"
+                            class="px-3.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-check"></i>
+                        <span>Chuyển thành: Còn hoạt động</span>
+                    </button>
+                    <button type="submit" name="hanhDong" value="NGUNG_HOAT_DONG"
+                            onclick="return xacNhanThaoTac('Bạn có chắc chắn muốn TẠM NGỪNG tất cả các kích thước đã chọn?')"
+                            class="px-3.5 py-1.5 rounded bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-circle-pause"></i>
+                        <span>Chuyển thành: Tạm ngưng</span>
+                    </button>
+                    <button type="button" onclick="boChonTatCa()"
+                            class="px-3 py-1.5 rounded bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 text-xs font-semibold transition cursor-pointer">
+                        <i class="fa-solid fa-xmark mr-1"></i>Bỏ chọn
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. DATA TABLE CARD: Bảng dữ liệu Kích thước -->
+            <div class="bg-white rounded border border-neutral-200 overflow-hidden">
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-200 bg-neutral-50 text-neutral-600 font-semibold text-xs">
+                                <th class="py-3.5 px-3 w-10 text-center">
+                                    <input type="checkbox" id="checkAll" onchange="toggleSelectAll(this)"
+                                           class="rounded border-neutral-300 text-black focus:ring-black cursor-pointer"
+                                           title="Chọn tất cả trên trang này">
+                                </th>
+                            <th class="py-3.5 px-2 w-8 text-center text-neutral-400">⠿</th>
+                            <th class="py-3.5 px-4 font-semibold">Mã kích thước (Size)</th>
+                            <th class="py-3.5 px-4">Tên / Thông số kích thước</th>
+                            <th class="py-3.5 px-4 text-center">Biến thể sử dụng</th>
+                            <th class="py-3.5 px-4 text-center">Trạng thái</th>
+                            <th class="py-3.5 px-4 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+
+                    <tbody class="divide-y divide-neutral-100 text-neutral-700">
+                        <tr th:each="kt : ${listKichThuoc}" class="hover:bg-neutral-50 transition group items-center">
+                            
+                            <!-- Checkbox -->
+                            <td class="py-3.5 px-3 text-center">
+                                <input type="checkbox" name="ids" th:value="${kt.id}" onchange="capNhatThanhThaoTacHangLoat()"
+                                       class="item-checkbox rounded border-neutral-300 text-black focus:ring-black cursor-pointer">
+                            </td>
+
+                            <!-- Drag handle -->
+                            <td class="py-3.5 px-2 text-center text-neutral-300 group-hover:text-neutral-600 cursor-grab">
+                                <i class="fa-solid fa-ellipsis-vertical"></i><i class="fa-solid fa-ellipsis-vertical"></i>
+                            </td>
+
+                            <!-- Mã kích thước: Badge nổi bật -->
+                            <td class="py-3.5 px-4 whitespace-nowrap">
+                                <span class="border border-neutral-300 bg-neutral-100 text-neutral-900 min-w-[36px] px-3 py-1 rounded-lg font-mono font-semibold text-xs text-center inline-block"
+                                      th:text="${kt.maKichThuoc}">M</span>
+                            </td>
+
+                            <!-- Tên / Thông số -->
+                            <td class="py-3.5 px-4 font-semibold text-neutral-900 text-sm" th:text="${kt.tenKichThuoc}">
+                                Size M (59-67kg)
+                            </td>
+
+                            <!-- Biến thể sử dụng -->
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <span th:if="${kt.soBienTheSuDung > 0}"
+                                      class="border border-neutral-300 text-neutral-800 font-semibold px-2.5 py-0.5 rounded-full text-xs inline-flex items-center gap-1">
+                                    <i class="fa-solid fa-boxes-stacked text-xs"></i>
+                                    <span th:text="${kt.soBienTheSuDung}">0</span> SKU
+                                </span>
+                                <span th:if="${kt.soBienTheSuDung == 0}" class="text-neutral-400 text-xs italic">
+                                    Chưa gắn SP
+                                </span>
+                            </td>
+
+                            <!-- Cột Trạng thái: Rõ ràng, Dễ nhận biết -->
+                            <td class="py-3.5 px-4 text-center whitespace-nowrap">
+                                <span th:if="${kt.kichHoat == null or kt.kichHoat}" class="status-badge-active">
+                                    <span class="pulse-dot bg-emerald-500"></span>
+                                    Còn hoạt động
+                                </span>
+                                <span th:if="${kt.kichHoat != null and !kt.kichHoat}" class="status-badge-inactive">
+                                    <span class="pulse-dot bg-neutral-400"></span>
+                                    Tạm ngưng
+                                </span>
+                            </td>
+
+                            <!-- Cột Thao tác: Bỏ Xóa -> Thay bằng Chuyển đổi trạng thái + Sửa -->
+                            <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                                <div class="inline-flex items-center gap-1.5">
+                                    <a th:href="@{/admin/kich-thuoc/view(id=${kt.id})}"
+                                       class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 px-2.5 py-1.5 rounded-lg font-semibold text-xs flex items-center gap-1 transition"
+                                       title="Chỉnh sửa kích thước">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                        <span>Sửa</span>
+                                    </a>
+                                    <a th:href="@{/admin/kich-thuoc/doi-trang-thai(id=${kt.id})}"
+                                       th:class="${kt.kichHoat == null or kt.kichHoat} ? 'btn-toggle-inactive' : 'btn-toggle-active'"
+                                       th:title="${kt.kichHoat == null or kt.kichHoat} ? 'Tạm ngưng hoạt động size này' : 'Kích hoạt size này'"
+                                       class="px-2.5 py-1.5 rounded-lg font-semibold text-xs flex items-center gap-1 transition">
+                                        <i th:class="${kt.kichHoat == null or kt.kichHoat} ? 'fa-solid fa-pause text-[10px]' : 'fa-solid fa-play text-[10px]'"></i>
+                                        <span th:text="${kt.kichHoat == null or kt.kichHoat} ? 'Tạm ngưng' : 'Kích hoạt'"></span>
+                                    </a>
+                                </div>
+                            </td>
+
+                        </tr>
+
+                        <tr th:if="${listKichThuoc.empty}">
+                            <td colspan="7" class="py-12 text-center text-slate-400">
+                                <i class="fa-solid fa-ruler text-3xl mb-2 block text-slate-300"></i>
+                                Không có kích thước nào. Bấm <strong>+ Thêm kích thước</strong> ở trên để tạo mới!
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
+            <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
+
+        </form>
+
+    </main>
+
+    <!-- =========================================================================
+         4. MODAL FORM: THÊM MỚI KÍCH THƯỚC (PHONG CÁCH ĐEN TRẮNG)
+         ========================================================================= -->
+    <div id="modalThemKichThuoc"
+         data-modal
+         class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4 overflow-y-auto">
+        
+        <div class="bg-white rounded-lg max-w-md w-full my-8 overflow-hidden border border-slate-200/90 flex flex-col">
+            
+            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Thêm mới kích thước (Size)</h3>
+                        <p class="text-xs text-slate-500">Đặt mã size và thông số cân nặng/chiều cao</p>
+                    </div>
+                </div>
+                <button type="button"
+                        onclick="dongModal('modalThemKichThuoc')"
+                        class="text-slate-400 hover:text-slate-900 p-1.5 rounded-lg hover:bg-slate-100 transition focus:outline-none">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form th:object="${kichThuoc}" action="/admin/kich-thuoc/add" method="post" class="space-y-4 p-6" novalidate>
+                
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Mã kích thước (Size Code) <span class="text-rose-500 font-semibold">*</span></label>
+                    <input type="text" id="maKichThuocModalInput" th:field="*{maKichThuoc}"
+                           placeholder="VD: S, M, L, XL, 2XL"
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full font-mono">
+                    <span class="error" th:if="${#fields.hasErrors('maKichThuoc')}" th:errors="*{maKichThuoc}"></span>
+                </div>
+
+                <div>
+                    <span class="block text-xs font-semibold text-slate-400 mb-1.5">Gợi ý Size chuẩn Simplain:</span>
+                    <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="chonSizeNhanhModal('S', 'Size S (48-58kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">S</button>
+                        <button type="button" onclick="chonSizeNhanhModal('M', 'Size M (59-67kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">M</button>
+                        <button type="button" onclick="chonSizeNhanhModal('L', 'Size L (68-75kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">L</button>
+                        <button type="button" onclick="chonSizeNhanhModal('XL', 'Size XL (76-83kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">XL</button>
+                        <button type="button" onclick="chonSizeNhanhModal('2XL', 'Size 2XL (84-92kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">2XL</button>
+                        <button type="button" onclick="chonSizeNhanhModal('3XL', 'Size 3XL (93-100kg)')" class="px-2 py-1.5 rounded border border-slate-200 text-xs font-semibold hover:border-blue-600 hover:text-blue-600 hover:bg-blue-50 transition">3XL</button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-500 mb-1">Tên / Mô tả kích thước <span class="text-rose-500 font-semibold">*</span></label>
+                    <input type="text" id="tenKichThuocModalInput" th:field="*{tenKichThuoc}"
+                           placeholder="VD: Size M (59-67kg)"
+                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full">
+                    <span class="error" th:if="${#fields.hasErrors('tenKichThuoc')}" th:errors="*{tenKichThuoc}"></span>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button"
+                            onclick="dongModal('modalThemKichThuoc')"
+                            class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                        Hủy
+                    </button>
+                    <button type="submit"
+                            class="bg-blue-600 hover:bg-blue-700 text-white font-semibold inline-flex items-center gap-1.5 cursor-pointer h-9 px-4 text-sm rounded">
+                        <i class="fa-solid fa-check"></i>
+                        <span>Lưu kích thước</span>
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Xử lý Thao tác hàng loạt (Bulk Actions)
+        function toggleSelectAll(masterCheckbox) {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = masterCheckbox.checked);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function capNhatThanhThaoTacHangLoat() {
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            const checkedBoxes = document.querySelectorAll('.item-checkbox:checked');
+            const count = checkedBoxes.length;
+            const bar = document.getElementById('bulkActionBar');
+            const countText = document.getElementById('soLuongDaChon');
+            const masterCheck = document.getElementById('checkAll');
+
+            if (countText) countText.innerText = count;
+
+            if (count > 0) {
+                if (bar) bar.classList.remove('hidden');
+            } else {
+                if (bar) bar.classList.add('hidden');
+            }
+
+            if (masterCheck && checkboxes.length > 0) {
+                masterCheck.checked = (count === checkboxes.length);
+                masterCheck.indeterminate = (count > 0 && count < checkboxes.length);
+            }
+        }
+
+        function boChonTatCa() {
+            const masterCheck = document.getElementById('checkAll');
+            if (masterCheck) masterCheck.checked = false;
+            const checkboxes = document.querySelectorAll('.item-checkbox');
+            checkboxes.forEach(cb => cb.checked = false);
+            capNhatThanhThaoTacHangLoat();
+        }
+
+        function xacNhanThaoTac(msg) {
+            const count = document.querySelectorAll('.item-checkbox:checked').length;
+            if (count === 0) {
+                alert('Vui lòng tích chọn ít nhất một kích thước!');
+                return false;
+            }
+            return confirm(msg);
+        }
+
+        function chonSizeNhanhModal(ma, ten) {
+            document.getElementById('maKichThuocModalInput').value = ma;
+            document.getElementById('tenKichThuocModalInput').value = ten;
+        }
+    </script>
+
+    <script th:if="${thongBaoLoi != null}">
+        window.addEventListener('DOMContentLoaded', function() {
+            moModal('modalThemKichThuoc');
+        });
+    </script>
+
+</body>
+</html>
