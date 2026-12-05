@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${(isEditMode != null and isEditMode) ? 'Chỉnh sửa Gói Combo Kích Cầu' : 'Thiết lập Gói Combo Kích Cầu Mới'} + ' | SIMPLAIN CMS'">Thiết lập Gói Combo | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('combo')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-700 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- PAGE HEADER -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                    <a href="/admin/combo/hien-thi" class="text-xs text-neutral-500 hover:text-neutral-900 inline-block mb-1">Gói combo</a>
+                    <h1 class="text-2xl font-semibold text-neutral-900"
+                        th:text="${(isEditMode != null and isEditMode) ? 'Chỉnh Sửa Gói Combo Kích Cầu' : 'Thiết Lập Gói Combo Kích Cầu Mới'}">
+                        Thiết Lập Gói Combo Kích Cầu Mới
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">
+                        Tạo gói đồng giá (ví dụ: Tự chọn 3 áo giá 299k) và liên kết các sản phẩm áp dụng trong gói combo.
+                    </p>
+                </div>
+            <div class="flex items-center gap-2">
+                <a href="/admin/combo/hien-thi"
+                   class="h-9 px-4 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition">
+                    Quay lại danh sách
+                </a>
+            </div>
+        </div>
+
+        <!-- FORM TẠO MỚI / CHỈNH SỬA -->
+        <form th:action="${(isEditMode != null and isEditMode) ? '/admin/combo/chinh-sua/' + req.id : '/admin/combo/tao-moi'}"
+              th:object="${req}" method="POST" id="formGoiCombo" novalidate class="space-y-6">
+
+            <input type="hidden" th:field="*{id}" th:if="${isEditMode != null and isEditMode}">
+
+            <!-- KHỐI 1: THÔNG TIN GÓI COMBO & GIÁ FIX (Tiêu chí 1 - US28) -->
+            <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
+                <div class="flex items-center justify-between border-b border-neutral-200 pb-4">
+                    <div>
+                            <h2 class="text-base font-semibold text-neutral-900">Thông tin gói giá cố định</h2>
+                            <p class="text-xs text-neutral-500">Thiết lập quy định số lượng món cần chọn và mức giá bán trọn gói của combo</p>
+                        </div>
+                    
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    <!-- Mã gói combo -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Mã gói combo <span class="text-red-600">*</span>
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input type="text" th:field="*{maCombo}" id="inputMaCombo"
+                                   placeholder="VD: COMBO-3AO-299K"
+                                   class="flex-1 font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                                   th:classappend="${#fields.hasErrors('maCombo')} ? 'border-rose-500 bg-rose-50/50' : ''">
+                            <button type="button" onclick="sinhMaComboNhanh()"
+                                    class="h-9 px-3 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs whitespace-nowrap cursor-pointer"
+                                    title="Tự động tạo mã combo theo số món và giá">
+                                Sinh mã
+                            </button>
+                        </div>
+                        <p th:if="${#fields.hasErrors('maCombo')}" th:errors="*{maCombo}" class="text-xs text-red-600 font-semibold"></p>
+                        <p class="text-xs text-slate-400">Chữ hoa không dấu, số, gạch ngang (VD: COMBO-POLO-3M)</p>
+                    </div>
+
+                    <!-- Tên gói combo -->
+                    <div class="md:col-span-2 space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Tên gói combo <span class="text-red-600">*</span>
+                        </label>
+                        <input type="text" th:field="*{tenCombo}" id="inputTenCombo"
+                               oninput="tuDongTaoSlug(this.value)"
+                               placeholder="VD: Tự Chọn 3 Áo Polo Nam Bất Kỳ Giá 299K"
+                               class="w-full font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                               th:classappend="${#fields.hasErrors('tenCombo')} ? 'border-rose-500 bg-rose-50/50' : ''">
+                        <p th:if="${#fields.hasErrors('tenCombo')}" th:errors="*{tenCombo}" class="text-xs text-red-600 font-semibold"></p>
+                        <p class="text-xs text-slate-400">Tên chương trình hiển thị cho khách hàng trên website và giỏ hàng</p>
+                    </div>
+
+                    <!-- Đường dẫn Slug -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Đường dẫn (slug) <span class="text-red-600">*</span>
+                        </label>
+                        <input type="text" th:field="*{duongDanSlug}" id="inputSlug"
+                               placeholder="VD: tu-chon-3-ao-polo-299k"
+                               class="w-full font-mono text-slate-700 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                               th:classappend="${#fields.hasErrors('duongDanSlug')} ? 'border-rose-500 bg-rose-50/50' : ''">
+                        <p th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}" class="text-xs text-red-600 font-semibold"></p>
+                    </div>
+
+                    <!-- Số món quy định -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Số món quy định <span class="text-red-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" th:field="*{soMonQuyDinh}" id="inputSoMon" min="2" max="20"
+                                   onchange="capNhatGoiYSoLuong()"
+                                   placeholder="3"
+                                   class="w-full pl-4 pr-14 font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                                   th:classappend="${#fields.hasErrors('soMonQuyDinh')} ? 'border-rose-500 bg-rose-50/50' : ''">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs pointer-events-none">món</span>
+                        </div>
+                        <p th:if="${#fields.hasErrors('soMonQuyDinh')}" th:errors="*{soMonQuyDinh}" class="text-xs text-red-600 font-semibold"></p>
+                        <p class="text-xs text-slate-400">Khách hàng bắt buộc chọn đúng số món này để được giá combo</p>
+                    </div>
+
+                    <!-- Giá Combo Cố Định (Fix Price) -->
+                    <div class="space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Giá trọn gói <span class="text-red-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="number" th:field="*{giaCombo}" id="inputGiaCombo" min="1" step="any"
+                                   placeholder="299000"
+                                   class="w-full pl-4 pr-12 font-mono font-semibold text-neutral-900 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                                   th:classappend="${#fields.hasErrors('giaCombo')} ? 'border-rose-500 bg-rose-50/50' : ''">
+                            <span class="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold text-xs pointer-events-none">VNĐ</span>
+                        </div>
+                        <p th:if="${#fields.hasErrors('giaCombo')}" th:errors="*{giaCombo}" class="text-xs text-red-600 font-semibold"></p>
+                        <p class="text-xs text-slate-400">Tổng số tiền khách thanh toán cho trọn bộ combo</p>
+                    </div>
+
+                    <!-- Mô tả gói combo -->
+                    <div class="md:col-span-2 space-y-1">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                            Mô tả và điều khoản áp dụng
+                        </label>
+                        <textarea th:field="*{moTa}" rows="2"
+                                  placeholder="Nhập thông tin giới thiệu ưu đãi combo, chính sách đổi trả hoặc ghi chú cho khách..."
+                                  class="w-full text-slate-700 p-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"></textarea>
+                    </div>
+
+                    <!-- Checkbox Kích hoạt -->
+                    <div class="flex items-center pt-5">
+                        <label class="relative flex items-center gap-3 cursor-pointer select-none">
+                            <input type="checkbox" th:field="*{kichHoat}" class="sr-only peer">
+                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            <span class="text-xs font-semibold text-slate-800">Kích hoạt mở bán ngay</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- KHỐI 2: ÁNH XẠ SẢN PHẨM TRONG COMBO (Tiêu chí 2 - Map san_pham_trong_combo) -->
+            <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-200 pb-4">
+                    <div>
+                            <h2 class="text-base font-semibold text-neutral-900">Sản phẩm áp dụng trong combo</h2>
+                            <p class="text-xs text-slate-400">Chọn các sản phẩm (áo polo, áo thun, quần lót...) khách hàng được phép kết hợp trong combo này</p>
+                        </div>
+
+                    <!-- Bộ Đếm Sản Phẩm Đã Chọn (Sticky Badge) -->
+                    <div class="flex items-center gap-2">
+                        <div id="badgeDemDaChon" class="h-[22px] px-2 rounded font-semibold text-xs inline-flex items-center gap-2 bg-[#E8EEFC] text-[#1D4ED8]">
+                            
+                            <span>Đã chọn: <span id="soLuongDaChonText" class="font-mono">0</span> sản phẩm</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cảnh báo nếu chưa chọn sản phẩm nào -->
+                <div th:if="${#fields.hasErrors('danhSachSanPhamIds')}"
+                     class="p-4 rounded bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation text-base"></i>
+                    <span th:errors="*{danhSachSanPhamIds}">Vui lòng chọn ít nhất 1 sản phẩm</span>
+                </div>
+
+                <!-- Thanh Tìm Kiếm Nhanh & Lọc Sản Phẩm Trong Form -->
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-3">
+                    <div class="relative flex-1 w-full text-xs">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="timKiemSanPhamInput" oninput="locDanhSachSanPhamUI()"
+                               placeholder="Tìm nhanh sản phẩm theo mã SP hoặc tên SP để chọn..."
+                               class="w-full pl-9 pr-3 h-9 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto text-xs">
+                        <button type="button" onclick="chonTatCaSanPham(true)"
+                                class="flex-1 sm:flex-none h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold text-neutral-700 cursor-pointer">
+                            Chọn tất cả
+                        </button>
+                        <button type="button" onclick="chonTatCaSanPham(false)"
+                                class="flex-1 sm:flex-none h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold text-neutral-700 cursor-pointer">
+                            Bỏ chọn hết
+                        </button>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH SẢN PHẨM (CHECKBOX GRID / TABLE) -->
+                <div class="border border-neutral-200 rounded overflow-hidden max-h-[500px] overflow-y-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="sticky top-0 bg-neutral-50 border-b border-neutral-200 z-10 text-neutral-500 font-semibold text-xs">
+                            <tr>
+                                <th class="py-3 px-4 w-12 text-center">Chọn</th>
+                                <th class="py-3 px-4 w-16 text-center">Ảnh</th>
+                                <th class="py-3 px-4">Mã và tên sản phẩm</th>
+                                <th class="py-3 px-4">Danh mục</th>
+                                <th class="py-3 px-4">Form dáng</th>
+                                <th class="py-3 px-4 text-right">Giá cơ bản</th>
+                                <th class="py-3 px-4 text-center">Tồn kho</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bangChonSanPhamBody" class="divide-y divide-neutral-200 font-medium text-slate-700">
+                            <tr th:each="sp : ${danhSachTatCaSanPham}"
+                                class="hover:bg-neutral-50 transition cursor-pointer row-san-pham"
+                                th:data-search="${sp.maSanPham + ' ' + sp.tenSanPham + ' ' + (sp.tenDanhMuc != null ? sp.tenDanhMuc : '')}"
+                                onclick="toggleCheckboxRow(this, event)">
+                                
+                                <!-- Checkbox -->
+                                <td class="py-3 px-4 text-center">
+                                    <input type="checkbox" name="danhSachSanPhamIds" th:value="${sp.id}"
+                                           th:checked="${req.danhSachSanPhamIds != null and req.danhSachSanPhamIds.contains(sp.id)}"
+                                           onchange="capNhatSoLuongDaChon()"
+                                           class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300 cursor-pointer cb-san-pham">
+                                </td>
+
+                                <!-- Ảnh đại diện -->
+                                <td class="py-3 px-4 text-center">
+                                    <div class="w-10 h-10 rounded overflow-hidden bg-neutral-100 mx-auto flex items-center justify-center">
+                                        <img th:if="${sp.anhDaiDienUrl != null}" th:src="${sp.anhDaiDienUrl}" alt="SP"
+                                             class="w-full h-full object-cover"
+                                             onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                                        <i th:unless="${sp.anhDaiDienUrl != null}" class="fa-solid fa-shirt text-slate-300"></i>
+                                    </div>
+                                </td>
+
+                                <!-- Mã & Tên SP -->
+                                <td class="py-3 px-4 space-y-1">
+                                    <span class="font-mono font-semibold text-xs text-neutral-900 bg-neutral-100 px-2 py-1 rounded"
+                                          th:text="${sp.maSanPham}">SP-01</span>
+                                    <h4 class="font-semibold text-slate-900 text-xs line-clamp-1" th:text="${sp.tenSanPham}">Áo Polo Nam Excool</h4>
+                                </td>
+
+                                <!-- Danh mục -->
+                                <td class="py-3 px-4">
+                                    <span class="px-2 py-1 rounded bg-neutral-100 text-neutral-700 font-semibold text-xs"
+                                          th:text="${sp.tenDanhMuc != null ? sp.tenDanhMuc : 'Mặc định'}">Áo Polo</span>
+                                </td>
+
+                                <!-- Form dáng -->
+                                <td class="py-3 px-4 text-slate-500 text-xs" th:text="${sp.formDang != null ? sp.formDang : 'Regular Fit'}">Regular Fit</td>
+
+                                <!-- Giá cơ bản -->
+                                <td class="py-3 px-4 text-right font-mono font-semibold text-slate-800"
+                                    th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    250.000 đ
+                                </td>
+
+                                <!-- Tồn kho -->
+                                <td class="py-3 px-4 text-center">
+                                    <span class="font-mono font-semibold text-xs"
+                                          th:classappend="${sp.tongTonKho > 0} ? 'text-emerald-700' : 'text-rose-600'"
+                                          th:text="${sp.tongTonKho}">10</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Ghi chú & Cảnh báo -->
+                <div id="canhBaoSoLuong" class="p-4 rounded bg-amber-50 text-amber-800 text-xs flex items-center gap-3">
+                    <i class="fa-solid fa-circle-info text-amber-600 text-sm flex-shrink-0"></i>
+                    <span id="textCanhBao">
+                        Khuyến nghị: Số lượng sản phẩm áp dụng trong danh sách nên <strong>lớn hơn hoặc bằng</strong> số món quy định để khách hàng có thể tự do lựa chọn mẫu mã, màu sắc!
+                    </span>
+                </div>
+            </div>
+
+            <!-- BUTTONS SUBMIT -->
+            <div class="flex items-center justify-end gap-3 pt-2">
+                <a href="/admin/combo/hien-thi"
+                   class="h-10 px-5 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold text-neutral-700 text-sm transition">
+                    Hủy
+                </a>
+                <button type="submit"
+                        class="h-10 px-6 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer flex items-center">
+                    
+                    <span th:text="${(isEditMode != null and isEditMode) ? 'Lưu Cập Nhật Gói Combo' : 'Tạo Gói Combo Mới'}">Lưu Gói Combo</span>
+                </button>
+            </div>
+
+        </form>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="lg:pl-64 py-4 text-center text-xs text-slate-400 border-t border-slate-200 bg-white">
+        &copy; 2026 Simplain Store - Quản lý Gói Combo Kích Cầu Bán Hàng.
+    </footer>
+
+    <!-- JAVASCRIPT XỬ LÝ GIAO DIỆN CHỌN SẢN PHẨM & VALIDATE -->
+    <script>
+        // Cập nhật số lượng sản phẩm đã chọn trong form
+        function capNhatSoLuongDaChon() {
+            const checkboxes = document.querySelectorAll('.cb-san-pham:checked');
+            const count = checkboxes.length;
+            const countEl = document.getElementById('soLuongDaChonText');
+            if (countEl) countEl.innerText = count;
+
+            const inputSoMon = document.getElementById('inputSoMon');
+            const soMon = inputSoMon ? (parseInt(inputSoMon.value) || 2) : 2;
+
+            const badge = document.getElementById('badgeDemDaChon');
+            const canhBao = document.getElementById('canhBaoSoLuong');
+            const textCanhBao = document.getElementById('textCanhBao');
+
+            if (count < soMon) {
+                if (badge) {
+                    badge.className = 'px-4 py-1.5 rounded-full font-black text-xs flex items-center gap-1.5 shadow-2xs bg-amber-50 text-amber-700 border border-amber-300';
+                }
+                if (canhBao) {
+                    canhBao.className = 'p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5';
+                    textCanhBao.innerHTML = `Lưu ý: Gói combo yêu cầu <strong>${soMon} món</strong>. Hiện bạn mới chọn <strong>${count} sản phẩm</strong> (cần chọn thêm tối thiểu ${soMon - count} sản phẩm để khách hàng có thể chọn)!`;
+                }
+            } else {
+                if (badge) {
+                    badge.className = 'px-4 py-1.5 rounded-full font-black text-xs flex items-center gap-1.5 shadow-2xs bg-emerald-50 text-emerald-700 border border-emerald-300';
+                }
+                if (canhBao) {
+                    canhBao.className = 'p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2.5';
+                    textCanhBao.innerHTML = `Rất tốt! Bạn đã ánh xạ <strong>${count} sản phẩm</strong> cho gói combo <strong>${soMon} món</strong>. Khách hàng có thể tự do mix & match mẫu mã!`;
+                }
+            }
+        }
+
+        function capNhatGoiYSoLuong() {
+            capNhatSoLuongDaChon();
+        }
+
+        // Chọn tất cả hoặc bỏ chọn tất cả
+        function chonTatCaSanPham(chon) {
+            const rows = document.querySelectorAll('.row-san-pham');
+            rows.forEach(row => {
+                if (row.style.display !== 'none') {
+                    const cb = row.querySelector('.cb-san-pham');
+                    if (cb) cb.checked = chon;
+                }
+            });
+            capNhatSoLuongDaChon();
+        }
+
+        // Click row để toggle checkbox
+        function toggleCheckboxRow(row, event) {
+            if (event.target.tagName.toLowerCase() === 'input') {
+                return;
+            }
+            const cb = row.querySelector('.cb-san-pham');
+            if (cb) {
+                cb.checked = !cb.checked;
+                capNhatSoLuongDaChon();
+            }
+        }
+
+        // Lọc danh sách sản phẩm hiển thị trong bảng
+        function locDanhSachSanPhamUI() {
+            const tuKhoa = (document.getElementById('timKiemSanPhamInput').value || '').toLowerCase().trim();
+            const rows = document.querySelectorAll('.row-san-pham');
+            rows.forEach(row => {
+                const searchStr = (row.getAttribute('data-search') || '').toLowerCase();
+                if (!tuKhoa || searchStr.includes(tuKhoa)) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Tự động tạo slug khi gõ tên gói combo
+        function tuDongTaoSlug(val) {
+            if (!val) return;
+            const slugInput = document.getElementById('inputSlug');
+            if (!slugInput || slugInput.dataset.manualEdited === 'true') return;
+
+            fetch('/admin/combo/api/sinh-slug?ten=' + encodeURIComponent(val))
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.slug) slugInput.value = d.slug;
+                }).catch(() => {});
+        }
+
+        // Sinh mã combo tự động
+        function sinhMaComboNhanh() {
+            const soMon = document.getElementById('inputSoMon') ? document.getElementById('inputSoMon').value : 3;
+            const gia = document.getElementById('inputGiaCombo') ? document.getElementById('inputGiaCombo').value : 299000;
+            fetch(`/admin/combo/api/sinh-ma?soMon=${soMon}&gia=${gia}`)
+                .then(r => r.json())
+                .then(d => {
+                    if (d && d.maCombo) {
+                        document.getElementById('inputMaCombo').value = d.maCombo;
+                    }
+                }).catch(() => {});
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            capNhatSoLuongDaChon();
+
+            const slugInput = document.getElementById('inputSlug');
+            if (slugInput) {
+                slugInput.addEventListener('input', () => {
+                    slugInput.dataset.manualEdited = 'true';
+                });
+            }
+        });
+    </script>
+
+</body>
+</html>

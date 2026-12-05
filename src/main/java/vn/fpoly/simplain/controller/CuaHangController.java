@@ -44,6 +44,9 @@ public class CuaHangController {
     @Autowired(required = false)
     private GoiYMacCungService goiYMacCungService;
 
+    @Autowired(required = false)
+    private GoiComboService goiComboService;
+
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
                              DanhMucService danhMucService,
@@ -197,6 +200,15 @@ public class CuaHangController {
         model.addAttribute("giaDen", giaDen != null ? giaDen.toPlainString() : "");
         model.addAttribute("sapXep", sapXep);
         model.addAttribute("soBoLocDangApDung", soBoLocDangApDung);
+
+        if (goiComboService != null) {
+            try {
+                model.addAttribute("danhSachComboTrangChu", goiComboService.layDanhSachGoiCombo(
+                        null, true, org.springframework.data.domain.PageRequest.of(0, 4)).getContent());
+            } catch (Exception ignored) {
+                model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
+            }
+        }
 
         if ("XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With")) || "true".equalsIgnoreCase(request.getParameter("ajax"))) {
             return "khach-hang/cua-hang :: khuVucDanhSachSanPham";
