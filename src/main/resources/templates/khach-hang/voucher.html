@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kho Voucher &amp; Ví Giảm Giá &bull; Simplain Store</title>
+
+    <!-- Tailwind CSS qua CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+
+    <!-- Font Awesome Pro / Free Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Google Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+    <style>
+        body {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Hiệu ứng vé Voucher đục lỗ hai bên (Shopee/Lazada Ticket Style) */
+        .ticket-sawtooth {
+            position: relative;
+        }
+        .ticket-sawtooth::before, .ticket-sawtooth::after {
+            content: '';
+            position: absolute;
+            width: 16px;
+            height: 16px;
+            background-color: #F7F7F5;
+            border-radius: 50%;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 10;
+        }
+        .ticket-sawtooth::before {
+            left: -8px;
+        }
+        .ticket-sawtooth::after {
+            right: -8px;
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 antialiased min-h-screen flex flex-col justify-between">
+
+    <th:block th:replace="~{fragments/header-khach :: header('uu-dai')}"></th:block>
+
+    <!-- 2. PHẦN THÂN TRANG (MAIN CONTENT) -->
+    <main class="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex-grow space-y-8">
+
+        <!-- TIÊU ĐỀ TRANG VÀ Ô NHẬP MÃ NHANH -->
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-6 pb-6 border-b border-neutral-200">
+            <div class="space-y-2">
+                <h1 class="font-display text-3xl font-medium text-neutral-900">Mã giảm giá</h1>
+                <p class="text-sm text-neutral-700 max-w-xl">
+                    Lưu các mã giảm giá vào ví và áp dụng khi thanh toán.
+                </p>
+                <a href="/thanh-toan" class="inline-block mt-3 text-sm text-neutral-700 hover:text-neutral-900 underline underline-offset-4">Quay lại thanh toán</a>
+            </div>
+
+            <div class="w-full md:w-auto">
+                <label for="inputMaCodeNhanh" class="block text-sm font-medium text-neutral-900 mb-1">Nhập mã để lưu vào ví</label>
+                <div class="flex items-center gap-2">
+                    <input type="text" id="inputMaCodeNhanh" placeholder="Ví dụ: COOL20"
+                           class="h-11 px-3 border border-neutral-400 bg-white text-neutral-900 font-mono text-sm outline-none focus:border-neutral-900 w-full md:w-60 placeholder:text-neutral-500">
+                    <button type="button" onclick="thuThapMaNhanh()"
+                            class="h-11 px-5 bg-neutral-900 hover:bg-neutral-700 text-white font-semibold text-sm transition whitespace-nowrap">
+                        Lưu mã
+                    </button>
+                </div>
+            </div>
+        </div>
+
+<!-- THANH ĐIỀU HƯỚNG TABS CHÍNH: KHO SẴN CÓ VS VÍ VOUCHER CỦA TÔI -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-neutral-200 pb-3">
+            <div class="flex flex-wrap items-center gap-6">
+
+                <a th:href="@{/khach-hang/voucher(tab='san-co')}"
+                   th:classappend="${tabHienTai == 'san-co' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-500 hover:text-neutral-900 border-transparent'}"
+                   class="h-11 -mb-[13px] border-b-2 text-sm transition flex items-center gap-2">
+                    <span>Kho mã giảm giá</span>
+                    <span class="text-xs font-semibold min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full"
+                          th:classappend="${tabHienTai == 'san-co' ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'}"
+                          th:text="${#lists.size(dsSanCo)}">
+                        0
+                    </span>
+                </a>
+
+                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi')}"
+                   th:classappend="${tabHienTai == 'vi-cua-toi' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-500 hover:text-neutral-900 border-transparent'}"
+                   class="h-11 -mb-[13px] border-b-2 text-sm transition flex items-center gap-2">
+                    <span>Ví của tôi</span>
+                    <span class="text-xs font-semibold min-w-[20px] h-5 px-1.5 inline-flex items-center justify-center rounded-full"
+                          th:classappend="${tabHienTai == 'vi-cua-toi' ? 'bg-neutral-900 text-white' : 'bg-neutral-100 text-neutral-700'}"
+                          th:text="${tongVoucherKhaDung}">
+                        0
+                    </span>
+                </a>
+            </div>
+
+            <!-- SUB-TABS TRONG VÍ CỦA TÔI -->
+            <div th:if="${tabHienTai == 'vi-cua-toi'}" class="flex items-center gap-1 text-sm">
+                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='KHA_DUNG')}"
+                   th:classappend="${subTabHienTai == 'KHA_DUNG' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
+                   class="px-3 py-1.5 border-b-2 transition">
+                    Khả dụng
+                </a>
+                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='DA_DUNG')}"
+                   th:classappend="${subTabHienTai == 'DA_DUNG' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
+                   class="px-3 py-1.5 border-b-2 transition">
+                    Đã dùng
+                </a>
+                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='HET_HAN')}"
+                   th:classappend="${subTabHienTai == 'HET_HAN' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
+                   class="px-3 py-1.5 border-b-2 transition">
+                    Hết hạn
+                </a>
+            </div>
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 1: DANH SÁCH VOUCHER SẴN CÓ ĐỂ THU THẬP                         -->
+        <!-- =================================================================== -->
+        <div th:if="${tabHienTai == 'san-co'}" class="space-y-4">
+            
+            <div th:if="${#lists.isEmpty(dsSanCo)}" class="bg-white p-12 text-center border border-neutral-200 space-y-4">
+                <h3 class="font-display text-2xl font-medium text-neutral-900">Chưa có mã giảm giá mới</h3>
+                <p class="text-sm text-neutral-700 max-w-md mx-auto">
+                    Các chương trình khuyến mãi đang được chuẩn bị. Bạn vui lòng quay lại sau.
+                </p>
+                <a href="/cua-hang" class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition">
+                    Xem sản phẩm
+                </a>
+            </div>
+
+            <!-- Lưới thẻ Voucher Sẵn Có (2 Cột trên màn hình lớn) -->
+            <div th:unless="${#lists.isEmpty(dsSanCo)}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div th:each="vc : ${dsSanCo}"
+                     th:id="'the-voucher-' + ${vc.voucherId}"
+                     class="ticket-sawtooth bg-white border border-neutral-200 transition overflow-hidden flex flex-col sm:flex-row items-stretch">
+                    
+                    <!-- Phần bên trái: Huy hiệu giá trị giảm -->
+                    <div class="sm:w-32 bg-[#F2F5F3] text-neutral-900 p-4 flex flex-col justify-center items-center text-center relative border-r border-dashed border-neutral-300">
+                        <span class="text-xs text-neutral-700">Giảm</span>
+                        <div class="font-display text-3xl leading-9 font-medium text-[#2F4A3A]"
+                             th:text="${vc.giaTriGiamFormatted}">
+                            20%
+                        </div>
+                        <span th:if="${vc.giamToiDaFormatted != null and !vc.giamToiDaFormatted.isEmpty()}"
+                              class="text-xs text-neutral-700 mt-0.5"
+                              th:text="${vc.giamToiDaFormatted}">
+                            Tối đa 50k
+                        </span>
+                    </div>
+
+                    <!-- Phần ở giữa: Thông tin chi tiết & Điều kiện -->
+                    <div class="flex-grow p-4 flex flex-col justify-between space-y-2">
+                        <div>
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="font-mono font-semibold text-sm text-neutral-900"
+                                      th:text="${vc.maCode}">
+                                    COOL20
+                                </span>
+                                <span class="text-xs font-semibold px-2 py-0.5"
+                                      th:classappend="${vc.trangThaiBadgeClass}"
+                                      th:text="${vc.trangThaiLabel}">
+                                    Sẵn có
+                                </span>
+                            </div>
+                            <h3 class="text-sm font-semibold text-neutral-900 mt-1 line-clamp-1" th:text="${vc.tenVoucher}">
+                                Tên chiến dịch voucher
+                            </h3>
+                            <p class="text-xs text-neutral-700 mt-0.5" th:text="${vc.dieuKienApDung}">
+                                Đơn tối thiểu 200,000 đ
+                            </p>
+                        </div>
+
+                        <!-- Hạn sử dụng & Nút hành động -->
+                        <div class="pt-2 border-t border-neutral-200 flex items-center justify-between gap-2">
+                            <div class="text-xs text-neutral-500">
+                                <span>Hạn dùng:</span>
+                                <strong class="text-neutral-700 font-mono font-medium" th:text="${vc.hanSuDungFormatted}">30/11/2026</strong>
+                            </div>
+
+                            <!-- Nút Thu thập hoặc Trạng thái đã lưu -->
+                            <div>
+                                <!-- Đã thu thập rồi: Nút Dùng Ngay / Quay lại thanh toán -->
+                                <a th:if="${vc.daThuThap}" th:href="@{/thanh-toan(maVoucher=${vc.maCode})}"
+                                   class="h-9 px-4 bg-neutral-900 hover:bg-neutral-700 text-white font-semibold text-sm transition inline-flex items-center">
+                                    Áp dụng và thanh toán
+                                </a>
+
+                                <!-- Hết lượt: Nút Disabled -->
+                                <button th:if="${!vc.daThuThap and !vc.khaDung}" disabled
+                                        class="h-9 px-4 bg-neutral-100 text-neutral-500 font-semibold text-sm cursor-not-allowed"
+                                        th:text="${vc.trangThaiHienThi == 'DA_DUNG_HET'} ? 'Đã dùng hết lượt' : 'Hết lượt'">
+                                    Hết lượt
+                                </button>
+
+                                <!-- Chưa thu thập và còn lượt: Nút Thu Thập -->
+                                <button th:if="${!vc.daThuThap and vc.khaDung}"
+                                        type="button"
+                                        th:data-voucher-id="${vc.voucherId}"
+                                        th:data-ma-code="${vc.maCode}"
+                                        onclick="thuThapVoucherAjax(this)"
+                                        class="h-9 px-4 border border-neutral-900 bg-white text-neutral-900 hover:bg-neutral-900 hover:text-white font-semibold text-sm transition flex items-center cursor-pointer">
+                                    Lưu vào ví
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+
+        <!-- =================================================================== -->
+        <!-- TAB 2: VÍ VOUCHER CỦA TÔI (voucher_so_huu)                          -->
+        <!-- =================================================================== -->
+        <div th:if="${tabHienTai == 'vi-cua-toi'}" class="space-y-4">
+
+            <!-- Cảnh báo nếu chưa đăng nhập -->
+            <div th:if="${khachHangDangNhap == null}" class="bg-white p-8 text-center border border-neutral-200 space-y-3">
+                <h3 class="font-display text-2xl font-medium text-neutral-900">Đăng nhập để xem ví của bạn</h3>
+                <p class="text-sm text-neutral-700 max-w-md mx-auto">
+                    Đăng nhập để quản lý các mã đã lưu và dùng khi thanh toán.
+                </p>
+                <a href="/khach-hang/dang-nhap?redirect=/khach-hang/voucher?tab=vi-cua-toi"
+                   class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition">
+                    Đăng nhập
+                </a>
+            </div>
+
+            <!-- Nếu đã đăng nhập: Hiển thị danh sách voucher trong ví -->
+            <div th:if="${khachHangDangNhap != null}">
+                
+                <div th:if="${#lists.isEmpty(dsViCuaToi)}" class="bg-white p-12 text-center border border-neutral-200 space-y-4">
+                    <h3 class="font-display text-2xl font-medium text-neutral-900">Ví của bạn đang trống</h3>
+                    <p class="text-sm text-neutral-700 max-w-md mx-auto">
+                        Bạn chưa có mã nào trong mục này. Vào kho mã giảm giá để lưu các mã mới nhất.
+                    </p>
+                    <a th:href="@{/khach-hang/voucher(tab='san-co')}"
+                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition">
+                        Xem kho mã giảm giá
+                    </a>
+                </div>
+
+                <!-- Lưới Voucher trong Ví -->
+                <div th:unless="${#lists.isEmpty(dsViCuaToi)}" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div th:each="v : ${dsViCuaToi}"
+                         class="ticket-sawtooth bg-white border border-neutral-200 transition overflow-hidden flex flex-col sm:flex-row items-stretch"
+                         th:classappend="${!v.khaDung ? 'opacity-70 bg-neutral-50' : ''}">
+                        
+                        <!-- Cột giá trị giảm -->
+                        <div class="sm:w-32 p-4 flex flex-col justify-center items-center text-center relative border-r border-dashed text-neutral-900"
+                             th:classappend="${v.khaDung ? 'bg-neutral-100 border-neutral-400' : 'bg-neutral-200 border-neutral-400'}">
+                            <span class="text-xs text-neutral-700">Giảm</span>
+                            <div class="font-display text-3xl leading-9 font-medium text-[#2F4A3A]"
+                                 th:text="${v.giaTriGiamFormatted}">
+                                20%
+                            </div>
+                            <span th:if="${v.giamToiDaFormatted != null and !v.giamToiDaFormatted.isEmpty()}"
+                                  class="text-xs text-neutral-700 mt-0.5"
+                                  th:text="${v.giamToiDaFormatted}">
+                                Tối đa 50k
+                            </span>
+                        </div>
+
+                        <!-- Cột nội dung chi tiết -->
+                        <div class="flex-grow p-4 flex flex-col justify-between space-y-2">
+                            <div>
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-mono font-semibold text-sm"
+                                          th:classappend="${v.khaDung ? 'text-neutral-900' : 'text-neutral-500'}"
+                                          th:text="${v.maCode}">
+                                        COOL20
+                                    </span>
+                                    <span class="text-xs font-semibold px-2 py-0.5"
+                                          th:classappend="${v.trangThaiBadgeClass}"
+                                          th:text="${v.trangThaiLabel}">
+                                        Khả dụng
+                                    </span>
+                                </div>
+                                <h3 class="text-sm font-semibold text-neutral-900 mt-1 line-clamp-1" th:text="${v.tenVoucher}">
+                                    Tên voucher
+                                </h3>
+                                <p class="text-xs text-neutral-700 mt-0.5" th:text="${v.dieuKienApDung}">
+                                    Đơn tối thiểu 200,000 đ
+                                </p>
+                            </div>
+
+                            <div class="pt-2 border-t border-neutral-200 flex items-center justify-between gap-2">
+                                <div class="text-xs text-neutral-500">
+                                    <span>Hạn dùng:</span>
+                                    <strong class="text-neutral-700 font-mono font-medium" th:text="${v.hanSuDungFormatted}">30/11/2026</strong>
+                                </div>
+
+                                <div class="flex items-center gap-1.5">
+                                    <!-- Nút Sao chép mã -->
+                                    <button type="button"
+                                            th:data-ma-code="${v.maCode}"
+                                            onclick="saoChepMaCode(this.getAttribute('data-ma-code'))"
+                                            class="h-9 px-3 border border-neutral-400 hover:border-neutral-900 text-neutral-900 text-sm transition flex items-center cursor-pointer"
+                                            title="Sao chép mã voucher">
+                                        Sao chép
+                                    </button>
+
+                                    <!-- Nút Dùng Ngay nếu còn khả dụng -->
+                                    <a th:if="${v.khaDung}" th:href="@{/thanh-toan(maVoucher=${v.maCode})}"
+                                       class="h-9 px-4 bg-neutral-900 hover:bg-neutral-700 text-white font-semibold text-sm transition flex items-center">
+                                        Dùng khi thanh toán
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- TOAST THÔNG BÁO NỔI GÓC DƯỚI MÀN HÌNH -->
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- JAVASCRIPT XỬ LÝ THU THẬP & VALIDATE REALTIME -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+
+        function hienThiToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 transform translate-y-3 opacity-0 flex items-center gap-2.5 max-w-sm border ${
+                type === 'success' 
+                    ? 'bg-emerald-900/90 text-white border-emerald-500/50 backdrop-blur-md' 
+                    : (type === 'warning'
+                        ? 'bg-amber-900/90 text-white border-amber-500/50 backdrop-blur-md'
+                        : 'bg-rose-900/90 text-white border-rose-500/50 backdrop-blur-md')
+            }`;
+
+            const iconClass = type === 'success' 
+                ? 'fa-solid fa-circle-check text-emerald-400 text-sm' 
+                : (type === 'warning'
+                    ? 'fa-solid fa-triangle-exclamation text-amber-400 text-sm'
+                    : 'fa-solid fa-circle-xmark text-rose-400 text-sm');
+
+            toast.innerHTML = `<i class="${iconClass}"></i><span>${message}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-3', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-3');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Sao chép mã code vào Clipboard
+        function saoChepMaCode(code) {
+            navigator.clipboard.writeText(code).then(() => {
+                hienThiToast(`Đã sao chép mã '${code}' vào bộ nhớ tạm!`, 'success');
+            }).catch(() => {
+                hienThiToast(`Không thể sao chép mã, vui lòng copy thủ công: ${code}`, 'warning');
+            });
+        }
+
+        const NHAN_NUT_LUU = 'Lưu vào ví';
+        // Sau khi lưu: nút thành "Áp dụng và thanh toán" giống mã đã có trong ví
+        function chuyenNutSangDungNgay(btn) {
+            const ma = btn.getAttribute('data-ma-code') || '';
+            const a = document.createElement('a');
+            a.href = '/thanh-toan?maVoucher=' + encodeURIComponent(ma);
+            a.className = 'h-9 px-4 bg-neutral-900 hover:bg-neutral-700 text-white font-semibold text-sm transition inline-flex items-center';
+            a.textContent = 'Áp dụng và thanh toán';
+            btn.replaceWith(a);
+        }
+
+        // Thu thập voucher theo ID qua AJAX
+        function thuThapVoucherAjax(btn) {
+            const voucherId = btn.getAttribute('data-voucher-id');
+            if (btn.disabled) return; // chống bấm 2 lần
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...`;
+
+            fetch(`/khach-hang/api/voucher/thu-thap/${voucherId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.status === 401 || data.yeuCauDangNhap) {
+                    hienThiToast(data.thongBao || 'Vui lòng đăng nhập để thu thập mã giảm giá!', 'warning');
+                    setTimeout(() => {
+                        window.location.href = `/khach-hang/dang-nhap?redirect=/khach-hang/voucher`;
+                    }, 1200);
+                    return;
+                }
+
+                if (res.ok && data.thanhCong) {
+                    hienThiToast(data.thongBao, 'success');
+                    
+                    // Cập nhật số lượng trên Header
+                    const badgeHeader = document.getElementById('badgeVoucherHeader');
+                    if (badgeHeader && data.tongSoVoucherTrongVi !== undefined) {
+                        badgeHeader.innerText = data.tongSoVoucherTrongVi;
+                    }
+
+                    chuyenNutSangDungNgay(btn);
+                } else if ((data.thongBao || '').includes('đã thu thập')) {
+                    // Mã đã nằm trong ví (bấm 2 lần / mở 2 tab): báo nhẹ và đổi nút cho đúng trạng thái
+                    hienThiToast(data.thongBao, 'info');
+                    chuyenNutSangDungNgay(btn);
+                } else {
+                    hienThiToast(data.thongBao || 'Không thể thu thập voucher này!', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = NHAN_NUT_LUU;
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                hienThiToast('Lỗi kết nối máy chủ, vui lòng thử lại sau!', 'error');
+                btn.disabled = false;
+                btn.innerHTML = NHAN_NUT_LUU;
+            });
+        }
+
+        // Thu thập nhanh bằng mã code nhập tay
+        function thuThapMaNhanh() {
+            const input = document.getElementById('inputMaCodeNhanh');
+            const code = input ? input.value.trim() : '';
+            if (!code) {
+                hienThiToast('Vui lòng nhập mã voucher cần lưu!', 'warning');
+                if (input) input.focus();
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('maCode', code);
+
+            fetch('/khach-hang/api/voucher/thu-thap-ma', {
+                method: 'POST',
+                body: formData
+            })
+            .then(async res => {
+                const data = await res.json();
+                if (res.status === 401 || data.yeuCauDangNhap) {
+                    hienThiToast(data.thongBao || 'Vui lòng đăng nhập để lưu mã giảm giá!', 'warning');
+                    setTimeout(() => {
+                        window.location.href = `/khach-hang/dang-nhap?redirect=/khach-hang/voucher`;
+                    }, 1200);
+                    return;
+                }
+
+                if (res.ok && data.thanhCong) {
+                    hienThiToast(data.thongBao, 'success');
+                    input.value = '';
+                    const badgeHeader = document.getElementById('badgeVoucherHeader');
+                    if (badgeHeader && data.tongSoVoucherTrongVi !== undefined) {
+                        badgeHeader.innerText = data.tongSoVoucherTrongVi;
+                    }
+                    setTimeout(() => {
+                        window.location.href = '/khach-hang/voucher?tab=vi-cua-toi';
+                    }, 1500);
+                } else {
+                    hienThiToast(data.thongBao || 'Mã voucher không hợp lệ!', 'error');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                hienThiToast('Lỗi kết nối máy chủ, vui lòng thử lại sau!', 'error');
+            });
+        }
+
+        /*]]>*/
+    </script>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

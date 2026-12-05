@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${isEditMode != null and isEditMode ? 'Chỉnh sửa Mã giảm giá: ' + taoRequest.maCode : 'Tạo chương trình Mã giảm giá | SIMPLAIN CMS'}">
+        Tạo chương trình Mã giảm giá | SIMPLAIN CMS
+    </title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Răng cưa thẻ voucher kiểu Shopee */
+        .voucher-ticket {
+            position: relative;
+            background: radial-gradient(circle at 0 50%, transparent 8px, #ffffff 9px),
+                        radial-gradient(circle at 100% 50%, transparent 8px, #ffffff 9px);
+            background-size: 100% 100%;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('voucher')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Lỗi tổng thể nếu có -->
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-700"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- BREADCRUMBS & TIÊU ĐỀ TRANG -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <nav class="flex items-center gap-2 text-xs text-neutral-500 mb-1">
+                    <a href="/admin/dashboard" class="hover:text-neutral-900">Admin</a>
+                    <span>/</span>
+                    <a href="/admin/voucher/hien-thi" class="hover:text-neutral-900">Mã giảm giá</a>
+                    <span>/</span>
+                    
+                    <span class="text-slate-800" th:text="${(isEditMode != null and isEditMode) ? 'Chỉnh sửa' : 'Tạo mới'}">Tạo mới</span>
+                </nav>
+                <div>
+                        <h1 class="text-2xl font-semibold text-neutral-900"
+                            th:text="${(isEditMode != null and isEditMode) ? 'Chỉnh Sửa Mã Giảm Giá: ' + taoRequest.maCode : 'Tạo Chương Trình Mã Giảm Giá Mới'}">
+                            Tạo voucher mới
+                        </h1>
+                        <p class="text-xs text-slate-500 mt-1">
+                            Thiết lập mã giảm giá chiết khấu theo % hoặc số tiền cố định kèm điều kiện áp dụng.
+                        </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/voucher/hien-thi"
+                   class="btn-outline font-semibold text-xs px-4 py-2 rounded-lg flex items-center gap-2">
+                    Quay lại danh sách
+                </a>
+            </div>
+        </div>
+
+        <!-- FORM CHÍNH: CHIA LÀM 2 CỘT (Cột trái 2/3: Form nhập; Cột phải 1/3: Live Preview Thẻ Voucher) -->
+        <form th:action="${(isEditMode != null and isEditMode) ? '/admin/voucher/chinh-sua/' + voucherId : '/admin/voucher/tao-moi'}"
+              th:object="${taoRequest}" method="POST" id="formVoucher" novalidate class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+
+            <!-- CỘT TRÁI (2/3): THÔNG TIN THIẾT LẬP CHƯƠNG TRÌNH -->
+            <div class="lg:col-span-2 space-y-6">
+
+                <!-- CARD 1: THÔNG TIN CƠ BẢN -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <div class="flex items-center gap-3">
+                            <h2 class="font-semibold text-base text-neutral-900">Thông tin cơ bản</h2>
+                        </div>
+                        
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <!-- Mã Voucher Code -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                                <span>Mã voucher: <span class="text-red-600">*</span></span>
+                                <button type="button" onclick="tuDongSinhMaVoucher()"
+                                        class="text-xs text-blue-600 hover:text-blue-800 font-semibold flex items-center gap-1 transition">
+                                    Sinh mã tự động
+                                </button>
+                            </label>
+                            <div class="relative">
+                                <input type="text" th:field="*{maCode}" id="txtMaCode" required
+                                       placeholder="VD: SIMPLAIN20, SALE50K"
+                                       oninput="capNhatLivePreview(); kiemTraMaCodeRealtime(this.value);"
+                                       class="w-full font-mono font-semibold text-slate-900 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span id="iconCheckCode" class="absolute inset-y-0 right-0 pr-3 flex items-center pointer-events-none hidden"><i class="fa-solid fa-circle-check text-emerald-600"></i></span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('maCode')}" th:errors="*{maCode}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi mã</span>
+                            <span id="txtThongBaoCode" class="text-xs block mt-1 font-semibold text-slate-400">Chữ in hoa, số và dấu gạch nối (3 - 30 ký tự)</span>
+                        </div>
+
+                        <!-- Trạng thái Kích hoạt Switch -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Trạng thái chương trình:
+                            </label>
+                            <div class="p-3 rounded border border-neutral-200 bg-neutral-50 flex items-center justify-between">
+                                <div class="text-xs">
+                                    <strong class="font-semibold text-slate-800 block">Kích hoạt áp dụng</strong>
+                                    <span class="text-xs text-slate-500">Cho phép khách hàng áp dụng voucher này</span>
+                                </div>
+                                <label class="relative inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" th:field="*{kichHoat}" id="chkKichHoat" onchange="capNhatLivePreview()" class="sr-only peer" />
+                                    <div class="w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Tên chương trình Voucher -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Tên chương trình ưu đãi: <span class="text-red-600">*</span>
+                            </label>
+                            <input type="text" th:field="*{tenVoucher}" id="txtTenVoucher" required
+                                   placeholder="VD: Ưu đãi chào hè giảm 20% cho đơn hàng thời trang nam từ 200k"
+                                   oninput="this.dataset.tuNhap = '1'; capNhatLivePreview()"
+                                   class="w-full font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                            <div class="flex items-center justify-between gap-2 mt-1">
+                                <span id="goiYTenVoucher" class="text-xs text-slate-500"></span>
+                                <button type="button" onclick="dungTenGoiY()" class="text-xs font-semibold text-blue-700 hover:underline cursor-pointer">Dùng tên gợi ý</button>
+                            </div>
+                            <span id="canhBaoTenVoucher" class="hidden text-xs text-amber-700 font-semibold block mt-1"></span>
+                            <span th:if="${#fields.hasErrors('tenVoucher')}" th:errors="*{tenVoucher}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi tên</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 2: HÌNH THỨC & MỨC ĐỘ GIẢM GIÁ (TIÊU CHÍ 1) -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <div class="flex items-center gap-3">
+                            <h2 class="font-semibold text-base text-neutral-900">Hình thức và giá trị giảm</h2>
+                        </div>
+                        
+                    </div>
+
+                    <!-- Chọn Loại giảm giá (Button Radio dạng Card to rõ) -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <label id="cardLoaiPercent" onclick="chonLoaiGiamGia('PERCENT')"
+                               class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10">
+                            <input type="radio" th:field="*{loaiGiamGia}" value="PERCENT" id="radioPercent" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                            <div>
+                                <strong class="font-semibold text-slate-900 block text-sm">Giảm theo phần trăm (%)</strong>
+                                <span class="text-xs text-slate-500">Chiết khấu theo tỷ lệ %, kèm hạn mức giảm tối đa</span>
+                            </div>
+                        </label>
+
+                        <label id="cardLoaiFixed" onclick="chonLoaiGiamGia('FIXED_AMOUNT')"
+                               class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300">
+                            <input type="radio" th:field="*{loaiGiamGia}" value="FIXED_AMOUNT" id="radioFixed" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                            <div>
+                                <strong class="font-semibold text-slate-900 block text-sm">Giảm tiền cố định</strong>
+                                <span class="text-xs text-slate-500">Khấu trừ trực tiếp số tiền (VD: 30k, 50k, 100k)</span>
+                            </div>
+                        </label>
+                    </div>
+                    <span th:if="${#fields.hasErrors('loaiGiamGia')}" th:errors="*{loaiGiamGia}" class="text-xs text-red-600 font-semibold block">Lỗi loại</span>
+
+                    <!-- Ô nhập giá trị giảm -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1" id="lblGiaTriGiam">
+                                Tỷ lệ giảm (%): <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{giaTriGiam}" id="txtGiaTriGiam" required min="1" step="any"
+                                       placeholder="VD: 20"
+                                       oninput="capNhatLivePreview()"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span id="donViGiaTriGiam" class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">
+                                    %
+                                </span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('giaTriGiam')}" th:errors="*{giaTriGiam}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi giá trị</span>
+                            <span id="hintGiaTriGiam" class="text-xs text-slate-400 mt-1 block">Tỷ lệ chiết khấu từ 1% đến 100%</span>
+                        </div>
+
+                        <!-- Giảm tối đa (Chỉ áp dụng với PERCENT để chặn lỗ lớn) -->
+                        <div id="boxGiamToiDa">
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                                <span>Giảm tối đa (VNĐ): <span class="text-red-600">*</span></span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{giamToiDa}" id="txtGiamToiDa" min="1000" step="any"
+                                       placeholder="VD: 50000"
+                                       oninput="capNhatLivePreview()"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">đ</span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('giamToiDa')}" th:errors="*{giamToiDa}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi giảm tối đa</span>
+                            <span class="text-xs text-slate-400 mt-1 block">Mức tiền trần tối đa được chiết khấu</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 3: ĐẶT GIỚI HẠN NGÂN SÁCH, LƯỢT DÙNG & ĐƠN TỐI THIỂU (TIÊU CHÍ 2) -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <div class="flex items-center gap-3">
+                            <h2 class="font-semibold text-base text-neutral-900">Ngân sách và điều kiện đơn hàng</h2>
+                        </div>
+                        
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <!-- Đơn tối thiểu -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Giá trị đơn hàng tối thiểu: <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{giaTriDonToiThieu}" id="txtGiaTriDonToiThieu" required min="0" step="any"
+                                       placeholder="0"
+                                       oninput="capNhatLivePreview()"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">đ</span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('giaTriDonToiThieu')}" th:errors="*{giaTriDonToiThieu}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                            <span class="text-xs text-slate-400 mt-1 block">Nhập 0 nếu áp dụng cho mọi giá trị đơn hàng</span>
+                        </div>
+
+                        <!-- Giới hạn Ngân sách chương trình -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                                <span>Giới hạn ngân sách tối đa:</span>
+                                <span class="text-xs text-slate-400 font-normal">Tùy chọn</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{nganSach}" id="txtNganSach" min="1000" step="any"
+                                       placeholder="VD: 10000000 (10 triệu)"
+                                       oninput="capNhatLivePreview()"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">đ</span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('nganSach')}" th:errors="*{nganSach}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                            <span class="text-xs text-slate-400 mt-1 block">Hệ thống tự động tạm ngưng khi hết ngân sách chi</span>
+                        </div>
+
+                        <!-- Tổng lượt dùng tối đa -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                                <span>Tổng lượt dùng tối đa:</span>
+                                <span class="text-xs text-slate-400 font-normal">Tùy chọn</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{tongSoLuong}" id="txtTongSoLuong" min="1" step="1"
+                                       placeholder="VD: 500 (bỏ trống nếu không giới hạn)"
+                                       oninput="capNhatLivePreview()"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">lượt</span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('tongSoLuong')}" th:errors="*{tongSoLuong}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                            <span class="text-xs text-slate-400 mt-1 block">Tự động kết thúc voucher khi chạm số lượng này</span>
+                        </div>
+
+                        <!-- Giới hạn mỗi User -->
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Lượt dùng tối đa / 1 khách hàng: <span class="text-red-600">*</span>
+                            </label>
+                            <div class="relative">
+                                <input type="number" th:field="*{gioiHanMoiUser}" id="txtGioiHanMoiUser" required min="1" max="100"
+                                       placeholder="1"
+                                       class="w-full font-mono font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="absolute inset-y-0 right-0 pr-4 flex items-center pointer-events-none text-slate-400 font-semibold text-xs">lần / khách</span>
+                            </div>
+                            <span th:if="${#fields.hasErrors('gioiHanMoiUser')}" th:errors="*{gioiHanMoiUser}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                            <span class="text-xs text-slate-400 mt-1 block">Khuyên dùng 1 lần để chống gom mã</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CARD 4: THỜI GIAN ÁP DỤNG & ĐIỀU KHOẢN -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                    <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                        <div class="flex items-center gap-3">
+                            <h2 class="font-semibold text-base text-neutral-900">Thời gian hiệu lực và điều khoản</h2>
+                        </div>
+                        <!-- Nút chọn nhanh thời gian -->
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="setNhanhThoiGian(7)"
+                                    class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition">
+                                +7 ngày
+                            </button>
+                            <button type="button" onclick="setNhanhThoiGian(30)"
+                                    class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition">
+                                +30 ngày
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Ngày giờ bắt đầu: <span class="text-red-600">*</span>
+                            </label>
+                            <input type="datetime-local" th:field="*{ngayBatDau}" id="txtNgayBatDau" required
+                                   onchange="capNhatLivePreview()"
+                                   class="w-full font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                            <span th:if="${#fields.hasErrors('ngayBatDau')}" th:errors="*{ngayBatDau}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1">
+                                Ngày giờ kết thúc: <span class="text-red-600">*</span>
+                            </label>
+                            <input type="datetime-local" th:field="*{ngayKetThuc}" id="txtNgayKetThuc" required
+                                   onchange="capNhatLivePreview()"
+                                   class="w-full font-semibold h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                            <span th:if="${#fields.hasErrors('ngayKetThuc')}" th:errors="*{ngayKetThuc}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+
+                        <!-- Mô tả / Ghi chú -->
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                                <span>Mô tả và điều khoản áp dụng:</span>
+                                <span class="text-xs text-slate-400 font-normal">Tối đa 500 ký tự</span>
+                            </label>
+                            <textarea th:field="*{moTa}" id="txtMoTa" rows="3"
+                                      placeholder="VD: Mã giảm giá chỉ áp dụng cho đơn hàng thanh toán online hoặc tại quầy, không áp dụng chung với flash sale..."
+                                      class="w-full p-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"></textarea>
+                            <span th:if="${#fields.hasErrors('moTa')}" th:errors="*{moTa}" class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CỘT PHẢI (1/3): LIVE PREVIEW THẺ VOUCHER CHUẨN SHOPEE & TỔNG KẾT DỰ TOÁN -->
+            <div class="space-y-6 lg:sticky lg:top-24">
+
+                <!-- CARD PREVIEW THẺ VOUCHER -->
+                <div class="rounded p-6 bg-neutral-900 text-white space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-white flex items-center gap-2">
+                            Xem trước thẻ voucher
+                        </span>
+                        <span id="badgeTrangThaiPreview" class="px-2 py-1 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                            Hoạt động
+                        </span>
+                    </div>
+
+                    <!-- THẺ VOUCHER SHOPEE STYLE -->
+                    <div class="voucher-ticket rounded p-4 text-neutral-900 relative overflow-hidden bg-white">
+                        <div class="flex items-start justify-between gap-3 pb-3 border-b border-dashed border-slate-200">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                                    SMPL
+                                </div>
+                                <div class="min-w-0">
+                                    <h4 id="previewTenVoucher" class="font-semibold text-xs text-slate-900 line-clamp-1 leading-snug">
+                                        Tên chương trình ưu đãi
+                                    </h4>
+                                    <span id="previewMucGiam" class="text-sm font-semibold text-red-600 block">
+                                        Giảm 20%
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-3 space-y-2 text-xs">
+                            <div class="flex items-center justify-between text-slate-500">
+                                <span>Đơn tối thiểu:</span>
+                                <strong id="previewDonToiThieu" class="text-slate-800 font-semibold">0 đ</strong>
+                            </div>
+                            <div id="previewRowGiamToiDa" class="flex items-center justify-between text-slate-500">
+                                <span>Giảm tối đa:</span>
+                                <strong id="previewGiamToiDa" class="text-slate-800 font-semibold">50,000 đ</strong>
+                            </div>
+                            <div class="flex items-center justify-between text-slate-500">
+                                <span>Hạn sử dụng:</span>
+                                <strong id="previewHsd" class="text-slate-800 font-medium font-mono text-xs">Đang cập nhật</strong>
+                            </div>
+
+                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                                <span class="text-xs text-slate-400 font-semibold">Mã code:</span>
+                                <span id="previewMaCode" class="font-mono font-semibold text-neutral-900 bg-neutral-100 px-2 py-1 rounded text-xs">
+                                    SIMPLAIN20
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- THÔNG SỐ TÓM TẮT DỰ TOÁN -->
+                    <div class="pt-4 border-t border-neutral-700 text-xs space-y-2">
+                        <div class="flex items-center justify-between text-slate-400 text-xs">
+                            <span>Dự toán ngân sách:</span>
+                            <strong id="previewNganSach" class="text-white font-mono font-semibold">Không giới hạn</strong>
+                        </div>
+                        <div class="flex items-center justify-between text-slate-400 text-xs">
+                            <span>Số lượng phát hành:</span>
+                            <strong id="previewTongSoLuong" class="text-white font-mono font-semibold">Không giới hạn</strong>
+                        </div>
+                        <div class="flex items-center justify-between text-slate-400 text-xs">
+                            <span>Giới hạn mỗi user:</span>
+                            <strong id="previewGioiHanUser" class="text-white font-mono font-semibold">1 lần / khách</strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI HÀNH ĐỘNG SUBMIT -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-3">
+                    <button type="submit"
+                            class="w-full h-10 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition flex items-center justify-center">
+                        
+                        <span th:text="${(isEditMode != null and isEditMode) ? 'Lưu Thay Đổi Mã Giảm Giá' : 'Lưu & Phát Hành Voucher'}">Lưu và phát hành voucher</span>
+                    </button>
+
+                    <a href="/admin/voucher/hien-thi"
+                       class="w-full h-10 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-sm transition flex items-center justify-center">
+                        Hủy
+                    </a>
+                </div>
+
+            </div>
+
+        </form>
+
+    </main>
+
+    <!-- JavaScript Xử Lý Tương Tác, Sinh Mã & Live Preview -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+
+        function chonLoaiGiamGia(loai) {
+            const radPercent = document.getElementById('radioPercent');
+            const radFixed = document.getElementById('radioFixed');
+            if (loai === 'PERCENT') {
+                if (radPercent) radPercent.checked = true;
+            } else {
+                if (radFixed) radFixed.checked = true;
+            }
+            thayDoiLoaiHinh();
+            capNhatLivePreview();
+        }
+
+        function thayDoiLoaiHinh() {
+            const radPercent = document.getElementById('radioPercent');
+            const cardPercent = document.getElementById('cardLoaiPercent');
+            const cardFixed = document.getElementById('cardLoaiFixed');
+            const lblGiaTri = document.getElementById('lblGiaTriGiam');
+            const donVi = document.getElementById('donViGiaTriGiam');
+            const hint = document.getElementById('hintGiaTriGiam');
+            const boxGiamToiDa = document.getElementById('boxGiamToiDa');
+            const txtGiamToiDa = document.getElementById('txtGiamToiDa');
+            const txtGiaTri = document.getElementById('txtGiaTriGiam');
+
+            const isPercent = radPercent && radPercent.checked;
+
+            if (isPercent) {
+                // UI thẻ
+                cardPercent.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10';
+                cardFixed.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300';
+
+                lblGiaTri.innerHTML = 'Tỷ lệ giảm (%): <span class="text-rose-600">*</span>';
+                donVi.textContent = '%';
+                hint.textContent = 'Tỷ lệ chiết khấu từ 1% đến 100%';
+                if (txtGiaTri) txtGiaTri.placeholder = 'VD: 20';
+
+                boxGiamToiDa.classList.remove('hidden');
+                if (txtGiamToiDa) txtGiamToiDa.setAttribute('required', 'required');
+            } else {
+                cardFixed.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-emerald-500 ring-2 ring-emerald-500/10';
+                cardPercent.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300';
+
+                lblGiaTri.innerHTML = 'Số tiền giảm (VNĐ): <span class="text-rose-600">*</span>';
+                donVi.textContent = 'đ';
+                hint.textContent = 'Số tiền giảm trực tiếp từ 1,000 đ trở lên';
+                if (txtGiaTri) txtGiaTri.placeholder = 'VD: 50000';
+
+                boxGiamToiDa.classList.add('hidden');
+                if (txtGiamToiDa) txtGiamToiDa.removeAttribute('required');
+            }
+        }
+
+        // Tự động sinh mã voucher ngẫu nhiên
+        function tuDongSinhMaVoucher() {
+            const radPercent = document.getElementById('radioPercent');
+            const loai = (radPercent && radPercent.checked) ? 'PERCENT' : 'FIXED_AMOUNT';
+            const val = document.getElementById('txtGiaTriGiam').value || '10';
+
+            fetch(`/admin/voucher/api/sinh-ma?loaiGiamGia=${loai}&giaTriGiam=${val}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.success && data.maCode) {
+                        const txt = document.getElementById('txtMaCode');
+                        if (txt) {
+                            txt.value = data.maCode;
+                            kiemTraMaCodeRealtime(data.maCode);
+                            capNhatLivePreview();
+                        }
+                    }
+                })
+                .catch(() => {
+                    // Fallback
+                    const rnd = Math.floor(1000 + Math.random() * 9000);
+                    const code = (loai === 'PERCENT') ? `SMPL${val || '20'}-${rnd}` : `SMPL-${rnd}`;
+                    const txt = document.getElementById('txtMaCode');
+                    if (txt) {
+                        txt.value = code;
+                        capNhatLivePreview();
+                    }
+                });
+        }
+
+        // Kiểm tra mã voucher trùng lặp thời gian thực
+        let timerCheckCode;
+        function kiemTraMaCodeRealtime(code) {
+            clearTimeout(timerCheckCode);
+            const iconCheck = document.getElementById('iconCheckCode');
+            const msg = document.getElementById('txtThongBaoCode');
+            if (!code || code.trim().length < 3) {
+                if (iconCheck) iconCheck.classList.add('hidden');
+                if (msg) {
+                    msg.textContent = 'Chữ in hoa, số và dấu gạch nối (3 - 30 ký tự)';
+                    msg.className = 'text-[10px] block mt-1 font-semibold text-slate-400';
+                }
+                return;
+            }
+
+            timerCheckCode = setTimeout(() => {
+                const voucherId = /*[[${voucherId}]]*/ null;
+                const url = `/admin/voucher/api/kiem-tra-ma?maCode=${encodeURIComponent(code)}` + (voucherId ? `&excludeId=${voucherId}` : '');
+                fetch(url)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data && data.exists) {
+                            if (iconCheck) iconCheck.classList.add('hidden');
+                            if (msg) {
+                                msg.textContent = `❌ Mã "${code}" đã tồn tại trên hệ thống, vui lòng đổi mã khác!`;
+                                msg.className = 'text-[10px] block mt-1 font-bold text-rose-600';
+                            }
+                        } else {
+                            if (iconCheck) iconCheck.classList.remove('hidden');
+                            if (msg) {
+                                msg.textContent = `✓ Mã "${code}" hợp lệ và khả dụng!`;
+                                msg.className = 'text-[10px] block mt-1 font-bold text-emerald-600';
+                            }
+                        }
+                    });
+            }, 300);
+        }
+
+        // Đặt nhanh khoảng thời gian hiệu lực
+        function setNhanhThoiGian(soNgay) {
+            const startInput = document.getElementById('txtNgayBatDau');
+            const endInput = document.getElementById('txtNgayKetThuc');
+            const now = new Date();
+            const future = new Date();
+            future.setDate(future.getDate() + soNgay);
+            future.setHours(23, 59, 0, 0);
+
+            const formatIso = d => {
+                const pad = n => String(n).padStart(2, '0');
+                return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            };
+
+            if (startInput) startInput.value = formatIso(now);
+            if (endInput) endInput.value = formatIso(future);
+            capNhatLivePreview();
+        }
+
+        // Tên gợi ý sinh từ số liệu thật để tên voucher luôn khớp mức giảm
+        function taoTenGoiY() {
+            const isPercent = document.getElementById('radioPercent') && document.getElementById('radioPercent').checked;
+            const val = parseFloat(document.getElementById('txtGiaTriGiam').value || '0');
+            const max = parseFloat((document.getElementById('txtGiamToiDa') || {}).value || '0');
+            const min = parseFloat((document.getElementById('txtGiaTriDonToiThieu') || {}).value || '0');
+            const k = n => (n >= 1000 && n % 1000 === 0) ? (n / 1000) + 'K' : new Intl.NumberFormat('vi-VN').format(n) + 'đ';
+            if (!val) return '';
+            let ten = isPercent ? `Giảm ${val}%` + (max > 0 ? ` tối đa ${k(max)}` : '') : `Giảm ${k(val)}`;
+            ten += min > 0 ? ` cho đơn từ ${k(min)}` : ' cho mọi đơn hàng';
+            return ten;
+        }
+
+        function dungTenGoiY() {
+            const txt = document.getElementById('txtTenVoucher');
+            const goiY = taoTenGoiY();
+            if (txt && goiY) {
+                txt.value = goiY;
+                txt.dataset.tuNhap = '0';
+                capNhatLivePreview();
+            }
+        }
+
+        // Cảnh báo sớm khi tên ghi % hoặc số tiền khác với mức giảm đang nhập (máy chủ cũng kiểm tra lại)
+        function kiemTraTenKhopMucGiam() {
+            const txt = document.getElementById('txtTenVoucher');
+            const canhBao = document.getElementById('canhBaoTenVoucher');
+            if (!txt || !canhBao) return;
+            const isPercent = document.getElementById('radioPercent') && document.getElementById('radioPercent').checked;
+            const val = parseFloat(document.getElementById('txtGiaTriGiam').value || '0');
+            const m = txt.value.match(/(\d+(?:[.,]\d+)?)\s*%/);
+            let msg = '';
+            if (m && (!isPercent || parseFloat(m[1].replace(',', '.')) !== val)) {
+                msg = `Tên ghi "${m[0]}" nhưng mức giảm đang là ` + (isPercent ? `${val}%` : new Intl.NumberFormat('vi-VN').format(val) + ' đ') + '.';
+            }
+            canhBao.innerText = msg;
+            canhBao.classList.toggle('hidden', !msg);
+        }
+
+        // Cập nhật Live Preview Thẻ Voucher
+        function capNhatLivePreview() {
+            const goiY = taoTenGoiY();
+            const elGoiY = document.getElementById('goiYTenVoucher');
+            if (elGoiY) elGoiY.innerText = goiY ? 'Gợi ý: ' + goiY : '';
+            const txtTenAuto = document.getElementById('txtTenVoucher');
+            if (txtTenAuto && goiY && (!txtTenAuto.value.trim() || txtTenAuto.dataset.tuNhap === '0')) {
+                txtTenAuto.value = goiY;
+                txtTenAuto.dataset.tuNhap = '0';
+            }
+            kiemTraTenKhopMucGiam();
+
+            const txtMa = document.getElementById('txtMaCode');
+            const txtTen = document.getElementById('txtTenVoucher');
+            const radPercent = document.getElementById('radioPercent');
+            const txtGiaTri = document.getElementById('txtGiaTriGiam');
+            const txtGiamMax = document.getElementById('txtGiamToiDa');
+            const txtDonMin = document.getElementById('txtGiaTriDonToiThieu');
+            const txtNganSach = document.getElementById('txtNganSach');
+            const txtTongLuot = document.getElementById('txtTongSoLuong');
+            const txtGioiHanUser = document.getElementById('txtGioiHanMoiUser');
+            const txtStart = document.getElementById('txtNgayBatDau');
+            const txtEnd = document.getElementById('txtNgayKetThuc');
+            const chkActive = document.getElementById('chkKichHoat');
+
+            // 1. Mã Code
+            const ma = (txtMa && txtMa.value.trim()) ? txtMa.value.trim().toUpperCase() : 'SIMPLAIN_VOUCHER';
+            document.getElementById('previewMaCode').textContent = ma;
+
+            // 2. Tên
+            const ten = (txtTen && txtTen.value.trim()) ? txtTen.value.trim() : 'Ưu đãi mua sắm SIMPLAIN STORE';
+            document.getElementById('previewTenVoucher').textContent = ten;
+
+            // 3. Mức giảm
+            const isPercent = radPercent && radPercent.checked;
+            const val = txtGiaTri && txtGiaTri.value ? parseFloat(txtGiaTri.value) : 0;
+            const elMucGiam = document.getElementById('previewMucGiam');
+            const rowMax = document.getElementById('previewRowGiamToiDa');
+
+            if (isPercent) {
+                elMucGiam.textContent = `Giảm ${val}%`;
+                if (rowMax) rowMax.classList.remove('hidden');
+                const maxVal = txtGiamMax && txtGiamMax.value ? parseFloat(txtGiamMax.value) : 0;
+                document.getElementById('previewGiamToiDa').textContent = maxVal > 0 ? (new Intl.NumberFormat('vi-VN').format(maxVal) + ' đ') : 'Không giới hạn';
+            } else {
+                elMucGiam.textContent = `Giảm ${new Intl.NumberFormat('vi-VN').format(val)} đ`;
+                if (rowMax) rowMax.classList.add('hidden');
+            }
+
+            // 4. Đơn tối thiểu
+            const donMin = txtDonMin && txtDonMin.value ? parseFloat(txtDonMin.value) : 0;
+            document.getElementById('previewDonToiThieu').textContent = donMin > 0 ? (new Intl.NumberFormat('vi-VN').format(donMin) + ' đ') : '0 đ (Mọi đơn)';
+
+            // 5. Ngân sách & Số lượng
+            const ns = txtNganSach && txtNganSach.value ? parseFloat(txtNganSach.value) : 0;
+            document.getElementById('previewNganSach').textContent = ns > 0 ? (new Intl.NumberFormat('vi-VN').format(ns) + ' đ') : 'Không giới hạn';
+
+            const qty = txtTongLuot && txtTongLuot.value ? parseInt(txtTongLuot.value) : 0;
+            document.getElementById('previewTongSoLuong').textContent = qty > 0 ? (new Intl.NumberFormat('vi-VN').format(qty) + ' lượt') : 'Không giới hạn';
+
+            const limitUser = txtGioiHanUser && txtGioiHanUser.value ? parseInt(txtGioiHanUser.value) : 1;
+            document.getElementById('previewGioiHanUser').textContent = `${limitUser} lần / khách`;
+
+            // 6. HSD
+            if (txtEnd && txtEnd.value) {
+                const d = new Date(txtEnd.value);
+                document.getElementById('previewHsd').textContent = d.toLocaleString('vi-VN', {
+                    day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+            } else {
+                document.getElementById('previewHsd').textContent = 'Chưa chọn';
+            }
+
+            // 7. Badge
+            const badge = document.getElementById('badgeTrangThaiPreview');
+            if (chkActive && !chkActive.checked) {
+                badge.textContent = 'Tạm ngưng';
+                badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-slate-500/20 text-slate-300 border border-slate-500/30';
+            } else {
+                badge.textContent = 'Kích hoạt';
+                badge.className = 'px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            thayDoiLoaiHinh();
+            capNhatLivePreview();
+        });
+
+        /*]]>*/
+    </script>
+</body>
+</html>

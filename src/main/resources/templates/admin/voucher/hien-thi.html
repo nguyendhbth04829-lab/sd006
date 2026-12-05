@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Mã giảm giá (Voucher) | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('voucher')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-2xl flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded-2xl flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER & NÚT TẠO MỚI -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold text-neutral-900">Mã giảm giá</h1>
+                <p class="text-sm text-neutral-500 mt-1">Quản lý chương trình voucher, hạn mức ngân sách và số lượt sử dụng.</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/voucher/tao-moi"
+                   class="h-9 px-4 inline-flex items-center rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold transition">
+                    <span>Tạo voucher mới</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- 2. TAB LỌC TRẠNG THÁI (KÈM BADGE SỐ LƯỢNG) -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 text-xs font-semibold scrollbar-none">
+            <a th:href="@{/admin/voucher/hien-thi(tuKhoa=${tuKhoa}, loaiGiamGia=${loaiGiamGiaHienTai}, trangThai='TAT_CA')}"
+               class="h-8 px-3 rounded transition inline-flex items-center gap-2 whitespace-nowrap"
+               th:classappend="${trangThaiHienTai == 'TAT_CA' ? 'bg-[#161615] text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'}">
+                <span>Tất cả</span>
+                <span class="px-1 rounded text-xs font-mono tabular-nums"
+                      th:classappend="${trangThaiHienTai == 'TAT_CA' ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-600'}"
+                      th:text="${thongKe['TAT_CA']}">0</span>
+            </a>
+
+            <a th:href="@{/admin/voucher/hien-thi(tuKhoa=${tuKhoa}, loaiGiamGia=${loaiGiamGiaHienTai}, trangThai='DANG_DIEN_RA')}"
+               class="h-8 px-3 rounded transition inline-flex items-center gap-2 whitespace-nowrap"
+               th:classappend="${trangThaiHienTai == 'DANG_DIEN_RA' ? 'bg-[#161615] text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'}">
+                <span>Đang diễn ra</span>
+                <span class="px-1 rounded text-xs font-mono tabular-nums"
+                      th:classappend="${trangThaiHienTai == 'DANG_DIEN_RA' ? 'bg-slate-700 text-slate-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}"
+                      th:text="${thongKe['DANG_DIEN_RA']}">0</span>
+            </a>
+
+            <a th:href="@{/admin/voucher/hien-thi(tuKhoa=${tuKhoa}, loaiGiamGia=${loaiGiamGiaHienTai}, trangThai='SAP_DIEN_RA')}"
+               class="h-8 px-3 rounded transition inline-flex items-center gap-2 whitespace-nowrap"
+               th:classappend="${trangThaiHienTai == 'SAP_DIEN_RA' ? 'bg-[#161615] text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'}">
+                <span>Sắp diễn ra</span>
+                <span class="px-1 rounded text-xs font-mono tabular-nums"
+                      th:classappend="${trangThaiHienTai == 'SAP_DIEN_RA' ? 'bg-slate-700 text-slate-200' : 'bg-blue-50 text-blue-700 border border-blue-200'}"
+                      th:text="${thongKe['SAP_DIEN_RA']}">0</span>
+            </a>
+
+            <a th:href="@{/admin/voucher/hien-thi(tuKhoa=${tuKhoa}, loaiGiamGia=${loaiGiamGiaHienTai}, trangThai='DA_KET_THUC')}"
+               class="h-8 px-3 rounded transition inline-flex items-center gap-2 whitespace-nowrap"
+               th:classappend="${trangThaiHienTai == 'DA_KET_THUC' ? 'bg-[#161615] text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'}">
+                <span>Đã hết hạn</span>
+                <span class="px-1 rounded text-xs font-mono tabular-nums"
+                      th:classappend="${trangThaiHienTai == 'DA_KET_THUC' ? 'bg-slate-700 text-slate-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}"
+                      th:text="${thongKe['DA_KET_THUC']}">0</span>
+            </a>
+
+            <a th:href="@{/admin/voucher/hien-thi(tuKhoa=${tuKhoa}, loaiGiamGia=${loaiGiamGiaHienTai}, trangThai='TAM_NGUNG')}"
+               class="h-8 px-3 rounded transition inline-flex items-center gap-2 whitespace-nowrap"
+               th:classappend="${trangThaiHienTai == 'TAM_NGUNG' ? 'bg-[#161615] text-white font-semibold' : 'bg-white text-slate-600 hover:bg-slate-50 border border-slate-200'}">
+                <span>Tạm ngưng</span>
+                <span class="px-1 rounded text-xs font-mono tabular-nums"
+                      th:classappend="${trangThaiHienTai == 'TAM_NGUNG' ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-600'}"
+                      th:text="${thongKe['TAM_NGUNG']}">0</span>
+            </a>
+        </div>
+
+        <!-- 3. BỘ LỌC TÌM KIẾM THEO TỪ KHÓA & HÌNH THỨC GIẢM GIÁ -->
+        <div class="bg-white rounded p-4 border border-neutral-200">
+            <form th:action="@{/admin/voucher/hien-thi}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-3 text-sm">
+                <input type="hidden" name="trangThai" th:value="${trangThaiHienTai}" />
+
+                <div class="sm:col-span-5 relative">
+                    <span class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                           placeholder="Tìm kiếm theo mã code voucher hoặc tên chương trình..."
+                           class="w-full pl-9 pr-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+
+                <div class="sm:col-span-3">
+                    <select name="loaiGiamGia"
+                            class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+                        <option value="TAT_CA" th:selected="${loaiGiamGiaHienTai == 'TAT_CA'}">Tất cả hình thức giảm</option>
+                        <option value="PERCENT" th:selected="${loaiGiamGiaHienTai == 'PERCENT'}">Giảm theo phần trăm (%)</option>
+                        <option value="FIXED_AMOUNT" th:selected="${loaiGiamGiaHienTai == 'FIXED_AMOUNT'}">Giảm tiền cố định (đ)</option>
+                    </select>
+                </div>
+
+                <div class="sm:col-span-2">
+                    <input type="number" name="giaTriDonToiThieu" th:value="${giaTriDonToiThieu}"
+                           placeholder="Đơn tối thiểu từ (đ)..."
+                           min="0" step="10000"
+                           class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                </div>
+
+                <div class="sm:col-span-2 flex items-center gap-2">
+                    <button type="submit"
+                            class="w-full h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
+                        Lọc
+                    </button>
+                    <a th:href="@{/admin/voucher/hien-thi}" title="Đặt lại bộ lọc"
+                       class="h-9 px-2 inline-flex items-center whitespace-nowrap text-blue-600 hover:text-blue-700 text-sm font-semibold">
+                        Đặt lại
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- 4. BẢNG DỮ LIỆU MÃ GIẢM GIÁ (TABLE) -->
+        <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+            <div class="overflow-x-auto ops-table-wrap" tabindex="0" role="region" aria-label="Danh sách voucher">
+                <table class="w-full text-left text-sm text-neutral-700 border-collapse ops-sticky-action">
+                    <thead class="text-xs font-semibold text-neutral-500 border-b border-neutral-200">
+                        <tr>
+                            <th class="py-3.5 px-3">Mã và tên voucher</th>
+                            <th class="py-3.5 px-2.5">Hình thức giảm</th>
+                            <th class="py-3.5 px-2.5">Đơn tối thiểu</th>
+                            <th class="py-3.5 px-2.5">Lượt dùng</th>
+                            <th class="py-3.5 px-2.5">Ngân sách</th>
+                            <th class="py-3.5 px-2.5">Hiệu lực</th>
+                            <th class="py-3.5 px-2.5 text-center">Trạng thái</th>
+                            <th class="py-3.5 px-3 text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-200">
+                        <tr th:if="${trangVoucher.empty}">
+                            <td colspan="8" class="text-center py-12 text-neutral-500">
+                                Không tìm thấy chương trình mã giảm giá nào phù hợp.
+                            </td>
+                        </tr>
+
+                        <tr th:each="m : ${trangVoucher.content}">
+                            <!-- Mã & Tên -->
+                            <td class="py-3.5 px-3">
+                                <div class="space-y-1 max-w-[180px] 2xl:max-w-[230px]">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-mono font-semibold text-neutral-900 bg-neutral-100 px-2 py-0.5 rounded text-xs"
+                                              th:text="${m.maCode}">
+                                            CODE20
+                                        </span>
+                                        <button type="button" th:onclick="copyCode([[${m.maCode}]])" title="Sao chép mã"
+                                                class="text-neutral-400 hover:text-[#C2410C] text-xs p-1">
+                                            <i class="fa-regular fa-copy"></i>
+                                        </button>
+                                    </div>
+                                    <strong class="font-semibold text-neutral-900 line-clamp-1 block text-xs" th:text="${m.tenVoucher}">Tên voucher</strong>
+                                    <span class="text-xs text-neutral-500 line-clamp-1 block" th:if="${m.moTa != null && !m.moTa.isBlank()}" th:text="${m.moTa}">Mô tả...</span>
+                                </div>
+                            </td>
+
+                            <!-- Hình thức giảm -->
+                            <td class="py-3.5 px-2.5">
+                                <div th:if="${m.loaiGiamGia == 'PERCENT'}" class="space-y-1">
+                                    <span class="h-[22px] px-2 rounded bg-sky-100 text-sky-700 font-semibold text-xs inline-flex items-center whitespace-nowrap">
+                                        <span th:text="${'Giảm ' + #numbers.formatDecimal(m.giaTriGiam, 0, 'POINT', 0, 'COMMA') + '%'}">Giảm 20%</span>
+                                    </span>
+                                    <div class="text-xs text-neutral-500 font-medium whitespace-nowrap">
+                                        Tối đa: <strong class="text-neutral-800"
+                                                        th:text="${m.giamToiDa != null ? #numbers.formatDecimal(m.giamToiDa, 0, 'POINT', 0, 'COMMA') + ' đ' : 'Không giới hạn'}">50k</strong>
+                                    </div>
+                                </div>
+
+                                <div th:if="${m.loaiGiamGia == 'FIXED_AMOUNT'}" class="space-y-1">
+                                    <span class="h-[22px] px-2 rounded bg-emerald-50 text-emerald-800 font-semibold text-xs inline-flex items-center whitespace-nowrap">
+                                        <span th:text="${'Giảm ' + #numbers.formatDecimal(m.giaTriGiam, 0, 'POINT', 0, 'COMMA') + ' đ'}">Giảm 30,000 đ</span>
+                                    </span>
+                                    <div class="text-xs text-neutral-500 whitespace-nowrap">Tiền mặt cố định</div>
+                                </div>
+                            </td>
+
+                            <!-- Đơn tối thiểu & Giới hạn user -->
+                            <td class="py-3.5 px-2.5 whitespace-nowrap">
+                                <div class="space-y-1 text-xs">
+                                    <div class="font-semibold text-neutral-900 font-mono"
+                                         th:text="${m.giaTriDonToiThieu != null && m.giaTriDonToiThieu > 0 ? #numbers.formatDecimal(m.giaTriDonToiThieu, 0, 'POINT', 0, 'COMMA') + ' đ' : '0 đ (Mọi đơn)'}">
+                                        200,000 đ
+                                    </div>
+                                    <span class="text-xs text-neutral-500 block"
+                                          th:text="${'Tối đa: ' + m.gioiHanMoiUser + ' lần/khách'}">
+                                        Tối đa: 1 lần/khách
+                                    </span>
+                                </div>
+                            </td>
+
+                            <!-- Tiến độ lượt dùng -->
+                            <td class="py-3.5 px-2.5">
+                                <div class="space-y-1 w-24">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <strong class="font-mono font-semibold text-neutral-900" th:text="${m.soLuongDaDung}">0</strong>
+                                        <span class="text-neutral-500 font-mono"
+                                              th:text="${m.tongSoLuong != null ? '/ ' + m.tongSoLuong : '/ &infin;'}">/ 500</span>
+                                    </div>
+                                    <div class="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden" th:if="${m.tongSoLuong != null}">
+                                        <div class="bg-[#C2410C] h-full rounded-full"
+                                             th:style="${'width: ' + m.getPhanTramSuDung() + '%'}"></div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Ngân sách chiến dịch -->
+                            <td class="py-3.5 px-2.5">
+                                <div class="space-y-1 min-w-[125px]">
+                                    <div class="text-xs font-mono whitespace-nowrap">
+                                        <strong class="text-neutral-900 font-semibold"
+                                                th:text="${m.nganSachDaDung != null ? #numbers.formatDecimal(m.nganSachDaDung, 0, 'POINT', 0, 'COMMA') + ' đ' : '0 đ'}">0 đ</strong>
+                                        <span class="text-neutral-500 text-xs"
+                                              th:text="${m.nganSach != null ? ' / ' + #numbers.formatDecimal(m.nganSach, 0, 'POINT', 0, 'COMMA') + ' đ' : ' / &infin;'}">/ 10M</span>
+                                    </div>
+                                    <div class="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden" th:if="${m.nganSach != null}">
+                                        <div class="bg-amber-500 h-full rounded-full"
+                                             th:style="${'width: ' + m.getPhanTramNganSach() + '%'}"></div>
+                                    </div>
+                                </div>
+                            </td>
+
+                            <!-- Thời gian hiệu lực -->
+                            <td class="py-3.5 px-2.5 font-mono text-xs text-neutral-600 space-y-1 whitespace-nowrap">
+                                <div><span th:text="${#temporals.format(m.ngayBatDau, 'dd/MM/yyyy HH:mm')}">01/10/2026</span></div>
+                                <div><span th:text="${#temporals.format(m.ngayKetThuc, 'dd/MM/yyyy HH:mm')}">31/10/2026</span></div>
+                            </td>
+
+                            <!-- Trạng thái -->
+                            <td class="py-3.5 px-2.5 text-center whitespace-nowrap">
+                                <span class="h-[22px] px-2 rounded text-xs font-semibold inline-flex items-center whitespace-nowrap"
+                                      th:classappend="${m.getTrangThaiBadgeClass()}"
+                                      th:text="${m.getTrangThaiLabel()}">
+                                    Đang diễn ra
+                                </span>
+                            </td>
+
+                            <!-- Thao tác -->
+                            <td class="py-3.5 px-3 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-1.5">
+                                    <!-- Nút Sửa -->
+                                    <a th:href="@{'/admin/voucher/chinh-sua/' + ${m.id}}"
+                                       class="btn-outline h-8 px-2.5 rounded font-semibold text-xs inline-flex items-center"
+                                       title="Chỉnh sửa thông tin voucher">
+                                        <span>Sửa</span>
+                                    </a>
+
+                                    <!-- Nút Chuyển đổi trạng thái (Tạm ngưng / Kích hoạt) -->
+                                    <form th:action="@{'/admin/voucher/kich-hoat/' + ${m.id}}" method="POST" class="inline">
+                                        <button th:if="${m.kichHoat}"
+                                                type="submit"
+                                                class="btn-toggle-inactive h-8 px-2.5 rounded font-semibold text-xs inline-flex items-center cursor-pointer whitespace-nowrap"
+                                                title="Bấm để tạm ngưng voucher này">
+                                            <span>Tạm ngưng</span>
+                                        </button>
+                                        <button th:unless="${m.kichHoat}"
+                                                type="submit"
+                                                class="btn-toggle-active h-8 px-2.5 rounded font-semibold text-xs inline-flex items-center cursor-pointer whitespace-nowrap"
+                                                title="Bấm để kích hoạt lại voucher này">
+                                            <span>Kích hoạt</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
+            <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
+        </div>
+
+    </main>
+
+    <script>
+        function copyCode(code) {
+            if (!code) return;
+            navigator.clipboard.writeText(code).then(() => {
+                alert('Đã sao chép mã voucher: ' + code);
+            }).catch(() => {
+                prompt('Sao chép mã voucher:', code);
+            });
+        }
+    </script>
+</body>
+</html>
