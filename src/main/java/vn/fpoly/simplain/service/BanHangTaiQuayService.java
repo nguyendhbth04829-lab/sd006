@@ -1,0 +1,797 @@
+package vn.fpoly.simplain.service;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.*;
+import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.exception.KhongDuTonKhoException;
+import vn.fpoly.simplain.repository.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.stream.Collectors;
+
+/**
+ * Dịch vụ xử lý nghiệp vụ Bán hàng trực tiếp tại quầy (POS) cho SIMPLAIN STORE.
+ * Hỗ trợ:
+ * 1. Quản lý đa Tab Hóa đơn chờ (Multi-tab POS bills).
+ * 2. Tìm kiếm biến thể SKU qua Tên, Mã SKU hoặc Máy quét mã vạch Barcode.
+ * 3. Kiểm tra tồn kho thời gian thực & Trừ kho nguyên tử (Atomic decrement).
+ * 4. Thanh toán trực tiếp tại quầy (Tiền mặt / Chuyển khoản QR), tự động hoàn thành đơn,
+ *    ghi log trạng thái, giao dịch thanh toán và tích điểm Loyalty hội viên.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BanHangTaiQuayService {
+
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    private final HoaDonChoRepository hoaDonChoRepository;
+    private final ChiTietHoaDonChoRepository chiTietHoaDonChoRepository;
+    private final BienTheSanPhamRepository bienTheSanPhamRepository;
+    private final SanPhamRepository sanPhamRepository;
+    private final MauSacRepository mauSacRepository;
+    private final KichThuocRepository kichThuocRepository;
+    private final HinhAnhRepository hinhAnhRepository;
+    private final NhanVienRepository nhanVienRepository;
+    private final DonHangRepository donHangRepository;
+    private final ChiTietDonHangRepository chiTietDonHangRepository;
+    private final TrangThaiDonHangRepository trangThaiDonHangRepository;
+    private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
+    private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
+    private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
+    private final LoyaltyHoiVienService loyaltyHoiVienService;
+    private final DanhMucRepository danhMucRepository;
+
+    public static final String NHAN_TAI_QUAY = "NHAN_TAI_QUAY";
+
+    private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
+
+    /**
+     * Lấy danh sách tất cả các Tab Hóa đơn chờ đang mở tại quầy.
+     * Nếu chưa có tab nào, tự động tạo mới Hóa đơn chờ số 1 để thu ngân sử dụng ngay.
+     */
+    @Transactional
+    public List<PosHoaDonChoDto> layDanhSachHoaDonCho() {
+        List<HoaDonCho> dsHoaDon = hoaDonChoRepository.findByTrangThaiOrderByNgayTaoAsc("CHO_THANH_TOAN");
+        if (dsHoaDon.isEmpty()) {
+            HoaDonCho hdcMoi = taoHoaDonChoEntity(null);
+            dsHoaDon = List.of(hdcMoi);
+        }
+
+        List<PosHoaDonChoDto> result = new ArrayList<>();
+        for (HoaDonCho hdc : dsHoaDon) {
+            result.add(chuyenDoiSangDto(hdc));
+        }
+        return result;
+    }
+
+    /**
+     * Tạo thêm 1 Tab Hóa đơn chờ mới tại quầy.
+     */
+    @Transactional
+    public PosHoaDonChoDto taoHoaDonChoMoi(NhanVien nhanVien) {
+        long soTabHienTai = hoaDonChoRepository.countByTrangThai("CHO_THANH_TOAN");
+        if (soTabHienTai >= 15) {
+            throw new IllegalStateException("Đã đạt giới hạn tối đa 15 hóa đơn chờ cùng lúc! Vui lòng thanh toán hoặc hủy bớt hóa đơn chờ.");
+        }
+        HoaDonCho hdc = taoHoaDonChoEntity(nhanVien);
+        return chuyenDoiSangDto(hdc);
+    }
+
+    /**
+     * Đóng / Hủy một tab hóa đơn chờ.
+     */
+    @Transactional
+    public List<PosHoaDonChoDto> dongHoaDonCho(Long id) {
+        if (id == null) {
+            throw new IllegalArgumentException("ID hóa đơn chờ không được để trống!");
+        }
+        HoaDonCho hdc = hoaDonChoRepository.findById(id).orElse(null);
+        if (hdc != null) {
+            chiTietHoaDonChoRepository.deleteByMaHoaDonChoId(hdc.getId());
+            hoaDonChoRepository.delete(hdc);
+            log.info("POS: Đã đóng hóa đơn chờ #{}", hdc.getMaHoaDon());
+        }
+        return layDanhSachHoaDonCho();
+    }
+
+    /**
+     * Thêm biến thể sản phẩm vào một tab hóa đơn chờ (hoặc quét mã vạch).
+     */
+    @Transactional
+    public PosHoaDonChoDto themMatHangVaoHoaDonCho(PosThemMatHangRequest req) {
+        if (req == null || req.getMaHoaDonChoId() == null || req.getMaBienTheId() == null) {
+            throw new IllegalArgumentException("Dữ liệu thêm mặt hàng không hợp lệ!");
+        }
+
+        HoaDonCho hdc = hoaDonChoRepository.findById(req.getMaHoaDonChoId())
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại trên hệ thống!"));
+
+        if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
+            throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
+        }
+
+        BienTheSanPham bt = bienTheSanPhamRepository.findById(req.getMaBienTheId())
+                .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
+
+        if (!Boolean.TRUE.equals(bt.getKichHoat())) {
+            throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+        }
+        if (bt.getMaSanPhamId() != null) {
+            SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
+            if (spCheck != null && Boolean.FALSE.equals(spCheck.getKichHoat())) {
+                throw new IllegalArgumentException("Sản phẩm [" + spCheck.getTenSanPham() + "] đang tạm ngưng kinh doanh!");
+            }
+        }
+
+        int tonKho = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
+        int soLuongThem = (req.getSoLuong() != null && req.getSoLuong() > 0) ? req.getSoLuong() : 1;
+
+        if (tonKho <= 0) {
+            throw new IllegalArgumentException("Sản phẩm SKU [" + bt.getMaSku() + "] đã hết hàng trong kho!");
+        }
+
+        BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+
+        // Kiểm tra xem mặt hàng đã có sẵn trong tab hóa đơn chờ này chưa
+        Optional<ChiTietHoaDonCho> optExisting = chiTietHoaDonChoRepository
+                .findByMaHoaDonChoIdAndMaBienTheId(hdc.getId(), bt.getId());
+
+        if (optExisting.isPresent()) {
+            ChiTietHoaDonCho existing = optExisting.get();
+            int soLuongMoi = existing.getSoLuong() + soLuongThem;
+            if (soLuongMoi > tonKho) {
+                throw new IllegalArgumentException("Không thể thêm! Tồn kho hiện có chỉ còn " + tonKho +
+                        " sản phẩm (trong giỏ đã có " + existing.getSoLuong() + ").");
+            }
+            existing.setSoLuong(soLuongMoi);
+            existing.setDonGia(donGiaHienTai);
+            existing.setThanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(soLuongMoi)));
+            chiTietHoaDonChoRepository.save(existing);
+        } else {
+            if (soLuongThem > tonKho) {
+                throw new IllegalArgumentException("Không thể thêm! Số lượng yêu cầu " + soLuongThem +
+                        " vượt quá tồn kho hiện có (" + tonKho + ").");
+            }
+            ChiTietHoaDonCho chiTietMoi = ChiTietHoaDonCho.builder()
+                    .maHoaDonChoId(hdc.getId())
+                    .maBienTheId(bt.getId())
+                    .soLuong(soLuongThem)
+                    .donGia(donGiaHienTai)
+                    .thanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(soLuongThem)))
+                    .build();
+            chiTietHoaDonChoRepository.save(chiTietMoi);
+        }
+
+        return chuyenDoiSangDto(hoaDonChoRepository.findById(hdc.getId()).orElseThrow());
+    }
+
+    /**
+     * Cập nhật số lượng mặt hàng trong tab hóa đơn chờ (nút + / - hoặc gõ số lượng).
+     */
+    @Transactional
+    public PosHoaDonChoDto capNhatSoLuong(PosCapNhatSoLuongRequest req) {
+        if (req == null || req.getMaChiTietId() == null || req.getSoLuong() == null) {
+            throw new IllegalArgumentException("Thông tin cập nhật số lượng không hợp lệ!");
+        }
+
+        ChiTietHoaDonCho chiTiet = chiTietHoaDonChoRepository.findById(req.getMaChiTietId())
+                .orElseThrow(() -> new IllegalArgumentException("Dòng mặt hàng không tồn tại!"));
+
+        Long hdcId = chiTiet.getMaHoaDonChoId();
+        HoaDonCho hdc = hoaDonChoRepository.findById(hdcId)
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại!"));
+        if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
+            throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
+        }
+
+        if (req.getSoLuong() <= 0) {
+            chiTietHoaDonChoRepository.delete(chiTiet);
+        } else {
+            BienTheSanPham bt = bienTheSanPhamRepository.findById(chiTiet.getMaBienTheId())
+                    .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
+            if (!Boolean.TRUE.equals(bt.getKichHoat())) {
+                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+            }
+            if (bt.getMaSanPhamId() != null) {
+                SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
+                if (spCheck != null && Boolean.FALSE.equals(spCheck.getKichHoat())) {
+                    throw new IllegalArgumentException("Sản phẩm [" + spCheck.getTenSanPham() + "] đang tạm ngưng kinh doanh!");
+                }
+            }
+            int tonKho = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
+            if (req.getSoLuong() > tonKho) {
+                throw new IllegalArgumentException("Không đủ hàng! Tồn kho SKU [" + bt.getMaSku() + "] chỉ còn " + tonKho + " cái.");
+            }
+            BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+            chiTiet.setSoLuong(req.getSoLuong());
+            chiTiet.setDonGia(donGiaHienTai);
+            chiTiet.setThanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(req.getSoLuong())));
+            chiTietHoaDonChoRepository.save(chiTiet);
+        }
+
+        return chuyenDoiSangDto(hoaDonChoRepository.findById(hdcId).orElseThrow());
+    }
+
+    /**
+     * Xóa mặt hàng khỏi tab hóa đơn chờ.
+     */
+    @Transactional
+    public PosHoaDonChoDto xoaMatHang(Long chiTietId) {
+        if (chiTietId == null) {
+            throw new IllegalArgumentException("ID mặt hàng không được để trống!");
+        }
+        ChiTietHoaDonCho chiTiet = chiTietHoaDonChoRepository.findById(chiTietId)
+                .orElseThrow(() -> new IllegalArgumentException("Dòng mặt hàng không tồn tại!"));
+        Long hdcId = chiTiet.getMaHoaDonChoId();
+        HoaDonCho hdc = hoaDonChoRepository.findById(hdcId)
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại!"));
+        if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
+            throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
+        }
+        chiTietHoaDonChoRepository.delete(chiTiet);
+
+        return chuyenDoiSangDto(hoaDonChoRepository.findById(hdcId).orElseThrow());
+    }
+
+    /**
+     * Tìm kiếm biến thể sản phẩm cho POS (trả về toàn bộ biến thể đang mở bán của shop, không giới hạn 30 bản ghi).
+     */
+    @Transactional(readOnly = true)
+    public List<PosItemDto> timKiemBienTheChoPos(String tuKhoa) {
+        return timKiemBienTheChoPos(tuKhoa, null);
+    }
+
+    /**
+     * Tìm kiếm toàn bộ biến thể sản phẩm cho POS có hỗ trợ lọc theo Danh mục (cả danh mục cha và mọi cấp con)
+     * và tìm theo tên sản phẩm, mã sản phẩm, SKU, mã vạch Barcode, màu sắc, kích thước.
+     */
+    @Transactional(readOnly = true)
+    public List<PosItemDto> timKiemBienTheChoPos(String tuKhoa, Long maDanhMucId) {
+        String kw = (tuKhoa != null) ? tuKhoa.trim() : "";
+        String kwLower = kw.toLowerCase(Locale.ROOT);
+
+        // Nạp bản đồ tra cứu 1 lần để tránh N+1 và lọc nhanh trên toàn bộ biến thể của shop
+        Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
+                .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
+        Map<Long, MauSac> mapMs = mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
+        Map<Long, KichThuoc> mapKt = kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
+
+        // 1. Tập ID danh mục cần lọc (bao gồm danh mục đang chọn + toàn bộ danh mục con nhiều cấp)
+        Set<Long> dsDmId = null;
+        if (maDanhMucId != null) {
+            dsDmId = new HashSet<>();
+            dsDmId.add(maDanhMucId);
+            List<DanhMuc> tatCaDm = danhMucRepository.findAll();
+            boolean themMoi = true;
+            while (themMoi) {
+                themMoi = false;
+                for (DanhMuc dm : tatCaDm) {
+                    if (dm.getId() != null && dm.getMaDanhMucCha() != null
+                            && dsDmId.contains(dm.getMaDanhMucCha())
+                            && dsDmId.add(dm.getId())) {
+                        themMoi = true;
+                    }
+                }
+            }
+        }
+
+        // 2. Nếu quét Barcode / nhập chính xác mã SKU khi không lọc danh mục -> trả về ngay biến thể khớp
+        if (!kw.isEmpty() && maDanhMucId == null) {
+            Optional<BienTheSanPham> optBarcode = bienTheSanPhamRepository.findByMaVachBarcodeIgnoreCase(kw);
+            if (optBarcode.isPresent() && !Boolean.FALSE.equals(optBarcode.get().getKichHoat())) {
+                SanPham sp = mapSp.get(optBarcode.get().getMaSanPhamId());
+                if (sp != null && !Boolean.FALSE.equals(sp.getKichHoat())) {
+                    return mapSangPosItemDtoList(List.of(optBarcode.get()), mapSp, mapMs, mapKt);
+                }
+            }
+            Optional<BienTheSanPham> optSku = bienTheSanPhamRepository.findByMaSkuIgnoreCase(kw);
+            if (optSku.isPresent() && !Boolean.FALSE.equals(optSku.get().getKichHoat())) {
+                SanPham sp = mapSp.get(optSku.get().getMaSanPhamId());
+                if (sp != null && !Boolean.FALSE.equals(sp.getKichHoat())) {
+                    return mapSangPosItemDtoList(List.of(optSku.get()), mapSp, mapMs, mapKt);
+                }
+            }
+        }
+
+        // 3. Lấy TOÀN BỘ biến thể đang mở bán của shop, lọc danh mục & từ khóa trước khi trả về
+        final Set<Long> dmFilter = dsDmId;
+        List<BienTheSanPham> dsLoc = bienTheSanPhamRepository
+                .findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))
+                .stream()
+                .filter(bt -> !Boolean.FALSE.equals(bt.getKichHoat()))
+                .filter(bt -> {
+                    SanPham sp = mapSp.get(bt.getMaSanPhamId());
+                    if (sp == null || Boolean.FALSE.equals(sp.getKichHoat())) {
+                        return false;
+                    }
+                    if (dmFilter != null) {
+                        if (sp.getMaDanhMucId() == null || !dmFilter.contains(sp.getMaDanhMucId())) {
+                            return false;
+                        }
+                    }
+                    if (kwLower.isEmpty()) {
+                        return true;
+                    }
+                    MauSac ms = mapMs.get(bt.getMaMauSacId());
+                    KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+                    return (bt.getMaSku() != null && bt.getMaSku().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (bt.getMaVachBarcode() != null && bt.getMaVachBarcode().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (sp.getTenSanPham() != null && sp.getTenSanPham().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (sp.getMaSanPham() != null && sp.getMaSanPham().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (ms != null && ms.getTenMau() != null && ms.getTenMau().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (kt != null && kt.getMaKichThuoc() != null && kt.getMaKichThuoc().toLowerCase(Locale.ROOT).contains(kwLower))
+                            || (kt != null && kt.getTenKichThuoc() != null && kt.getTenKichThuoc().toLowerCase(Locale.ROOT).contains(kwLower));
+                })
+                .sorted((a, b) -> {
+                    boolean conA = a.getSoLuong() != null && a.getSoLuong() > 0;
+                    boolean conB = b.getSoLuong() != null && b.getSoLuong() > 0;
+                    if (conA != conB) return conA ? -1 : 1;
+                    SanPham spA = mapSp.get(a.getMaSanPhamId());
+                    SanPham spB = mapSp.get(b.getMaSanPhamId());
+                    String tenA = (spA != null && spA.getTenSanPham() != null) ? spA.getTenSanPham() : "";
+                    String tenB = (spB != null && spB.getTenSanPham() != null) ? spB.getTenSanPham() : "";
+                    int cmp = tenA.compareToIgnoreCase(tenB);
+                    if (cmp != 0) return cmp;
+                    return Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L);
+                })
+                .toList();
+
+        return mapSangPosItemDtoList(dsLoc, mapSp, mapMs, mapKt);
+    }
+
+    /**
+     * Thanh toán Hóa đơn bán hàng tại quầy (POS):
+     * 1. Trừ tồn kho thật nguyên tử (Atomic decrement).
+     * 2. Insert don_hang (loai_don_hang = 'TAI_QUAY', trang_thai = 'HOAN_THANH').
+     * 3. Insert chi_tiet_don_hang.
+     * 4. Ghi log lịch sử trạng thái (lich_su_trang_thai_don_hang).
+     * 5. Ghi log giao dịch thanh toán (giao_dich_thanh_toan).
+     * 6. Tự động tích điểm Loyalty nếu khách có tài khoản hội viên.
+     * 7. Xóa hoặc kết thúc hóa đơn chờ.
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public PosThanhToanResponse thanhToan(PosThanhToanRequest req, NhanVien nhanVienThuNgan) {
+        if (req == null || req.getMaHoaDonChoId() == null) {
+            throw new IllegalArgumentException("Thông tin thanh toán không hợp lệ!");
+        }
+
+        HoaDonCho hdc = hoaDonChoRepository.findById(req.getMaHoaDonChoId())
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại!"));
+        // Khóa dòng hóa đơn chờ (UPDLOCK) tới hết transaction: bấm "Thanh toán" 2 lần thì lần sau phải chờ
+        // lần đầu xong, lúc đó hóa đơn chờ đã bị xóa -> báo lỗi thay vì trừ kho và tạo đơn lần 2.
+        if (entityManager != null) {
+            List<?> conTonTai = entityManager.createNativeQuery(
+                            "SELECT id FROM hoa_don_cho WITH (UPDLOCK, ROWLOCK) WHERE id = ?1")
+                    .setParameter(1, hdc.getId())
+                    .getResultList();
+            if (conTonTai.isEmpty()) {
+                throw new IllegalArgumentException("Hóa đơn chờ đã được thanh toán hoặc không còn tồn tại!");
+            }
+        }
+
+        List<ChiTietHoaDonCho> dsChiTiet = chiTietHoaDonChoRepository.findByMaHoaDonChoIdOrderByIdAsc(hdc.getId());
+        if (dsChiTiet.isEmpty()) {
+            throw new IllegalArgumentException("Hóa đơn chưa có bất kỳ mặt hàng nào, không thể thanh toán!");
+        }
+
+        // 1. Kiểm tra Phương thức thanh toán
+        if (req.getMaPhuongThucId() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn phương thức thanh toán hợp lệ!");
+        }
+        PhuongThucThanhToan pttt = phuongThucThanhToanRepository.findById(req.getMaPhuongThucId())
+                .orElseThrow(() -> new IllegalArgumentException("Phương thức thanh toán được chọn không tồn tại!"));
+
+        Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
+                .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
+        Map<Long, BienTheSanPham> mapBt = new HashMap<>();
+
+        // 2. Kiểm tra trạng thái mở bán, giá hiện tại & tồn kho trước khi trừ
+        for (ChiTietHoaDonCho item : dsChiTiet) {
+            BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId())
+                    .orElseThrow(() -> new IllegalArgumentException("Biến thể ID " + item.getMaBienTheId() + " không tồn tại!"));
+
+            if (!Boolean.TRUE.equals(bt.getKichHoat())) {
+                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
+            }
+            SanPham sp = bt.getMaSanPhamId() != null ? mapSp.get(bt.getMaSanPhamId()) : null;
+            if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
+                throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
+            }
+
+            int tonKhoHienCo = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
+            if (tonKhoHienCo < item.getSoLuong()) {
+                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), tonKhoHienCo);
+            }
+            mapBt.put(bt.getId(), bt);
+        }
+
+        // 3. Trừ tồn kho nguyên tử (Atomic Concurrency-safe)
+        for (ChiTietHoaDonCho item : dsChiTiet) {
+            int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
+            if (rowsUpdated != 1) {
+                BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
+                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
+            }
+        }
+
+        // 4. Tính toán tiền hoàn toàn theo giá bán hiện hành trên máy chủ (không dùng giá cũ lưu tạm trong hóa đơn chờ)
+        BigDecimal tongTienHang = BigDecimal.ZERO;
+        for (ChiTietHoaDonCho item : dsChiTiet) {
+            BienTheSanPham bt = mapBt.get(item.getMaBienTheId());
+            BigDecimal donGiaHienTai = (bt != null && bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+            BigDecimal thanhTienHienTai = donGiaHienTai.multiply(BigDecimal.valueOf(item.getSoLuong()));
+            tongTienHang = tongTienHang.add(thanhTienHienTai);
+        }
+
+        BigDecimal tienGiamGia = BigDecimal.ZERO;
+        BigDecimal tienCoolcashDung = BigDecimal.ZERO;
+        BigDecimal phiVanChuyen = BigDecimal.ZERO;
+        Long maGiamGiaId = null;
+        String diaChiGiao = "Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE";
+        KhachHang khachHang = hdc.getKhachHang();
+        BigDecimal tongThanhToan = tongTienHang;
+
+        BigDecimal tienKhachDua = (req.getTienKhachDua() != null) ? req.getTienKhachDua() : BigDecimal.ZERO;
+
+        // Nếu là tiền mặt thì kiểm tra tiền khách đưa
+        if ("TIEN_MAT".equalsIgnoreCase(pttt.getMaPhuongThuc())) {
+            if (tienKhachDua.compareTo(tongThanhToan) < 0) {
+                throw new IllegalArgumentException("Tiền khách đưa (" + tienKhachDua + " đ) chưa đủ để thanh toán tổng tiền (" + tongThanhToan + " đ)!");
+            }
+        } else {
+            // Thanh toán chuyển khoản / QR thì tiền khách đưa mặc định = tổng thanh toán
+            if (tienKhachDua.compareTo(BigDecimal.ZERO) <= 0) {
+                tienKhachDua = tongThanhToan;
+            }
+        }
+
+        BigDecimal tienThuaTraKhach = tienKhachDua.subtract(tongThanhToan);
+        if (tienThuaTraKhach.compareTo(BigDecimal.ZERO) < 0) {
+            tienThuaTraKhach = BigDecimal.ZERO;
+        }
+
+        String tenNguoiNhan = khachHang != null && khachHang.getHoTen() != null
+                ? khachHang.getHoTen() : "Khách lẻ tại quầy";
+        String sdtNhan = khachHang != null && khachHang.getSoDienThoai() != null
+                ? khachHang.getSoDienThoai() : "0000000000";
+
+        // POS hoàn tất và giao hàng cho khách ngay tại quầy.
+        String maTrangThaiPos = "HOAN_THANH";
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai(maTrangThaiPos)
+                .orElseThrow(() -> new IllegalStateException("Hệ thống chưa thiết lập trạng thái " + maTrangThaiPos + "!"));
+
+        String maDonHang = "DH-POS-" + System.currentTimeMillis();
+
+        DonHang donHang = DonHang.builder()
+                .maDonHang(maDonHang)
+                .loaiDonHang("TAI_QUAY")
+                .khachHang(khachHang)
+                .trangThaiDonHang(ttHoanThanh)
+                .phuongThucThanhToan(pttt)
+                .nhanVien(nhanVienThuNgan)
+                .tongTienHang(tongTienHang)
+                .tienGiamGia(tienGiamGia)
+                .tienCoolcashDung(tienCoolcashDung)
+                .maGiamGiaId(maGiamGiaId)
+                .phiVanChuyen(phiVanChuyen)
+                .phiThuHoCod(BigDecimal.ZERO)
+                .tongThanhToan(tongThanhToan)
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
+                .ngayThanhToan(LocalDateTime.now())
+                .tienKhachDua(tienKhachDua)
+                .tienThuaTraKhach(tienThuaTraKhach)
+                .tenNguoiNhan(tenNguoiNhan)
+                .soDienThoaiNhan(sdtNhan)
+                .diaChiGiaoHang(diaChiGiao)
+                .ghiChu(req.getGhiChu() != null ? req.getGhiChu().trim() : "Bán hàng tại quầy")
+                .ngayTao(LocalDateTime.now())
+                .build();
+
+        DonHang donHangSaved = donHangRepository.save(donHang);
+
+        // 7. Insert chi_tiet_don_hang theo giá bán hiện hành của biến thể
+        List<PosItemDto> dsMatHangResponse = new ArrayList<>();
+
+        for (ChiTietHoaDonCho item : dsChiTiet) {
+            BienTheSanPham bt = mapBt.getOrDefault(item.getMaBienTheId(),
+                    bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow());
+            SanPham sp = mapSp.get(bt.getMaSanPhamId());
+            String tenSp = (sp != null) ? sp.getTenSanPham() : "Sản phẩm " + bt.getMaSku();
+            BigDecimal donGiaThuc = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+            BigDecimal thanhTienThuc = donGiaThuc.multiply(BigDecimal.valueOf(item.getSoLuong()));
+
+            ChiTietDonHang chiTiet = ChiTietDonHang.builder()
+                    .maDonHangId(donHangSaved.getId())
+                    .maBienTheId(bt.getId())
+                    .tenSanPham(tenSp)
+                    .maSku(bt.getMaSku())
+                    .donGia(donGiaThuc)
+                    .giaGoc(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO)
+                    .soLuong(item.getSoLuong())
+                    .thanhTien(thanhTienThuc)
+                    .build();
+            chiTietDonHangRepository.save(chiTiet);
+
+            dsMatHangResponse.add(PosItemDto.builder()
+                    .id(item.getId())
+                    .maBienTheId(bt.getId())
+                    .maSku(bt.getMaSku())
+                    .maVachBarcode(bt.getMaVachBarcode())
+                    .tenSanPham(tenSp)
+                    .donGia(donGiaThuc)
+                    .soLuong(item.getSoLuong())
+                    .thanhTien(thanhTienThuc)
+                    .build());
+        }
+
+        // 8. Ghi log lịch sử trạng thái đơn hàng (US22)
+        try {
+            LichSuTrangThaiDonHang logStatus = LichSuTrangThaiDonHang.builder()
+                    .donHang(donHangSaved)
+                    .trangThaiMoi(ttHoanThanh)
+                    .nguoiThucHien(nhanVienThuNgan)
+                    .ghiChu("Bán hàng và thanh toán trực tiếp tại quầy thu ngân (" + pttt.getTenPhuongThuc() + "), khách đã nhận hàng")
+                    .ngayChuyen(donHangSaved.getNgayTao())
+                    .build();
+            lichSuTrangThaiDonHangRepository.save(logStatus);
+        } catch (Exception ex) {
+            log.warn("Không thể ghi log lịch sử đơn hàng POS: {}", ex.getMessage());
+        }
+
+        // 9. Ghi log giao dịch thanh toán thành công (US20)
+        try {
+            String maTxn = "TXN-POS-" + System.currentTimeMillis();
+            GiaoDichThanhToan txn = GiaoDichThanhToan.builder()
+                    .donHang(donHangSaved)
+                    .phuongThucThanhToan(pttt)
+                    .maGiaoDichNoiBo(maTxn)
+                    .maGiaoDichCong("POS-COUNTER")
+                    .soTien(donHangSaved.getTongThanhToan())
+                    .trangThai("THANH_CONG")
+                    .duLieuPhanHoi("Thanh toán thành công tại quầy thu ngân")
+                    .ngayTao(donHangSaved.getNgayTao())
+                    .build();
+            giaoDichThanhToanRepository.save(txn);
+        } catch (Exception ex) {
+            log.warn("Không thể ghi giao dịch thanh toán POS: {}", ex.getMessage());
+        }
+
+        // 10. Trừ điểm đã dùng & Tích lũy điểm Loyalty mới cho hội viên
+        BigDecimal soDuCoolcashConLai = BigDecimal.ZERO;
+        String tenHangThanhVien = "Khách lẻ";
+
+        if (khachHang != null && khachHang.getId() != null) {
+            // Đơn tại quầy hoàn tất ngay nên tích điểm Loyalty luôn ở bước này.
+            try {
+                HoSoHoiVien hoSoSau = loyaltyHoiVienService.xuLyTichDiemVaThangHang(donHangSaved.getId());
+                if (hoSoSau != null) {
+                    soDuCoolcashConLai = (hoSoSau.getSoDuCoolcash() != null) ? hoSoSau.getSoDuCoolcash() : BigDecimal.ZERO;
+                }
+                log.info("POS: Đã tích điểm Loyalty tự động cho khách hàng #{}, số dư mới: {} đ", khachHang.getId(), soDuCoolcashConLai);
+            } catch (Exception ex) {
+                log.warn("POS: Lỗi tích điểm Loyalty: {}", ex.getMessage());
+            }
+
+            // Luôn lấy thông tin hạng hội viên & số dư điểm còn lại để hiển thị chính xác trên hóa đơn (kể cả đơn giao hàng)
+            try {
+                HoiVienResponse hoiVienInfo = loyaltyHoiVienService.layThongTinHoiVien(khachHang.getId());
+                if (hoiVienInfo != null) {
+                    if (hoiVienInfo.getTenHang() != null && !hoiVienInfo.getTenHang().isBlank()) {
+                        tenHangThanhVien = hoiVienInfo.getTenHang();
+                    }
+                    if (hoiVienInfo.getSoDuCoolcash() != null) {
+                        soDuCoolcashConLai = hoiVienInfo.getSoDuCoolcash();
+                    }
+                }
+            } catch (Exception ex) {
+                log.warn("POS: Không lấy được thông tin hạng hội viên cho khách hàng #{}: {}", khachHang.getId(), ex.getMessage());
+            }
+        }
+
+        // 11. Xóa hóa đơn chờ đã thanh toán xong
+        chiTietHoaDonChoRepository.deleteByMaHoaDonChoId(hdc.getId());
+        hoaDonChoRepository.delete(hdc);
+
+        log.info("POS: Thanh toán thành công đơn hàng tại quầy #{}, Tổng tiền: {} đ, Tiền khách đưa: {} đ, Tiền thối: {} đ",
+                donHangSaved.getMaDonHang(), donHangSaved.getTongThanhToan(), donHangSaved.getTienKhachDua(), donHangSaved.getTienThuaTraKhach());
+
+        return PosThanhToanResponse.builder()
+                .success(true)
+                .message("Thanh toán đơn hàng tại quầy thành công!")
+                .donHangId(donHangSaved.getId())
+                .maDonHang(donHangSaved.getMaDonHang())
+                .loaiDonHang(donHangSaved.getLoaiDonHang())
+                .tenKhachHang(donHangSaved.getTenNguoiNhan())
+                .soDienThoaiKhach(donHangSaved.getSoDienThoaiNhan())
+                .tenNhanVien(nhanVienThuNgan != null ? nhanVienThuNgan.getHoTen() : "Thu ngân SIMPLAIN")
+                .tenPhuongThucThanhToan(pttt.getTenPhuongThuc())
+                .tongTienHang(donHangSaved.getTongTienHang())
+                .tienGiamGia(donHangSaved.getTienGiamGia())
+                .tenTrangThai("Đã nhận")
+                .tongThanhToan(donHangSaved.getTongThanhToan())
+                .tienKhachDua(donHangSaved.getTienKhachDua())
+                .tienThuaTraKhach(donHangSaved.getTienThuaTraKhach())
+                .soDuCoolcashConLai(soDuCoolcashConLai)
+                .tenHangThanhVien(tenHangThanhVien)
+                .ngayTao(donHangSaved.getNgayTao())
+                .formattedNgayTao(donHangSaved.getNgayTao().format(DATE_FORMATTER))
+                .danhSachMatHang(dsMatHangResponse)
+                .build();
+    }
+
+    // =========================================================================
+    // HELPER METHODS
+    // =========================================================================
+
+    private HoaDonCho taoHoaDonChoEntity(NhanVien nhanVien) {
+        String maHdc;
+        int attempt = 0;
+        do {
+            long soThuTu = (System.currentTimeMillis() + attempt) % 100000;
+            String hauTo = (attempt == 0) ? "" : ("-" + attempt);
+            maHdc = "HDC-" + String.format("%05d", soThuTu) + hauTo;
+            attempt++;
+        } while (hoaDonChoRepository.findByMaHoaDon(maHdc).isPresent() && attempt < 20);
+        if (hoaDonChoRepository.findByMaHoaDon(maHdc).isPresent()) {
+            maHdc = "HDC-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+        }
+        HoaDonCho hdc = HoaDonCho.builder()
+                .maHoaDon(maHdc)
+                .nhanVien(nhanVien)
+                .tenKhachHang("Khách lẻ tại quầy")
+                .trangThai("CHO_THANH_TOAN")
+                .ngayTao(LocalDateTime.now())
+                .build();
+        return hoaDonChoRepository.save(hdc);
+    }
+
+    private PosHoaDonChoDto chuyenDoiSangDto(HoaDonCho hdc) {
+        List<ChiTietHoaDonCho> dsChiTiet = chiTietHoaDonChoRepository.findByMaHoaDonChoIdOrderByIdAsc(hdc.getId());
+
+        List<PosItemDto> dsItems = new ArrayList<>();
+        BigDecimal tongTien = BigDecimal.ZERO;
+        int tongSoLuong = 0;
+
+        Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
+                .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
+        Map<Long, MauSac> mapMs = mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
+        Map<Long, KichThuoc> mapKt = kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
+
+        for (ChiTietHoaDonCho it : dsChiTiet) {
+            BienTheSanPham bt = bienTheSanPhamRepository.findById(it.getMaBienTheId()).orElse(null);
+            if (bt == null) continue;
+
+            SanPham sp = mapSp.get(bt.getMaSanPhamId());
+            MauSac ms = mapMs.get(bt.getMaMauSacId());
+            KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+
+            List<HinhAnh> dsAnh = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
+            String anhUrl = (!dsAnh.isEmpty()) ? dsAnh.get(0).getDuongDanAnh() : null;
+            if (anhUrl == null || anhUrl.isBlank()) {
+                if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
+                    anhUrl = bt.getAnhDaiDienUrl();
+                } else if (sp != null && sp.getAnhDaiDienUrl() != null && !sp.getAnhDaiDienUrl().isBlank()) {
+                    anhUrl = sp.getAnhDaiDienUrl();
+                }
+            }
+
+            BigDecimal donGiaHienTai = (bt.getGiaBan() != null)
+                    ? bt.getGiaBan()
+                    : (it.getDonGia() != null ? it.getDonGia() : BigDecimal.ZERO);
+            BigDecimal thanhTienHienTai = donGiaHienTai.multiply(BigDecimal.valueOf(it.getSoLuong()));
+
+            dsItems.add(PosItemDto.builder()
+                    .id(it.getId())
+                    .maBienTheId(bt.getId())
+                    .maSku(bt.getMaSku())
+                    .maVachBarcode(bt.getMaVachBarcode())
+                    .tenSanPham(sp != null ? sp.getTenSanPham() : "Sản phẩm")
+                    .tenMauSac(ms != null ? ms.getTenMau() : "")
+                    .maMauHex(ms != null ? ms.getMaMau() : "#000000")
+                    .tenKichThuoc(kt != null ? kt.getMaKichThuoc() : "")
+                    .donGia(donGiaHienTai)
+                    .soLuong(it.getSoLuong())
+                    .tonKhoHienTai(bt.getSoLuong())
+                    .thanhTien(thanhTienHienTai)
+                    .anhDaiDienUrl(anhUrl)
+                    .build());
+
+            tongTien = tongTien.add(thanhTienHienTai);
+            tongSoLuong += it.getSoLuong();
+        }
+
+        return PosHoaDonChoDto.builder()
+                .id(hdc.getId())
+                .maHoaDon(hdc.getMaHoaDon())
+                .maKhachHangId(hdc.getKhachHang() != null ? hdc.getKhachHang().getId() : null)
+                .tenKhachHang(hdc.getTenKhachHang())
+                .soDienThoaiKhach(hdc.getSoDienThoaiKhach())
+                .maNhanVienId(hdc.getNhanVien() != null ? hdc.getNhanVien().getId() : null)
+                .tenNhanVien(hdc.getNhanVien() != null ? hdc.getNhanVien().getHoTen() : "Thu ngân")
+                .ghiChu(hdc.getGhiChu())
+                .trangThai(hdc.getTrangThai())
+                .ngayTao(hdc.getNgayTao())
+                .tongTienHang(tongTien)
+                .tongSoLuong(tongSoLuong)
+                .danhSachMatHang(dsItems)
+                .build();
+    }
+
+    private List<PosItemDto> mapSangPosItemDtoList(List<BienTheSanPham> dsBienThe,
+                                                   Map<Long, SanPham> mapSp,
+                                                   Map<Long, MauSac> mapMs,
+                                                   Map<Long, KichThuoc> mapKt) {
+        if (dsBienThe == null || dsBienThe.isEmpty()) {
+            return Collections.emptyList();
+        }
+
+        // Nạp ảnh đại diện của biến thể và sản phẩm trong 1 truy vấn duy nhất (tránh N+1 khi trả về toàn bộ kho)
+        List<HinhAnh> tatCaAnh = hinhAnhRepository.findAll();
+        tatCaAnh.sort((a, b) -> {
+            int ddCmp = Boolean.compare(Boolean.TRUE.equals(b.getLaAnhDaiDien()), Boolean.TRUE.equals(a.getLaAnhDaiDien()));
+            if (ddCmp != 0) return ddCmp;
+            int ttA = a.getThuTu() != null ? a.getThuTu() : Integer.MAX_VALUE;
+            int ttB = b.getThuTu() != null ? b.getThuTu() : Integer.MAX_VALUE;
+            int ttCmp = Integer.compare(ttA, ttB);
+            if (ttCmp != 0) return ttCmp;
+            return Long.compare(a.getId() != null ? a.getId() : 0L, b.getId() != null ? b.getId() : 0L);
+        });
+
+        Map<Long, String> mapAnhTheoBienThe = new HashMap<>();
+        Map<Long, String> mapAnhTheoSanPham = new HashMap<>();
+        for (HinhAnh ha : tatCaAnh) {
+            if (ha.getDuongDanAnh() == null || ha.getDuongDanAnh().isBlank()) continue;
+            if (ha.getMaBienTheId() != null) {
+                mapAnhTheoBienThe.putIfAbsent(ha.getMaBienTheId(), ha.getDuongDanAnh());
+            }
+            if (ha.getMaSanPhamId() != null) {
+                mapAnhTheoSanPham.putIfAbsent(ha.getMaSanPhamId(), ha.getDuongDanAnh());
+            }
+        }
+
+        List<PosItemDto> result = new ArrayList<>(dsBienThe.size());
+        for (BienTheSanPham bt : dsBienThe) {
+            SanPham sp = mapSp.get(bt.getMaSanPhamId());
+            MauSac ms = mapMs.get(bt.getMaMauSacId());
+            KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+
+            String anhUrl = mapAnhTheoBienThe.get(bt.getId());
+            if (anhUrl == null || anhUrl.isBlank()) {
+                if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
+                    anhUrl = bt.getAnhDaiDienUrl();
+                } else if (bt.getMaSanPhamId() != null && mapAnhTheoSanPham.containsKey(bt.getMaSanPhamId())) {
+                    anhUrl = mapAnhTheoSanPham.get(bt.getMaSanPhamId());
+                } else if (sp != null && sp.getAnhDaiDienUrl() != null && !sp.getAnhDaiDienUrl().isBlank()) {
+                    anhUrl = sp.getAnhDaiDienUrl();
+                }
+            }
+
+            result.add(PosItemDto.builder()
+                    .maBienTheId(bt.getId())
+                    .maSanPhamId(bt.getMaSanPhamId())
+                    .maSku(bt.getMaSku())
+                    .maVachBarcode(bt.getMaVachBarcode())
+                    .tenSanPham(sp != null ? sp.getTenSanPham() : "Sản phẩm")
+                    .tenMauSac(ms != null ? ms.getTenMau() : "")
+                    .maMauHex(ms != null ? ms.getMaMau() : "#000000")
+                    .tenKichThuoc(kt != null ? kt.getMaKichThuoc() : "")
+                    .donGia(bt.getGiaBan())
+                    .tonKhoHienTai(bt.getSoLuong())
+                    .anhDaiDienUrl(anhUrl)
+                    .build());
+        }
+        return result;
+    }
+}
