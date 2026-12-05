@@ -1,0 +1,113 @@
+﻿<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${boSuuTap.tenBoSuuTap} + ' | SIMPLAIN STORE'">Bộ Sưu Tập | SIMPLAIN STORE</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Hero bộ sưu tập: cùng ảnh và chiều cao với hero trang chủ (chuyển cảnh mượt bằng View Transitions) -->
+    <section class="hero-bst relative w-full overflow-hidden bg-neutral-900 text-white"
+             th:with="anhHero=${boSuuTap.hinhBannerUrl != null and !boSuuTap.hinhBannerUrl.isBlank() ? boSuuTap.hinhBannerUrl : '/images/tam/bo-suu-tap-1.jpg'}">
+        <img th:src="${anhHero}" th:alt="${boSuuTap.tenBoSuuTap}" fetchpriority="high" decoding="async"
+             th:style="'view-transition-name: bst-hero-' + ${boSuuTap.id}"
+             onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-1.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+             class="absolute inset-0 w-full h-full object-cover object-[50%_30%]">
+        <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
+        <div class="absolute left-0 bottom-0 w-full max-w-3xl px-4 sm:px-6 lg:px-8 xl:px-12 pb-16 space-y-4">
+            <nav class="flex items-center gap-2 text-xs text-white/85" aria-label="Đường dẫn">
+                <a href="/" class="hover:underline underline-offset-4">Trang chủ</a>
+                <span aria-hidden="true">/</span>
+                <a href="/bo-suu-tap" class="hover:underline underline-offset-4">Bộ sưu tập</a>
+            </nav>
+            <h1 class="font-display text-4xl sm:text-6xl lg:text-7xl leading-[1.05] text-white" th:text="${boSuuTap.tenBoSuuTap}">Bộ sưu tập</h1>
+            <p class="text-sm sm:text-base text-white/90 max-w-xl">
+                <span class="tabular-nums" th:text="${tongKetQua} + ' sản phẩm'">0 sản phẩm</span>
+                · Chất liệu chọn lọc, phom dáng chuẩn, dễ phối cho mọi ngày.
+            </p>
+            <a href="#sanPhamBoSuuTap"
+               class="inline-flex items-center gap-2 h-12 px-7 bg-white text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition">
+                Xem sản phẩm <i class="fa-solid fa-arrow-down text-xs"></i>
+            </a>
+        </div>
+    </section>
+
+    <main id="sanPhamBoSuuTap" class="flex-grow w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-12 pb-8 space-y-12 scroll-mt-24">
+
+        <!-- Sắp xếp và số lượng sản phẩm -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-neutral-200">
+            <div>
+                <h2 class="font-display text-3xl text-neutral-900">Sản phẩm trong bộ sưu tập</h2>
+                <p class="text-sm text-neutral-500 mt-1"><span class="tabular-nums" th:text="${tongKetQua}">0</span> sản phẩm</p>
+            </div>
+            <form method="get" th:action="@{/bo-suu-tap/{slug}(slug=${boSuuTap.duongDanSlug})}" class="flex items-center gap-3 text-sm">
+                <label for="chonSapXepBst" class="text-neutral-500 whitespace-nowrap">Sắp xếp theo</label>
+                <div class="relative">
+                    <select id="chonSapXepBst" name="sapXep" onchange="this.form.submit()"
+                            class="appearance-none h-10 pl-0 pr-7 bg-transparent border-0 border-b border-neutral-900 rounded-none focus:outline-none text-sm font-medium text-neutral-900 cursor-pointer">
+                        <option value="noi-bat" th:selected="${sapXep == 'noi-bat'}">Mặc định</option>
+                        <option value="moi-nhat" th:selected="${sapXep == 'moi-nhat'}">Mới nhất</option>
+                        <option value="gia-tang" th:selected="${sapXep == 'gia-tang'}">Giá thấp đến cao</option>
+                        <option value="gia-giam" th:selected="${sapXep == 'gia-giam'}">Giá cao đến thấp</option>
+                        <option value="ten-az" th:selected="${sapXep == 'ten-az'}">Tên A đến Z</option>
+                    </select>
+                    <i class="fa-solid fa-chevron-down text-xs absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true"></i>
+                </div>
+            </form>
+        </div>
+
+        <div>
+            <div th:if="${not #lists.isEmpty(danhSachSanPham)}"
+                 class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 sm:gap-x-6 gap-y-10">
+                <th:block th:each="sp : ${danhSachSanPham}"><article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article></th:block>
+            </div>
+
+            <div th:if="${#lists.isEmpty(danhSachSanPham)}" class="border border-neutral-200 bg-white p-12 text-center">
+                <p class="font-display text-xl font-medium text-neutral-900">Bộ sưu tập này đang được cập nhật thêm sản phẩm</p>
+                <p class="text-sm text-neutral-500 mt-2">Vui lòng quay lại sau hoặc xem các bộ sưu tập khác bên dưới.</p>
+                <a href="/cua-hang" class="mt-6 inline-flex items-center h-12 px-6 bg-neutral-900 text-white text-sm font-semibold hover:bg-neutral-800">Đến cửa hàng</a>
+            </div>
+        </div>
+
+        <!-- Các bộ sưu tập khác -->
+        <div th:if="${bstKhac != null and !bstKhac.empty}" class="pt-10 border-t border-neutral-200 space-y-6">
+            <div class="flex items-end justify-between gap-4">
+                <h3 class="font-display text-3xl text-neutral-900">Các bộ sưu tập khác</h3>
+                <a href="/bo-suu-tap" class="text-sm text-neutral-900 underline underline-offset-4">Xem tất cả</a>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+                <a th:each="other, it : ${bstKhac}"
+                   th:href="@{/bo-suu-tap/{slug}(slug=${other.duongDanSlug})}"
+                   th:attr="data-vt-bst=${other.id}"
+                   th:with="anh=${other.hinhBannerUrl != null and !other.hinhBannerUrl.isBlank() ? other.hinhBannerUrl : '/images/tam/bo-suu-tap-' + (it.index % 4 + 1) + '.jpg'}"
+                   class="group relative block aspect-[3/4] overflow-hidden bg-neutral-200">
+                    <img data-anh-the-bst th:src="${anh}" th:alt="${other.tenBoSuuTap}" loading="lazy" decoding="async"
+                         onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-2.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+                         class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.03]">
+                    <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent"></div>
+                    <div class="absolute left-0 bottom-0 p-5 text-white space-y-1">
+                        <h4 class="font-display text-2xl leading-tight" th:text="${other.tenBoSuuTap}">Tên bộ sưu tập</h4>
+                        <span class="inline-flex items-center gap-1.5 text-sm group-hover:underline underline-offset-4">Khám phá <i class="fa-solid fa-arrow-right text-xs"></i></span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <footer th:replace="~{fragments/footer-khach :: footer}"></footer>
+
+    <script src="/js/simplain-store.js?v=20261201b"></script>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

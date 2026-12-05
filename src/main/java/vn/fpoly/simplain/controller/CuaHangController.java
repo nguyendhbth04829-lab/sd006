@@ -206,6 +206,64 @@ public class CuaHangController {
     }
 
     /**
+     * Hiển thị danh sách các Bộ sưu tập thời trang đang mở bán (US2.16).
+     */
+    @GetMapping({"/bo-suu-tap", "/cua-hang/bo-suu-tap"})
+    public String danhSachBoSuuTap(HttpServletRequest request, Model model) {
+        napThongTinKhachHangDangNhap(request, model);
+
+        List<BoSuuTap> danhSachBoSuuTap = boSuuTapService.layTatCa().stream()
+                .filter(bst -> Boolean.TRUE.equals(bst.getKichHoat()))
+                .toList();
+
+        model.addAttribute("danhSachBoSuuTap", danhSachBoSuuTap);
+        return "khach-hang/bo-suu-tap-danh-sach";
+    }
+
+    /**
+     * Xem chi tiết Bộ sưu tập theo Slug kèm Banner lớn và danh sách sản phẩm đang bật (US2.16).
+     */
+    @GetMapping({"/bo-suu-tap/{slug}", "/cua-hang/bo-suu-tap/{slug}"})
+    public String chiTietBoSuuTap(@PathVariable("slug") String slug,
+                                  @RequestParam(name = "sapXep", defaultValue = "noi-bat") String sapXep,
+                                  @RequestParam(name = "page", defaultValue = "0") int page,
+                                  @RequestParam(name = "size", defaultValue = "12") int size,
+                                  HttpServletRequest request,
+                                  Model model) {
+        napThongTinKhachHangDangNhap(request, model);
+
+        BoSuuTap bst;
+        try {
+            bst = boSuuTapService.layTheoSlug(slug);
+        } catch (Exception e) {
+            return "redirect:/cua-hang";
+        }
+
+        if (!Boolean.TRUE.equals(bst.getKichHoat())) {
+            return "redirect:/cua-hang";
+        }
+
+        Page<SanPham> pageSanPham = sanPhamService.timKiemVaLocStorefront(
+                "", null, bst.getId(), null, null,
+                "", null, null, sapXep, page, size
+        );
+
+        model.addAttribute("boSuuTap", bst);
+        model.addAttribute("pageSanPham", pageSanPham);
+        model.addAttribute("danhSachSanPham", pageSanPham.getContent());
+        model.addAttribute("tongKetQua", pageSanPham.getTotalElements());
+        model.addAttribute("sapXep", sapXep);
+
+        List<BoSuuTap> bstKhac = boSuuTapService.layTatCa().stream()
+                .filter(b -> Boolean.TRUE.equals(b.getKichHoat()) && !Objects.equals(b.getId(), bst.getId()))
+                .limit(4)
+                .toList();
+        model.addAttribute("bstKhac", bstKhac);
+
+        return "khach-hang/bo-suu-tap-chi-tiet";
+    }
+
+    /**
      * Xem trang Chi tiết sản phẩm trên Storefront Simplain theo ID (US2.15).
      */
     @GetMapping({"/cua-hang/san-pham/{id:\\d+}", "/san-pham/{id:\\d+}"})

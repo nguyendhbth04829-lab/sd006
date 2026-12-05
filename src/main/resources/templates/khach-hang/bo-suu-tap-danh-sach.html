@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bộ Sưu Tập Thời Trang Nam | SIMPLAIN STORE</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202f">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        }
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('bo-suu-tap')}"></th:block>
+
+    <!-- Main Content -->
+    <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-12">
+
+        <nav class="flex items-center gap-2 text-xs text-neutral-500" aria-label="Đường dẫn">
+            <a href="/" class="hover:text-neutral-900 hover:underline underline-offset-4">Trang chủ</a>
+            <span>/</span>
+            <span class="text-neutral-900">Bộ sưu tập</span>
+        </nav>
+
+        <!-- Giới thiệu -->
+        <div class="max-w-2xl space-y-3">
+            <h1 class="font-display text-3xl font-medium text-neutral-900">Các bộ sưu tập thời trang nam</h1>
+            <p class="text-base leading-7 text-neutral-700">
+                Mỗi bộ sưu tập là một cách phối đồ hoàn chỉnh, chọn lọc từ chất liệu đến phom dáng để bạn mặc đẹp trong mọi hoàn cảnh.
+            </p>
+        </div>
+
+        <!-- Collections Grid -->
+        <div class="space-y-6">
+            <div class="flex items-baseline justify-between gap-4 border-b border-neutral-200 pb-3">
+                <h2 class="text-base font-semibold text-neutral-900">Tất cả bộ sưu tập</h2>
+                <span class="text-sm text-neutral-500">
+                    <span class="tabular-nums text-neutral-900" th:text="${#lists.size(danhSachBoSuuTap)}">0</span> bộ sưu tập
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10" th:if="${not #lists.isEmpty(danhSachBoSuuTap)}">
+
+                <div th:each="bst : ${danhSachBoSuuTap}" class="flex flex-col group">
+
+                    <!-- Ảnh bộ sưu tập -->
+                    <a th:href="@{/bo-suu-tap/{slug}(slug=${bst.duongDanSlug})}" class="relative aspect-[4/5] w-full bg-neutral-100 overflow-hidden block">
+                        <img loading="lazy" decoding="async" th:if="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}"
+                             th:src="${bst.hinhBannerUrl}"
+                             th:alt="${bst.tenBoSuuTap}"
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <div th:unless="${bst.hinhBannerUrl != null and bst.hinhBannerUrl != ''}"
+                             class="w-full h-full flex items-center justify-center text-neutral-500 bg-neutral-100">
+                            <span class="font-display text-xl">Simplain</span>
+                        </div>
+                    </a>
+
+                    <!-- Thông tin -->
+                    <div class="pt-4 space-y-2">
+                        <h3 class="font-display text-xl font-medium text-neutral-900 line-clamp-2 leading-snug"
+                            th:text="${bst.tenBoSuuTap}">
+                            Bộ sưu tập chạy bộ
+                        </h3>
+                        <p class="text-sm text-neutral-500">
+                            <span th:text="${bst.soSanPham} + ' sản phẩm'">0 sản phẩm</span>
+                        </p>
+                        <div class="text-xs text-neutral-500 truncate" th:text="'/' + ${bst.duongDanSlug}">
+                            /bst-chay-bo
+                        </div>
+                        <div class="flex items-center justify-between gap-3 pt-1">
+                            <span class="text-sm text-neutral-700" th:text="${bst.soSanPham} > 0 ? ('Có ' + ${bst.soSanPham} + ' sản phẩm đang mở bán') : 'Đang cập nhật sản phẩm'">Sản phẩm</span>
+                            <a th:href="@{/bo-suu-tap/{slug}(slug=${bst.duongDanSlug})}"
+                               class="shrink-0 text-sm font-semibold text-neutral-900 underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900">
+                                Xem bộ sưu tập
+                            </a>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- Nếu chưa có bộ sưu tập nào -->
+            <div th:if="${#lists.isEmpty(danhSachBoSuuTap)}" class="border border-neutral-200 bg-white p-12 text-center">
+                <p class="font-display text-xl font-medium text-neutral-900">Chưa có bộ sưu tập nào được mở bán</p>
+                <p class="text-sm text-neutral-500 mt-2">Vui lòng quay lại sau hoặc xem toàn bộ sản phẩm tại cửa hàng.</p>
+                <a href="/cua-hang" class="mt-6 inline-flex items-center h-12 px-6 bg-neutral-900 text-white text-sm font-semibold hover:bg-neutral-800">
+                    Đến cửa hàng
+                </a>
+            </div>
+
+        </div>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
