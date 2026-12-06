@@ -381,7 +381,7 @@ public class DoiTraService {
         // Mỗi dòng đơn hàng chỉ được xuất hiện 1 lần (chặn gửi trùng để nhân tiền hoàn / cộng kho)
         long soDongKhacNhau = selectedItems.stream().map(ChiTietDoiTraItemRequest::getChiTietDonHangId).distinct().count();
         if (soDongKhacNhau != selectedItems.size()) {
-            throw new IllegalArgumentException("Mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần trong một yêu cầu.");
+            throw new IllegalArgumentException("Không được chọn trùng lặp: mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần trong một yêu cầu.");
         }
 
         Map<Long, ChiTietDonHang> mapChiTiet = new HashMap<>();
