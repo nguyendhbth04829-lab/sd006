@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo phiếu nhập hàng | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Html5-Qrcode CDN quét mã qua Webcam Camera -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        html {
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+        }
+        @keyframes flashGreen {
+            0% { background-color: rgba(16, 185, 129, 0.25); }
+            50% { background-color: rgba(16, 185, 129, 0.12); }
+            100% { background-color: transparent; }
+        }
+        .row-scanned-flash {
+            animation: flashGreen 1.2s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('nhap-hang')}"></div>
+
+    <!-- Main Content Area -->
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Lỗi -->
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="/admin/nhap-hang/hien-thi" class="w-9 h-9 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 flex items-center justify-center text-sm transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <div>
+                    <h1 class="text-2xl font-semibold text-neutral-900">
+                        <span>Tạo phiếu nhập hàng</span>
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">Tìm kiếm nhanh theo mã SKU hoặc chọn sản phẩm, tự động nhận diện biến thể và giá nhập</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/nhap-hang/hien-thi" class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                    Hủy bỏ
+                </a>
+            </div>
+        </div>
+
+        <!-- FORM TẠO PHIẾU NHẬP -->
+        <form id="formNhapHang" th:action="@{/admin/nhap-hang/luu-phieu}" method="post" onsubmit="return validateFormNhap(event)" class="space-y-6">
+
+            <!-- THÔNG TIN NHÀ CUNG CẤP & MÁY QUÉT BARCODE -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+                <!-- CHỌN NHÀ CUNG CẤP (5 cols) -->
+                <div class="lg:col-span-5 bg-white p-5 rounded-lg border border-slate-200/80 space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                        <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                            <i class="fa-solid fa-building-circle-check text-neutral-500"></i>
+                            <span>Nhà cung cấp hàng hóa</span>
+                        </h3>
+                        <a href="/admin/nhap-hang/nha-cung-cap" target="_blank" class="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1">
+                            <i class="fa-solid fa-plus text-xs"></i> Thêm NCC
+                        </a>
+                    </div>
+
+                    <!-- CHỌN NHÀ CUNG CẤP (COMBOBOX TÌM KIẾM TRỰC TIẾP) -->
+                    <div class="relative combobox-wrapper" id="wrapper-nhap-ncc">
+                        <label class="block text-xs font-semibold text-neutral-500 mb-1 flex items-center justify-between">
+                            <span>Chọn đối tác cung ứng <span class="text-rose-500">*</span></span>
+                            <span class="text-xs text-blue-600 font-semibold cursor-pointer hover:underline" onclick="toggleComboboxNhap('ncc')">
+                                <i class="fa-solid fa-list-ul mr-0.5"></i> Danh sách NCC
+                            </span>
+                        </label>
+
+                        <!-- Hidden select cho Spring Form binding & submit -->
+                        <select id="selectNhaCungCap" name="maNhaCungCapId" required onchange="thayDoiNhaCungCap(this)" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition hidden">
+                            <option value="">-- Chọn Nhà Cung Cấp --</option>
+                            <option th:each="ncc : ${listNhaCungCap}"
+                                    th:value="${ncc.id}"
+                                    th:data-chinhhang="${ncc.chinhHang}"
+                                    th:data-sdt="${ncc.soDienThoai}"
+                                    th:data-diachi="${ncc.diaChi}"
+                                    th:text="${(ncc.chinhHang ? '★ [CHÍNH HÃNG] ' : '') + ncc.tenNhaCungCap + ' (' + ncc.maNhaCungCap + ')'}"
+                                    th:selected="${nccDuocChon != null and nccDuocChon == ncc.id}">
+                            </option>
+                        </select>
+
+                        <!-- Searchable Input Combobox hiển thị trực tiếp -->
+                        <div class="relative flex items-center">
+                            <span class="absolute left-3 text-slate-400 text-xs pointer-events-none">
+                                <i class="fa-solid fa-building"></i>
+                            </span>
+                            <input type="text"
+                                   id="input-nhap-ncc"
+                                   autocomplete="off"
+                                   placeholder="Gõ tìm tên NCC, mã hoặc SĐT..."
+                                   class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full pl-8 pr-16"
+                                   onfocus="moComboboxNhap('ncc')"
+                                   onclick="moComboboxNhap('ncc')"
+                                   oninput="locComboboxNhap('ncc', this.value)"
+                                   onkeydown="xuLyKeydownComboboxNhap(event, 'ncc')">
+                            <div class="absolute right-2.5 flex items-center gap-1.5">
+                                <button type="button"
+                                        id="btn-clear-nhap-ncc"
+                                        onclick="xoaComboboxNhap('ncc')"
+                                        class="text-slate-400 hover:text-slate-600 text-xs px-1 hidden cursor-pointer"
+                                        title="Xóa lựa chọn"></button>
+                                <button type="button"
+                                        onclick="toggleComboboxNhap('ncc')"
+                                        class="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer transition"
+                                        title="Xem tất cả NCC">▾</button>
+                            </div>
+                        </div>
+
+                        <!-- Danh sách thả xuống Dropdown -->
+                        <div id="dropdown-nhap-ncc"
+                             class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded z-50 max-h-56 overflow-y-auto overscroll-contain hidden divide-y divide-slate-100">
+                        </div>
+                    </div>
+
+                    <!-- Thông tin chi tiết NCC đã chọn -->
+                    <div id="boxThongTinNCC" class="p-3.5 rounded bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                        <div class="flex items-center gap-2">
+                            <span class="text-slate-400 font-semibold text-xs">Thương hiệu:</span>
+                            <span id="nccBadgeHang" class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">Nhà cung cấp chính hãng</span>
+                        </div>
+                        <div class="text-slate-600">
+                            <span class="font-semibold">Địa chỉ:</span> <span id="nccDiaChi">Vui lòng chọn nhà cung cấp</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TRUNG TÂM QUÉT MÃ VẠCH BARCODE & CHỌN NHANH (7 cols) -->
+                <div class="lg:col-span-7 bg-white p-5 rounded-lg border border-slate-200/80 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between border-b border-slate-100 pb-3 gap-2">
+                        <div class="flex items-center gap-2.5">
+                            <div>
+                                <h3 class="font-semibold text-sm text-slate-900 leading-tight flex items-center gap-2">
+                                    <span>Quét mã vạch hoặc mã SKU</span>
+                                    <span class="text-xs font-semibold px-2 bg-blue-100 text-[#1D4ED8] inline-flex items-center h-[22px] px-2 rounded">Máy quét 1D / 2D</span>
+                                </h3>
+                                <p class="text-xs text-slate-400">Hỗ trợ súng quét cầm tay (USB/Bluetooth/Không dây) & đầu đọc mã vạch</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <!-- Trạng thái máy quét -->
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
+                                
+                                <span>Sẵn sàng quét</span>
+                            </span>
+
+                            <!-- Nút Camera Quét (Webcam Laptop / PC) -->
+                            <button type="button" onclick="batTatCameraWebcam()" id="btnToggleCamera"
+                                    class="px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-semibold text-xs transition cursor-pointer flex items-center gap-1 border border-blue-200"
+                                    title="Bật/Tắt Webcam máy tính để soi mã vạch">
+                                <i class="fa-solid fa-camera"></i>
+                                <span id="txtBtnCamera">Camera</span>
+                            </button>
+
+                            <!-- Nút Âm thanh Bíp -->
+                            <button type="button" onclick="toggleAmThanhQuet()" id="btnAmThanhQuet"
+                                    class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs transition cursor-pointer flex items-center gap-1"
+                                    title="Bật/Tắt âm thanh bíp phản hồi khi quét mã">
+                                <i class="fa-solid fa-volume-high text-neutral-500" id="iconAmThanhQuet"></i>
+                                <span id="txtAmThanhQuet">Bíp: Bật</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Ô NHẬP & NHẬN TÍN HIỆU SÚNG QUÉT MÃ VẠCH -->
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label for="inputBarcodeScanner" class="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
+                                <i class="fa-solid fa-gun text-neutral-500"></i>
+                                <span>Bấm cò súng quét hoặc nhập mã vạch:</span>
+                            </label>
+                            <span class="text-xs text-slate-400">
+                                Nhấn <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-mono font-semibold text-slate-600">Enter</kbd> hoặc phím tắt <kbd class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 text-xs font-mono font-semibold text-slate-600">F2</kbd>
+                            </span>
+                        </div>
+
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-blue-600 text-xl">
+                                <i class="fa-solid fa-barcode"></i>
+                            </span>
+                            <input type="text" id="inputBarcodeScanner" autofocus
+                                   autocomplete="off"
+                                   onkeydown="xuLyEnterBarcode(event)"
+                                   placeholder="Bấm cò súng quét mã vạch (EAN-13, Barcode, SKU...) hoặc nhập rồi Enter..."
+                                   class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full pl-12 pr-28 border-2 font-mono">
+                            <div class="absolute right-1.5 top-1.5 bottom-1.5 flex items-center gap-1">
+                                <button type="button" onclick="thucHienQuetBarcode()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 whitespace-nowrap">
+                                    <i class="fa-solid fa-barcode"></i>
+                                    <span>Quét mã</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Hàng trạng thái & Gợi ý mã test -->
+                        <div class="flex items-center justify-between text-xs text-slate-500 mt-1.5 px-0.5">
+                            <span class="flex items-center gap-1 text-slate-600 font-medium">
+                                <i class="fa-solid fa-circle-check text-emerald-500"></i>
+                                <span>Tự động nhận diện súng quét cầm tay, tự động cộng dồn số lượng (+1).</span>
+                            </span>
+                            <button type="button" onclick="toggleGoiYMaVach()" class="text-blue-600 font-semibold hover:underline cursor-pointer flex items-center gap-1">
+                                <i class="fa-solid fa-wand-magic-sparkles text-xs"></i>
+                                <span>Thử mã mẫu</span>
+                            </button>
+                        </div>
+
+                        <!-- Khung mã vạch mẫu thử nghiệm nhanh (ẩn/hiện) -->
+                        <div id="boxGoiYMaVach" class="mt-2.5 p-3 rounded bg-slate-50 border border-slate-200 hidden space-y-2">
+                            <div class="flex items-center justify-between text-xs font-semibold text-slate-700">
+                                <span><i class="fa-solid fa-tag text-neutral-500 mr-1"></i> Bấm vào mã bên dưới để thử quét ngay lập tức:</span>
+                                <button type="button" onclick="toggleGoiYMaVach()" class="text-slate-400 hover:text-slate-600 text-xs cursor-pointer"></button>
+                            </div>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="thuQuetMaMau('BC-SP-POLO-EXCOOL-01-M1S1')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-xs font-mono font-semibold text-slate-800 transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-barcode text-neutral-500 text-xs"></i> BC-SP-POLO-EXCOOL-01-M1S1 <span class="text-slate-400 font-sans font-normal">(Đen/S)</span>
+                                </button>
+                                <button type="button" onclick="thuQuetMaMau('SP-POLO-EXCOOL-01-DEN-S')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-xs font-mono font-semibold text-slate-800 transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-tag text-emerald-500 text-xs"></i> SP-POLO-EXCOOL-01-DEN-S <span class="text-slate-400 font-sans font-normal">(SKU)</span>
+                                </button>
+                                <button type="button" onclick="thuQuetMaMau('BC-SP-POLO-EXCOOL-01-DO-XL')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-xs font-mono font-semibold text-slate-800 transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-barcode text-neutral-500 text-xs"></i> BC-SP-POLO-EXCOOL-01-DO-XL <span class="text-slate-400 font-sans font-normal">(Đỏ/XL)</span>
+                                </button>
+                                <button type="button" onclick="thuQuetMaMau('BC-SP-POLO-EXCOOL-01-TRANGTINHKHOI-S')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:border-blue-500 hover:bg-blue-50 text-xs font-mono font-semibold text-slate-800 transition cursor-pointer flex items-center gap-1">
+                                    <i class="fa-solid fa-barcode text-neutral-500 text-xs"></i> BC-SP-POLO-EXCOOL-01-TRANGTINHKHOI-S <span class="text-slate-400 font-sans font-normal">(Trắng/S)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Thông báo kết quả quét mã -->
+                        <div id="msgBarcode" class="mt-2 text-xs font-semibold hidden rounded p-3 border"></div>
+
+                        <!-- Khung Camera Webcam soi mã vạch trực tiếp (ẩn/hiện) -->
+                        <div id="boxWebcamScanner" class="hidden mt-3 p-4 bg-slate-900 rounded-lg border border-slate-700 space-y-3">
+                            <div class="flex items-center justify-between text-white">
+                                <div class="flex items-center gap-2">
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                    <span class="text-xs font-semibold flex items-center gap-1.5 text-slate-200">
+                                        <i class="fa-solid fa-camera text-neutral-500"></i> Camera soi mã vạch
+                                    </span>
+                                </div>
+                                <button type="button" onclick="tatCameraWebcam()" class="text-slate-400 hover:text-white text-xs px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 cursor-pointer transition">
+                                    <i class="fa-solid fa-xmark mr-1"></i> Đóng Camera
+                                </button>
+                            </div>
+
+                            <!-- Khung Viewport Camera -->
+                            <div class="relative w-full max-w-sm mx-auto aspect-4/3 rounded overflow-hidden bg-black border border-slate-800 flex items-center justify-center">
+                                <div id="readerWebcamScanner" class="w-full h-full"></div>
+                            </div>
+
+                            <p class="text-xs text-center text-slate-300">
+                                 Đưa mã vạch (EAN-13, Code 128) hoặc QR Code vào giữa khung hình, giữ cách camera khoảng 15-20cm nơi đủ ánh sáng.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- HOẶC CHỌN THỦ CÔNG TỪ HỆ THỐNG (COMBOBOX TÌM KIẾM TRỰC TIẾP) -->
+                    <div class="pt-2 border-t border-slate-100 grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <!-- COMBOBOX SẢN PHẨM GỐC -->
+                        <div class="relative combobox-wrapper" id="wrapper-nhap-sanpham">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center justify-between">
+                                <span>Hoặc chọn theo Sản phẩm gốc:</span>
+                                <span class="text-xs text-blue-600 font-semibold cursor-pointer hover:underline" onclick="toggleComboboxNhap('sanpham')">
+                                    <i class="fa-solid fa-shirt mr-0.5"></i> Danh sách SP
+                                </span>
+                            </label>
+
+                            <!-- Hidden select cho Spring Form & logic JS -->
+                            <select id="selectSanPham" onchange="loadBienTheTheoSanPham(this.value)" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition hidden">
+                                <option value="">-- Chọn sản phẩm --</option>
+                                <option th:each="sp : ${listSanPham}" th:value="${sp.id}" th:text="${sp.tenSanPham + ' (' + sp.maSanPham + ')'}" th:selected="${sanPhamKhoiTao != null and sanPhamKhoiTao == sp.id}"></option>
+                            </select>
+
+                            <!-- Searchable Input Combobox hiển thị trực tiếp -->
+                            <div class="relative flex items-center">
+                                <span class="absolute left-2.5 text-slate-400 text-xs pointer-events-none">
+                                    <i class="fa-solid fa-shirt"></i>
+                                </span>
+                                <input type="text"
+                                       id="input-nhap-sanpham"
+                                       autocomplete="off"
+                                       placeholder="Gõ tìm kiếm tên hoặc mã SP..."
+                                       class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full pl-8 pr-14 cursor-text"
+                                       onfocus="moComboboxNhap('sanpham')"
+                                       onclick="moComboboxNhap('sanpham')"
+                                       oninput="locComboboxNhap('sanpham', this.value)"
+                                       onkeydown="xuLyKeydownComboboxNhap(event, 'sanpham')">
+                                <div class="absolute right-2 flex items-center gap-1">
+                                    <button type="button"
+                                            id="btn-clear-nhap-sanpham"
+                                            onclick="xoaComboboxNhap('sanpham')"
+                                            class="text-slate-400 hover:text-slate-600 text-xs px-1 hidden cursor-pointer"
+                                            title="Xóa lựa chọn"></button>
+                                    <button type="button"
+                                            onclick="toggleComboboxNhap('sanpham')"
+                                            class="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer transition"
+                                            title="Xem tất cả sản phẩm">▾</button>
+                                </div>
+                            </div>
+
+                            <div id="dropdown-nhap-sanpham"
+                                 class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded z-50 max-h-56 overflow-y-auto overscroll-contain hidden divide-y divide-slate-100">
+                            </div>
+                        </div>
+
+                        <!-- COMBOBOX BIẾN THỂ MÀU / SIZE -->
+                        <div class="relative combobox-wrapper" id="wrapper-nhap-bienthe">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1 flex items-center justify-between">
+                                <span>Chọn biến thể Màu / Size:</span>
+                                <span class="text-xs text-blue-600 font-semibold cursor-pointer hover:underline" onclick="toggleComboboxNhap('bienthe')">
+                                    <i class="fa-solid fa-palette mr-0.5"></i> Danh sách SKU
+                                </span>
+                            </label>
+
+                            <!-- Hidden select cho logic JS -->
+                            <select id="selectBienThe" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition hidden">
+                                <option value="">-- Chọn biến thể --</option>
+                            </select>
+
+                            <div class="flex items-center gap-1.5">
+                                <div class="relative flex-1 flex items-center">
+                                    <span class="absolute left-2.5 text-slate-400 text-xs pointer-events-none">
+                                        <i class="fa-solid fa-barcode"></i>
+                                    </span>
+                                    <input type="text"
+                                           id="input-nhap-bienthe"
+                                           autocomplete="off"
+                                           placeholder="Gõ tìm màu, size hoặc SKU..."
+                                           class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full pl-8 pr-14 cursor-text"
+                                           onfocus="moComboboxNhap('bienthe')"
+                                           onclick="moComboboxNhap('bienthe')"
+                                           oninput="locComboboxNhap('bienthe', this.value)"
+                                           onkeydown="xuLyKeydownComboboxNhap(event, 'bienthe')">
+                                    <div class="absolute right-2 flex items-center gap-1">
+                                        <button type="button"
+                                                id="btn-clear-nhap-bienthe"
+                                                onclick="xoaComboboxNhap('bienthe')"
+                                                class="text-slate-400 hover:text-slate-600 text-xs px-1 hidden cursor-pointer"
+                                                title="Xóa lựa chọn"></button>
+                                        <button type="button"
+                                                onclick="toggleComboboxNhap('bienthe')"
+                                                class="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer transition"
+                                                title="Mở danh sách biến thể">▾</button>
+                                    </div>
+                                </div>
+                                <button type="button" onclick="themBienTheTuSelect()" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer inline-flex items-center gap-1 whitespace-nowrap h-9 px-4 text-sm rounded">
+                                    <i class="fa-solid fa-plus"></i>
+                                    <span>Thêm</span>
+                                </button>
+                            </div>
+
+                            <div id="dropdown-nhap-bienthe"
+                                 class="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded z-50 max-h-56 overflow-y-auto overscroll-contain hidden divide-y divide-slate-100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- BẢNG DANH SÁCH MẶT HÀNG NHẬP -->
+            <div class="bg-white rounded-lg border border-slate-200/80 overflow-hidden">
+                <div class="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+                    <div class="flex items-center gap-2">
+                        <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-neutral-500"></i>
+                            <span>Danh sách mặt hàng nhập kho</span>
+                        </h3>
+                        <span id="badgeSoDong" class="text-xs font-semibold bg-blue-100 text-blue-800 inline-flex items-center h-[22px] px-2 rounded">0 mặt hàng</span>
+                    </div>
+
+                    <button type="button" onclick="xoaTatCaMatHang()" class="text-rose-600 hover:text-rose-800 text-xs font-semibold cursor-pointer">
+                        <i class="fa-regular fa-trash-can mr-1"></i> Xóa tất cả
+                    </button>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-700">
+                        <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-semibold">
+                            <tr>
+                                <th class="py-3 px-3 text-center w-12">STT</th>
+                                <th class="py-3 px-4">Sản phẩm &amp; Biến thể</th>
+                                <th class="py-3 px-3 text-center">Tồn hiện tại</th>
+                                <th class="py-3 px-3 text-center w-32">Số lượng nhập</th>
+                                <th class="py-3 px-3 text-right w-36">Giá nhập (₫)</th>
+                                <th class="py-3 px-4 text-right w-40">Thành tiền (₫)</th>
+                                <th class="py-3 px-3 text-center w-16">Xóa</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMatHangNhap" class="divide-y divide-slate-100">
+                            <tr id="rowEmpty">
+                                <td colspan="7" class="text-center py-12 text-slate-400">
+                                    <i class="fa-solid fa-box-open text-3xl mb-2 block text-slate-300"></i>
+                                    Chưa có mặt hàng nào. Hãy gõ mã SKU hoặc chọn sản phẩm ở trên để thêm vào phiếu nhập!
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TỔNG KẾT & HOÀN TẤT PHIẾU NHẬP -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- GHI CHÚ (7 cols) -->
+                <div class="lg:col-span-7 bg-white p-5 rounded-lg border border-slate-200/80 space-y-3">
+                    <label class="block text-xs font-semibold text-slate-700">Ghi chú phiếu nhập kho:</label>
+                    <textarea name="ghiChu" rows="4" placeholder="Nhập số hóa đơn VAT, số chứng từ giao nhận của nhà cung cấp, thông tin người giao hàng..." class="px-3 py-2 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full p-3"></textarea>
+                </div>
+
+                <!-- TỔNG TIỀN & XÁC NHẬN (5 cols) -->
+                <div class="lg:col-span-5 bg-white p-5 rounded-lg border border-slate-200/80 space-y-4">
+                    <div class="flex items-center justify-between text-xs text-slate-600">
+                        <span>Tổng số lượng sản phẩm:</span>
+                        <span id="txtTongSoLuong" class="font-mono font-semibold text-slate-900 text-sm">0 cái</span>
+                    </div>
+
+                    <div class="flex items-center justify-between text-xs text-slate-600 border-t border-slate-100 pt-3">
+                        <span class="font-semibold text-slate-900 text-sm">Tổng tiền thanh toán:</span>
+                        <span id="txtTongTien" class="font-mono font-semibold text-blue-600 text-lg">0 ₫</span>
+                    </div>
+
+                    <!-- TÙY CHỌN HOÀN TẤT NGAY -->
+                    <div class="p-3.5 rounded bg-blue-50/60 border border-blue-200/80 flex items-start gap-3">
+                        <input type="checkbox" id="checkHoanTatNgay" name="hoanTatNgay" value="true" checked class="w-4 h-4 mt-0.5 text-blue-600 rounded cursor-pointer">
+                        <label for="checkHoanTatNgay" class="text-xs text-blue-900 font-semibold cursor-pointer">
+                            Hoàn tất nhập kho ngay lập tức
+                            <span class="block text-xs text-blue-600 font-normal">Hệ thống sẽ tự động cộng số lượng đã nhập vào tồn kho biến thể ngay sau khi lưu.</span>
+                        </label>
+                    </div>
+
+                    <!-- NÚT LƯU PHIẾU -->
+                    <button type="submit" id="btnSubmitPhieu" class="w-full py-3 px-4 rounded bg-slate-900 hover:bg-blue-600 text-white font-semibold text-xs transition cursor-pointer flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk text-amber-400"></i>
+                        <span>Xác nhận lưu phiếu nhập hàng</span>
+                    </button>
+                </div>
+            </div>
+
+        </form>
+
+    </main>
+
+    <!-- JS XỬ LÝ QUÉT BARCODE & BẢNG NHẬP HÀNG -->
+    <script th:inline="javascript">
+        let danhSachMatHang = []; // { bienTheId, maSku, maVach, tenSanPham, tenMauSac, maKichThuoc, anhUrl, tonKhoHienTai, soLuong, giaNhap }
+
+        // =========================================================================
+        // HÀM LOẠI BỎ DẤU TIẾNG VIỆT ĐỂ TÌM KIẾM THÔNG MINH
+        // =========================================================================
+        function boDauTiengViet(str) {
+            if (!str) return '';
+            return str.toString().toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/đ/g, 'd')
+                .replace(/Đ/g, 'd')
+                .trim();
+        }
+
+        // =========================================================================
+        // MODULE COMBOBOX TÌM KIẾM TRỰC TIẾP (NCC, SẢN PHẨM GỐC, BIẾN THỂ SKU)
+        // =========================================================================
+        function moComboboxNhap(prefix, forceReRender = false) {
+            // Đóng tất cả dropdown của các combobox khác
+            document.querySelectorAll('[id^="dropdown-nhap-"]').forEach(d => {
+                if (d.id !== `dropdown-nhap-${prefix}`) d.classList.add('hidden');
+            });
+
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (!dropdown) return;
+
+            const dangDong = dropdown.classList.contains('hidden');
+            dropdown.classList.remove('hidden');
+
+            // Chỉ vẽ lại options khi dropdown đang đóng, hoặc chưa có nội dung, hoặc có cờ forceReRender.
+            // Điều này triệt tiêu hoàn toàn hiện tượng re-render 2 lần liên tiếp khi user vừa focus vừa click gây giật/nhấp nháy.
+            if (dangDong || forceReRender || dropdown.children.length === 0) {
+                renderComboboxNhapOptions(prefix, '');
+            }
+        }
+
+        function toggleComboboxNhap(prefix) {
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (!dropdown) return;
+            if (dropdown.classList.contains('hidden')) {
+                moComboboxNhap(prefix, true);
+                const input = document.getElementById(`input-nhap-${prefix}`);
+                if (input) input.focus();
+            } else {
+                dropdown.classList.add('hidden');
+            }
+        }
+
+        function locComboboxNhap(prefix, kw) {
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (dropdown) dropdown.classList.remove('hidden');
+
+            const btnClear = document.getElementById(`btn-clear-nhap-${prefix}`);
+            if (btnClear) btnClear.classList.toggle('hidden', !kw.trim());
+
+            renderComboboxNhapOptions(prefix, kw);
+        }
+
+        function xoaComboboxNhap(prefix) {
+            const input = document.getElementById(`input-nhap-${prefix}`);
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            const btnClear = document.getElementById(`btn-clear-nhap-${prefix}`);
+            if (btnClear) btnClear.classList.add('hidden');
+
+            if (prefix === 'ncc') {
+                const sel = document.getElementById('selectNhaCungCap');
+                if (sel) {
+                    sel.value = '';
+                    thayDoiNhaCungCap(sel);
+                }
+            } else if (prefix === 'sanpham') {
+                const sel = document.getElementById('selectSanPham');
+                if (sel) {
+                    sel.value = '';
+                    loadBienTheTheoSanPham('');
+                }
+                xoaComboboxNhap('bienthe');
+            } else if (prefix === 'bienthe') {
+                const sel = document.getElementById('selectBienThe');
+                if (sel) sel.value = '';
+            }
+
+            moComboboxNhap(prefix, true);
+        }
+
+        function chonComboboxNhap(prefix, val, text) {
+            const input = document.getElementById(`input-nhap-${prefix}`);
+            if (input) input.value = text || '';
+
+            const btnClear = document.getElementById(`btn-clear-nhap-${prefix}`);
+            if (btnClear) btnClear.classList.toggle('hidden', !text);
+
+            if (prefix === 'ncc') {
+                const sel = document.getElementById('selectNhaCungCap');
+                if (sel) {
+                    sel.value = val || '';
+                    thayDoiNhaCungCap(sel);
+                }
+            } else if (prefix === 'sanpham') {
+                const sel = document.getElementById('selectSanPham');
+                if (sel) {
+                    sel.value = val || '';
+                    loadBienTheTheoSanPham(val);
+                }
+                xoaComboboxNhap('bienthe');
+            } else if (prefix === 'bienthe') {
+                const sel = document.getElementById('selectBienThe');
+                if (sel) sel.value = val || '';
+            }
+
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (dropdown) dropdown.classList.add('hidden');
+        }
+
+        function renderComboboxNhapOptions(prefix, filterKw) {
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (!dropdown) return;
+            dropdown.innerHTML = '';
+            const kw = boDauTiengViet(filterKw);
+            let count = 0;
+
+            if (prefix === 'ncc') {
+                const sel = document.getElementById('selectNhaCungCap');
+                if (!sel) return;
+                const opts = Array.from(sel.options).filter(o => o.value !== '');
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between sticky top-0 z-10';
+                header.innerHTML = `<span><i class="fa-solid fa-building mr-1 text-neutral-500"></i> Đối tác cung ứng</span><span id="nhap-ncc-count">${opts.length} nhà cung cấp</span>`;
+                dropdown.appendChild(header);
+
+                opts.forEach(opt => {
+                    const text = opt.text;
+                    const sdt = opt.getAttribute('data-sdt') || '';
+                    const diaChi = opt.getAttribute('data-diachi') || '';
+                    const chinhHang = opt.getAttribute('data-chinhhang') === 'true';
+                    const fullSearch = boDauTiengViet(`${text} ${sdt} ${diaChi}`);
+
+                    if (!kw || fullSearch.includes(kw)) {
+                        count++;
+                        const isSelected = String(sel.value) === String(opt.value);
+                        const row = document.createElement('div');
+                        row.className = `px-3.5 py-2.5 hover:bg-blue-50 cursor-pointer transition flex items-center justify-between text-xs border-b border-slate-100 last:border-b-0 ${isSelected ? 'bg-blue-50/70 font-bold text-blue-700' : 'text-slate-800'}`;
+                        row.innerHTML = `
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-1.5 font-semibold">
+                                    ${chinhHang ? '<span class="text-xs font-semibold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">★ CHÍNH HÃNG</span>' : ''}
+                                    <span>${text}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 flex items-center gap-2">
+                                    ${sdt ? `<span><i class="fa-solid fa-phone text-xs text-neutral-500 mr-1"></i>${sdt}</span>` : ''}
+                                    ${diaChi ? `<span class="truncate max-w-[260px]"><i class="fa-solid fa-location-dot text-xs text-neutral-500 mr-1"></i>${diaChi}</span>` : ''}
+                                </div>
+                            </div>
+                            ${isSelected ? '<i class="fa-solid fa-check text-neutral-500 font-semibold ml-2"></i>' : ''}
+                        `;
+                        row.onclick = () => chonComboboxNhap('ncc', opt.value, opt.text);
+                        dropdown.appendChild(row);
+                    }
+                });
+
+                const countEl = document.getElementById('nhap-ncc-count');
+                if (countEl) countEl.innerText = `${count} đối tác`;
+            } else if (prefix === 'sanpham') {
+                const sel = document.getElementById('selectSanPham');
+                if (!sel) return;
+                const opts = Array.from(sel.options).filter(o => o.value !== '');
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between sticky top-0 z-10';
+                header.innerHTML = `<span><i class="fa-solid fa-shirt mr-1 text-neutral-500"></i> Sản phẩm gốc</span><span id="nhap-sp-count">${opts.length} sản phẩm</span>`;
+                dropdown.appendChild(header);
+
+                opts.forEach(opt => {
+                    const text = opt.text;
+                    const fullSearch = boDauTiengViet(text);
+
+                    if (!kw || fullSearch.includes(kw)) {
+                        count++;
+                        const isSelected = String(sel.value) === String(opt.value);
+                        const row = document.createElement('div');
+                        row.className = `px-3.5 py-2 hover:bg-blue-50 cursor-pointer transition flex items-center justify-between text-xs border-b border-slate-100 last:border-b-0 ${isSelected ? 'bg-blue-50/70 font-bold text-blue-700' : 'text-slate-800'}`;
+                        row.innerHTML = `
+                            <div class="flex items-center gap-2 font-medium">
+                                <i class="fa-solid fa-shirt text-neutral-500 text-xs"></i>
+                                <span>${text}</span>
+                            </div>
+                            ${isSelected ? '<i class="fa-solid fa-check text-neutral-500 font-semibold ml-2"></i>' : ''}
+                        `;
+                        row.onclick = () => chonComboboxNhap('sanpham', opt.value, opt.text);
+                        dropdown.appendChild(row);
+                    }
+                });
+
+                const countEl = document.getElementById('nhap-sp-count');
+                if (countEl) countEl.innerText = `${count} sản phẩm`;
+            } else if (prefix === 'bienthe') {
+                const selSp = document.getElementById('selectSanPham');
+                const sel = document.getElementById('selectBienThe');
+                if (!selSp || !selSp.value) {
+                    dropdown.innerHTML = `
+                        <div class="p-4 text-center text-xs text-slate-400 space-y-2">
+                            <i class="fa-solid fa-hand-pointer text-slate-300 text-base block"></i>
+                            <p class="font-semibold text-slate-600">Vui lòng chọn <b>Sản phẩm gốc</b> trước để xem biến thể</p>
+                            <button type="button" onclick="moComboboxNhap('sanpham', true); document.getElementById('input-nhap-sanpham')?.focus();" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-blue-50 text-blue-600 font-semibold hover:bg-blue-100 transition cursor-pointer text-xs">
+                                <i class="fa-solid fa-shirt"></i> Chọn Sản phẩm gốc ngay
+                            </button>
+                        </div>`;
+                    return;
+                }
+
+                const opts = Array.from(sel.options).filter(o => o.value !== '');
+                if (opts.length === 0) {
+                    dropdown.innerHTML = `
+                        <div class="p-4 text-center text-xs text-slate-400 space-y-1">
+                            <i class="fa-solid fa-box-open text-slate-300 text-base"></i>
+                            <p class="font-semibold">Sản phẩm này chưa có biến thể nào trong hệ thống</p>
+                        </div>`;
+                    return;
+                }
+
+                const header = document.createElement('div');
+                header.className = 'px-3 py-1.5 bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-500 uppercase flex items-center justify-between sticky top-0 z-10';
+                header.innerHTML = `<span><i class="fa-solid fa-barcode mr-1 text-neutral-500"></i> Phân loại Màu / Size</span><span id="nhap-bt-count">${opts.length} biến thể</span>`;
+                dropdown.appendChild(header);
+
+                opts.forEach(opt => {
+                    const text = opt.text;
+                    const sku = opt.getAttribute('data-sku') || '';
+                    const mavach = opt.getAttribute('data-mavach') || '';
+                    const mau = opt.getAttribute('data-mau') || '';
+                    const size = opt.getAttribute('data-size') || '';
+                    const ton = opt.getAttribute('data-ton') || '0';
+                    const giaBan = opt.getAttribute('data-giaban') || '0';
+                    const fullSearch = boDauTiengViet(`${text} ${sku} ${mavach} ${mau} ${size}`);
+
+                    if (!kw || fullSearch.includes(kw)) {
+                        count++;
+                        const isSelected = String(sel.value) === String(opt.value);
+                        const row = document.createElement('div');
+                        row.className = `px-3.5 py-2 hover:bg-blue-50 cursor-pointer transition flex items-center justify-between text-xs border-b border-slate-100 last:border-b-0 ${isSelected ? 'bg-blue-50/70 font-bold text-blue-700' : 'text-slate-800'}`;
+                        row.innerHTML = `
+                            <div class="space-y-0.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-slate-900">${mau} / ${size}</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-xs text-slate-600">SKU: ${sku}</span>
+                                </div>
+                                <div class="text-xs text-slate-500 flex items-center gap-2">
+                                    <span>Tồn kho: <b class="${parseInt(ton) <= 5 ? 'text-amber-600 font-bold' : 'text-slate-700'}">${ton}</b></span>
+                                    <span>•</span>
+                                    <span>Giá bán: <b>${new Intl.NumberFormat('vi-VN').format(giaBan)} đ</b></span>
+                                </div>
+                            </div>
+                            ${isSelected ? '<i class="fa-solid fa-check text-neutral-500 font-semibold ml-2"></i>' : ''}
+                        `;
+                        row.onclick = () => chonComboboxNhap('bienthe', opt.value, opt.text);
+                        dropdown.appendChild(row);
+                    }
+                });
+
+                const countEl = document.getElementById('nhap-bt-count');
+                if (countEl) countEl.innerText = `${count} biến thể`;
+            }
+
+            if (count === 0 && prefix !== 'bienthe') {
+                const empty = document.createElement('div');
+                empty.className = 'p-4 text-center text-xs text-slate-400';
+                empty.innerHTML = `<i class="fa-solid fa-magnifying-glass mr-1"></i> Không tìm thấy kết quả phù hợp cho "<b>${filterKw}</b>"`;
+                dropdown.appendChild(empty);
+            }
+        }
+
+        function xuLyKeydownComboboxNhap(e, prefix) {
+            const dropdown = document.getElementById(`dropdown-nhap-${prefix}`);
+            if (!dropdown) return;
+            if (e.key === 'Escape') {
+                dropdown.classList.add('hidden');
+                return;
+            }
+            if (dropdown.classList.contains('hidden')) {
+                if (e.key === 'ArrowDown' || e.key === 'Enter') {
+                    moComboboxNhap(prefix);
+                }
+                return;
+            }
+
+            const items = dropdown.querySelectorAll('.cursor-pointer');
+            if (items.length === 0) return;
+
+            let activeIdx = -1;
+            items.forEach((it, idx) => {
+                if (it.classList.contains('ring-2') || it.classList.contains('ring-blue-500')) activeIdx = idx;
+            });
+
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                activeIdx = (activeIdx + 1) % items.length;
+                highlightComboboxItem(items, activeIdx);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                activeIdx = (activeIdx - 1 + items.length) % items.length;
+                highlightComboboxItem(items, activeIdx);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (activeIdx >= 0 && activeIdx < items.length) {
+                    items[activeIdx].click();
+                } else if (items.length > 0) {
+                    items[0].click();
+                }
+            }
+        }
+
+        function highlightComboboxItem(items, idx) {
+            items.forEach((it, i) => {
+                if (i === idx) {
+                    it.classList.add('ring-2', 'ring-blue-500', 'bg-blue-50');
+                    it.scrollIntoView({ block: 'nearest' });
+                } else {
+                    it.classList.remove('ring-2', 'ring-blue-500');
+                }
+            });
+        }
+
+        function thayDoiNhaCungCap(select) {
+            const opt = select.options[select.selectedIndex];
+            if (!opt || !opt.value) {
+                document.getElementById('nccDiaChi').innerText = 'Vui lòng chọn nhà cung cấp';
+                return;
+            }
+            const chinhHang = opt.getAttribute('data-chinhhang') === 'true';
+            const diaChi = opt.getAttribute('data-diachi') || 'Chưa có địa chỉ';
+            const sdt = opt.getAttribute('data-sdt') || '';
+
+            const badge = document.getElementById('nccBadgeHang');
+            if (chinhHang) {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-black bg-blue-100 text-blue-800';
+                badge.innerHTML = '<i class="fa-solid fa-badge-check text-neutral-500 mr-1"></i>Nhà phân phối chính hãng';
+            } else {
+                badge.className = 'px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700';
+                badge.innerText = 'Nhà cung cấp thường';
+            }
+            document.getElementById('nccDiaChi').innerText = `${diaChi} ${sdt ? ' • SĐT: ' + sdt : ''}`;
+        }
+
+        // =========================================================================
+        // QUÉT MÃ VẠCH QUA WEBCAM CAMERA MÁY TÍNH (HTML5-QRCODE)
+        // =========================================================================
+        let html5QrCode = null;
+        let dangBatCamera = false;
+
+        function batTatCameraWebcam() {
+            if (dangBatCamera) {
+                tatCameraWebcam();
+            } else {
+                batCameraWebcam();
+            }
+        }
+
+        function batCameraWebcam() {
+            const box = document.getElementById('boxWebcamScanner');
+            const txt = document.getElementById('txtBtnCamera');
+            const btn = document.getElementById('btnToggleCamera');
+            if (!box) return;
+
+            if (typeof Html5Qrcode === 'undefined') {
+                alert('Thư viện quét camera đang được tải, vui lòng thử lại sau 2 giây!');
+                return;
+            }
+
+            box.classList.remove('hidden');
+            dangBatCamera = true;
+            if (txt) txt.innerText = 'Tắt Camera';
+            if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-[11px] transition cursor-pointer flex items-center gap-1 shadow-2xs border border-rose-200';
+
+            try {
+                if (!html5QrCode) {
+                    html5QrCode = new Html5Qrcode("readerWebcamScanner");
+                }
+
+                const config = {
+                    fps: 15,
+                    qrbox: { width: 280, height: 160 },
+                    aspectRatio: 1.333334
+                };
+
+                html5QrCode.start(
+                    { facingMode: "environment" },
+                    config,
+                    (decodedText, decodedResult) => {
+                        // Quét thành công
+                        tatCameraWebcam();
+                        const input = document.getElementById('inputBarcodeScanner');
+                        if (input) {
+                            input.value = decodedText;
+                            thucHienQuetBarcode();
+                        }
+                    },
+                    (errorMessage) => {
+                        // Frame scan loop
+                    }
+                ).catch(err => {
+                    console.warn("Lỗi mở camera:", err);
+                    box.classList.add('hidden');
+                    dangBatCamera = false;
+                    if (txt) txt.innerText = 'Camera';
+                    if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition cursor-pointer flex items-center gap-1 shadow-2xs border border-blue-200';
+
+                    if (err.name === 'NotAllowedError' || err.toString().includes('NotAllowedError') || err.toString().includes('Permission')) {
+                        alert('Trình duyệt chưa được cấp quyền truy cập Camera! Vui lòng bấm vào biểu tượng ổ khóa / camera trên thanh địa chỉ URL của trình duyệt để Cấp quyền (Allow camera).');
+                    } else if (err.name === 'NotFoundError' || err.toString().includes('NotFoundError') || err.toString().includes('DevicesNotFoundError')) {
+                        alert('Máy tính của bạn hiện không tìm thấy thiết bị Camera/Webcam nào! Bạn có thể dùng súng quét mã vạch USB hoặc bấm nút "Thử mã mẫu".');
+                    } else {
+                        alert('Không thể mở camera: ' + (err.message || err));
+                    }
+                });
+            } catch (e) {
+                alert('Lỗi khởi tạo camera: ' + e.message);
+            }
+        }
+
+        function tatCameraWebcam() {
+            const box = document.getElementById('boxWebcamScanner');
+            const txt = document.getElementById('txtBtnCamera');
+            const btn = document.getElementById('btnToggleCamera');
+
+            if (html5QrCode && dangBatCamera) {
+                html5QrCode.stop().then(() => {
+                    dangBatCamera = false;
+                    if (box) box.classList.add('hidden');
+                    if (txt) txt.innerText = 'Camera';
+                    if (btn) btn.className = 'px-2.5 py-1 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-[11px] transition cursor-pointer flex items-center gap-1 shadow-2xs border border-blue-200';
+                }).catch(err => {
+                    dangBatCamera = false;
+                    if (box) box.classList.add('hidden');
+                    if (txt) txt.innerText = 'Camera';
+                });
+            } else {
+                dangBatCamera = false;
+                if (box) box.classList.add('hidden');
+                if (txt) txt.innerText = 'Camera';
+            }
+        }
+
+        // =========================================================================
+        // HỆ THỐNG ÂM THANH PHẢN HỒI KHI QUÉT MÃ VẠCH (WEB AUDIO API NATIVE)
+        // =========================================================================
+        let amThanhQuetBat = true;
+
+        function toggleAmThanhQuet() {
+            amThanhQuetBat = !amThanhQuetBat;
+            const icon = document.getElementById('iconAmThanhQuet');
+            const txt = document.getElementById('txtAmThanhQuet');
+            if (amThanhQuetBat) {
+                if (icon) icon.className = 'fa-solid fa-volume-high text-blue-600';
+                if (txt) txt.innerText = 'Bíp: Bật';
+                phatAmThanhQuet(true);
+            } else {
+                if (icon) icon.className = 'fa-solid fa-volume-xmark text-slate-400';
+                if (txt) txt.innerText = 'Bíp: Tắt';
+            }
+        }
+
+        function phatAmThanhQuet(thanhCong = true) {
+            if (!amThanhQuetBat) return;
+            try {
+                const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                if (!AudioCtx) return;
+                const ctx = new AudioCtx();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (thanhCong) {
+                    // Tiếng Bíp thanh thoát chuẩn máy quét siêu thị POS (1760Hz - tone A6)
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(1760, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.15, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.08);
+                } else {
+                    // Tiếng Buzz cảnh báo khi quét sai mã / không tìm thấy (220Hz)
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, ctx.currentTime);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.2);
+                    osc.start(ctx.currentTime);
+                    osc.stop(ctx.currentTime + 0.2);
+                }
+            } catch (err) {
+                // Trình duyệt không hỗ trợ hoặc chặn audio
+            }
+        }
+
+        function toggleGoiYMaVach() {
+            const box = document.getElementById('boxGoiYMaVach');
+            if (box) box.classList.toggle('hidden');
+        }
+
+        function thuQuetMaMau(ma) {
+            const input = document.getElementById('inputBarcodeScanner');
+            if (input) {
+                input.value = ma;
+                thucHienQuetBarcode();
+            }
+        }
+
+        // KHI ẤN ENTER Ở Ô QUÉT MÃ VẠCH
+        function xuLyEnterBarcode(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                thucHienQuetBarcode();
+            }
+        }
+
+        function thucHienQuetBarcode() {
+            const input = document.getElementById('inputBarcodeScanner');
+            const ma = input.value.trim();
+            const msg = document.getElementById('msgBarcode');
+            if (!ma) return;
+
+            msg.classList.remove('hidden');
+            msg.className = 'mt-2 text-xs font-semibold rounded-xl p-3 bg-blue-50 border border-blue-200 text-blue-800 flex items-center gap-2';
+            msg.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-neutral-500"></i> Đang tra cứu mã vạch: <b class="font-mono">' + ma + '</b>...';
+
+            fetch(`/admin/nhap-hang/api/quet-barcode?maQuet=${encodeURIComponent(ma)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.found) {
+                        phatAmThanhQuet(true);
+                        themMatHangVaoBang({
+                            bienTheId: data.bienTheId,
+                            maSku: data.maSku,
+                            maVach: data.maVach || ma,
+                            tenSanPham: data.tenSanPham,
+                            tenMauSac: data.tenMauSac,
+                            maKichThuoc: data.maKichThuoc,
+                            anhUrl: data.anhUrl,
+                            tonKhoHienTai: data.tonKhoHienTai || 0,
+                            soLuong: 1,
+                            giaNhap: data.giaGocGoiY || (data.giaBan * 0.6)
+                        });
+
+                        const itemHienTai = danhSachMatHang.find(x => x.bienTheId === data.bienTheId);
+                        const sl = itemHienTai ? itemHienTai.soLuong : 1;
+
+                        msg.className = 'mt-2 text-xs font-bold rounded-xl p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between shadow-2xs';
+                        msg.innerHTML = `
+                            <div class="flex items-center gap-2.5">
+                                <i class="fa-solid fa-circle-check text-emerald-600 text-lg"></i>
+                                <div>
+                                    <div class="text-xs">Đã nhận diện: <span class="font-semibold text-slate-900">${data.tenSanPham}</span> (${data.tenMauSac} / ${data.maKichThuoc})</div>
+                                    <div class="text-xs text-emerald-700 font-normal mt-0.5 flex items-center gap-2">
+                                        <span>Mã vạch: <b class="font-mono font-semibold">${data.maVach || ma}</b></span>
+                                        <span>&bull;</span>
+                                        <span>SKU: <b class="font-mono font-semibold">${data.maSku}</b></span>
+                                        <span>&bull;</span>
+                                        <span>Tồn kho hiện tại: <b>${data.tonKhoHienTai || 0}</b></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-right pl-3 border-l border-emerald-200">
+                                <span class="text-xs text-emerald-600 font-semibold block">Số lượng nhập</span>
+                                <span class="font-mono text-base font-semibold text-emerald-700">${sl} cái</span>
+                            </div>
+                        `;
+                        input.value = '';
+                        input.focus();
+                    } else {
+                        phatAmThanhQuet(false);
+                        msg.className = 'mt-2 text-xs font-bold rounded-xl p-3 bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2 shadow-2xs';
+                        msg.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i><span>Không tìm thấy sản phẩm nào có mã vạch / SKU: <b class="font-mono">' + ma + '</b>! Vui lòng kiểm tra lại.</span>';
+                        input.select();
+                    }
+                })
+                .catch(err => {
+                    phatAmThanhQuet(false);
+                    msg.className = 'mt-2 text-xs font-bold rounded-xl p-3 bg-rose-50 border border-rose-200 text-rose-800 flex items-center gap-2 shadow-2xs';
+                    msg.innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i><span>Lỗi kết nối máy chủ: ' + err.message + '</span>';
+                });
+        }
+
+        // =========================================================================
+        // LẮNG NGHE TỰ ĐỘNG SÚNG QUÉT MÃ VẠCH (GLOBAL BARCODE GUN INTERCEPTOR)
+        // =========================================================================
+        let barcodeBuffer = '';
+        let lastCharTimestamp = 0;
+
+        window.addEventListener('keydown', (e) => {
+            // Phím tắt F2: Focus nhanh vào ô quét mã vạch
+            if (e.key === 'F2') {
+                e.preventDefault();
+                const input = document.getElementById('inputBarcodeScanner');
+                if (input) {
+                    input.focus();
+                    input.select();
+                }
+                return;
+            }
+
+            const activeEl = document.activeElement;
+            // Nếu con trỏ đang ở ô input quét mã vạch thì để ô xử lý tự nhiên
+            if (activeEl && activeEl.id === 'inputBarcodeScanner') {
+                return;
+            }
+
+            // Nếu người dùng đang nhập ở các ô input khác
+            const isTypingElsewhere = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA');
+
+            const now = Date.now();
+            if (now - lastCharTimestamp > 60) {
+                barcodeBuffer = '';
+            }
+            lastCharTimestamp = now;
+
+            if (e.key === 'Enter') {
+                if (barcodeBuffer.length >= 3) {
+                    e.preventDefault();
+                    const input = document.getElementById('inputBarcodeScanner');
+                    if (input) {
+                        input.value = barcodeBuffer;
+                        thucHienQuetBarcode();
+                    }
+                    barcodeBuffer = '';
+                }
+            } else if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                // Súng quét mã vạch bắn phím với khoảng cách cực ngắn (<40ms)
+                if (!isTypingElsewhere || (now - lastCharTimestamp < 45 && barcodeBuffer.length > 0)) {
+                    barcodeBuffer += e.key;
+                }
+            }
+        });
+
+        function loadBienTheTheoSanPham(spId, selectedBtId) {
+            const selectBt = document.getElementById('selectBienThe');
+            selectBt.innerHTML = '<option value="">-- Đang tải biến thể... --</option>';
+            const inputBt = document.getElementById('input-nhap-bienthe');
+            const btnClearBt = document.getElementById('btn-clear-nhap-bienthe');
+
+            if (!spId) {
+                selectBt.innerHTML = '<option value="">-- Chọn biến thể --</option>';
+                if (inputBt) inputBt.value = '';
+                if (btnClearBt) btnClearBt.classList.add('hidden');
+                return;
+            }
+
+            fetch(`/admin/nhap-hang/api/bien-the-theo-san-pham?sanPhamId=${spId}`)
+                .then(res => res.json())
+                .then(list => {
+                    selectBt.innerHTML = '<option value="">-- Chọn biến thể --</option>';
+                    let matchedOpt = null;
+                    list.forEach(bt => {
+                        const opt = document.createElement('option');
+                        opt.value = bt.id;
+                        opt.text = `${bt.tenMauSac} / ${bt.maKichThuoc} (SKU: ${bt.maSku}) - Tồn: ${bt.soLuong}`;
+                        opt.setAttribute('data-sku', bt.maSku);
+                        opt.setAttribute('data-mavach', bt.maVach || '');
+                        opt.setAttribute('data-mau', bt.tenMauSac);
+                        opt.setAttribute('data-size', bt.maKichThuoc);
+                        opt.setAttribute('data-ton', bt.soLuong);
+                        opt.setAttribute('data-giaban', bt.giaBan || 0);
+                        opt.setAttribute('data-giagoc', bt.giaNhapGoiY != null ? bt.giaNhapGoiY : Math.round((bt.giaBan || 0) * 0.6));
+                        opt.setAttribute('data-anh', bt.anhUrl || '');
+                        if (selectedBtId && String(bt.id) === String(selectedBtId)) {
+                            opt.selected = true;
+                            matchedOpt = opt;
+                        }
+                        selectBt.appendChild(opt);
+                    });
+
+                    if (matchedOpt && inputBt) {
+                        inputBt.value = matchedOpt.text;
+                        if (btnClearBt) btnClearBt.classList.remove('hidden');
+                    } else if (inputBt) {
+                        inputBt.value = '';
+                        if (btnClearBt) btnClearBt.classList.add('hidden');
+                    }
+                })
+                .catch(err => {
+                    selectBt.innerHTML = '<option value="">-- Lỗi tải biến thể --</option>';
+                    if (inputBt) inputBt.value = '';
+                    if (btnClearBt) btnClearBt.classList.add('hidden');
+                });
+        }
+
+        function themBienTheTuSelect() {
+            const selectSp = document.getElementById('selectSanPham');
+            const selectBt = document.getElementById('selectBienThe');
+            const btId = selectBt.value;
+            if (!btId) {
+                alert('Vui lòng chọn biến thể muốn thêm!');
+                return;
+            }
+
+            const opt = selectBt.options[selectBt.selectedIndex];
+            const tenSp = selectSp.options[selectSp.selectedIndex].text;
+
+            themMatHangVaoBang({
+                bienTheId: parseInt(btId),
+                maSku: opt.getAttribute('data-sku'),
+                maVach: opt.getAttribute('data-mavach'),
+                tenSanPham: tenSp,
+                tenMauSac: opt.getAttribute('data-mau'),
+                maKichThuoc: opt.getAttribute('data-size'),
+                anhUrl: opt.getAttribute('data-anh') || '',
+                tonKhoHienTai: parseInt(opt.getAttribute('data-ton') || 0),
+                soLuong: 1,
+                giaNhap: parseFloat(opt.getAttribute('data-giagoc') || 100000)
+            });
+        }
+
+        function themMatHangVaoBang(item) {
+            // Kiểm tra nếu đã có trong danh sách thì tăng số lượng lên 1 (hoặc số lượng truyền vào)
+            const tonTai = danhSachMatHang.find(x => x.bienTheId === item.bienTheId);
+            if (tonTai) {
+                tonTai.soLuong += (item.soLuong && item.soLuong > 1 ? item.soLuong : 1);
+            } else {
+                danhSachMatHang.push(item);
+            }
+            capNhatGiaoDienBang();
+
+            // Hiệu ứng nhấp nháy sáng dòng vừa quét để nhân viên kho dễ nhìn
+            setTimeout(() => {
+                const targetRow = document.getElementById(`rowMatHang_${item.bienTheId}`);
+                if (targetRow) {
+                    targetRow.classList.remove('row-scanned-flash');
+                    void targetRow.offsetWidth; // Trigger DOM reflow
+                    targetRow.classList.add('row-scanned-flash');
+                    targetRow.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+            }, 30);
+        }
+
+        function capNhatGiaoDienBang() {
+            const tbody = document.getElementById('tbodyMatHangNhap');
+            const emptyRow = document.getElementById('rowEmpty');
+            const badgeSoDong = document.getElementById('badgeSoDong');
+
+            if (danhSachMatHang.length === 0) {
+                tbody.innerHTML = `
+                    <tr id="rowEmpty">
+                        <td colspan="7" class="text-center py-12 text-slate-400">
+                            <i class="fa-solid fa-box-open text-3xl mb-2 block text-slate-300"></i>
+                            Chưa có mặt hàng nào. Hãy quét mã vạch Barcode hoặc chọn sản phẩm ở trên để thêm vào phiếu nhập!
+                        </td>
+                    </tr>`;
+                badgeSoDong.innerText = '0 mặt hàng';
+                tinhTongToanPhieu();
+                return;
+            }
+
+            badgeSoDong.innerText = `${danhSachMatHang.length} mặt hàng`;
+            tbody.innerHTML = '';
+
+            danhSachMatHang.forEach((item, index) => {
+                const tr = document.createElement('tr');
+                tr.id = `rowMatHang_${item.bienTheId}`;
+                tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
+
+                const thanhTien = item.soLuong * item.giaNhap;
+
+                tr.innerHTML = `
+                    <td class="py-3 px-3 text-center font-mono font-semibold text-slate-400">${index + 1}</td>
+                    <td class="py-3 px-4">
+                        <div class="font-semibold text-slate-900 leading-tight">${item.tenSanPham}</div>
+                        <div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 mt-1">
+                            <span class="font-mono font-semibold text-blue-600">${item.maSku}</span>
+                            ${item.maVach ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 font-mono text-xs text-slate-700 font-semibold flex items-center gap-1 border border-slate-200"><i class="fa-solid fa-barcode text-neutral-500 text-xs"></i>${item.maVach}</span>` : ''}
+                            <span>&bull;</span>
+                            <span>Màu: <b>${item.tenMauSac}</b></span>
+                            <span>&bull;</span>
+                            <span>Size: <b>${item.maKichThuoc}</b></span>
+                        </div>
+                        <input type="hidden" name="bienTheIds" value="${item.bienTheId}">
+                        <input type="hidden" name="maVachs" value="${item.maVach || ''}">
+                    </td>
+                    <td class="py-3 px-3 text-center font-mono font-semibold text-slate-600">
+                        ${item.tonKhoHienTai}
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <input type="number" name="soLuongs" min="1" value="${item.soLuong}"
+                               onchange="capNhatSoLuong(${item.bienTheId}, this.value)"
+                               class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-20 text-center font-mono">
+                    </td>
+                    <td class="py-3 px-3 text-right">
+                        <input type="number" name="giaNhaps" min="0" step="1000" value="${item.giaNhap}"
+                               onchange="capNhatGiaNhap(${item.bienTheId}, this.value)"
+                               class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-28 text-right font-mono text-blue-600">
+                    </td>
+                    <td class="py-3 px-4 text-right font-mono font-semibold text-slate-900" id="thanhTien_${item.bienTheId}">
+                        ${new Intl.NumberFormat('vi-VN').format(thanhTien)} ₫
+                    </td>
+                    <td class="py-3 px-3 text-center">
+                        <button type="button" onclick="xoaMatHang(${item.bienTheId})" class="p-1.5 text-rose-500 hover:text-rose-700 rounded-lg hover:bg-rose-50 cursor-pointer" title="Xóa mặt hàng này">
+                            <i class="fa-regular fa-trash-can"></i>
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            tinhTongToanPhieu();
+        }
+
+        function capNhatSoLuong(bienTheId, sl) {
+            const item = danhSachMatHang.find(x => x.bienTheId === bienTheId);
+            if (item) {
+                item.soLuong = parseInt(sl) || 1;
+                const thanhTien = item.soLuong * item.giaNhap;
+                const spanTt = document.getElementById(`thanhTien_${bienTheId}`);
+                if (spanTt) spanTt.innerText = new Intl.NumberFormat('vi-VN').format(thanhTien) + ' ₫';
+                tinhTongToanPhieu();
+            }
+        }
+
+        function capNhatGiaNhap(bienTheId, gia) {
+            const item = danhSachMatHang.find(x => x.bienTheId === bienTheId);
+            if (item) {
+                item.giaNhap = parseFloat(gia) || 0;
+                const thanhTien = item.soLuong * item.giaNhap;
+                const spanTt = document.getElementById(`thanhTien_${bienTheId}`);
+                if (spanTt) spanTt.innerText = new Intl.NumberFormat('vi-VN').format(thanhTien) + ' ₫';
+                tinhTongToanPhieu();
+            }
+        }
+
+        function xoaMatHang(bienTheId) {
+            danhSachMatHang = danhSachMatHang.filter(x => x.bienTheId !== bienTheId);
+            capNhatGiaoDienBang();
+        }
+
+        function xoaTatCaMatHang() {
+            if (danhSachMatHang.length === 0) return;
+            if (confirm('Bạn có chắc muốn xóa tất cả mặt hàng trong phiếu nhập?')) {
+                danhSachMatHang = [];
+                capNhatGiaoDienBang();
+            }
+        }
+
+        function tinhTongToanPhieu() {
+            let tongSl = 0;
+            let tongTien = 0;
+            danhSachMatHang.forEach(item => {
+                tongSl += (item.soLuong || 0);
+                tongTien += (item.soLuong * item.giaNhap);
+            });
+
+            document.getElementById('txtTongSoLuong').innerText = `${tongSl} cái`;
+            document.getElementById('txtTongTien').innerText = new Intl.NumberFormat('vi-VN').format(tongTien) + ' ₫';
+        }
+
+        function validateFormNhap(e) {
+            const selectNcc = document.getElementById('selectNhaCungCap');
+            if (!selectNcc.value) {
+                alert('Vui lòng chọn Nhà Cung Cấp!');
+                const inputNcc = document.getElementById('input-nhap-ncc');
+                if (inputNcc) {
+                    inputNcc.focus();
+                    moComboboxNhap('ncc');
+                } else {
+                    selectNcc.focus();
+                }
+                return false;
+            }
+            if (danhSachMatHang.length === 0) {
+                alert('Vui lòng nhập mã SKU hoặc chọn ít nhất một mặt hàng để nhập kho!');
+                document.getElementById('inputBarcodeScanner').focus();
+                return false;
+            }
+            return true;
+        }
+
+        /*<![CDATA[*/
+        const bienTheKhoiTaoData = /*[[${bienTheKhoiTaoDto}]]*/ null;
+        const sanPhamKhoiTaoId = /*[[${sanPhamKhoiTao}]]*/ null;
+        const bienTheKhoiTaoId = /*[[${bienTheIdKhoiTao}]]*/ null;
+        /*]]>*/
+
+        // Tự động trigger khi trang load (Hỗ trợ chuyển thẳng từ Dashboard khi cảnh báo sắp hết hàng)
+        window.addEventListener('DOMContentLoaded', () => {
+            // 0. Đồng bộ các combobox tìm kiếm trực tiếp với giá trị khởi tạo
+            const selectNcc = document.getElementById('selectNhaCungCap');
+            if (selectNcc && selectNcc.value) {
+                thayDoiNhaCungCap(selectNcc);
+                const optNcc = selectNcc.options[selectNcc.selectedIndex];
+                const inputNcc = document.getElementById('input-nhap-ncc');
+                const btnClearNcc = document.getElementById('btn-clear-nhap-ncc');
+                if (optNcc && inputNcc) {
+                    inputNcc.value = optNcc.text;
+                    if (btnClearNcc) btnClearNcc.classList.remove('hidden');
+                }
+            }
+
+            const selectSp = document.getElementById('selectSanPham');
+            if (selectSp && selectSp.value) {
+                const optSp = selectSp.options[selectSp.selectedIndex];
+                const inputSp = document.getElementById('input-nhap-sanpham');
+                const btnClearSp = document.getElementById('btn-clear-nhap-sanpham');
+                if (optSp && inputSp) {
+                    inputSp.value = optSp.text;
+                    if (btnClearSp) btnClearSp.classList.remove('hidden');
+                }
+                loadBienTheTheoSanPham(selectSp.value, bienTheKhoiTaoId);
+            }
+
+            // Đóng dropdown combobox khi click ra ngoài vùng wrapper của nó
+            document.addEventListener('click', (e) => {
+                const clickedWrapper = e.target.closest('.combobox-wrapper');
+                document.querySelectorAll('.combobox-wrapper').forEach(w => {
+                    if (w !== clickedWrapper) {
+                        const dd = w.querySelector('[id^="dropdown-nhap-"]');
+                        if (dd) dd.classList.add('hidden');
+                    }
+                });
+            });
+
+            // 1. Tự động nạp biến thể nếu được truyền từ Model (Click "Nhập biến thể này" từ Dashboard)
+            let daNapBienThe = false;
+            if (bienTheKhoiTaoData && bienTheKhoiTaoData.bienTheId) {
+                themMatHangVaoBang(bienTheKhoiTaoData);
+                daNapBienThe = true;
+
+                const msg = document.getElementById('msgBarcode');
+                if (msg) {
+                    msg.classList.remove('hidden');
+                    msg.className = 'text-[11px] mt-1 text-emerald-600 font-bold';
+                    msg.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Đã tự động nạp biến thể cần nhập: <b>${bienTheKhoiTaoData.tenSanPham || ''}</b> (${bienTheKhoiTaoData.tenMauSac || ''} / ${bienTheKhoiTaoData.maKichThuoc || ''}) - SKU: <span class="font-mono">${bienTheKhoiTaoData.maSku}</span>`;
+                }
+            }
+
+            // 2. Fallback nếu URL có tham số sku hoặc bienTheId nhưng Model chưa nạp
+            if (!daNapBienThe) {
+                const urlParams = new URLSearchParams(window.location.search);
+                const skuParam = urlParams.get('sku');
+                if (skuParam && skuParam.trim()) {
+                    fetch(`/admin/nhap-hang/api/quet-barcode?maQuet=${encodeURIComponent(skuParam.trim())}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            if (data.found) {
+                                themMatHangVaoBang({
+                                    bienTheId: data.bienTheId,
+                                    maSku: data.maSku,
+                                    maVach: data.maVach || data.maSku,
+                                    tenSanPham: data.tenSanPham,
+                                    tenMauSac: data.tenMauSac,
+                                    maKichThuoc: data.maKichThuoc,
+                                    anhUrl: data.anhUrl,
+                                    tonKhoHienTai: data.tonKhoHienTai || 0,
+                                    soLuong: 20,
+                                    giaNhap: data.giaGocGoiY || (data.giaBan * 0.6)
+                                });
+                                const msg = document.getElementById('msgBarcode');
+                                if (msg) {
+                                    msg.classList.remove('hidden');
+                                    msg.className = 'text-[11px] mt-1 text-emerald-600 font-bold';
+                                    msg.innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i> Đã tự động nạp biến thể: <b>${data.tenSanPham}</b> (${data.tenMauSac} / ${data.maKichThuoc}) - SKU: <span class="font-mono">${data.maSku}</span>`;
+                                }
+                            }
+                        })
+                        .catch(err => console.error("Lỗi tự động nạp SKU:", err));
+                }
+            }
+        });
+    </script>
+</body>
+</html>

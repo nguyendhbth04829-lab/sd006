@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${'Chi tiết phiếu nhập ' + phieu.maPhieuNhap + ' | SIMPLAIN CMS'}">Chi tiết phiếu nhập | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        @media print {
+            .no-print { display: none !important; }
+            main { padding: 0 !important; margin: 0 !important; width: 100% !important; }
+            .lg\:pl-64 { padding-left: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Ẩn khi in) -->
+    <div class="no-print" th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('nhap-hang')}"></div>
+
+    <!-- Main Content Area -->
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="no-print bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
+            <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. PAGE HEADER -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <a href="/admin/nhap-hang/hien-thi" class="no-print w-9 h-9 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 flex items-center justify-center text-sm transition">
+                    <i class="fa-solid fa-arrow-left"></i>
+                </a>
+                <div>
+                    <div class="flex items-center gap-2.5 flex-wrap">
+                        <h1 class="text-2xl font-semibold text-neutral-900" th:text="${'Phiếu nhập: ' + phieu.maPhieuNhap}">PN-123</h1>
+                        
+                        <!-- Badge Trạng thái -->
+                        <span th:if="${phieu.trangThai == 'CHO_NHAP'}" class="h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800 inline-flex items-center">
+                            Chờ duyệt nhập kho
+                        </span>
+                        <span th:if="${phieu.trangThai == 'DA_NHAP'}" class="h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 inline-flex items-center">
+                            Đã nhập kho hoàn tất
+                        </span>
+                        <span th:if="${phieu.trangThai == 'DA_HUY'}" class="h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center">
+                            Đã hủy
+                        </span>
+                    </div>
+                    <p class="text-xs text-neutral-500 mt-0.5">
+                        Ngày tạo: <span class="font-mono font-semibold" th:text="${#temporals.format(phieu.ngayNhap, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="no-print flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="window.print()" class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                    <i class="fa-solid fa-print mr-1.5"></i> In phiếu
+                </button>
+
+                <!-- Duyệt nhập kho -->
+                <form th:if="${phieu.trangThai == 'CHO_NHAP'}" th:action="@{/admin/nhap-hang/hoan-tat}" method="post" class="inline" onsubmit="return confirm('Xác nhận duyệt nhập kho? Tồn kho toàn bộ biến thể sẽ được cộng tự động.')">
+                    <input type="hidden" name="id" th:value="${phieu.id}">
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                        <i class="fa-solid fa-check mr-1.5"></i> Duyệt nhập kho
+                    </button>
+                </form>
+
+                <!-- Hủy phiếu -->
+                <button th:if="${phieu.trangThai == 'CHO_NHAP'}" type="button" th:onclick="'moModalHuyPhieu(' + ${phieu.id} + ', \'' + ${phieu.maPhieuNhap} + '\')'" class="bg-rose-50 text-rose-600 border border-rose-200 font-semibold hover:bg-rose-100 cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">
+                    <i class="fa-solid fa-xmark mr-1"></i> Hủy phiếu
+                </button>
+            </div>
+        </div>
+
+        <!-- 2. THÔNG TIN ĐỐI TÁC & PHIẾU NHẬP -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Card 1: Nhà cung cấp -->
+            <div class="bg-white p-5 rounded-lg border border-slate-200/80 space-y-3">
+                <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <span class="text-xs font-semibold text-slate-400">Nhà cung cấp</span>
+                    <span th:if="${phieu.nhaCungCapChinhHang != null and phieu.nhaCungCapChinhHang}" class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">
+                        <i class="fa-solid fa-badge-check text-neutral-500"></i> CHÍNH HÃNG
+                    </span>
+                </div>
+                <div class="font-semibold text-base text-slate-900" th:text="${phieu.tenNhaCungCap != null ? phieu.tenNhaCungCap : (phieu.nhaCungCap != null ? phieu.nhaCungCap.tenNhaCungCap : 'Chưa xác định')}">Vinatex</div>
+                <div class="text-xs text-slate-600 space-y-1">
+                    <p th:if="${phieu.nhaCungCap != null and phieu.nhaCungCap.soDienThoai != null}">
+                        <span class="font-semibold text-slate-400">SĐT:</span> <span class="font-mono font-semibold" th:text="${phieu.nhaCungCap.soDienThoai}">0987654321</span>
+                    </p>
+                    <p th:if="${phieu.nhaCungCap != null and phieu.nhaCungCap.diaChi != null}">
+                        <span class="font-semibold text-slate-400">Địa chỉ:</span> <span th:text="${phieu.nhaCungCap.diaChi}">Hà Nội</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Card 2: Quy mô nhập kho -->
+            <div class="bg-white p-5 rounded-lg border border-slate-200/80 space-y-3">
+                <div class="border-b border-slate-100 pb-2.5">
+                    <span class="text-xs font-semibold text-slate-400">Quy mô hàng hóa</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Số dòng SKU:</span>
+                        <span class="text-lg font-semibold text-slate-900 font-mono" th:text="${#lists.size(phieu.danhSachChiTiet)}">5</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-500 block">Tổng số cái:</span>
+                        <span class="text-lg font-semibold text-blue-600 font-mono" th:text="${phieu.tongSoLuong + ' cái'}">100 cái</span>
+                    </div>
+                </div>
+                <div class="pt-1">
+                    <span class="text-xs text-slate-500 block">Tổng thanh toán:</span>
+                    <span class="text-xl font-semibold text-slate-900 font-mono" th:text="${#numbers.formatDecimal(phieu.tongTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">15.000.000 ₫</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Ghi chú & Lịch sử -->
+            <div class="bg-white p-5 rounded-lg border border-slate-200/80 space-y-3">
+                <div class="border-b border-slate-100 pb-2.5">
+                    <span class="text-xs font-semibold text-slate-400">Ghi chú &amp; Chứng từ</span>
+                </div>
+                <p class="text-xs text-slate-700 leading-relaxed italic" th:text="${phieu.ghiChu != null and !phieu.ghiChu.isBlank() ? phieu.ghiChu : 'Không có ghi chú.'}">Ghi chú</p>
+                <div th:if="${phieu.trangThai == 'DA_HUY' and phieu.ghiChu != null}" class="p-2.5 rounded bg-rose-50 border border-rose-200 text-xs text-rose-700">
+                    <span class="font-semibold">Lý do hủy:</span> <span th:text="${phieu.ghiChu}">Lý do</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. BẢNG DANH SÁCH CHI TIẾT SKU NHẬP -->
+        <div class="bg-white rounded-lg border border-slate-200/80 overflow-hidden">
+            <div class="p-4 border-b border-slate-100 bg-slate-50/70 flex items-center justify-between">
+                <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                    <i class="fa-solid fa-boxes-stacked text-amber-500"></i>
+                    <span>Chi tiết các mặt hàng đã nhập</span>
+                </h3>
+                <span class="text-xs text-slate-500 font-mono">Barcode &amp; SKU đồng bộ thời gian thực</span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-xs text-slate-700">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-semibold">
+                        <tr>
+                            <th class="py-3 px-3 text-center w-12">STT</th>
+                            <th class="py-3 px-4">Sản phẩm</th>
+                            <th class="py-3 px-3">Mã SKU</th>
+                            <th class="py-3 px-3">Mã quét Barcode</th>
+                            <th class="py-3 px-3 text-center">Phân loại (Màu / Size)</th>
+                            <th class="py-3 px-3 text-center">Số lượng nhập</th>
+                            <th class="py-3 px-4 text-right">Đơn giá nhập</th>
+                            <th class="py-3 px-4 text-right">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100">
+                        <tr th:each="ct, iter : ${phieu.danhSachChiTiet}" class="hover:bg-slate-50/80 transition">
+                            <td class="py-3.5 px-3 text-center font-mono font-semibold text-slate-400" th:text="${iter.count}">1</td>
+
+                            <!-- Tên sản phẩm -->
+                            <td class="py-3.5 px-4 font-semibold text-slate-900">
+                                <span th:text="${ct.tenSanPham != null ? ct.tenSanPham : 'Sản phẩm'}">Áo Thun Polo</span>
+                            </td>
+
+                            <!-- SKU -->
+                            <td class="py-3.5 px-3 font-mono font-semibold text-blue-600">
+                                <span th:text="${ct.maSku != null ? ct.maSku : '-'}">SKU-01</span>
+                            </td>
+
+                            <!-- Mã quét Barcode -->
+                            <td class="py-3.5 px-3 font-mono text-xs text-slate-600">
+                                <span th:if="${ct.maVachBarcode != null and !ct.maVachBarcode.isBlank()}" th:text="${ct.maVachBarcode}">8936012345678</span>
+                                <span th:unless="${ct.maVachBarcode != null and !ct.maVachBarcode.isBlank()}" class="text-slate-300 italic">Chưa có</span>
+                            </td>
+
+                            <!-- Màu / Size -->
+                            <td class="py-3.5 px-3 text-center">
+                                <span class="px-2 bg-neutral-100 text-neutral-700 font-semibold text-xs inline-flex items-center h-[22px] px-2 rounded"
+                                      th:text="${(ct.tenMauSac != null ? ct.tenMauSac : '-') + ' / ' + (ct.maKichThuoc != null ? ct.maKichThuoc : '-')}">
+                                    Trắng / L
+                                </span>
+                            </td>
+
+                            <!-- Số lượng nhập -->
+                            <td class="py-3.5 px-3 text-center font-mono font-semibold text-slate-900">
+                                <span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800" th:text="${ct.soLuongNhap + ' cái'}">20 cái</span>
+                            </td>
+
+                            <!-- Đơn giá nhập -->
+                            <td class="py-3.5 px-4 text-right font-mono font-semibold text-slate-600">
+                                <span th:text="${#numbers.formatDecimal(ct.giaNhap, 0, 'COMMA', 0, 'POINT') + ' ₫'}">150.000 ₫</span>
+                            </td>
+
+                            <!-- Thành tiền -->
+                            <td class="py-3.5 px-4 text-right font-mono font-semibold text-slate-900">
+                                <span th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">3.000.000 ₫</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="bg-slate-50/80 font-semibold border-t-2 border-slate-200">
+                        <tr>
+                            <td colspan="5" class="py-3.5 px-4 text-right text-xs text-slate-600 font-semibold">
+                                Tổng cộng toàn phiếu:
+                            </td>
+                            <td class="py-3.5 px-3 text-center font-mono font-semibold text-blue-600 text-sm">
+                                <span th:text="${phieu.tongSoLuong + ' cái'}">100 cái</span>
+                            </td>
+                            <td></td>
+                            <td class="py-3.5 px-4 text-right font-mono font-semibold text-blue-600 text-base">
+                                <span th:text="${#numbers.formatDecimal(phieu.tongTien, 0, 'COMMA', 0, 'POINT') + ' ₫'}">15.000.000 ₫</span>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Modal Hủy Phiếu Nhập -->
+    <div id="modalHuyPhieu" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-md w-full p-5 border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                    <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                    <span>Hủy phiếu nhập hàng</span>
+                </h3>
+                <button type="button" onclick="dongModalHuyPhieu()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form th:action="@{/admin/nhap-hang/huy}" method="post" class="space-y-3">
+                <input type="hidden" id="inputHuyPhieuId" name="id" value="">
+                <p class="text-xs text-slate-600">
+                    Bạn đang thực hiện hủy phiếu nhập <span id="spanHuyMaPhieu" class="font-mono font-semibold text-slate-900"></span>.
+                </p>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Lý do hủy:</label>
+                    <textarea name="lyDoHuy" rows="3" placeholder="Nhập lý do hủy phiếu (tùy chọn)..." class="px-3 py-2 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition w-full"></textarea>
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" onclick="dongModalHuyPhieu()" class="border border-slate-300 font-semibold hover:bg-slate-50 cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">Hủy bỏ</button>
+                    <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer h-9 px-4 text-sm rounded inline-flex items-center gap-2">Xác nhận hủy</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function moModalHuyPhieu(id, maPhieu) {
+            document.getElementById('inputHuyPhieuId').value = id;
+            document.getElementById('spanHuyMaPhieu').innerText = maPhieu;
+            const m = document.getElementById('modalHuyPhieu');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function dongModalHuyPhieu() {
+            const m = document.getElementById('modalHuyPhieu');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+    </script>
+</body>
+</html>

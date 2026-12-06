@@ -2,17 +2,24 @@ package vn.fpoly.simplain.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import vn.fpoly.simplain.entity.NhaCungCap;
-import vn.fpoly.simplain.repository.NhaCungCapRepository;
+import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.repository.*;
 
-import java.util.List;
-import java.util.Optional;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
 
 /**
- * Dịch vụ Quản lý Nhà cung cấp hàng hóa (US8.01).
+ * Dịch vụ Quản lý Nhập hàng từ Nhà Cung Cấp.
+ * Hỗ trợ quét mã vạch Barcode sản phẩm từ các nhà cung cấp lớn chính hãng.
+ * Tự động cập nhật số lượng tồn kho của biến thể khi hoàn tất phiếu nhập.
  */
 @Slf4j
 @Service
@@ -20,6 +27,17 @@ import java.util.Optional;
 public class NhapHangService {
 
     private final NhaCungCapRepository nhaCungCapRepository;
+    private final PhieuNhapHangRepository phieuNhapHangRepository;
+    private final ChiTietPhieuNhapHangRepository chiTietPhieuNhapHangRepository;
+    private final BienTheSanPhamRepository bienTheSanPhamRepository;
+    private final SanPhamRepository sanPhamRepository;
+    private final HinhAnhRepository hinhAnhRepository;
+    private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
+    private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
+
+    // =========================================================================
+    // 1. QUẢN LÝ NHÀ CUNG CẤP HÀNG HÓA
+    // =========================================================================
 
     @Transactional(readOnly = true)
     public List<NhaCungCap> layTatCaNhaCungCap() {
@@ -117,6 +135,7 @@ public class NhapHangService {
             if (ncc.getKichHoat() == null) {
                 ncc.setKichHoat(true);
             }
+            // Không ép thành true khi checkbox bỏ tích (null = nhà cung cấp phổ thông / false)
             ncc.setChinhHang(Boolean.TRUE.equals(ncc.getChinhHang()));
         } else {
             NhaCungCap hienTai = nhaCungCapRepository.findById(ncc.getId())
@@ -200,5 +219,336 @@ public class NhapHangService {
             nhaCungCapRepository.saveAll(dsMacDinh);
             log.info("Đã khởi tạo thành công 5 Nhà cung cấp lớn chính hãng có mã quét Barcode.");
         }
+    }
+
+    // =========================================================================
+    // 2. TÌM KIẾM SẢN PHẨM / BIẾN THỂ QUA MÃ QUÉT BARCODE CỦA NHÀ CUNG CẤP
+    // =========================================================================
+
+    /**
+     * Quét hoặc tìm kiếm biến thể sản phẩm bằng Mã vạch Barcode hoặc SKU.
+     */
+    @Transactional(readOnly = true)
+    public Optional<BienTheSanPham> quetMaVachBienThe(String maQuet) {
+        if (maQuet == null || maQuet.isBlank()) {
+            return Optional.empty();
+        }
+        String q = maQuet.trim();
+        List<BienTheSanPham> list = bienTheSanPhamRepository.timKiemTheoMaQuet(q);
+        if (!list.isEmpty()) {
+            return Optional.of(list.get(0));
+        }
+        return Optional.empty();
+    }
+
+    // =========================================================================
+    // 3. QUẢN LÝ PHIẾU NHẬP HÀNG & TỒN KHO
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public Page<PhieuNhapHang> layDanhSachPhieuNhap(String tuKhoa, Long maNhaCungCapId, String trangThai,
+                                                    LocalDateTime tuNgay, LocalDateTime denNgay, Pageable pageable) {
+        Page<PhieuNhapHang> page = phieuNhapHangRepository.timKiemPhanTrang(
+                tuKhoa, maNhaCungCapId, trangThai, tuNgay, denNgay, pageable);
+
+        // Bổ sung thông tin hiển thị
+        page.getContent().forEach(p -> {
+            if (p.getMaNhaCungCapId() != null) {
+                nhaCungCapRepository.findById(p.getMaNhaCungCapId()).ifPresent(ncc -> {
+                    p.setTenNhaCungCap(ncc.getTenNhaCungCap());
+                    p.setNhaCungCapChinhHang(ncc.getChinhHang());
+                });
+            }
+        });
+        return page;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PhieuNhapHang> layPhieuNhapTheoId(Long id) {
+        Optional<PhieuNhapHang> opt = phieuNhapHangRepository.findById(id);
+        if (opt.isPresent()) {
+            PhieuNhapHang p = opt.get();
+            if (p.getMaNhaCungCapId() != null) {
+                nhaCungCapRepository.findById(p.getMaNhaCungCapId()).ifPresent(ncc -> {
+                    p.setTenNhaCungCap(ncc.getTenNhaCungCap());
+                    p.setNhaCungCapChinhHang(ncc.getChinhHang());
+                });
+            }
+            List<ChiTietPhieuNhapHang> chiTietList = chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(p.getId());
+            for (ChiTietPhieuNhapHang ct : chiTietList) {
+                bienTheSanPhamRepository.findById(ct.getMaBienTheId()).ifPresent(bt -> {
+                    ct.setMaSku(bt.getMaSku());
+                    ct.setTonKhoHienTai(bt.getSoLuong());
+                    
+                    String tenMau = bt.getTenMauSac();
+                    if (tenMau == null && bt.getMaMauSacId() != null) {
+                        tenMau = mauSacRepository.findById(bt.getMaMauSacId())
+                                .map(vn.fpoly.simplain.entity.MauSac::getTenMau)
+                                .orElse("Màu #" + bt.getMaMauSacId());
+                    }
+                    ct.setTenMauSac(tenMau);
+
+                    String tenSize = bt.getMaKichThuoc();
+                    if (tenSize == null && bt.getMaKichThuocId() != null) {
+                        tenSize = kichThuocRepository.findById(bt.getMaKichThuocId())
+                                .map(vn.fpoly.simplain.entity.KichThuoc::getMaKichThuoc)
+                                .orElse("Size #" + bt.getMaKichThuocId());
+                    }
+                    ct.setMaKichThuoc(tenSize);
+
+                    sanPhamRepository.findById(bt.getMaSanPhamId()).ifPresent(sp -> {
+                        ct.setTenSanPham(sp.getTenSanPham());
+                        ct.setAnhUrl(layAnhDaiDienBienTheHoacSanPham(bt.getId(), sp.getId()));
+                    });
+                });
+            }
+            p.setDanhSachChiTiet(chiTietList);
+        }
+        return opt;
+    }
+
+    /**
+     * Tạo mới Phiếu nhập hàng kèm danh sách chi tiết (quét mã vạch hoặc chọn SKU).
+     */
+    @Transactional
+    public PhieuNhapHang taoPhieuNhap(PhieuNhapHang phieu, List<ChiTietPhieuNhapHang> chiTietList, boolean hoanTatNgay) {
+        if (phieu.getMaNhaCungCapId() == null) {
+            throw new IllegalArgumentException("Vui lòng chọn Nhà cung cấp hàng hóa!");
+        }
+
+        NhaCungCap ncc = nhaCungCapRepository.findById(phieu.getMaNhaCungCapId())
+                .orElseThrow(() -> new IllegalArgumentException("Nhà cung cấp không tồn tại trên hệ thống!"));
+        if (!Boolean.TRUE.equals(ncc.getKichHoat())) {
+            throw new IllegalStateException("Nhà cung cấp [" + ncc.getTenNhaCungCap() + "] đã NGƯNG HỢP TÁC, không thể tạo phiếu nhập hàng mới!");
+        }
+
+        if (chiTietList == null || chiTietList.isEmpty()) {
+            throw new IllegalArgumentException("Phiếu nhập phải có ít nhất một mặt hàng sản phẩm!");
+        }
+
+        if (phieu.getMaPhieuNhap() == null || phieu.getMaPhieuNhap().isBlank()) {
+            String timeCode = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyMMddHHmmss"));
+            String candidate;
+            do {
+                candidate = "PN-" + timeCode + "-" + UUID.randomUUID().toString().substring(0, 4).toUpperCase();
+            } while (phieuNhapHangRepository.existsByMaPhieuNhap(candidate));
+            phieu.setMaPhieuNhap(candidate);
+        }
+
+        if (phieu.getNgayNhap() == null) {
+            phieu.setNgayNhap(LocalDateTime.now());
+        }
+
+        int tongSoLuong = 0;
+        BigDecimal tongTien = BigDecimal.ZERO;
+
+        for (ChiTietPhieuNhapHang ct : chiTietList) {
+            if (ct.getSoLuongNhap() == null || ct.getSoLuongNhap() <= 0) {
+                throw new IllegalArgumentException("Số lượng nhập của từng mặt hàng phải lớn hơn 0!");
+            }
+            if (ct.getGiaNhap() == null || ct.getGiaNhap().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Giá nhập không được âm!");
+            }
+            BigDecimal tt = ct.getGiaNhap().multiply(BigDecimal.valueOf(ct.getSoLuongNhap()));
+            ct.setThanhTien(tt);
+
+            tongSoLuong += ct.getSoLuongNhap();
+            tongTien = tongTien.add(tt);
+        }
+
+        phieu.setTongSoLuong(tongSoLuong);
+        phieu.setTongTien(tongTien);
+        phieu.setTrangThai(hoanTatNgay ? "DA_NHAP" : "CHO_NHAP");
+
+        PhieuNhapHang savedPhieu = phieuNhapHangRepository.save(phieu);
+
+        for (ChiTietPhieuNhapHang ct : chiTietList) {
+            ct.setMaPhieuNhapId(savedPhieu.getId());
+            chiTietPhieuNhapHangRepository.save(ct);
+
+            // Nếu người dùng chọn Hoàn tất nhập ngay -> Cộng tồn kho & tính lại giá vốn bình quân tức thì
+            if (hoanTatNgay) {
+                congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getGiaNhap(), ct.getMaVachBarcode());
+            }
+        }
+
+        log.info("Đã tạo phiếu nhập [{}]: {} sản phẩm, tổng tiền {} đ, trạng thái: {}",
+                savedPhieu.getMaPhieuNhap(), tongSoLuong, tongTien, savedPhieu.getTrangThai());
+        return savedPhieu;
+    }
+
+    /**
+     * Lấy ảnh đại diện thực tế của biến thể (ưu tiên ảnh biến thể -> ảnh sản phẩm) từ bảng hinh_anh.
+     */
+    @Transactional(readOnly = true)
+    public String layAnhDaiDienBienTheHoacSanPham(Long bienTheId, Long sanPhamId) {
+        if (bienTheId != null) {
+            List<HinhAnh> dsAnhBt = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bienTheId);
+            if (!dsAnhBt.isEmpty() && dsAnhBt.get(0).getDuongDanAnh() != null && !dsAnhBt.get(0).getDuongDanAnh().isBlank()) {
+                return dsAnhBt.get(0).getDuongDanAnh();
+            }
+        }
+        if (sanPhamId != null) {
+            List<HinhAnh> dsAnhSp = hinhAnhRepository.findByMaSanPhamIdAndMaBienTheIdIsNullOrderByLaAnhDaiDienDescThuTuAscIdAsc(sanPhamId);
+            if (!dsAnhSp.isEmpty() && dsAnhSp.get(0).getDuongDanAnh() != null && !dsAnhSp.get(0).getDuongDanAnh().isBlank()) {
+                return dsAnhSp.get(0).getDuongDanAnh();
+            }
+            List<HinhAnh> dsTatCa = hinhAnhRepository.findByMaSanPhamIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sanPhamId);
+            if (!dsTatCa.isEmpty() && dsTatCa.get(0).getDuongDanAnh() != null && !dsTatCa.get(0).getDuongDanAnh().isBlank()) {
+                return dsTatCa.get(0).getDuongDanAnh();
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Tính giá nhập gợi ý an toàn cho biến thể:
+     * 1. Ưu tiên lịch sử giá nhập đã hoàn tất (DA_NHAP) gần nhất.
+     * 2. Nếu chưa từng nhập kho: chỉ dùng giaGoc nếu giaGoc <= giaBan (tránh lấy nhầm giá niêm yết bán lẻ 130%).
+     * 3. Ngược lại gợi ý 60% giá bán lẻ (null-safe, không bao giờ NPE hay cao hơn giá bán).
+     */
+    @Transactional(readOnly = true)
+    public BigDecimal tinhGiaNhapGoiY(BienTheSanPham bt) {
+        if (bt == null) {
+            return BigDecimal.valueOf(100000);
+        }
+        if (bt.getId() != null) {
+            List<BigDecimal> lichSu = chiTietPhieuNhapHangRepository.timLichSuGiaNhapHoanTat(bt.getId());
+            if (!lichSu.isEmpty() && lichSu.get(0) != null && lichSu.get(0).compareTo(BigDecimal.ZERO) >= 0) {
+                return lichSu.get(0);
+            }
+        }
+        BigDecimal giaBan = bt.getGiaBan();
+        BigDecimal giaGoc = bt.getGiaGoc();
+        if (giaGoc != null && giaGoc.compareTo(BigDecimal.ZERO) > 0
+                && (giaBan == null || giaBan.compareTo(BigDecimal.ZERO) <= 0 || giaGoc.compareTo(giaBan) <= 0)) {
+            return giaGoc;
+        }
+        if (giaBan != null && giaBan.compareTo(BigDecimal.ZERO) > 0) {
+            return giaBan.multiply(new BigDecimal("0.6")).setScale(0, RoundingMode.HALF_UP);
+        }
+        return BigDecimal.valueOf(100000);
+    }
+
+    /**
+     * Xác nhận Hoàn tất nhập kho cho phiếu đang ở trạng thái CHO_NHAP.
+     * Sử dụng cập nhật trạng thái nguyên tử (CAS) để chống bấm đúp cộng tồn kho 2 lần.
+     */
+    @Transactional
+    public PhieuNhapHang hoanTatPhieuNhap(Long phieuId) {
+        PhieuNhapHang phieu = phieuNhapHangRepository.findById(phieuId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiếu nhập có ID: " + phieuId));
+
+        if ("DA_NHAP".equalsIgnoreCase(phieu.getTrangThai())) {
+            throw new IllegalStateException("Phiếu nhập [" + phieu.getMaPhieuNhap() + "] đã hoàn tất trước đó!");
+        }
+        if ("DA_HUY".equalsIgnoreCase(phieu.getTrangThai())) {
+            throw new IllegalStateException("Không thể hoàn tất phiếu nhập đã bị hủy!");
+        }
+
+        if (phieuNhapHangRepository.chotHoanTatNguyenTu(phieuId) != 1) {
+            throw new IllegalStateException("Phiếu nhập [" + phieu.getMaPhieuNhap() + "] đã được xử lý bởi thao tác khác!");
+        }
+
+        List<ChiTietPhieuNhapHang> chiTietList = chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(phieuId);
+        for (ChiTietPhieuNhapHang ct : chiTietList) {
+            congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getGiaNhap(), ct.getMaVachBarcode());
+        }
+
+        PhieuNhapHang ketQua = phieuNhapHangRepository.findById(phieuId).orElse(phieu);
+        ketQua.setTrangThai("DA_NHAP");
+        return ketQua;
+    }
+
+    /**
+     * Hủy phiếu nhập hàng (chỉ hủy được khi đang ở trạng thái CHO_NHAP).
+     */
+    @Transactional
+    public PhieuNhapHang huyPhieuNhap(Long phieuId, String lyDoHuy) {
+        PhieuNhapHang phieu = phieuNhapHangRepository.findById(phieuId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiếu nhập có ID: " + phieuId));
+
+        if ("DA_NHAP".equalsIgnoreCase(phieu.getTrangThai())) {
+            throw new IllegalStateException("Phiếu nhập đã hoàn tất và cộng kho, không thể hủy trực tiếp! Vui lòng tạo phiếu xuất điều chỉnh nếu cần.");
+        }
+        if ("DA_HUY".equalsIgnoreCase(phieu.getTrangThai())) {
+            throw new IllegalStateException("Phiếu nhập [" + phieu.getMaPhieuNhap() + "] đã bị hủy trước đó!");
+        }
+
+        int updated = phieuNhapHangRepository.chuyenTrangThaiHuyAtomic(phieuId);
+        if (updated == 0) {
+            throw new IllegalStateException("Phiếu nhập [" + phieu.getMaPhieuNhap() + "] đã thay đổi trạng thái, không thể hủy!");
+        }
+
+        PhieuNhapHang reloaded = phieuNhapHangRepository.findById(phieuId).orElse(phieu);
+        if (lyDoHuy != null && !lyDoHuy.isBlank()) {
+            reloaded.setGhiChu((reloaded.getGhiChu() != null ? reloaded.getGhiChu() + " | " : "") + "Lý do hủy: " + lyDoHuy.trim());
+            reloaded = phieuNhapHangRepository.save(reloaded);
+        }
+        return reloaded;
+    }
+
+    private void congTonKhoBienThe(Long bienTheId, int soLuongNhap, BigDecimal giaNhap, String maVachBarcode) {
+        bienTheSanPhamRepository.findById(bienTheId).ifPresent(bt -> {
+            int tonCu = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+            BigDecimal giaBan = bt.getGiaBan();
+            BigDecimal giaGocCu = bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO;
+
+            // Xác định giá vốn cũ hợp lệ: KHÔNG trộn giá niêm yết bán lẻ (giaGoc > giaBan) vào giá vốn bình quân
+            boolean giaGocLaGiaNiemYetBanLe = giaBan != null && giaBan.compareTo(BigDecimal.ZERO) > 0
+                    && giaGocCu.compareTo(giaBan) > 0;
+            BigDecimal giaVonCu = giaGocLaGiaNiemYetBanLe ? null : giaGocCu;
+
+            // Tính giá vốn bình quân gia quyền di động (Moving Weighted Average Cost Method)
+            // Công thức: Giá vốn mới = ((Tồn cũ * Giá vốn cũ) + (Số lượng nhập mới * Giá nhập mới)) / (Tồn cũ + Số lượng nhập mới)
+            BigDecimal giaGocMoi;
+            // Hàng tặng/khuyến mãi (giá nhập = 0) vẫn phải đưa vào bình quân, nếu không giá vốn bị phình lên
+            if (giaNhap != null && giaNhap.compareTo(BigDecimal.ZERO) >= 0) {
+                if (tonCu > 0 && giaVonCu != null && giaVonCu.compareTo(BigDecimal.ZERO) >= 0) {
+                    BigDecimal tongGiaTriCu = giaVonCu.multiply(BigDecimal.valueOf(tonCu));
+                    BigDecimal tongGiaTriNhap = giaNhap.multiply(BigDecimal.valueOf(soLuongNhap));
+                    BigDecimal tongSoLuong = BigDecimal.valueOf(tonCu + soLuongNhap);
+                    giaGocMoi = tongGiaTriCu.add(tongGiaTriNhap).divide(tongSoLuong, 0, RoundingMode.HALF_UP);
+                } else {
+                    giaGocMoi = giaNhap;
+                }
+            } else {
+                giaGocMoi = giaVonCu != null ? giaVonCu : BigDecimal.ZERO;
+            }
+
+            // Cộng tồn kho + giá vốn bằng câu UPDATE nguyên tử (không ghi đè số lượng vừa bán song song)
+            bienTheSanPhamRepository.nhapKhoAtomic(bienTheId, soLuongNhap, giaGocMoi);
+            if (maVachBarcode != null && !maVachBarcode.isBlank()) {
+                bienTheSanPhamRepository.ganBarcodeNeuTrong(bienTheId, maVachBarcode.trim());
+            }
+            log.info("Nhập kho SKU [{}]: Tồn cũ = {}, Nhập thêm = {}, Tồn mới = {} | Giá vốn cũ = {} đ, Giá nhập mới = {} đ -> Giá vốn BQ mới = {} đ",
+                    bt.getMaSku(), tonCu, soLuongNhap, tonCu + soLuongNhap, giaGocCu, giaNhap, giaGocMoi);
+        });
+    }
+
+    // =========================================================================
+    // 4. THỐNG KÊ TỔNG QUAN NHẬP HÀNG
+    // =========================================================================
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> layThongKeTongQuanNhapHang() {
+        Map<String, Object> map = new HashMap<>();
+        long tongPhieu = phieuNhapHangRepository.count();
+        long phieuChoDuyet = phieuNhapHangRepository.countByTrangThai("CHO_NHAP");
+        long phieuHoanTat = phieuNhapHangRepository.countByTrangThai("DA_NHAP");
+        long phieuHuy = phieuNhapHangRepository.countByTrangThai("DA_HUY");
+        BigDecimal tongTienNhap = phieuNhapHangRepository.tinhTongTienNhapKhoHoanTat();
+        Long tongSoLuongNhap = phieuNhapHangRepository.tinhTongSoLuongNhapKhoHoanTat();
+
+        map.put("tongPhieu", tongPhieu);
+        map.put("tongPhieuNhap", tongPhieu);
+        map.put("phieuChoDuyet", phieuChoDuyet);
+        map.put("phieuHoanTat", phieuHoanTat);
+        map.put("phieuHuy", phieuHuy);
+        map.put("tongTienNhap", tongTienNhap != null ? tongTienNhap : BigDecimal.ZERO);
+        map.put("tongSoLuongNhap", tongSoLuongNhap != null ? tongSoLuongNhap : 0L);
+        map.put("tongNhaCungCap", nhaCungCapRepository.count());
+        map.put("soSkuSapHetHang", bienTheSanPhamRepository.countBySoLuongLessThanEqual(10));
+        return map;
     }
 }
