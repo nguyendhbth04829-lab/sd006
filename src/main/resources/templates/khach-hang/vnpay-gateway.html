@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cổng thanh toán VNPay | Simplain</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; background-color: #EFF6FF; color: #171717; min-height: 100vh; }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6">
+
+    <div class="w-full max-w-4xl bg-white rounded-xl border border-[#BFDBFE] shadow-sm overflow-hidden">
+        <!-- Header VNPay -->
+        <div class="px-6 py-4 bg-[#005BAA] text-white flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-lg bg-white/15 border border-white/25 flex items-center justify-center font-extrabold text-base">
+                    VNPAY
+                </div>
+                <div>
+                    <div class="text-sm font-semibold">Cổng thanh toán VNPay (Sandbox)</div>
+                    <div class="text-xs text-blue-100">Xác thực HMAC-SHA512 • Không phát sinh tiền thật</div>
+                </div>
+            </div>
+            <div class="text-xs bg-white/15 px-3 py-1.5 rounded-full font-medium">
+                Hết hạn sau: <span id="vnpTimer" class="font-mono font-bold">15:00</span>
+            </div>
+        </div>
+
+        <!-- Nội dung 2 cột -->
+        <div class="grid grid-cols-1 md:grid-cols-12">
+            <!-- Cột trái: Thông tin đơn hàng -->
+            <div class="md:col-span-5 bg-[#F8FBFF] p-6 border-b md:border-b-0 md:border-r border-neutral-200 space-y-5">
+                <div>
+                    <div class="text-xs font-medium uppercase tracking-wider text-neutral-500">Nhà cung cấp</div>
+                    <div class="text-base font-bold text-[#005BAA] mt-1">SIMPLAIN MENSWEAR</div>
+                </div>
+                <div class="p-4 bg-white rounded-lg border border-[#BFDBFE]">
+                    <div class="text-xs text-neutral-500">Số tiền thanh toán</div>
+                    <div class="text-2xl font-bold text-[#005BAA] font-mono tabular-nums mt-1"
+                         th:text="${#numbers.formatDecimal(amount, 0, 'POINT', 0, 'COMMA') + ' đ'}">350.000 đ</div>
+                </div>
+                <dl class="space-y-2.5 text-xs sm:text-sm">
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-neutral-500">Mã đơn hàng</dt>
+                        <dd class="font-mono font-semibold text-neutral-900" th:text="${'#' + maDonHang}">#DH123</dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-neutral-500">Mã giao dịch VNPay</dt>
+                        <dd class="font-mono text-xs text-neutral-700" th:text="${txnRef}">TXN_123</dd>
+                    </div>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-neutral-500">Mô tả</dt>
+                        <dd class="text-neutral-800 text-right" th:text="${'Thanh toán đơn #' + maDonHang}">Thanh toán đơn</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Cột phải: Chọn phương thức thanh toán VNPay -->
+            <div class="md:col-span-7 p-6 space-y-5">
+                <div>
+                    <h1 class="text-base font-semibold text-neutral-900">Chọn phương thức thanh toán VNPay</h1>
+                    <p class="text-xs text-neutral-500 mt-0.5">Chọn nguồn thanh toán thử nghiệm để hoàn tất đơn hàng</p>
+                </div>
+
+                <div class="space-y-2.5 text-sm">
+                    <label class="vnp-opt flex items-center gap-3 p-3.5 rounded-lg border-2 border-[#005BAA] bg-[#EFF6FF]/60 cursor-pointer transition">
+                        <input type="radio" name="nguonTien" value="ung_dung_vnpay" checked class="w-4 h-4 accent-[#005BAA]">
+                        <i class="fa-solid fa-wallet text-[#005BAA] text-lg w-6 text-center"></i>
+                        <div class="flex-1">
+                            <div class="font-semibold text-neutral-900">Ứng dụng ngân hàng quét mã VNPAY-QR</div>
+                            <div class="text-xs text-neutral-500">OTP mặc định: <strong class="font-mono text-neutral-900">123456</strong> &bull; Số dư: 50.000.000 đ</div>
+                        </div>
+                    </label>
+                    <label class="vnp-opt flex items-center gap-3 p-3.5 rounded-lg border border-neutral-200 hover:border-[#005BAA] bg-white cursor-pointer transition">
+                        <input type="radio" name="nguonTien" value="atm_napas" class="w-4 h-4 accent-[#005BAA]">
+                        <i class="fa-solid fa-credit-card text-neutral-600 text-lg w-6 text-center"></i>
+                        <div class="flex-1">
+                            <div class="font-semibold text-neutral-900">Thẻ ATM nội địa Napas (Test)</div>
+                            <div class="text-xs text-neutral-500 font-mono">9704031101990001 &bull; NGUYEN VAN A &bull; 11/18</div>
+                        </div>
+                    </label>
+                    <label class="vnp-opt flex items-center gap-3 p-3.5 rounded-lg border border-neutral-200 hover:border-[#005BAA] bg-white cursor-pointer transition">
+                        <input type="radio" name="nguonTien" value="the_visa" class="w-4 h-4 accent-[#005BAA]">
+                        <i class="fa-brands fa-cc-visa text-neutral-600 text-lg w-6 text-center"></i>
+                        <div class="flex-1">
+                            <div class="font-semibold text-neutral-900">Thẻ Quốc tế Visa / MasterCard (Test)</div>
+                            <div class="text-xs text-neutral-500 font-mono">4111 1111 1111 1111 &bull; CVV: 123 &bull; 12/28</div>
+                        </div>
+                    </label>
+                </div>
+
+                <div class="pt-2 space-y-2.5">
+                    <form th:action="@{/thanh-toan/sandbox-xac-nhan}" method="post">
+                        <input type="hidden" name="cong" value="VNPAY">
+                        <input type="hidden" name="maDonHang" th:value="${maDonHang}">
+                        <input type="hidden" name="maGiaoDich" th:value="${txnRef}">
+                        <input type="hidden" name="thanhCong" value="true">
+                        <button type="submit"
+                                class="w-full h-12 px-4 rounded-lg bg-[#005BAA] hover:bg-[#004A8C] text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                            <i class="fa-solid fa-shield-check"></i>
+                            <span>Xác nhận thanh toán qua VNPay</span>
+                        </button>
+                    </form>
+
+                    <form th:action="@{/thanh-toan/sandbox-xac-nhan}" method="post">
+                        <input type="hidden" name="cong" value="VNPAY">
+                        <input type="hidden" name="maDonHang" th:value="${maDonHang}">
+                        <input type="hidden" name="maGiaoDich" th:value="${txnRef}">
+                        <input type="hidden" name="thanhCong" value="false">
+                        <button type="submit"
+                                class="w-full h-10 px-4 rounded-lg border border-neutral-300 hover:border-rose-400 hover:text-rose-700 text-neutral-600 font-medium text-xs sm:text-sm transition cursor-pointer bg-white">
+                            Hủy giao dịch và quay lại
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.querySelectorAll('.vnp-opt input[type="radio"]').forEach(r => {
+            r.addEventListener('change', () => {
+                document.querySelectorAll('.vnp-opt').forEach(l => {
+                    l.classList.remove('border-2', 'border-[#005BAA]', 'bg-[#EFF6FF]/60');
+                    l.classList.add('border', 'border-neutral-200', 'bg-white');
+                });
+                const lbl = r.closest('.vnp-opt');
+                lbl.classList.remove('border', 'border-neutral-200', 'bg-white');
+                lbl.classList.add('border-2', 'border-[#005BAA]', 'bg-[#EFF6FF]/60');
+            });
+        });
+        let sec = 15 * 60;
+        setInterval(() => {
+            if (sec > 0) sec--;
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            const el = document.getElementById('vnpTimer');
+            if (el) el.textContent = m + ':' + s;
+        }, 1000);
+    </script>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
