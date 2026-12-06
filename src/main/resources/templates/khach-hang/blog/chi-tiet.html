@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${blog.tieuDe} + ' | SIMPLAIN BLOG'">Chi tiết bài viết Blog | SIMPLAIN STORE</title>
+    <meta name="description" th:content="${blog.moTaNgan}">
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: subpixel-antialiased;
+        }
+        /* Style nội dung bài viết (rich text) */
+        .blog-content h2 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 500;
+            color: #1c1b19;
+            margin-top: 2.5rem;
+            margin-bottom: 0.75rem;
+            line-height: 1.3;
+        }
+        .blog-content h3 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #1c1b19;
+            margin-top: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .blog-content p {
+            margin-bottom: 1.25rem;
+            line-height: 1.75;
+            color: #3d3d39;
+            font-size: 1rem;
+        }
+        .blog-content ul, .blog-content ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1.25rem;
+            line-height: 1.75;
+            color: #3d3d39;
+        }
+        .blog-content ul { list-style-type: disc; }
+        .blog-content ol { list-style-type: decimal; }
+        .blog-content img {
+            margin: 2rem 0;
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('blog')}"></th:block>
+
+    <!-- Đường dẫn -->
+    <div class="border-b border-neutral-200 bg-white">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-3 flex items-center gap-2 text-xs text-neutral-500 overflow-x-auto whitespace-nowrap">
+            <a href="/" class="hover:text-neutral-900 hover:underline underline-offset-4">Trang chủ</a>
+            <span>/</span>
+            <a href="/blog" class="hover:text-neutral-900 hover:underline underline-offset-4">Blog</a>
+            <span>/</span>
+            <a th:href="@{/blog(chuyenMuc=${blog.chuyenMuc})}" th:text="${blog.chuyenMuc}" class="hover:text-neutral-900 hover:underline underline-offset-4">Chuyên mục</a>
+            <span>/</span>
+            <span class="text-neutral-900 truncate max-w-xs" th:text="${blog.tieuDe}">Tiêu đề bài viết</span>
+        </div>
+    </div>
+
+    <!-- Nội dung bài viết -->
+    <main class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-10 flex-grow w-full space-y-16">
+
+        <article class="space-y-8">
+
+            <header class="max-w-3xl space-y-4">
+                <div class="flex items-center gap-2 flex-wrap text-sm text-neutral-500">
+                    <span class="text-neutral-900 font-semibold" th:text="${blog.chuyenMuc}">Thời trang nam</span>
+                    <span>&bull;</span>
+                    <span th:text="${blog.ngayXuatBan != null ? #temporals.format(blog.ngayXuatBan, 'dd/MM/yyyy HH:mm') : 'Mới xuất bản'}">27/10/2026</span>
+                    <span>&bull;</span>
+                    <span th:text="${blog.tenTacGia != null ? blog.tenTacGia : 'Simplain Editorial'}">Admin</span>
+                </div>
+
+                <h1 class="font-display text-3xl sm:text-4xl font-medium text-neutral-900 leading-tight"
+                    th:text="${blog.tieuDe}">
+                    Tiêu đề bài viết
+                </h1>
+
+                <div class="text-xs text-neutral-500 truncate">
+                    /blog/<span th:text="${blog.duongDanSlug}">duong-dan-slug</span>
+                </div>
+            </header>
+
+            <!-- Ảnh bìa -->
+            <div th:if="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank()}"
+                 class="aspect-[16/9] overflow-hidden bg-neutral-100">
+                <img loading="lazy" decoding="async" th:src="${blog.anhDaiDienUrl}"
+                     th:alt="${blog.tieuDe}"
+                     class="w-full h-full object-cover">
+            </div>
+
+            <!-- Tóm tắt -->
+            <div th:if="${blog.moTaNgan != null && !blog.moTaNgan.isBlank()}"
+                 class="max-w-[68ch] border-l-2 border-neutral-900 pl-4 text-lg leading-8 text-neutral-700"
+                 th:text="${blog.moTaNgan}">
+                Mô tả ngắn gọn nội dung bài viết.
+            </div>
+
+            <!-- Nội dung chính -->
+            <div class="blog-content max-w-[68ch] text-base leading-7" th:utext="${blog.noiDungHtml}">
+                <p>Nội dung bài viết...</p>
+            </div>
+
+            <!-- Chuyên mục và chia sẻ -->
+            <div class="max-w-[68ch] pt-6 border-t border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-neutral-500">Chuyên mục:</span>
+                    <a th:href="@{/blog(chuyenMuc=${blog.chuyenMuc})}"
+                       th:text="${blog.chuyenMuc}"
+                       class="font-semibold text-neutral-900 underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900">
+                        Chuyên mục
+                    </a>
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <span class="text-neutral-500">Chia sẻ:</span>
+                    <button type="button" onclick="navigator.clipboard.writeText(window.location.href); alert('Đã sao chép link bài viết vào bộ nhớ tạm!');"
+                            class="h-9 px-4 border border-neutral-900 text-neutral-900 text-sm font-semibold hover:bg-neutral-900 hover:text-white transition cursor-pointer">
+                        Sao chép liên kết
+                    </button>
+                </div>
+            </div>
+
+        </article>
+
+        <!-- Bài viết liên quan -->
+        <section th:if="${danhSachLienQuan != null && !danhSachLienQuan.isEmpty()}" class="space-y-6 pt-8 border-t border-neutral-200">
+            <h3 class="font-display text-2xl font-medium text-neutral-900">Bài viết cùng chuyên mục</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+                <article th:each="lq : ${danhSachLienQuan}" class="flex flex-col group">
+                    <a th:href="@{'/blog/' + ${lq.duongDanSlug}}" class="block aspect-[16/9] overflow-hidden bg-neutral-100">
+                        <img loading="lazy" decoding="async" th:src="${lq.anhDaiDienUrl != null && !lq.anhDaiDienUrl.isBlank() ? lq.anhDaiDienUrl : '/images/tam/bo-suu-tap-2.jpg'}"
+                             alt="Ảnh bài viết"
+                             class="w-full h-full object-cover group-hover:scale-105 transition duration-500">
+                    </a>
+                    <div class="pt-3 space-y-1">
+                        <h4 class="font-display text-lg font-medium text-neutral-900 group-hover:underline underline-offset-4 line-clamp-2 leading-snug">
+                            <a th:href="@{'/blog/' + ${lq.duongDanSlug}}" th:text="${lq.tieuDe}">
+                                Tiêu đề bài viết liên quan
+                            </a>
+                        </h4>
+                        <div class="text-xs text-neutral-500"
+                             th:text="${lq.ngayXuatBan != null ? #temporals.format(lq.ngayXuatBan, 'dd/MM/yyyy') : ''}">
+                            27/10/2026
+                        </div>
+                    </div>
+                </article>
+            </div>
+        </section>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

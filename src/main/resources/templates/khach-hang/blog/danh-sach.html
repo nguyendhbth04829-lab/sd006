@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blog Thời Trang &amp; Mẹo Phối Đồ | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            text-rendering: optimizeLegibility;
+            -webkit-font-smoothing: subpixel-antialiased;
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('blog')}"></th:block>
+
+    <!-- Nội dung chính: danh sách bài viết và thanh bên -->
+    <main class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex-grow w-full">
+
+        <div class="max-w-2xl space-y-3 mb-8">
+            <h1 class="font-display text-3xl font-medium text-neutral-900">Blog và tin tức</h1>
+            <p class="text-base leading-7 text-neutral-700">
+                Kiến thức chất liệu, kinh nghiệm chọn size và gợi ý phối đồ nam tối giản.
+            </p>
+        </div>
+
+        <!-- THANH CHUYÊN MỤC TAGS -->
+        <div class="flex items-center gap-2 overflow-x-auto pb-4 mb-8 border-b border-neutral-200 scrollbar-none text-sm">
+            <a th:href="@{/blog(tuKhoa=${tuKhoa})}"
+               th:classappend="${chuyenMucHienTai == null || chuyenMucHienTai == 'TAT_CA'} ? 'bg-neutral-900 text-white border border-neutral-900' : 'bg-white text-neutral-700 hover:border-neutral-900 border border-neutral-300'"
+               class="px-4 py-2 rounded transition whitespace-nowrap">
+                Tất cả bài viết
+            </a>
+            <a th:each="cm : ${danhSachChuyenMuc}"
+               th:href="@{/blog(chuyenMuc=${cm}, tuKhoa=${tuKhoa})}"
+               th:text="${cm}"
+               th:classappend="${chuyenMucHienTai == cm} ? 'bg-neutral-900 text-white border border-neutral-900' : 'bg-white text-neutral-700 hover:border-neutral-900 border border-neutral-300'"
+               class="px-4 py-2 rounded transition whitespace-nowrap">
+                Chuyên mục
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- CỘT CHÍNH: LƯỚI BÀI VIẾT (8 COLS) -->
+            <div class="lg:col-span-8 space-y-6">
+
+                <!-- Nếu không có bài viết nào -->
+                <div th:if="${trangBlog.empty}" class="bg-white border border-neutral-200 p-12 text-center">
+                    <p class="font-display text-xl font-medium text-neutral-900">Chưa tìm thấy bài viết phù hợp</p>
+                    <p class="text-sm text-neutral-500 mt-2">Vui lòng thử từ khóa hoặc chuyên mục khác.</p>
+                    <a href="/blog" class="inline-flex items-center h-12 mt-6 px-6 bg-neutral-900 text-white font-semibold text-sm hover:bg-neutral-800 transition">
+                        Xem tất cả bài viết
+                    </a>
+                </div>
+
+                <!-- Lưới danh sách các bài viết -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-10">
+                    <article th:each="blog : ${trangBlog.content}"
+                             class="flex flex-col group">
+                        
+                        <!-- Ảnh Thumbnail -->
+                        <a th:href="@{'/blog/' + ${blog.duongDanSlug}}" class="block relative aspect-video overflow-hidden bg-neutral-100">
+                            <img loading="lazy" decoding="async" th:src="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank() ? blog.anhDaiDienUrl : '/images/tam/bo-suu-tap-2.jpg'}"
+                                 th:alt="${blog.tieuDe}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition duration-500"
+                                 onerror="this.onerror=null; this.src='/images/tam/bo-suu-tap-2.jpg';">
+                        </a>
+
+                        <!-- Nội dung tóm tắt -->
+                        <div class="pt-4 flex-1 flex flex-col justify-between space-y-3">
+                            <div class="space-y-2">
+                                <div class="text-xs text-neutral-500 flex items-center gap-2 flex-wrap">
+                                    <span class="text-neutral-900 font-semibold" th:text="${blog.chuyenMuc}">Thời trang</span>
+                                    <span>&bull;</span>
+                                    <span th:text="${blog.ngayXuatBan != null ? #temporals.format(blog.ngayXuatBan, 'dd/MM/yyyy') : 'Hôm nay'}">27/10/2026</span>
+                                    <span>&bull;</span>
+                                    <span th:text="${blog.tenTacGia != null ? blog.tenTacGia : 'Simplain'}">Admin</span>
+                                </div>
+                                <h2 class="font-display text-xl font-medium text-neutral-900 group-hover:underline underline-offset-4 line-clamp-2 leading-snug">
+                                    <a th:href="@{'/blog/' + ${blog.duongDanSlug}}" th:text="${blog.tieuDe}">
+                                        5 Bí Quyết Phối Đồ Công Sở Cho Nam Lịch Lãm
+                                    </a>
+                                </h2>
+                                <p class="text-sm text-neutral-700 line-clamp-3 leading-6"
+                                   th:text="${blog.moTaNgan != null && !blog.moTaNgan.isBlank() ? blog.moTaNgan : 'Khám phá bài viết chi tiết tại blog Simplain Store...'}">
+                                    Tóm tắt nội dung bài viết thu hút người đọc và tối ưu hóa SEO meta description...
+                                </p>
+                            </div>
+
+                            <!-- Nút Xem chi tiết -->
+                            <div class="flex items-center justify-between gap-3 text-sm">
+                                <a th:href="@{'/blog/' + ${blog.duongDanSlug}}" class="font-semibold text-neutral-900 underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900">
+                                    Đọc bài viết
+                                </a>
+                            </div>
+                        </div>
+
+                    </article>
+                </div>
+
+                <!-- PHÂN TRANG CHUẨN ĐỒNG BỘ TOÀN HỆ THỐNG -->
+                <div th:if="${trangBlog.totalPages > 1}"
+                     th:with="
+                        cp=${currentPage},
+                        tp=${trangBlog.totalPages},
+                        te=${trangBlog.totalElements},
+                        ps=${pageSize != null ? pageSize : 6},
+                        startPage=${cp > 2 ? cp - 2 : 0},
+                        endPage=${(cp + 2) < (tp - 1) ? (cp + 2) : (tp > 0 ? (tp - 1) : 0)},
+                        fromItem=${(cp * ps) + 1},
+                        toItem=${((cp + 1) * ps) < te ? ((cp + 1) * ps) : te}"
+                     class="border-t border-neutral-200 pt-4 flex flex-col md:flex-row items-center justify-between gap-3 text-sm w-full mt-6">
+
+                    <!-- CỘT TRÁI: THÔNG TIN TRANG & TỔNG BÀI VIẾT -->
+                    <div class="flex items-center gap-2 text-neutral-500 flex-wrap">
+                        <span>Trang</span>
+                        <span class="text-neutral-900 font-semibold tabular-nums" th:text="${cp + 1}">1</span>
+                        <span>/</span>
+                        <span class="text-neutral-900 tabular-nums" th:text="${tp > 0 ? tp : 1}">1</span>
+                        <span th:if="${te > 0}">&bull;</span>
+                        <span th:if="${te > 0}">
+                            Tổng <strong class="text-neutral-900 font-semibold tabular-nums" th:text="${#numbers.formatDecimal(te, 0, 'POINT', 0, 'COMMA')}">0</strong> bài viết
+                            <span th:if="${toItem >= fromItem}" class="hidden sm:inline" th:text="'(Hiển thị ' + ${fromItem} + ' - ' + ${toItem} + ')'"></span>
+                        </span>
+                    </div>
+
+                    <!-- CỘT PHẢI: BỘ NÚT ĐIỀU HƯỚNG PHÂN TRANG -->
+                    <div class="flex items-center gap-1 flex-wrap justify-center">
+
+                        <!-- Nút Về Trang Đầu « -->
+                        <a th:href="@{/blog(page=0, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                           class="px-2.5 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                           title="Về trang đầu tiên">
+                            <i class="fa-solid fa-angles-left text-[10px]"></i>
+                            <span class="hidden sm:inline">Đầu</span>
+                        </a>
+
+                        <!-- Nút Trang Trước ‹ -->
+                        <a th:href="@{/blog(page=${cp > 0 ? cp - 1 : 0}, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                           th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                           class="px-3 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                           title="Trang trước">
+                            <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                            <span>Trước</span>
+                        </a>
+
+                        <!-- Nút trang 1 nếu startPage > 0 -->
+                        <th:block th:if="${startPage > 0}">
+                            <a th:href="@{/blog(page=0, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                               class="w-8 h-8 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs transition shadow-2xs cursor-pointer">
+                                1
+                            </a>
+                            <span th:if="${startPage > 1}" class="px-1 text-neutral-500">...</span>
+                        </th:block>
+
+                        <!-- Các nút số trang trong khoảng [startPage, endPage] -->
+                        <th:block th:each="i : ${#numbers.sequence(startPage, endPage)}">
+                            <a th:href="@{/blog(page=${i}, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                               th:text="${i + 1}"
+                               th:classappend="${i == cp} ? 'bg-blue-600 text-white font-black border-blue-600 shadow-xs pointer-events-none' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300 font-bold shadow-2xs cursor-pointer'"
+                               class="w-8 h-8 rounded border flex items-center justify-center text-xs transition">
+                                1
+                            </a>
+                        </th:block>
+
+                        <!-- Dấu ... và trang cuối nếu endPage < tp - 1 -->
+                        <th:block th:if="${endPage < tp - 1}">
+                            <span th:if="${endPage < tp - 2}" class="px-1 text-neutral-500">...</span>
+                            <a th:href="@{/blog(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                               th:text="${tp}"
+                               class="w-8 h-8 rounded border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold flex items-center justify-center text-xs transition shadow-2xs cursor-pointer">
+                                10
+                            </a>
+                        </th:block>
+
+                        <!-- Nút Trang Sau › -->
+                        <a th:href="@{/blog(page=${cp + 1}, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                           class="px-3 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                           title="Trang sau">
+                            <span>Sau</span>
+                            <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                        </a>
+
+                        <!-- Nút Đến Trang Cuối » -->
+                        <a th:href="@{/blog(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, chuyenMuc=${chuyenMucHienTai})}"
+                           th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                           class="px-2.5 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                           title="Đến trang cuối cùng">
+                            <span class="hidden sm:inline">Cuối</span>
+                            <i class="fa-solid fa-angles-right text-[10px]"></i>
+                        </a>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- CỘT PHỤ SIDEBAR (4 COLS) -->
+            <aside class="lg:col-span-4 space-y-6">
+
+                <!-- 1. HỘP TÌM KIẾM -->
+                <div class="space-y-3">
+                    <h3 class="text-base font-semibold text-neutral-900">Tìm kiếm bài viết</h3>
+                    <form action="/blog" method="get" class="relative">
+                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                               placeholder="Nhập từ khóa"
+                               class="w-full h-11 pl-3 pr-11 text-sm border border-neutral-400 bg-white focus:outline-none focus:border-neutral-900">
+                        <button type="submit" aria-label="Tìm" class="absolute right-1 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-900 p-2 cursor-pointer">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- 2. BÀI VIẾT MỚI NHẤT -->
+                <div class="space-y-4 pt-6 border-t border-neutral-200">
+                    <h3 class="text-base font-semibold text-neutral-900">Bài viết mới</h3>
+                    <div class="divide-y divide-neutral-200">
+                        <a th:each="bm : ${baiVietMoiNhat}"
+                           th:href="@{'/blog/' + ${bm.duongDanSlug}}"
+                           class="py-3 flex items-start gap-3 group first:pt-0 last:pb-0">
+                            <img loading="lazy" decoding="async" th:src="${bm.anhDaiDienUrl != null && !bm.anhDaiDienUrl.isBlank() ? bm.anhDaiDienUrl : '/images/tam/bo-suu-tap-2.jpg'}"
+                                 alt=""
+                                 class="w-16 h-12 object-cover bg-neutral-100 flex-shrink-0"
+                                 onerror="this.onerror=null; this.src='/images/tam/bo-suu-tap-2.jpg';">
+                            <div class="space-y-1 min-w-0">
+                                <h4 class="text-sm font-medium text-neutral-900 group-hover:underline underline-offset-4 line-clamp-2 leading-snug"
+                                    th:text="${bm.tieuDe}">
+                                    Tiêu đề bài viết
+                                </h4>
+                                <div class="text-xs text-neutral-500"
+                                     th:text="${bm.ngayXuatBan != null ? #temporals.format(bm.ngayXuatBan, 'dd/MM/yyyy') : ''}">
+                                    27/10/2026
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- 3. BANNER QUẢNG CÁO SIDEBAR NẾU CÓ -->
+                <div th:if="${bannerBlog != null}" class="overflow-hidden group">
+                    <a th:href="${bannerBlog.duongDanDich != null && !bannerBlog.duongDanDich.isBlank() ? bannerBlog.duongDanDich : '/cua-hang'}" target="_blank">
+                        <img loading="lazy" decoding="async" th:src="${bannerBlog.hinhAnhUrl}"
+                             th:alt="${bannerBlog.tieuDe}"
+                             class="w-full object-cover group-hover:opacity-90 transition duration-300">
+                    </a>
+                </div>
+
+            </aside>
+
+        </div>
+
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

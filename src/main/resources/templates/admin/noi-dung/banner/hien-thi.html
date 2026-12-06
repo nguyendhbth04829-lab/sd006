@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Banner Quảng Cáo | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('banner')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. TABS ĐIỀU HƯỚNG MODULE NỘI DUNG -->
+        <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+            <a href="/admin/noi-dung/blog"
+               class="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-2">
+                <i class="fa-solid fa-newspaper text-slate-400"></i>
+                <span>Bài viết Blog</span>
+            </a>
+            <a href="/admin/noi-dung/banner"
+               class="px-4 py-2 text-xs font-bold text-slate-900 border-b-2 border-slate-900 flex items-center gap-2">
+                <i class="fa-solid fa-images text-slate-600"></i>
+                <span>Banner Quảng cáo</span>
+            </a>
+        </div>
+
+        <!-- 2. PAGE HEADER & NÚT TẠO MỚI -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div>
+                    <h1 class="text-2xl font-semibold text-neutral-900">
+                        Quản Lý Banner Quảng Cáo
+                    </h1>
+                    <p class="text-sm text-neutral-500 mt-1">
+                        Thiết lập hình ảnh banner, đường dẫn liên kết đích tại các vị trí hiển thị chiến lược trên Web
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/noi-dung/banner/tao-moi"
+                   class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm bg-blue-600 hover:bg-blue-700 text-white border border-blue-600">
+                    <i class="fa-solid fa-plus"></i>
+                    <span>Tạo Banner mới</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- 3. BỘ LỌC TÌM KIẾM -->
+        <div class="p-4 sm:p-5 rounded bg-white border border-slate-200">
+            <form th:action="@{/admin/noi-dung/banner}" method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                <!-- Tìm kiếm từ khóa -->
+                <div class="sm:col-span-4 space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Từ khóa tìm kiếm</label>
+                    <div class="relative">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
+                               placeholder="Tìm theo tiêu đề banner..."
+                               class="w-full pl-8 pr-3 h-9 text-sm rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
+                    </div>
+                </div>
+
+                <!-- Lọc vị trí hiển thị -->
+                <div class="sm:col-span-3 space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Vị trí hiển thị</label>
+                    <select name="viTri"
+                            class="w-full px-3 h-9 text-sm rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white">
+                        <option value="TAT_CA" th:selected="${viTriHienTai == null || viTriHienTai == 'TAT_CA'}">-- Tất cả vị trí --</option>
+                        <option value="HERO_SLIDER" th:selected="${viTriHienTai == 'HERO_SLIDER'}">Slide chính Trang chủ (Hero)</option>
+                        <option value="HOME_MIDDLE" th:selected="${viTriHienTai == 'HOME_MIDDLE'}">Banner giữa Trang chủ</option>
+                        <option value="STORE_TOP" th:selected="${viTriHienTai == 'STORE_TOP'}">Banner Cửa hàng / Danh mục</option>
+                        <option value="POPUP" th:selected="${viTriHienTai == 'POPUP'}">Popup Khuyến mãi</option>
+                        <option value="FOOTER" th:selected="${viTriHienTai == 'FOOTER'}">Banner Chân trang (Footer)</option>
+                    </select>
+                </div>
+
+                <!-- Lọc trạng thái kích hoạt -->
+                <div class="sm:col-span-3 space-y-1">
+                    <label class="text-xs font-bold text-slate-500">Trạng thái</label>
+                    <select name="kichHoat"
+                            class="w-full px-3 h-9 text-sm rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white">
+                        <option value="" th:selected="${kichHoatHienTai == null}">-- Tất cả trạng thái --</option>
+                        <option value="true" th:selected="${kichHoatHienTai != null && kichHoatHienTai == true}">Đang hiển thị (Bật)</option>
+                        <option value="false" th:selected="${kichHoatHienTai != null && kichHoatHienTai == false}">Đã tắt (Tạm dừng)</option>
+                    </select>
+                </div>
+
+                <!-- Nút bấm Lọc & Reset -->
+                <div class="sm:col-span-2 flex items-center gap-2">
+                    <button type="submit"
+                            class="w-full h-9 px-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-filter text-xs"></i>
+                        <span>Lọc</span>
+                    </button>
+                    <a th:href="@{/admin/noi-dung/banner}"
+                       class="px-2 h-9 inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-semibold transition"
+                       title="Đặt lại bộ lọc">
+                        Đặt lại
+                    </a>
+                </div>
+            </form>
+        </div>
+
+        <!-- 4. BẢNG DANH SÁCH BANNER QUẢNG CÁO -->
+        <div class="rounded bg-white border border-slate-200 overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 bg-neutral-50 flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-700">
+                    Danh sách Banner Quảng Cáo (<span th:text="${trangBanner.totalElements}">0</span> banner)
+                </span>
+                <span class="text-xs font-semibold text-slate-400">
+                    Trang <span th:text="${currentPage + 1}">1</span> / <span th:text="${trangBanner.totalPages == 0 ? 1 : trangBanner.totalPages}">1</span>
+                </span>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
+                            <th class="py-3 px-4 w-12 text-center">ID</th>
+                            <th class="py-3 px-4 w-40 text-center">Hình ảnh Banner</th>
+                            <th class="py-3 px-4 min-w-[220px]">Tiêu đề &amp; Liên kết đích</th>
+                            <th class="py-3 px-4 w-48">Vị trí hiển thị</th>
+                            <th class="py-3 px-4 w-32 text-center">Trạng thái</th>
+                            <th class="py-3 px-4 w-36 text-center">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 font-medium">
+                        <tr th:if="${trangBanner.empty}">
+                            <td colspan="6" class="text-center py-12 text-slate-400">
+                                <i class="fa-solid fa-images text-3xl mb-2 text-slate-300 block"></i>
+                                Chưa có banner quảng cáo nào trong hệ thống.
+                            </td>
+                        </tr>
+
+                        <tr th:each="banner : ${trangBanner.content}" class="hover:bg-neutral-50 transition group">
+                            <!-- ID -->
+                            <td class="py-3 px-4 text-center font-bold text-slate-400" th:text="${banner.id}">1</td>
+
+                            <!-- Hình ảnh Banner -->
+                            <td class="py-3 px-4 text-center">
+                                <div class="w-32 h-14 rounded bg-slate-100 border border-slate-200 overflow-hidden mx-auto flex items-center justify-center">
+                                    <img th:src="${banner.hinhAnhUrl}"
+                                         alt="Banner"
+                                         class="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                                         onerror="this.onerror=null; this.src='https://placehold.co/240x100?text=Banner+Error';">
+                                </div>
+                            </td>
+
+                            <!-- Tiêu đề & Liên kết đích -->
+                            <td class="py-3 px-4 space-y-1">
+                                <div class="font-semibold text-slate-900 group-hover:text-blue-600 transition text-sm leading-snug line-clamp-1"
+                                     th:text="${banner.tieuDe}">
+                                    Khuyến Mãi Siêu Tiệc Cuối Năm 2026
+                                </div>
+                                <div th:if="${banner.duongDanDich != null && !banner.duongDanDich.isBlank()}"
+                                     class="flex items-center gap-2">
+                                    <a th:href="${banner.duongDanDich}" target="_blank"
+                                       class="inline-flex items-center gap-1 text-xs font-mono text-blue-600 hover:text-blue-800 underline truncate max-w-xs"
+                                       title="Xem trang đích liên kết">
+                                        <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                                        <span th:text="${banner.duongDanDich}">/cua-hang?khuyen-mai=true</span>
+                                    </a>
+                                </div>
+                                <div th:unless="${banner.duongDanDich != null && !banner.duongDanDich.isBlank()}"
+                                     class="text-xs text-slate-400 italic">
+                                    Không có link liên kết đích
+                                </div>
+                            </td>
+
+                            <!-- Vị trí hiển thị (Badge phân loại) -->
+                            <td class="py-3 px-4">
+                                <span th:if="${banner.viTriHienThi == 'HERO_SLIDER'}"
+                                      class="inline-flex items-center gap-2 px-3 py-1 rounded bg-neutral-100 text-neutral-700 font-semibold text-xs">
+                                    <i class="fa-solid fa-film text-xs"></i>
+                                    Slide Hero Trang chủ
+                                </span>
+                                <span th:if="${banner.viTriHienThi == 'HOME_MIDDLE'}"
+                                      class="inline-flex items-center gap-2 px-3 py-1 rounded bg-neutral-100 text-neutral-700 font-semibold text-xs">
+                                    <i class="fa-solid fa-table-cells-large text-xs"></i>
+                                    Banner giữa Trang chủ
+                                </span>
+                                <span th:if="${banner.viTriHienThi == 'STORE_TOP'}"
+                                      class="inline-flex items-center gap-2 px-3 py-1 rounded bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">
+                                    <i class="fa-solid fa-store text-xs"></i>
+                                    Banner Cửa hàng
+                                </span>
+                                <span th:if="${banner.viTriHienThi == 'POPUP'}"
+                                      class="inline-flex items-center gap-2 px-3 py-1 rounded bg-neutral-100 text-neutral-700 font-semibold text-xs">
+                                    <i class="fa-solid fa-window-restore text-xs"></i>
+                                    Popup Khuyến mãi
+                                </span>
+                                <span th:if="${banner.viTriHienThi == 'FOOTER'}"
+                                      class="inline-flex items-center gap-2 px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200">
+                                    <i class="fa-solid fa-shoe-prints text-xs"></i>
+                                    Banner Chân trang
+                                </span>
+                                <span th:unless="${banner.viTriHienThi == 'HERO_SLIDER' or banner.viTriHienThi == 'HOME_MIDDLE' or banner.viTriHienThi == 'STORE_TOP' or banner.viTriHienThi == 'POPUP' or banner.viTriHienThi == 'FOOTER'}"
+                                      class="inline-block px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200"
+                                      th:text="${banner.viTriHienThi}">
+                                    Vị trí khác
+                                </span>
+                            </td>
+
+                            <!-- Trạng thái kích hoạt (Toggle) -->
+                            <td class="py-3 px-4 text-center">
+                                <form th:action="@{'/admin/noi-dung/banner/doi-trang-thai/' + ${banner.id}}" method="post" class="inline">
+                                    <button th:if="${banner.kichHoat}"
+                                            type="submit"
+                                            class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-8 px-3 text-xs border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-800"
+                                            title="Nhấn để tạm dừng hiển thị">
+                                        <i class="fa-solid fa-ban text-xs"></i>
+                                        <span>Tạm ngưng</span>
+                                    </button>
+                                    <button th:unless="${banner.kichHoat}"
+                                            type="submit"
+                                            class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-8 px-3 text-xs border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800"
+                                            title="Nhấn để kích hoạt hiển thị">
+                                        <i class="fa-solid fa-check text-xs"></i>
+                                        <span>Kích hoạt</span>
+                                    </button>
+                                </form>
+                            </td>
+
+                            <!-- Thao tác -->
+                            <td class="py-3 px-4 text-center whitespace-nowrap">
+                                <div class="inline-flex items-center justify-center gap-2">
+                                    <!-- Nút Sửa -->
+                                    <a th:href="@{'/admin/noi-dung/banner/chinh-sua/' + ${banner.id}}"
+                                       class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700"
+                                       title="Chỉnh sửa Banner">
+                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                        <span>Sửa</span>
+                                    </a>
+
+                                    <!-- Nút Xóa (Đỏ rõ ràng) -->
+                                    <form th:action="@{'/admin/noi-dung/banner/xoa/' + ${banner.id}}"
+                                          method="post"
+                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa banner quảng cáo này không?');"
+                                          class="inline">
+                                        <button type="submit"
+                                                class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-8 px-3 text-xs border border-red-200 bg-white hover:bg-red-50 text-red-700"
+                                                title="Xóa Banner">
+                                            <i class="fa-solid fa-trash-can text-xs"></i>
+                                            <span>Xóa</span>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
+            <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
+        </div>
+
+    </main>
+
+</body>
+</html>

@@ -76,6 +76,9 @@ public class CuaHangController {
     @Autowired(required = false)
     private DanhGiaSanPhamRepository danhGiaSanPhamRepository;
 
+    @Autowired(required = false)
+    private BannerQuangCaoService bannerQuangCaoService;
+
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
                              DanhMucService danhMucService,
@@ -307,6 +310,22 @@ public class CuaHangController {
         model.addAttribute("danhSachDanhMuc", danhSachDanhMuc);
         model.addAttribute("danhSachBoSuuTap", danhSachBoSuuTap);
         model.addAttribute("danhSachBanner", danhSachBanner);
+
+        // Banner Quảng Cáo Quản Trị Động (US6.08)
+        if (bannerQuangCaoService != null) {
+            List<BannerQuangCao> bannerHero = bannerQuangCaoService.layBannerTheoViTri("HERO_SLIDER");
+            if (bannerHero.isEmpty()) {
+                bannerHero = bannerQuangCaoService.layBannerTheoViTri("STORE_TOP");
+            }
+            List<BannerQuangCao> bannerMiddle = bannerQuangCaoService.layBannerTheoViTri("HOME_MIDDLE");
+            List<BannerQuangCao> bannerPopup = bannerQuangCaoService.layBannerTheoViTri("POPUP");
+            List<BannerQuangCao> bannerFooter = bannerQuangCaoService.layBannerTheoViTri("FOOTER");
+
+            model.addAttribute("danhSachBannerQuangCao", bannerHero);
+            model.addAttribute("bannerMiddle", !bannerMiddle.isEmpty() ? bannerMiddle.get(0) : null);
+            model.addAttribute("bannerPopup", !bannerPopup.isEmpty() ? bannerPopup.get(0) : null);
+            model.addAttribute("bannerFooter", !bannerFooter.isEmpty() ? bannerFooter.get(0) : null);
+        }
 
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa.trim() : "");
         model.addAttribute("maDanhMucId", maDanhMucId);
