@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ sơ cá nhân & Đổi mật khẩu | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Dữ liệu Địa giới hành chính Việt Nam -->
+    <script src="/js/vietnam-address.js"></script>
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; 
+        }
+        .tab-btn.active {
+            color: #161615;
+            border-bottom: 2px solid #2F4A3A;
+            font-weight: 600;
+        }
+        .tab-btn:not(.active) {
+            color: #55554F;
+            border-bottom: 2px solid transparent;
+        }
+    </style>
+</head>
+<body class="bg-neutral-50 text-neutral-900 flex flex-col min-h-screen">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Container -->
+    <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
+
+        <!-- Thông báo Toast / Alert -->
+        <div th:if="${thongBaoThanhCong}" class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div>
+                    <h4 class="text-sm font-semibold">Đã lưu</h4>
+                    <p class="text-sm text-emerald-700" th:text="${thongBaoThanhCong}">Cập nhật thông tin thành công!</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div th:if="${loiCapNhat}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div>
+                    <h4 class="text-sm font-semibold">Không cập nhật được hồ sơ</h4>
+                    <p class="text-sm text-red-700" th:text="${loiCapNhat}">Không thể cập nhật thông tin!</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-800 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+
+
+        <div th:if="${loiDoiMatKhau}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div>
+                    <h4 class="text-sm font-semibold">Không đổi được mật khẩu</h4>
+                    <p class="text-sm text-red-700" th:text="${loiDoiMatKhau}">Mật khẩu hiện tại không chính xác!</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-800 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div th:if="${loiDiaChi}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div>
+                    <h4 class="text-sm font-semibold">Lỗi sổ địa chỉ</h4>
+                    <p class="text-sm text-red-700" th:text="${loiDiaChi}">Không thể cập nhật địa chỉ giao hàng!</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-800 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+
+
+        <!-- Tiêu đề trang -->
+        <div class="mb-8 pb-6 border-b border-neutral-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+            <div class="flex items-center gap-4 sm:gap-6">
+                <div class="relative">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex items-center justify-center">
+                        <img loading="lazy" decoding="async" th:if="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty}"
+                             th:src="${thongTin.anhDaiDien}" alt="Avatar" class="w-full h-full object-cover">
+                        <span th:unless="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty}" aria-hidden="true"
+                              class="font-display text-3xl sm:text-4xl text-neutral-700"
+                              th:text="${thongTin.hoTen != null and !thongTin.hoTen.isEmpty() ? thongTin.hoTen.substring(0,1).toUpperCase() : 'K'}">K</span>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center mb-2 flex-wrap gap-2">
+                        <span class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 flex items-center">
+                            <span th:text="${hoiVien != null ? 'Hạng ' + hoiVien.tenHang : 'Simplain Member'}">Hạng Đồng</span>
+                        </span>
+                        <span class="text-xs font-mono text-neutral-500" th:text="${thongTin.maKhachHang}">KH123456</span>
+                        <a href="/khach-hang/hoi-vien" class="text-xs text-neutral-900 underline underline-offset-4 flex items-center">
+                            <span th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
+                        </a>
+                    </div>
+                    <h1 class="font-display text-3xl sm:text-4xl font-medium text-neutral-900" th:text="${thongTin.hoTen}">Họ và Tên</h1>
+                    <p class="text-sm text-neutral-700 mt-1 flex items-center gap-2 flex-wrap">
+                        <span th:text="${thongTin.email}">email@simplain.com</span>
+                        <span>&bull;</span>
+                        <span class="font-mono" th:text="${thongTin.soDienThoai != null ? thongTin.soDienThoai : 'Chưa có SĐT'}">0987654321</span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-6 w-full sm:w-auto">
+                <a href="/cua-hang" class="flex-1 sm:flex-none text-center border border-neutral-900 hover:bg-neutral-100 text-neutral-900 text-sm font-semibold h-11 px-6 flex items-center justify-center transition">
+                    Tiếp tục mua sắm
+                </a>
+                <a href="/khach-hang/dang-xuat" class="text-sm text-neutral-700 hover:text-neutral-900 underline underline-offset-4 shrink-0">
+                    Đăng xuất
+                </a>
+            </div>
+        </div>
+
+        <!-- 2 Columns Grid: Summary on Left, Interactive Forms on Right -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+
+            <!-- Cột trái: Thẻ Tóm tắt Hồ sơ cá nhân (4 cols) -->
+            <div class="lg:col-span-4 space-y-6 order-2 lg:order-none">
+                
+                <!-- Profile Summary Card -->
+                <div class="bg-white p-6 border border-neutral-200">
+                    <div class="flex items-center justify-between pb-4 border-b border-neutral-200">
+                        <h2 class="text-base font-semibold text-neutral-900 flex items-center">
+                            Chi tiết hồ sơ
+                        </h2>
+                        <span class="h-[22px] inline-flex items-center text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 rounded">
+                            Hoạt động
+                        </span>
+                    </div>
+
+                    <div class="divide-y divide-neutral-200 text-sm mt-3">
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Mã thành viên:</span>
+                            <span class="font-semibold text-neutral-900 font-mono" th:text="${thongTin.maKhachHang}">KH123456</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Họ và tên:</span>
+                            <span class="font-semibold text-neutral-900" th:text="${thongTin.hoTen}">Nguyễn Văn A</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Email liên kết:</span>
+                            <span class="font-medium text-neutral-900 font-mono" th:text="${thongTin.email}">user@simplain.vn</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Số điện thoại:</span>
+                            <span class="font-semibold text-neutral-900 font-mono" th:text="${thongTin.soDienThoai != null ? thongTin.soDienThoai : 'Chưa cập nhật'}">0912345678</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Giới tính:</span>
+                            <span class="font-medium text-neutral-900" th:text="${thongTin.gioiTinh != null ? thongTin.gioiTinh : 'Chưa cập nhật'}">Nam</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Ngày sinh:</span>
+                            <span class="font-medium text-neutral-900" th:text="${thongTin.ngaySinh != null ? #temporals.format(thongTin.ngaySinh, 'dd/MM/yyyy') : 'Chưa cập nhật'}">01/01/2000</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-center">
+                            <span class="text-neutral-500">Ngày tạo tài khoản:</span>
+                            <span class="font-medium text-neutral-900" th:text="${thongTin.ngayTao != null ? #temporals.format(thongTin.ngayTao, 'dd/MM/yyyy HH:mm') : 'Hôm nay'}">10/10/2026</span>
+                        </div>
+                        <div class="py-2.5 flex justify-between items-start">
+                            <span class="text-neutral-500">Địa chỉ mặc định:</span>
+                            <span th:if="${diaChiMacDinh != null}" class="font-medium text-neutral-900 text-right max-w-[190px] truncate block text-sm" th:title="${diaChiMacDinh.diaChiDayDu}">
+                                <span th:text="${diaChiMacDinh.diaChiDayDu}">Hà Nội</span>
+                            </span>
+                            <span th:unless="${diaChiMacDinh != null}" class="text-neutral-500 text-sm">Chưa thiết lập</span>
+                        </div>
+                    </div>
+
+                    <!-- Quick Switch Tabs Buttons -->
+                    <div class="mt-6 pt-4 border-t border-neutral-200 space-y-1">
+                        <button type="button" onclick="chonTab('tab-thong-tin')" id="side-btn-thong-tin" class="w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]">
+                            <span>Cập nhật thông tin</span>
+                        </button>
+                        <button type="button" onclick="chonTab('tab-mat-khau')" id="side-btn-mat-khau" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Đổi mật khẩu</span>
+                        </button>
+                        <button type="button" onclick="chonTab('tab-dia-chi')" id="side-btn-dia-chi" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Sổ địa chỉ</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
+                        </button>
+                        <a href="/khach-hang/don-hang" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Đơn hàng của tôi</span>
+                        </a>
+                        <a href="/khach-hang/doi-tra" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Yêu cầu đổi trả</span>
+                        </a>
+                        <a href="/khach-hang/yeu-thich" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Sản phẩm yêu thích</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center" th:text="${soLuongYeuThich != null ? soLuongYeuThich : 0}">0</span>
+                        </a>
+                        <a href="/khach-hang/hoi-vien" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Hội viên và điểm tích lũy</span>
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center"
+                                  th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
+                        </a>
+                        <a href="/khach-hang/voucher" class="w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between">
+                            <span>Mã giảm giá và ví voucher</span>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Simplain Benefits -->
+                <div class="bg-white p-6 border border-neutral-200">
+                    <h3 class="text-base font-semibold text-neutral-900 mb-3">Đặc quyền thành viên</h3>
+                    <ul class="space-y-3 text-sm text-neutral-700">
+                        <li class="flex items-start">
+                            <span class="text-neutral-500 mr-2">&bull;</span>
+                            <span>Đổi trả trong 15 ngày kể từ ngày nhận hàng.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-neutral-500 mr-2">&bull;</span>
+                            <span>Tích lũy 5% điểm thưởng hoàn tiền không giới hạn.</span>
+                        </li>
+                        <li class="flex items-start">
+                            <span class="text-neutral-500 mr-2">&bull;</span>
+                            <span>Hỗ trợ ưu tiên qua Hotline và CSKH riêng biệt.</span>
+                        </li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <!-- Cột phải: Form Cập nhật & Form Đổi mật khẩu (8 cols) -->
+            <div class="lg:col-span-8 order-1 lg:order-none">
+                
+                <div class="bg-white border border-neutral-200 overflow-hidden">
+                    
+                    <!-- Tabs Navigation Bar -->
+                    <div class="flex overflow-x-auto no-scrollbar whitespace-nowrap border-b border-neutral-200 bg-neutral-50 px-2 sm:px-6">
+                        <button type="button" onclick="chonTab('tab-thong-tin')" id="tab-nav-thong-tin" 
+                                class="tab-btn active py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
+                            Thông tin cá nhân
+                        </button>
+                        <button type="button" onclick="chonTab('tab-mat-khau')" id="tab-nav-mat-khau" 
+                                class="tab-btn py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
+                            Đổi mật khẩu
+                        </button>
+                        <button type="button" onclick="chonTab('tab-dia-chi')" id="tab-nav-dia-chi" 
+                                class="tab-btn py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center">
+                            Sổ địa chỉ
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums ml-1.5 inline-flex items-center" th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) : 0}">0</span>
+                        </button>
+                        <a href="/khach-hang/hoi-vien" 
+                           class="py-4 px-4 shrink-0 text-sm font-semibold transition flex items-center text-neutral-700 hover:text-neutral-900">
+                            Hội viên và điểm tích lũy
+                            <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums ml-1.5 font-mono inline-flex items-center"
+                                  th:text="${hoiVien != null ? #numbers.formatDecimal(hoiVien.soDuCoolcash, 0, 'POINT', 0, 'COMMA') + ' điểm' : '0 điểm'}">0 điểm</span>
+                        </a>
+                    </div>
+
+                    <div class="p-6 sm:p-8">
+
+                        <!-- ================= TAB 1: FORM CẬP NHẬT THÔNG TIN CÁ NHÂN (US12 - TIÊU CHÍ 1) ================= -->
+                        <div id="tab-thong-tin" class="tab-content block">
+                            <div class="mb-6 pb-4 border-b border-neutral-200 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-semibold text-neutral-900">Thông tin cá nhân</h3>
+                                    <p class="text-sm text-neutral-500 mt-1">Cập nhật họ tên, số điện thoại, email, giới tính, ngày sinh và ảnh đại diện.</p>
+                                </div>
+                            </div>
+
+                            <form th:action="@{/khach-hang/cap-nhat-thong-tin}" th:object="${capNhatThongTinRequest}" method="POST" enctype="multipart/form-data" class="space-y-5">
+                                
+                                <!-- Ảnh đại diện Upload Section -->
+                                <div class="bg-neutral-50 p-4 border border-neutral-200 flex flex-col sm:flex-row items-center gap-4">
+                                    <div class="w-16 h-16 rounded-full border border-neutral-200 overflow-hidden bg-neutral-100 flex-shrink-0">
+                                        <img loading="lazy" decoding="async" id="previewAvatar" 
+                                             th:src="${thongTin.anhDaiDien != null and !thongTin.anhDaiDien.empty ? thongTin.anhDaiDien : '/images/tam/avatar.svg'}" 
+                                             alt="Ảnh đại diện xem trước" class="w-full h-full object-cover">
+                                    </div>
+                                    <div class="flex-grow text-center sm:text-left">
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">Ảnh đại diện mới</label>
+                                        <input type="file" id="anhDaiDienFile" name="anhDaiDienFile" accept="image/*" onchange="hienThiAnhXemTruoc(this)"
+                                               class="block w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:border-0 file:text-sm file:font-medium file:bg-neutral-900 file:text-white hover:file:bg-neutral-700 file:cursor-pointer transition">
+                                        <p class="text-xs text-neutral-500 mt-1">Định dạng JPG, PNG, WEBP (Tối đa 5MB). Để trống nếu không muốn đổi ảnh.</p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                                    
+                                    <!-- Họ và tên -->
+                                    <div class="sm:col-span-2">
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                            Họ và tên <span class="text-red-700">*</span>
+                                        </label>
+                                        <div class="relative">
+                                            <input type="text" th:field="*{hoTen}" required placeholder="Nhập họ và tên đầy đủ của bạn"
+                                                   class="w-full h-11 pl-3 pr-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        </div>
+                                        <p th:if="${#fields.hasErrors('hoTen')}" th:errors="*{hoTen}" class="text-xs text-red-700 mt-1"></p>
+                                    </div>
+
+                                    <!-- Số điện thoại -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                            Số điện thoại <span class="text-red-700">*</span>
+                                        </label>
+                                        <div class="relative">
+                                            <input type="tel" th:field="*{soDienThoai}" required placeholder="0912345678"
+                                                   class="w-full h-11 pl-3 pr-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        </div>
+                                        <p th:if="${#fields.hasErrors('soDienThoai')}" th:errors="*{soDienThoai}" class="text-xs text-red-700 mt-1"></p>
+                                    </div>
+
+                                    <!-- Email -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                            Địa chỉ Email <span class="text-red-700">*</span>
+                                        </label>
+                                        <div class="relative">
+                                            <input type="email" th:field="*{email}" required placeholder="tenban@gmail.com"
+                                                   class="w-full h-11 pl-3 pr-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        </div>
+                                        <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="text-xs text-red-700 mt-1"></p>
+                                    </div>
+
+                                    <!-- Giới tính -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                            Giới tính
+                                        </label>
+                                        <div class="relative">
+                                            <select th:field="*{gioiTinh}"
+                                                    class="w-full h-11 pl-3 pr-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                                <option value="Nam">Nam</option>
+                                                <option value="Nữ">Nữ</option>
+                                                <option value="Khác">Khác</option>
+                                            </select>
+                                        </div>
+                                        <p th:if="${#fields.hasErrors('gioiTinh')}" th:errors="*{gioiTinh}" class="text-xs text-red-700 mt-1"></p>
+                                    </div>
+
+                                    <!-- Ngày sinh -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                            Ngày sinh
+                                        </label>
+                                        <div class="relative">
+                                            <input type="date" th:field="*{ngaySinh}"
+                                                   class="w-full h-11 pl-3 pr-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        </div>
+                                        <p th:if="${#fields.hasErrors('ngaySinh')}" th:errors="*{ngaySinh}" class="text-xs text-red-700 mt-1"></p>
+                                    </div>
+
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="pt-4 border-t border-neutral-200 flex items-center justify-end space-x-3">
+                                    <a href="/khach-hang/thong-tin" class="h-12 px-6 border border-neutral-900 text-sm font-semibold text-neutral-900 hover:bg-neutral-100 transition flex items-center">
+                                        Đặt lại
+                                    </a>
+                                    <button type="submit" class="h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition flex items-center">
+                                        Lưu thay đổi
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
+                        <!-- ================= TAB 2: FORM ĐỔI MẬT KHẨU (US12 - TIÊU CHÍ 2) ================= -->
+                        <div id="tab-mat-khau" class="tab-content hidden">
+                            <div class="mb-6 pb-4 border-b border-neutral-200 flex items-center justify-between">
+                                <div>
+                                    <h3 class="text-base font-semibold text-neutral-900">Đổi mật khẩu tài khoản</h3>
+                                    <p class="text-sm text-neutral-500 mt-1">Dùng mật khẩu dài từ 6 ký tự và khác mật khẩu hiện tại.</p>
+                                </div>
+                            </div>
+
+                            <form th:action="@{/khach-hang/doi-mat-khau}" th:object="${doiMatKhauRequest}" method="POST" class="space-y-5 max-w-lg">
+                                
+                                <!-- Mật khẩu hiện tại -->
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                        Mật khẩu hiện tại <span class="text-red-700">*</span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="password" id="inputMatKhauHienTai" th:field="*{matKhauHienTai}" required placeholder="Nhập mật khẩu bạn đang sử dụng"
+                                               class="w-full h-11 pl-3 pr-10 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        <button type="button" onclick="anHienMatKhau('inputMatKhauHienTai', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                            <i class="fa-regular fa-eye text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <p th:if="${#fields.hasErrors('matKhauHienTai')}" th:errors="*{matKhauHienTai}" class="text-xs text-red-700 mt-1"></p>
+                                </div>
+
+                                <!-- Mật khẩu mới -->
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                        Mật khẩu mới <span class="text-red-700">*</span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="password" id="inputMatKhauMoi" th:field="*{matKhauMoi}" required minlength="6" placeholder="Tối thiểu 6 ký tự"
+                                               class="w-full h-11 pl-3 pr-10 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        <button type="button" onclick="anHienMatKhau('inputMatKhauMoi', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                            <i class="fa-regular fa-eye text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <p class="text-xs text-neutral-500 mt-1">Mật khẩu mới phải khác mật khẩu hiện tại và dài từ 6 ký tự trở lên.</p>
+                                    <p th:if="${#fields.hasErrors('matKhauMoi')}" th:errors="*{matKhauMoi}" class="text-xs text-red-700 mt-1"></p>
+                                </div>
+
+                                <!-- Xác nhận mật khẩu mới -->
+                                <div>
+                                    <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                        Xác nhận mật khẩu mới <span class="text-red-700">*</span>
+                                    </label>
+                                    <div class="relative">
+                                        <input type="password" id="inputXacNhanMatKhauMoi" th:field="*{xacNhanMatKhauMoi}" required minlength="6" placeholder="Nhập lại mật khẩu mới"
+                                               class="w-full h-11 pl-3 pr-10 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                        <button type="button" onclick="anHienMatKhau('inputXacNhanMatKhauMoi', this)" class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-slate-600">
+                                            <i class="fa-regular fa-eye text-xs"></i>
+                                        </button>
+                                    </div>
+                                    <p th:if="${#fields.hasErrors('xacNhanMatKhauMoi')}" th:errors="*{xacNhanMatKhauMoi}" class="text-xs text-red-700 mt-1"></p>
+                                </div>
+
+                                <!-- Action Buttons -->
+                                <div class="pt-4 border-t border-neutral-200 flex items-center space-x-3">
+                                    <button type="submit" class="h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition flex items-center">
+                                        Đổi mật khẩu
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
+                        <!-- ================= TAB 3: SỔ ĐỊA CHỈ GIAO HÀNG ================= -->
+                        <div id="tab-dia-chi" class="tab-content hidden">
+
+                            <!-- Banner nút quay lại trang Thanh toán (Nếu chuyển từ /thanh-toan sang) -->
+                            <div th:if="${redirect != null and !#strings.isEmpty(redirect)}"
+                                 class="mb-6 p-4 border border-neutral-200 bg-neutral-50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                                <div class="flex items-center gap-3">
+                                    <div>
+                                        <div class="font-semibold text-neutral-900 text-sm">Bạn đang thêm địa chỉ để thanh toán đơn hàng</div>
+                                        <p class="text-sm text-neutral-700 mt-1">Sau khi thêm hoặc chọn địa chỉ mặc định, bấm nút bên dưới để quay lại thanh toán ngay!</p>
+                                    </div>
+                                </div>
+                                <a th:href="${redirect}"
+                                   class="h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white font-semibold text-sm flex items-center justify-center transition whitespace-nowrap self-start sm:self-auto">
+                                    <span>Quay lại thanh toán</span>
+                                </a>
+                            </div>
+
+                            <div class="mb-6 pb-4 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <h3 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                                        <span>Sổ địa chỉ nhận hàng của bạn</span>
+                                        <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 tabular-nums inline-flex items-center"
+                                              th:text="${danhSachDiaChi != null ? #lists.size(danhSachDiaChi) + ' địa chỉ' : '0 địa chỉ'}">0 địa chỉ</span>
+                                    </h3>
+                                    <p class="text-sm text-neutral-500 mt-1">Quản lý các địa chỉ giao nhận, phân cấp Tỉnh/Huyện/Xã và thiết lập địa chỉ mặc định khi mua sắm.</p>
+                                </div>
+                                <button type="button" onclick="moModalThemDiaChi()"
+                                        class="font-semibold text-sm h-10 px-4 flex items-center gap-2 cursor-pointer self-start sm:self-auto bg-neutral-900 hover:bg-neutral-700 text-white transition">
+                                    <span>Thêm địa chỉ mới</span>
+                                </button>
+                            </div>
+
+                            <!-- Danh sách địa chỉ -->
+                            <div th:if="${danhSachDiaChi != null and !#lists.isEmpty(danhSachDiaChi)}" class="space-y-4">
+                                <div th:each="dc : ${danhSachDiaChi}"
+                                     class="p-5 border transition relative"
+                                     th:classappend="${dc.laMacDinh} ? 'border-neutral-900 bg-white' : 'border-neutral-200 bg-white hover:border-neutral-400'">
+                                    
+                                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+                                        <div class="flex items-center flex-wrap gap-2.5">
+                                            <span class="font-semibold text-sm text-slate-900" th:text="${dc.tenNguoiNhan}">Nguyễn Văn A</span>
+                                            <span class="text-neutral-400">&bull;</span>
+                                            <span class="font-mono text-sm text-neutral-700 flex items-center gap-1">
+                                                <span th:text="${dc.soDienThoai}">0901234567</span>
+                                            </span>
+                                            <span th:if="${dc.laMacDinh}"
+                                                  class="h-[22px] px-2 text-xs font-semibold rounded bg-emerald-50 text-emerald-800 inline-flex items-center gap-1">
+                                                <span>Mặc định</span>
+                                            </span>
+                                        </div>
+
+                                        <!-- Các nút thao tác -->
+                                        <div class="flex items-center gap-2">
+                                            <a th:if="${redirect != null and !#strings.isEmpty(redirect)}"
+                                               th:href="@{'/thanh-toan'(diaChiId=${dc.id})}"
+                                               class="h-9 px-3 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-medium flex items-center gap-1 transition cursor-pointer"
+                                               title="Chọn địa chỉ này để tiếp tục thanh toán">
+                                                <span>Dùng địa chỉ này</span>
+                                            </a>
+                                            <button type="button"
+                                                    onclick="moModalSuaDiaChiBtn(this)"
+                                                    th:data-id="${dc.id}"
+                                                    th:data-ten="${dc.tenNguoiNhan}"
+                                                    th:data-sdt="${dc.soDienThoai}"
+                                                    th:data-tinh="${dc.tinhThanh}"
+                                                    th:data-huyen="${dc.quanHuyen}"
+                                                    th:data-xa="${dc.phuongXa}"
+                                                    th:data-chitiet="${dc.diaChiChiTiet}"
+                                                    th:data-macdinh="${dc.laMacDinh}"
+                                                    class="h-9 px-3 border border-neutral-400 hover:border-neutral-900 bg-white text-neutral-900 text-sm font-medium flex items-center gap-1 transition cursor-pointer">
+                                                <span>Sửa</span>
+                                            </button>
+                                            <a th:unless="${dc.laMacDinh}"
+                                               th:href="@{'/khach-hang/dia-chi/dat-mac-dinh/' + ${dc.id}(redirect=${redirect})}"
+                                               class="h-9 px-3 border border-neutral-400 hover:border-neutral-900 bg-white text-neutral-900 text-sm font-medium flex items-center gap-1 transition cursor-pointer"
+                                               title="Đặt địa chỉ này làm mặc định cho các đơn hàng tiếp theo">
+                                                <span>Đặt mặc định</span>
+                                            </a>
+                                            <a th:href="@{'/khach-hang/dia-chi/xoa/' + ${dc.id}}"
+                                               onclick="return confirm('Bạn có chắc chắn muốn xóa địa chỉ nhận hàng này không?');"
+                                               class="h-9 px-3 border border-red-300 bg-white hover:bg-red-50 text-red-700 text-sm font-medium flex items-center gap-1 transition cursor-pointer"
+                                               title="Xóa địa chỉ">
+                                                <span>Xóa</span>
+                                            </a>
+                                        </div>
+                                    </div>
+
+                                    <div class="pt-3 text-sm space-y-1.5">
+                                        <div class="flex items-start gap-2 text-slate-700">
+                                            <div>
+                                                <span class="font-semibold text-slate-900" th:text="${dc.diaChiChiTiet}">Số 12 ngõ 45 phố Duy Tân</span>
+                                                <p class="text-slate-500 mt-0.5" th:text="${dc.phuongXa + ', ' + dc.quanHuyen + ', ' + dc.tinhThanh}">Phường Dịch Vọng Hậu, Quận Cầu Giấy, Hà Nội</p>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                </div>
+                            </div>
+
+                            <!-- Trạng thái trống khi chưa có địa chỉ -->
+                            <div th:if="${danhSachDiaChi == null or #lists.isEmpty(danhSachDiaChi)}"
+                                 class="p-12 text-center border border-neutral-200 bg-neutral-50">
+                                <h4 class="font-display text-xl font-medium text-neutral-900">Chưa có địa chỉ giao hàng</h4>
+                                <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                                    Lưu địa chỉ nhận hàng sẽ giúp bạn đặt hàng nhanh chóng mà không cần nhập lại thông tin mỗi lần mua sắm.
+                                </p>
+                                <button type="button" onclick="moModalThemDiaChi()"
+                                        class="mt-4 h-12 px-6 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold inline-flex items-center gap-2 transition cursor-pointer">
+                                    <span>Thêm địa chỉ đầu tiên</span>
+                                </button>
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- =========================================================================
+         MODAL 1: THÊM MỚI ĐỊA CHỈ GIAO HÀNG (US13 - TIÊU CHÍ 1, 2, 3)
+         ========================================================================= -->
+    <div id="modalThemDiaChi" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-lg max-w-xl w-full my-8 overflow-hidden border border-neutral-200 flex flex-col">
+            
+            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Thêm địa chỉ nhận hàng</h3>
+                        <p class="text-sm text-neutral-500">Địa chỉ mới sẽ được lưu vào sổ địa chỉ.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dongModal('modalThemDiaChi')" class="text-neutral-500 hover:text-neutral-900 p-1.5 hover:bg-neutral-100 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/khach-hang/dia-chi/them}" th:object="${diaChiRequest}" method="post" class="space-y-4 p-6" novalidate>
+                <input type="hidden" name="redirect" th:value="${redirect}">
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Họ tên người nhận <span class="text-red-700">*</span>
+                        </label>
+                        <input type="text" th:field="*{tenNguoiNhan}" placeholder="VD: Nguyễn Văn A" required
+                               class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                        <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('tenNguoiNhan')}" th:errors="*{tenNguoiNhan}"></span>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Số điện thoại nhận hàng <span class="text-red-700">*</span>
+                        </label>
+                        <input type="tel" th:field="*{soDienThoai}" placeholder="VD: 0912345678" required
+                               class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                        <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('soDienThoai')}" th:errors="*{soDienThoai}"></span>
+                    </div>
+                </div>
+
+                <!-- 3 Dropdown Tỉnh/Thành -> Quận/Huyện -> Phường/Xã (US13 - Tiêu chí 2) -->
+                <div class="space-y-3 pt-1">
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Tỉnh / Thành phố <span class="text-red-700">*</span>
+                        </label>
+                        <select id="selectTinhThem" th:field="*{tinhThanh}" required
+                                class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                            <option value="">Đang tải danh sách tỉnh, thành phố</option>
+                        </select>
+                        <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('tinhThanh')}" th:errors="*{tinhThanh}"></span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                Quận / Huyện <span class="text-red-700">*</span>
+                            </label>
+                            <select id="selectHuyenThem" th:field="*{quanHuyen}" required
+                                    class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                <option value="">Chọn tỉnh, thành phố trước</option>
+                            </select>
+                            <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('quanHuyen')}" th:errors="*{quanHuyen}"></span>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                Phường / Xã <span class="text-red-700">*</span>
+                            </label>
+                            <select id="selectXaThem" th:field="*{phuongXa}" required
+                                    class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                <option value="">Chọn quận, huyện trước</option>
+                            </select>
+                            <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('phuongXa')}" th:errors="*{phuongXa}"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-neutral-900 mb-1">
+                        Địa chỉ chi tiết (số nhà, ngõ, tên đường) <span class="text-red-700">*</span>
+                    </label>
+                    <input type="text" th:field="*{diaChiChiTiet}" placeholder="VD: Số 12 ngõ 45 phố Duy Tân" required
+                           class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                    <span class="text-red-700 text-xs mt-1 block" th:if="${#fields.hasErrors('diaChiChiTiet')}" th:errors="*{diaChiChiTiet}"></span>
+                </div>
+
+                <div class="pt-1 flex items-center gap-2">
+                    <input type="checkbox" id="checkMacDinhThem" th:field="*{laMacDinh}" value="true"
+                           class="w-4 h-4 accent-neutral-900 cursor-pointer">
+                    <label for="checkMacDinhThem" class="text-sm text-neutral-900 cursor-pointer select-none">
+                        Đặt làm địa chỉ nhận hàng mặc định
+                    </label>
+                </div>
+
+                <div class="pt-4 border-t border-neutral-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="dongModal('modalThemDiaChi')"
+                            class="h-10 px-4 border border-neutral-400 hover:border-neutral-900 text-sm font-medium text-neutral-900 transition cursor-pointer">
+                        Hủy
+                    </button>
+                    <button type="submit"
+                            class="h-10 px-5 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition flex items-center cursor-pointer">
+                        <span>Lưu địa chỉ</span>
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <!-- =========================================================================
+         MODAL 2: CHỈNH SỬA ĐỊA CHỈ GIAO HÀNG (US13 - TIÊU CHÍ 1, 2, 3)
+         ========================================================================= -->
+    <div id="modalSuaDiaChi" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-lg max-w-xl w-full my-8 overflow-hidden border border-neutral-200 flex flex-col">
+            
+            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 class="text-base font-semibold text-neutral-900">Cập nhật địa chỉ nhận hàng</h3>
+                        <p class="text-sm text-neutral-500">Chỉnh sửa thông tin địa chỉ hiện tại.</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dongModal('modalSuaDiaChi')" class="text-neutral-500 hover:text-neutral-900 p-1.5 hover:bg-neutral-100 transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/khach-hang/dia-chi/sua}" method="post" class="space-y-4 p-6" novalidate>
+                <input type="hidden" id="editDiaChiId" name="id">
+                <input type="hidden" name="redirect" th:value="${redirect}">
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Họ tên người nhận <span class="text-red-700">*</span>
+                        </label>
+                        <input type="text" id="editTenNguoiNhan" name="tenNguoiNhan" required
+                               class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Số điện thoại nhận hàng <span class="text-red-700">*</span>
+                        </label>
+                        <input type="tel" id="editSoDienThoai" name="soDienThoai" required
+                               class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                    </div>
+                </div>
+
+                <!-- 3 Dropdown Tỉnh/Thành -> Quận/Huyện -> Phường/Xã (US13 - Tiêu chí 2) -->
+                <div class="space-y-3 pt-1">
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-900 mb-1">
+                            Tỉnh / Thành phố <span class="text-red-700">*</span>
+                        </label>
+                        <select id="selectTinhSua" name="tinhThanh" required
+                                class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                            <option value="">--- Chọn Tỉnh / Thành phố ---</option>
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                Quận / Huyện <span class="text-red-700">*</span>
+                            </label>
+                            <select id="selectHuyenSua" name="quanHuyen" required
+                                    class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                <option value="">--- Chọn Quận / Huyện ---</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-neutral-900 mb-1">
+                                Phường / Xã <span class="text-red-700">*</span>
+                            </label>
+                            <select id="selectXaSua" name="phuongXa" required
+                                    class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                                <option value="">--- Chọn Phường / Xã ---</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-neutral-900 mb-1">
+                        Địa chỉ chi tiết (số nhà, ngõ, tên đường) <span class="text-red-700">*</span>
+                    </label>
+                    <input type="text" id="editDiaChiChiTiet" name="diaChiChiTiet" required
+                           class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm">
+                </div>
+
+                <div class="pt-1 flex items-center gap-2">
+                    <input type="checkbox" id="editLaMacDinh" name="laMacDinh" value="true"
+                           class="w-4 h-4 accent-neutral-900 cursor-pointer">
+                    <label for="editLaMacDinh" class="text-sm text-neutral-900 cursor-pointer select-none">
+                        Đặt làm địa chỉ nhận hàng mặc định
+                    </label>
+                </div>
+
+                <div class="pt-4 border-t border-neutral-200 flex items-center justify-end gap-3">
+                    <button type="button" onclick="dongModal('modalSuaDiaChi')"
+                            class="h-10 px-4 border border-neutral-400 hover:border-neutral-900 text-sm font-medium text-neutral-900 transition cursor-pointer">
+                        Hủy
+                    </button>
+                    <button type="submit"
+                            class="h-10 px-5 bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold transition flex items-center cursor-pointer">
+                        <span>Cập nhật thay đổi</span>
+                    </button>
+                </div>
+
+            </form>
+
+        </div>
+    </div>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- JavaScript xử lý tương tác Tabs & Preview Avatar & Sổ địa chỉ -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const tabKhoiTao = /*[[${tabActive != null ? tabActive : 'thong-tin'}]]*/ 'thong-tin';
+        const tuDongMoModalThem = /*[[${moModalThemDiaChi != null ? moModalThemDiaChi : false}]]*/ false;
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            // Khởi tạo 2 cụm dropdown Tỉnh/Huyện/Xã (US13 - Tiêu chí 2)
+            if (typeof khoiTaoDropdownDiaChi === 'function') {
+                khoiTaoDropdownDiaChi('selectTinhThem', 'selectHuyenThem', 'selectXaThem');
+                khoiTaoDropdownDiaChi('selectTinhSua', 'selectHuyenSua', 'selectXaSua');
+            }
+
+            if (tabKhoiTao === 'doi-mat-khau') {
+                chonTab('tab-mat-khau');
+            } else if (tabKhoiTao === 'so-dia-chi' || tabKhoiTao === 'tab-dia-chi') {
+                chonTab('tab-dia-chi');
+            } else {
+                chonTab('tab-thong-tin');
+            }
+
+            if (tuDongMoModalThem) {
+                moModalThemDiaChi();
+            }
+        });
+
+        function chonTab(tabId) {
+            // Ẩn tất cả tab content
+            document.querySelectorAll('.tab-content').forEach(el => {
+                el.classList.add('hidden');
+                el.classList.remove('block');
+            });
+
+            // Gỡ active trên các nút tab header
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // Gỡ active trên các nút menu bên trái
+            const sideBtnThongTin = document.getElementById('side-btn-thong-tin');
+            const sideBtnMatKhau = document.getElementById('side-btn-mat-khau');
+            const sideBtnDiaChi = document.getElementById('side-btn-dia-chi');
+
+            [sideBtnThongTin, sideBtnMatKhau, sideBtnDiaChi].forEach(btn => {
+                if (btn) {
+                    btn.className = "w-full text-left px-3 h-10 text-sm text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition flex items-center justify-between";
+                }
+            });
+
+            // Hiển thị tab được chọn
+            const targetContent = document.getElementById(tabId);
+            if (targetContent) {
+                targetContent.classList.remove('hidden');
+                targetContent.classList.add('block');
+            }
+
+            // Kích hoạt nút tab tương ứng
+            if (tabId === 'tab-thong-tin') {
+                const navBtn = document.getElementById('tab-nav-thong-tin');
+                if (navBtn) navBtn.classList.add('active');
+                if (sideBtnThongTin) {
+                    sideBtnThongTin.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
+                }
+            } else if (tabId === 'tab-mat-khau') {
+                const navBtn = document.getElementById('tab-nav-mat-khau');
+                if (navBtn) navBtn.classList.add('active');
+                if (sideBtnMatKhau) {
+                    sideBtnMatKhau.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
+                }
+            } else if (tabId === 'tab-dia-chi') {
+                const navBtn = document.getElementById('tab-nav-dia-chi');
+                if (navBtn) navBtn.classList.add('active');
+                if (sideBtnDiaChi) {
+                    sideBtnDiaChi.className = "w-full text-left px-3 h-10 text-sm font-semibold transition flex items-center justify-between bg-[#F2F5F3] text-neutral-900 shadow-[inset_2px_0_0_#2F4A3A]";
+                }
+            }
+        }
+
+        // ==================== CÁC HÀM XỬ LÝ MODAL ĐỊA CHỈ ====================
+        function moModalThemDiaChi() {
+            const m = document.getElementById('modalThemDiaChi');
+            if (m) {
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            }
+        }
+
+        function dongModal(id) {
+            const m = document.getElementById(id);
+            if (m) {
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            }
+        }
+
+        function moModalSuaDiaChiBtn(btn) {
+            const id = btn.getAttribute('data-id');
+            const ten = btn.getAttribute('data-ten') || '';
+            const sdt = btn.getAttribute('data-sdt') || '';
+            const tinh = btn.getAttribute('data-tinh') || '';
+            const huyen = btn.getAttribute('data-huyen') || '';
+            const xa = btn.getAttribute('data-xa') || '';
+            const chitiet = btn.getAttribute('data-chitiet') || '';
+            const macdinh = btn.getAttribute('data-macdinh');
+
+            document.getElementById('editDiaChiId').value = id;
+            document.getElementById('editTenNguoiNhan').value = ten;
+            document.getElementById('editSoDienThoai').value = sdt;
+            document.getElementById('editDiaChiChiTiet').value = chitiet;
+            document.getElementById('editLaMacDinh').checked = (macdinh === 'true' || macdinh === true);
+
+            // Nạp dữ liệu Dropdown Tỉnh/Huyện/Xã liên cấp (US13 - Tiêu chí 2)
+            const selTinh = document.getElementById('selectTinhSua');
+            const selHuyen = document.getElementById('selectHuyenSua');
+            const selXa = document.getElementById('selectXaSua');
+
+            if (selTinh) {
+                // Kiểm tra xem tỉnh đã có trong danh sách chưa
+                let foundTinh = false;
+                for (let i = 0; i < selTinh.options.length; i++) {
+                    if (selTinh.options[i].value.toLowerCase() === tinh.toLowerCase()) {
+                        selTinh.selectedIndex = i;
+                        foundTinh = true;
+                        break;
+                    }
+                }
+                if (!foundTinh && tinh) {
+                    const opt = document.createElement('option');
+                    opt.value = tinh;
+                    opt.textContent = tinh;
+                    opt.selected = true;
+                    selTinh.appendChild(opt);
+                }
+
+                // Nạp Quận/Huyện và Phường/Xã tương ứng
+                if (typeof napQuanHuyen === 'function') {
+                    napQuanHuyen(selTinh, selHuyen, selXa, tinh, huyen, xa);
+                }
+            }
+
+            const m = document.getElementById('modalSuaDiaChi');
+            if (m) {
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            }
+        }
+
+        function hienThiAnhXemTruoc(input) {
+            if (input.files && input.files[0]) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('previewAvatar');
+                    if (preview) {
+                        preview.src = e.target.result;
+                    }
+                }
+                reader.readAsDataURL(input.files[0]);
+            }
+        }
+
+        function anHienMatKhau(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash text-xs text-blue-600';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye text-xs text-slate-400';
+            }
+        }
+        /*]]>*/
+    </script>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

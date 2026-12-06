@@ -5,8 +5,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
+import vn.fpoly.simplain.dto.CapNhatThongTinRequest;
 import vn.fpoly.simplain.dto.DangKyRequest;
 import vn.fpoly.simplain.dto.DangNhapRequest;
+import vn.fpoly.simplain.dto.DoiMatKhauRequest;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.dto.XacThucResponse;
 import vn.fpoly.simplain.entity.KhachHang;
@@ -18,6 +20,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
@@ -205,6 +208,117 @@ public class KhachHangService {
                 .ngaySinh(khachHang.getNgaySinh())
                 .trangThai(khachHang.getTrangThai())
                 .ngayTao(khachHang.getNgayTao())
+                .build();
+    }
+
+    /**
+     * Nghiệp vụ Cập nhật thông tin cá nhân khách hàng (US3.01).
+     * Cập nhật: Tên, SĐT, Email, Giới tính, Ngày sinh và Ảnh đại diện (nếu có).
+     */
+    @Transactional
+    public XacThucResponse capNhatThongTin(Long khachHangId, CapNhatThongTinRequest request, MultipartFile anhFile) {
+        KhachHang khachHang = layTheoId(khachHangId);
+
+        if (request.getHoTen() == null || request.getHoTen().isBlank()) {
+            throw new IllegalArgumentException("Họ và tên không được để trống!");
+        }
+
+        String email = request.getEmail().trim().toLowerCase();
+        if (khachHangRepository.existsByEmailAndIdNot(email, khachHangId)) {
+            throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi tài khoản khác!");
+        }
+
+        String sdtRaw = request.getSoDienThoai().trim();
+        String sdt = sdtRaw.replaceAll("[^0-9]", "");
+        if (sdt.startsWith("84") && sdt.length() >= 10) {
+            sdt = "0" + sdt.substring(2);
+        }
+        if (sdt.isBlank()) {
+            sdt = sdtRaw;
+        }
+        if (!sdt.matches("^0[35789][0-9]{8}$")) {
+            throw new IllegalArgumentException("Số điện thoại không đúng định dạng di động Việt Nam (phải gồm 10 chữ số, ví dụ: 0912345678, 0388888888)!");
+        }
+        if (khachHangRepository.existsBySoDienThoaiAndIdNot(sdt, khachHangId)) {
+            throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi tài khoản khác trong hệ thống!");
+        }
+
+        if (request.getNgaySinh() != null && request.getNgaySinh().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Ngày sinh không hợp lệ (không thể lớn hơn ngày hiện tại)!");
+        }
+
+        if (anhFile != null && !anhFile.isEmpty()) {
+            String anhMoi = luuAnhDaiDien(anhFile);
+            if (anhMoi != null) {
+                khachHang.setAnhDaiDien(anhMoi);
+            }
+        }
+
+        khachHang.setHoTen(request.getHoTen().trim());
+        khachHang.setEmail(email);
+        khachHang.setSoDienThoai(sdt);
+        khachHang.setGioiTinh(request.getGioiTinh());
+        khachHang.setNgaySinh(request.getNgaySinh());
+
+        KhachHang daCapNhat = khachHangRepository.save(khachHang);
+        String tokenMoi = jwtUtil.generateToken(daCapNhat);
+
+        return XacThucResponse.builder()
+                .token(tokenMoi)
+                .loaiToken("Bearer")
+                .id(daCapNhat.getId())
+                .maKhachHang(daCapNhat.getMaKhachHang())
+                .hoTen(daCapNhat.getHoTen())
+                .email(daCapNhat.getEmail())
+                .soDienThoai(daCapNhat.getSoDienThoai())
+                .anhDaiDien(daCapNhat.getAnhDaiDien())
+                .thongBao("Cập nhật thông tin cá nhân thành công!")
+                .build();
+    }
+
+    /**
+     * Nghiệp vụ Đổi mật khẩu tài khoản khách hàng (US3.01).
+     */
+    @Transactional
+    public XacThucResponse doiMatKhau(Long khachHangId, DoiMatKhauRequest request) {
+        KhachHang khachHang = layTheoId(khachHangId);
+
+        if (request.getMatKhauHienTai() == null || request.getMatKhauHienTai().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập mật khẩu hiện tại!");
+        }
+        if (!passwordEncoder.matches(request.getMatKhauHienTai(), khachHang.getMatKhauHash())) {
+            throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác!");
+        }
+
+        if (request.getMatKhauMoi() == null || request.getMatKhauMoi().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng nhập mật khẩu mới!");
+        }
+        if (request.getMatKhauMoi().length() < 6) {
+            throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự!");
+        }
+
+        if (!request.getMatKhauMoi().equals(request.getXacNhanMatKhauMoi())) {
+            throw new IllegalArgumentException("Xác nhận mật khẩu mới không trùng khớp!");
+        }
+
+        if (passwordEncoder.matches(request.getMatKhauMoi(), khachHang.getMatKhauHash())) {
+            throw new IllegalArgumentException("Mật khẩu mới không được trùng với mật khẩu hiện tại!");
+        }
+
+        khachHang.setMatKhauHash(passwordEncoder.encode(request.getMatKhauMoi()));
+        KhachHang daCapNhat = khachHangRepository.save(khachHang);
+        String tokenMoi = jwtUtil.generateToken(daCapNhat);
+
+        return XacThucResponse.builder()
+                .token(tokenMoi)
+                .loaiToken("Bearer")
+                .id(daCapNhat.getId())
+                .maKhachHang(daCapNhat.getMaKhachHang())
+                .hoTen(daCapNhat.getHoTen())
+                .email(daCapNhat.getEmail())
+                .soDienThoai(daCapNhat.getSoDienThoai())
+                .anhDaiDien(daCapNhat.getAnhDaiDien())
+                .thongBao("Đổi mật khẩu tài khoản thành công!")
                 .build();
     }
 

@@ -10,7 +10,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import vn.fpoly.simplain.dto.HoiVienResponse;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
+import vn.fpoly.simplain.dto.VoucherKhachHangDto;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.service.*;
 
@@ -55,6 +57,15 @@ public class CuaHangController {
 
     @Autowired(required = false)
     private vn.fpoly.simplain.repository.SanPhamRepository sanPhamRepository;
+
+    @Autowired(required = false)
+    private SanPhamYeuThichService sanPhamYeuThichService;
+
+    @Autowired(required = false)
+    private LoyaltyHoiVienService loyaltyHoiVienService;
+
+    @Autowired(required = false)
+    private VoucherKhachHangService voucherKhachHangService;
 
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
@@ -594,7 +605,11 @@ public class CuaHangController {
         model.addAttribute("bienTheMacCung", bienTheMacCung);
 
         ThongTinKhachHangResponse kh = (ThongTinKhachHangResponse) model.getAttribute("khachHangDangNhap");
-        model.addAttribute("daYeuThich", false);
+        boolean daYeuThich = false;
+        if (kh != null && sp.getId() != null && sanPhamYeuThichService != null) {
+            daYeuThich = sanPhamYeuThichService.kiemTraDaYeuThich(kh.getId(), sp.getId());
+        }
+        model.addAttribute("daYeuThich", daYeuThich);
         model.addAttribute("daDanhGiaSanPhamNay", false);
         model.addAttribute("dsChiTietDuDieuKien", Collections.emptyList());
         model.addAttribute("coQuyenDanhGia", false);
@@ -644,20 +659,42 @@ public class CuaHangController {
     }
 
     private void napThongTinKhachHangDangNhap(HttpServletRequest request, Model model) {
+        ThongTinKhachHangResponse kh = null;
         if (request.getCookies() != null) {
             for (Cookie cookie : request.getCookies()) {
                 if (KhachHangController.COOKIE_TOKEN.equals(cookie.getName())
                         && cookie.getValue() != null && !cookie.getValue().isBlank()) {
                     try {
-                        ThongTinKhachHangResponse kh = khachHangService.layThongTinTuToken(cookie.getValue());
+                        kh = khachHangService.layThongTinTuToken(cookie.getValue());
                         model.addAttribute("khachHangDangNhap", kh);
+
+                        if (sanPhamYeuThichService != null) {
+                            List<Long> danhSachYeuThichIds = sanPhamYeuThichService.layDanhSachMaSanPhamYeuThich(kh.getId());
+                            model.addAttribute("danhSachYeuThichIds", danhSachYeuThichIds);
+                            model.addAttribute("soLuongYeuThich", danhSachYeuThichIds.size());
+                        }
+                        if (loyaltyHoiVienService != null) {
+                            HoiVienResponse hoiVien = loyaltyHoiVienService.layThongTinHoiVien(kh.getId());
+                            model.addAttribute("hoiVien", hoiVien);
+                        }
                     } catch (Exception ignored) {
                     }
                     break;
                 }
             }
         }
-        model.addAttribute("danhSachYeuThichIds", Collections.emptyList());
-        model.addAttribute("soLuongYeuThich", 0);
+        if (!model.containsAttribute("danhSachYeuThichIds")) {
+            model.addAttribute("danhSachYeuThichIds", Collections.emptyList());
+            model.addAttribute("soLuongYeuThich", 0);
+        }
+        if (voucherKhachHangService != null) {
+            try {
+                Long khachHangId = (kh != null) ? kh.getId() : null;
+                List<VoucherKhachHangDto> dsVoucher = voucherKhachHangService.layDanhSachVoucherSanCoChoKhachHang(khachHangId);
+                model.addAttribute("dsVoucherHot", dsVoucher);
+            } catch (Exception ignored) {
+                model.addAttribute("dsVoucherHot", Collections.emptyList());
+            }
+        }
     }
 }
