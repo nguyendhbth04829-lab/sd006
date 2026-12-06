@@ -2,11 +2,13 @@ package vn.fpoly.simplain.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.*;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.exception.KhongDuTonKhoException;
+import vn.fpoly.simplain.exception.TrungSoDienThoaiException;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
@@ -21,7 +23,8 @@ import java.util.stream.Collectors;
  * 1. Quản lý đa Tab Hóa đơn chờ (Multi-tab POS bills).
  * 2. Tìm kiếm biến thể SKU qua Tên, Mã SKU hoặc Máy quét mã vạch Barcode.
  * 3. Kiểm tra tồn kho thời gian thực & Trừ kho nguyên tử (Atomic decrement).
- * 4. Thanh toán trực tiếp tại quầy (Tiền mặt / Chuyển khoản QR), tự động hoàn thành đơn,
+ * 4. Tìm kiếm / Thêm nhanh thông tin khách hàng tại quầy.
+ * 5. Thanh toán trực tiếp tại quầy (Tiền mặt / Chuyển khoản QR), tự động hoàn thành đơn,
  *    ghi log trạng thái, giao dịch thanh toán và tích điểm Loyalty hội viên.
  */
 @Slf4j
@@ -39,6 +42,7 @@ public class BanHangTaiQuayService {
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
     private final HinhAnhRepository hinhAnhRepository;
+    private final KhachHangRepository khachHangRepository;
     private final NhanVienRepository nhanVienRepository;
     private final DonHangRepository donHangRepository;
     private final ChiTietDonHangRepository chiTietDonHangRepository;
@@ -48,8 +52,11 @@ public class BanHangTaiQuayService {
     private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final DanhMucRepository danhMucRepository;
+    private final VoucherKhachHangService voucherKhachHangService;
+    private final PhiVanChuyenService phiVanChuyenService;
 
     public static final String NHAN_TAI_QUAY = "NHAN_TAI_QUAY";
+    public static final String GIAO_HANG = "GIAO_HANG";
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
@@ -242,6 +249,31 @@ public class BanHangTaiQuayService {
     }
 
     /**
+     * Gán / Cập nhật khách hàng vào Hóa đơn chờ.
+     */
+    @Transactional
+    public PosHoaDonChoDto capNhatKhachHangChoHoaDon(Long hoaDonChoId, Long khachHangId, String ten, String sdt) {
+        HoaDonCho hdc = hoaDonChoRepository.findById(hoaDonChoId)
+                .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại!"));
+
+        if (khachHangId != null) {
+            KhachHang kh = khachHangRepository.findById(khachHangId).orElse(null);
+            if (kh != null) {
+                hdc.setKhachHang(kh);
+                hdc.setTenKhachHang(kh.getHoTen());
+                hdc.setSoDienThoaiKhach(kh.getSoDienThoai());
+            }
+        } else {
+            hdc.setKhachHang(null);
+            hdc.setTenKhachHang((ten != null && !ten.isBlank()) ? ten.trim() : "Khách lẻ tại quầy");
+            hdc.setSoDienThoaiKhach((sdt != null && !sdt.isBlank()) ? sdt.trim() : "");
+        }
+
+        hoaDonChoRepository.save(hdc);
+        return chuyenDoiSangDto(hdc);
+    }
+
+    /**
      * Tìm kiếm biến thể sản phẩm cho POS (trả về toàn bộ biến thể đang mở bán của shop, không giới hạn 30 bản ghi).
      */
     @Transactional(readOnly = true)
@@ -350,6 +382,92 @@ public class BanHangTaiQuayService {
     }
 
     /**
+     * Tìm kiếm khách hàng theo Tên, SĐT hoặc Mã KH.
+     * Hỗ trợ tìm kiếm thông minh: Tự động chuẩn hóa số điện thoại loại bỏ ký tự rác (dấu cách, dấu chấm, dấu gạch ngang).
+     */
+    @Transactional(readOnly = true)
+    public List<KhachHang> timKiemKhachHangChoPos(String tuKhoa) {
+        String kw = (tuKhoa != null) ? tuKhoa.trim() : "";
+        String sdtDigits = kw.replaceAll("[^0-9]", "");
+        if (sdtDigits.startsWith("84") && sdtDigits.length() >= 10) {
+            sdtDigits = "0" + sdtDigits.substring(2);
+        }
+        return khachHangRepository.timKiemKhachHangChoPos(kw, sdtDigits, PageRequest.of(0, 15));
+    }
+
+    /**
+     * Tạo nhanh khách hàng mới ngay tại quầy thu ngân.
+     * - Tự động chuẩn hóa số điện thoại (chỉ lưu số, đồng bộ đầu số 0...).
+     * - Kiểm tra định dạng số điện thoại chuẩn di động Việt Nam.
+     * - Kiểm tra trùng lặp số điện thoại: Không cho phép tạo mới nếu số đã có trong hệ thống,
+     *   báo lỗi rõ ràng kèm thông tin khách hàng đang sở hữu để hỗ trợ thu ngân chọn ngay.
+     * - Tự động tạo hồ sơ hội viên Loyalty để tích điểm ngay lần mua đầu.
+     */
+    @Transactional
+    public KhachHang taoKhachHangNhanh(PosTaoKhachHangNhanhRequest req) {
+        if (req == null || req.getHoTen() == null || req.getHoTen().isBlank()) {
+            throw new IllegalArgumentException("Họ và tên khách hàng không được để trống!");
+        }
+        if (req.getSoDienThoai() == null || req.getSoDienThoai().isBlank()) {
+            throw new IllegalArgumentException("Số điện thoại khách hàng không được để trống!");
+        }
+
+        String hoTenChuan = req.getHoTen().trim();
+        String sdtRaw = req.getSoDienThoai().trim();
+        String sdtChuan = sdtRaw.replaceAll("[^0-9]", "");
+        if (sdtChuan.startsWith("84") && sdtChuan.length() >= 10) {
+            sdtChuan = "0" + sdtChuan.substring(2);
+        }
+        if (sdtChuan.isBlank()) {
+            sdtChuan = sdtRaw;
+        }
+
+        // 1. Kiểm tra định dạng số điện thoại di động Việt Nam (10 số, đầu 03, 05, 07, 08, 09)
+        if (!sdtChuan.matches("^0[35789][0-9]{8}$")) {
+            throw new IllegalArgumentException("Số điện thoại '" + sdtRaw + "' không đúng định dạng (phải gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08, 09; ví dụ: 0912345678, 0388888888)!");
+        }
+
+        // 2. Kiểm tra trùng lặp số điện thoại trong hệ thống
+        Optional<KhachHang> existing = khachHangRepository.findBySoDienThoai(sdtChuan);
+        if (existing.isEmpty() && !sdtRaw.equals(sdtChuan)) {
+            existing = khachHangRepository.findBySoDienThoai(sdtRaw);
+        }
+
+        if (existing.isPresent()) {
+            throw new TrungSoDienThoaiException(sdtChuan, existing.get());
+        }
+
+        // 3. Kiểm tra email nếu có nhập
+        String emailChuan = null;
+        if (req.getEmail() != null && !req.getEmail().isBlank()) {
+            String emailTrim = req.getEmail().trim().toLowerCase();
+            if (!emailTrim.matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+                throw new IllegalArgumentException("Địa chỉ email không đúng định dạng (VD: example@gmail.com)!");
+            }
+            if (khachHangRepository.existsByEmail(emailTrim)) {
+                throw new IllegalArgumentException("Địa chỉ email '" + emailTrim + "' đã tồn tại trong hệ thống!");
+            }
+            emailChuan = emailTrim;
+        } else {
+            emailChuan = sdtChuan + "@pos.simplain.vn";
+        }
+
+        String maKh = "KH" + System.currentTimeMillis();
+        KhachHang kh = KhachHang.builder()
+                .maKhachHang(maKh)
+                .hoTen(hoTenChuan)
+                .soDienThoai(sdtChuan)
+                .email(emailChuan)
+                .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build();
+
+        KhachHang khMoi = khachHangRepository.save(kh);
+        loyaltyHoiVienService.layHoacTaoHoSoHoiVien(khMoi.getId());
+        return khMoi;
+    }
+
+    /**
      * Thanh toán Hóa đơn bán hàng tại quầy (POS):
      * 1. Trừ tồn kho thật nguyên tử (Atomic decrement).
      * 2. Insert don_hang (loai_don_hang = 'TAI_QUAY', trang_thai = 'HOAN_THANH').
@@ -433,13 +551,113 @@ public class BanHangTaiQuayService {
             tongTienHang = tongTienHang.add(thanhTienHienTai);
         }
 
+        // Không tin tưởng số tiền giảm giá gửi tùy ý từ trình duyệt khi không có voucher hợp lệ
         BigDecimal tienGiamGia = BigDecimal.ZERO;
-        BigDecimal tienCoolcashDung = BigDecimal.ZERO;
+
+        BigDecimal tienCoolcashDung = (req.getTienCoolcashDung() != null && req.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0)
+                ? req.getTienCoolcashDung()
+                : BigDecimal.ZERO;
+
+        // 5. Khách hàng & Tự động lưu khách hàng mới nếu có nhập SĐT
+        KhachHang khachHang = null;
+        if (req.getMaKhachHangId() != null) {
+            khachHang = khachHangRepository.findById(req.getMaKhachHangId()).orElse(null);
+        } else if (hdc.getKhachHang() != null) {
+            khachHang = hdc.getKhachHang();
+        } else if (req.getSoDienThoaiKhach() != null && !req.getSoDienThoaiKhach().isBlank() && !"0000000000".equals(req.getSoDienThoaiKhach().trim())) {
+            // Khách có cung cấp SĐT: Tìm xem đã có tài khoản chưa, nếu chưa có thì TỰ ĐỘNG LƯU KHÁCH HÀNG MỚI!
+            String sdtRaw = req.getSoDienThoaiKhach().trim();
+            String sdtChuan = sdtRaw.replaceAll("[^0-9]", "");
+            if (sdtChuan.startsWith("84") && sdtChuan.length() >= 10) {
+                sdtChuan = "0" + sdtChuan.substring(2);
+            }
+            if (sdtChuan.isBlank()) {
+                sdtChuan = sdtRaw;
+            }
+            final String sdtFinal = sdtChuan;
+            khachHang = khachHangRepository.findBySoDienThoai(sdtFinal).orElseGet(() -> {
+                String tenKh = (req.getTenKhachHang() != null && !req.getTenKhachHang().isBlank()) ? req.getTenKhachHang().trim() : "Khách hàng " + sdtFinal;
+                KhachHang moi = KhachHang.builder()
+                        .maKhachHang("KH" + System.currentTimeMillis())
+                        .hoTen(tenKh)
+                        .soDienThoai(sdtFinal)
+                        .email(sdtFinal + "@pos.simplain.vn")
+                        .trangThai(1)
+                        .ngayTao(LocalDateTime.now())
+                        .build();
+                KhachHang khSaved = khachHangRepository.save(moi);
+                loyaltyHoiVienService.layHoacTaoHoSoHoiVien(khSaved.getId());
+                log.info("POS: Đã tự động tạo hồ sơ khách hàng mới #{} ({}) tại quầy", khSaved.getId(), khSaved.getHoTen());
+                return khSaved;
+            });
+        }
+
+        // Kiểm tra sử dụng điểm tích lũy Coolcash giảm giá
+        if (tienCoolcashDung.compareTo(BigDecimal.ZERO) > 0) {
+            if (khachHang == null || khachHang.getId() == null) {
+                throw new IllegalArgumentException("Khách vãng lai không có tài khoản tích điểm! Vui lòng chọn hoặc nhập SĐT khách hàng để sử dụng điểm giảm giá.");
+            }
+            HoSoHoiVien hoSoHienTai = loyaltyHoiVienService.layHoacTaoHoSoHoiVien(khachHang.getId());
+            BigDecimal soDuHienCo = (hoSoHienTai.getSoDuCoolcash() != null) ? hoSoHienTai.getSoDuCoolcash() : BigDecimal.ZERO;
+            if (tienCoolcashDung.compareTo(soDuHienCo) > 0) {
+                throw new IllegalArgumentException("Số điểm giảm giá yêu cầu (" + tienCoolcashDung + " đ) vượt quá số dư điểm hiện có (" + soDuHienCo + " đ) của khách hàng!");
+            }
+        }
+
+        // Hình thức nhận hàng: nhận luôn tại quầy (Đã nhận) hoặc cửa hàng giao đến địa chỉ (Giao hàng)
+        boolean laGiaoHang = GIAO_HANG.equalsIgnoreCase(req.getHinhThucNhanHang());
         BigDecimal phiVanChuyen = BigDecimal.ZERO;
-        Long maGiamGiaId = null;
         String diaChiGiao = "Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE";
-        KhachHang khachHang = hdc.getKhachHang();
-        BigDecimal tongThanhToan = tongTienHang;
+        if (laGiaoHang) {
+            if (req.getTinhThanh() == null || req.getTinhThanh().isBlank()
+                    || req.getDiaChiGiaoHang() == null || req.getDiaChiGiaoHang().isBlank()) {
+                throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
+            }
+            // Khách đã trả tiền tại quầy nên không có phí thu hộ COD
+            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false).getTongPhi();
+            String diaChi = req.getDiaChiGiaoHang().trim();
+            diaChiGiao = diaChi.toLowerCase().contains(req.getTinhThanh().trim().toLowerCase())
+                    ? diaChi : diaChi + ", " + req.getTinhThanh().trim();
+        }
+
+        // Voucher tại quầy: máy chủ kiểm tra và tự tính tiền giảm (không tin số giảm gửi từ trình duyệt)
+        Long maGiamGiaId = null;
+        boolean laVoucherVanChuyen = false;
+        String maVoucherApDung = null;
+        if (req.getMaVoucher() != null && !req.getMaVoucher().isBlank()) {
+            // Mã miễn phí vận chuyển chỉ hợp lệ với đơn Giao hàng có phí ship và chỉ giảm tối đa bằng phí ship
+            ValidateVoucherResultDto kq = voucherKhachHangService.kiemTraVoucherTaiQuay(
+                    req.getMaVoucher(), tongTienHang, khachHang != null ? khachHang.getId() : null, laGiaoHang, phiVanChuyen);
+            if (!kq.isHopLe()) {
+                throw new IllegalArgumentException(kq.getThongBao());
+            }
+            tienGiamGia = kq.getTienGiam();
+            maGiamGiaId = kq.getVoucherId();
+            maVoucherApDung = kq.getMaCode();
+            laVoucherVanChuyen = kq.isVoucherVanChuyen();
+        }
+        if (maGiamGiaId == null) {
+            // Giảm giá tay tại quầy (không có voucher): tối đa 50% tiền hàng, tránh xuất hóa đơn 0đ tùy ý
+            BigDecimal tranGiamTay = tongTienHang.multiply(new BigDecimal("0.5")).setScale(0, java.math.RoundingMode.DOWN);
+            if (tienGiamGia.compareTo(tranGiamTay) > 0) {
+                throw new IllegalArgumentException("Giảm giá tay tại quầy tối đa 50% tiền hàng ("
+                        + tranGiamTay.toPlainString() + " đ). Muốn giảm nhiều hơn vui lòng dùng voucher.");
+            }
+        }
+        // Phần giảm trừ vào tiền hàng (mã freeship chỉ trừ vào phí ship, không trừ tiền hàng)
+        BigDecimal giamTrenTienHang = laVoucherVanChuyen ? BigDecimal.ZERO : tienGiamGia;
+        if (!laVoucherVanChuyen && tienGiamGia.compareTo(tongTienHang) > 0) {
+            tienGiamGia = tongTienHang;
+            giamTrenTienHang = tienGiamGia;
+        }
+        if (tienCoolcashDung.compareTo(tongTienHang.subtract(giamTrenTienHang)) > 0) {
+            tienCoolcashDung = tongTienHang.subtract(giamTrenTienHang).max(BigDecimal.ZERO);
+        }
+
+        BigDecimal tongThanhToan = tongTienHang.subtract(tienGiamGia).subtract(tienCoolcashDung).add(phiVanChuyen);
+        if (tongThanhToan.compareTo(BigDecimal.ZERO) < 0) {
+            tongThanhToan = BigDecimal.ZERO;
+        }
 
         BigDecimal tienKhachDua = (req.getTienKhachDua() != null) ? req.getTienKhachDua() : BigDecimal.ZERO;
 
@@ -460,13 +678,16 @@ public class BanHangTaiQuayService {
             tienThuaTraKhach = BigDecimal.ZERO;
         }
 
-        String tenNguoiNhan = khachHang != null && khachHang.getHoTen() != null
-                ? khachHang.getHoTen() : "Khách lẻ tại quầy";
-        String sdtNhan = khachHang != null && khachHang.getSoDienThoai() != null
-                ? khachHang.getSoDienThoai() : "0000000000";
+        String tenNguoiNhan = (req.getTenKhachHang() != null && !req.getTenKhachHang().isBlank())
+                ? req.getTenKhachHang().trim()
+                : ((khachHang != null) ? khachHang.getHoTen() : "Khách lẻ tại quầy");
 
-        // POS hoàn tất và giao hàng cho khách ngay tại quầy.
-        String maTrangThaiPos = "HOAN_THANH";
+        String sdtNhan = (req.getSoDienThoaiKhach() != null && !req.getSoDienThoaiKhach().isBlank())
+                ? req.getSoDienThoaiKhach().trim()
+                : ((khachHang != null && khachHang.getSoDienThoai() != null) ? khachHang.getSoDienThoai() : "0000000000");
+
+        // 6. Đơn tại quầy chỉ có 2 trạng thái: Đã nhận (HOAN_THANH) hoặc Giao hàng (DANG_GIAO)
+        String maTrangThaiPos = laGiaoHang ? "DANG_GIAO" : "HOAN_THANH";
         TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai(maTrangThaiPos)
                 .orElseThrow(() -> new IllegalStateException("Hệ thống chưa thiết lập trạng thái " + maTrangThaiPos + "!"));
 
@@ -540,7 +761,9 @@ public class BanHangTaiQuayService {
                     .donHang(donHangSaved)
                     .trangThaiMoi(ttHoanThanh)
                     .nguoiThucHien(nhanVienThuNgan)
-                    .ghiChu("Bán hàng và thanh toán trực tiếp tại quầy thu ngân (" + pttt.getTenPhuongThuc() + "), khách đã nhận hàng")
+                    .ghiChu(laGiaoHang
+                            ? "Bán tại quầy, đã thanh toán (" + pttt.getTenPhuongThuc() + "), cửa hàng giao đến: " + diaChiGiao
+                            : "Bán hàng và thanh toán trực tiếp tại quầy thu ngân (" + pttt.getTenPhuongThuc() + "), khách đã nhận hàng")
                     .ngayChuyen(donHangSaved.getNgayTao())
                     .build();
             lichSuTrangThaiDonHangRepository.save(logStatus);
@@ -566,20 +789,33 @@ public class BanHangTaiQuayService {
             log.warn("Không thể ghi giao dịch thanh toán POS: {}", ex.getMessage());
         }
 
+        // 9.5. Ghi nhận lượt dùng voucher
+        if (maGiamGiaId != null && tienGiamGia.compareTo(BigDecimal.ZERO) > 0) {
+            voucherKhachHangService.ghiNhanSuDungVoucher(maGiamGiaId, khachHang != null ? khachHang.getId() : null, tienGiamGia);
+        }
+
         // 10. Trừ điểm đã dùng & Tích lũy điểm Loyalty mới cho hội viên
         BigDecimal soDuCoolcashConLai = BigDecimal.ZERO;
         String tenHangThanhVien = "Khách lẻ";
 
         if (khachHang != null && khachHang.getId() != null) {
-            // Đơn tại quầy hoàn tất ngay nên tích điểm Loyalty luôn ở bước này.
-            try {
-                HoSoHoiVien hoSoSau = loyaltyHoiVienService.xuLyTichDiemVaThangHang(donHangSaved.getId());
-                if (hoSoSau != null) {
-                    soDuCoolcashConLai = (hoSoSau.getSoDuCoolcash() != null) ? hoSoSau.getSoDuCoolcash() : BigDecimal.ZERO;
+            // Trừ điểm nếu khách có áp dụng giảm giá bằng điểm Coolcash (không nuốt lỗi để rollback an toàn nếu thất bại)
+            if (tienCoolcashDung.compareTo(BigDecimal.ZERO) > 0) {
+                loyaltyHoiVienService.truDiemThanhToan(khachHang.getId(), donHangSaved.getId(), donHangSaved.getMaDonHang(), tienCoolcashDung);
+                log.info("POS: Đã trừ {} điểm Coolcash của khách hàng #{}", tienCoolcashDung, khachHang.getId());
+            }
+
+            // Tích lũy điểm mới và tự động nâng hạng (đơn giao hàng sẽ tích khi chuyển sang Đã nhận)
+            if (!laGiaoHang) {
+                try {
+                    HoSoHoiVien hoSoSau = loyaltyHoiVienService.xuLyTichDiemVaThangHang(donHangSaved.getId());
+                    if (hoSoSau != null) {
+                        soDuCoolcashConLai = (hoSoSau.getSoDuCoolcash() != null) ? hoSoSau.getSoDuCoolcash() : BigDecimal.ZERO;
+                    }
+                    log.info("POS: Đã tích điểm Loyalty tự động cho khách hàng #{}, số dư mới: {} đ", khachHang.getId(), soDuCoolcashConLai);
+                } catch (Exception ex) {
+                    log.warn("POS: Lỗi tích điểm Loyalty: {}", ex.getMessage());
                 }
-                log.info("POS: Đã tích điểm Loyalty tự động cho khách hàng #{}, số dư mới: {} đ", khachHang.getId(), soDuCoolcashConLai);
-            } catch (Exception ex) {
-                log.warn("POS: Lỗi tích điểm Loyalty: {}", ex.getMessage());
             }
 
             // Luôn lấy thông tin hạng hội viên & số dư điểm còn lại để hiển thị chính xác trên hóa đơn (kể cả đơn giao hàng)
@@ -617,7 +853,12 @@ public class BanHangTaiQuayService {
                 .tenPhuongThucThanhToan(pttt.getTenPhuongThuc())
                 .tongTienHang(donHangSaved.getTongTienHang())
                 .tienGiamGia(donHangSaved.getTienGiamGia())
-                .tenTrangThai("Đã nhận")
+                .tienCoolcashDung(donHangSaved.getTienCoolcashDung())
+                .phiVanChuyen(donHangSaved.getPhiVanChuyen())
+                .maVoucher(maVoucherApDung)
+                .hinhThucNhanHang(laGiaoHang ? GIAO_HANG : NHAN_TAI_QUAY)
+                .diaChiGiaoHang(donHangSaved.getDiaChiGiaoHang())
+                .tenTrangThai(laGiaoHang ? "Giao hàng" : "Đã nhận")
                 .tongThanhToan(donHangSaved.getTongThanhToan())
                 .tienKhachDua(donHangSaved.getTienKhachDua())
                 .tienThuaTraKhach(donHangSaved.getTienThuaTraKhach())

@@ -1,0 +1,249 @@
+package vn.fpoly.simplain.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import vn.fpoly.simplain.dto.PosThanhToanRequest;
+import vn.fpoly.simplain.dto.PosThemMatHangRequest;
+import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.repository.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+/**
+ * Kiểm thử góp ý của giảng viên cho bán hàng tại quầy:
+ * - Áp dụng voucher tại quầy (máy chủ tự tính tiền giảm, ghi nhận lượt dùng).
+ * - Đơn tại quầy chỉ có 2 trạng thái: Giao hàng -> Đã nhận; đơn giao hàng tính phí theo tỉnh/thành.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@DisplayName("Kiểm thử Voucher tại quầy và đơn POS giao hàng")
+class PosVoucherVaGiaoHangTest {
+
+    @Autowired private MockMvc mockMvc;
+    @Autowired private BienTheSanPhamRepository bienTheSanPhamRepository;
+    @Autowired private PhuongThucThanhToanRepository phuongThucThanhToanRepository;
+    @Autowired private DonHangRepository donHangRepository;
+    @Autowired private MaGiamGiaRepository maGiamGiaRepository;
+
+    private final ObjectMapper objectMapper = new ObjectMapper();
+    private BienTheSanPham bienThe;
+    private PhuongThucThanhToan tienMat;
+
+    @BeforeEach
+    void setUp() {
+        tienMat = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("TIEN_MAT")
+                .orElseGet(() -> phuongThucThanhToanRepository.save(PhuongThucThanhToan.builder()
+                        .maPhuongThuc("TIEN_MAT").tenPhuongThuc("Tiền mặt tại quầy")
+                        .laTrucTuyen(false).kichHoat(true).build()));
+        bienThe = bienTheSanPhamRepository.findAll().stream().findFirst().orElseThrow();
+        bienThe.setSoLuong(50);
+        bienThe.setGiaBan(new BigDecimal("250000"));
+        bienThe.setKichHoat(true);
+        bienTheSanPhamRepository.save(bienThe);
+    }
+
+    private Long taoHoaDonCoHang(int soLuong) throws Exception {
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        Long hdcId = objectMapper.readTree(res).get("id").asLong();
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThemMatHangRequest.builder()
+                                .maHoaDonChoId(hdcId).maBienTheId(bienThe.getId()).soLuong(soLuong).build())))
+                .andExpect(status().isOk());
+        return hdcId;
+    }
+
+    @Test
+    @DisplayName("Voucher tại quầy: máy chủ tính tiền giảm theo voucher, bỏ qua số giảm gửi lên, cộng lượt dùng")
+    void apDungVoucherTaiQuay() throws Exception {
+        String ma = "POSTEST" + (System.currentTimeMillis() % 100000);
+        MaGiamGia v = maGiamGiaRepository.save(MaGiamGia.builder()
+                .maCode(ma).tenVoucher("Giảm 10% tối đa 40K").loaiGiamGia("PERCENT")
+                .giaTriGiam(new BigDecimal("10")).giamToiDa(new BigDecimal("40000"))
+                .giaTriDonToiThieu(BigDecimal.ZERO).tongSoLuong(10).soLuongDaDung(0).gioiHanMoiUser(5)
+                .nganSachDaDung(BigDecimal.ZERO)
+                .ngayBatDau(LocalDateTime.now().minusDays(1)).ngayKetThuc(LocalDateTime.now().plusDays(5))
+                .kichHoat(true).build());
+
+        // Kiểm tra trước qua API: 2 x 250k = 500k -> 10% = 50k nhưng tối đa 40k
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+                        .param("maVoucher", ma).param("tongTienHang", "500000"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hopLe").value(true))
+                .andExpect(jsonPath("$.tienGiam").value(40000.0));
+
+        Long hdcId = taoHoaDonCoHang(2);
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .maVoucher(ma.toLowerCase())
+                                .tienGiamGia(new BigDecimal("999999")) // bị bỏ qua
+                                .tienKhachDua(new BigDecimal("500000")).build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        JsonNode json = objectMapper.readTree(res);
+        assertEquals(40000.0, json.get("tienGiamGia").asDouble());
+        assertEquals(460000.0, json.get("tongThanhToan").asDouble());
+        assertEquals(ma, json.get("maVoucher").asText());
+
+        DonHang dh = donHangRepository.findById(json.get("donHangId").asLong()).orElseThrow();
+        assertEquals(v.getId(), dh.getMaGiamGiaId());
+        assertEquals("HOAN_THANH", dh.getTrangThaiDonHang().getMaTrangThai());
+        assertTrue(dh.isDaThanhToan());
+        assertEquals(1, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung());
+    }
+
+    @Test
+    @DisplayName("Voucher không hợp lệ tại quầy: báo lỗi, không tạo đơn")
+    void voucherKhongHopLeTaiQuay() throws Exception {
+        Long hdcId = taoHoaDonCoHang(1);
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .maVoucher("KHONG-TON-TAI-XYZ")
+                                .tienKhachDua(new BigDecimal("500000")).build())))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
+    }
+
+    @Test
+    @DisplayName("Đơn POS giao hàng: phí ship theo tỉnh, trạng thái Giao hàng -> chỉ được chuyển sang Đã nhận")
+    void donPosGiaoHangChiCoHaiTrangThai() throws Exception {
+        Long hdcId = taoHoaDonCoHang(1);
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .hinhThucNhanHang("GIAO_HANG").tinhThanh("Đà Nẵng")
+                                .diaChiGiaoHang("12 Bạch Đằng, Hải Châu")
+                                .tienKhachDua(new BigDecimal("300000")).build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode json = objectMapper.readTree(res);
+        assertEquals(35000.0, json.get("phiVanChuyen").asDouble(), "Miền Trung 35.000 đ, không có phí COD");
+        assertEquals(285000.0, json.get("tongThanhToan").asDouble());
+
+        Long id = json.get("donHangId").asLong();
+        DonHang dh = donHangRepository.findById(id).orElseThrow();
+        assertEquals("DANG_GIAO", dh.getTrangThaiDonHang().getMaTrangThai());
+        assertTrue(dh.getDiaChiGiaoHang().endsWith("Đà Nẵng"));
+
+        // Không được hủy đơn POS
+        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id).param("maTrangThai", "DA_HUY"))
+                .andExpect(flash().attributeExists("thongBaoLoi"));
+        // Giao hàng -> Đã nhận
+        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id).param("maTrangThai", "HOAN_THANH"))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+        assertEquals("HOAN_THANH", donHangRepository.findById(id).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    @Test
+    @DisplayName("Đơn POS giao hàng thiếu địa chỉ: báo lỗi")
+    void donPosGiaoHangThieuDiaChi() throws Exception {
+        Long hdcId = taoHoaDonCoHang(1);
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .hinhThucNhanHang("GIAO_HANG")
+                                .tienKhachDua(new BigDecimal("300000")).build())))
+                .andExpect(status().isBadRequest());
+        mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
+    }
+
+    private MaGiamGia taoVoucherFreeship(String giaTri) {
+        String ma = "FREESHIPT" + (System.nanoTime() % 1000000);
+        return maGiamGiaRepository.save(MaGiamGia.builder()
+                .maCode(ma).tenVoucher("Miễn phí vận chuyển test").loaiGiamGia("FIXED_AMOUNT")
+                .giaTriGiam(new BigDecimal(giaTri)).giamToiDa(new BigDecimal(giaTri))
+                .giaTriDonToiThieu(BigDecimal.ZERO).tongSoLuong(10).soLuongDaDung(0).gioiHanMoiUser(5)
+                .nganSachDaDung(BigDecimal.ZERO)
+                .ngayBatDau(LocalDateTime.now().minusDays(1)).ngayKetThuc(LocalDateTime.now().plusDays(5))
+                .kichHoat(true).build());
+    }
+
+    @Test
+    @DisplayName("Mã freeship khi Nhận tại quầy: bị từ chối, không trừ vào tiền hàng")
+    void voucherFreeshipKhiNhanTaiQuayBiTuChoi() throws Exception {
+        MaGiamGia v = taoVoucherFreeship("30000");
+
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+                        .param("maVoucher", v.getMaCode()).param("tongTienHang", "750000")
+                        .param("hinhThucNhanHang", "NHAN_TAI_QUAY"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hopLe").value(false))
+                .andExpect(jsonPath("$.tienGiam").value(0))
+                .andExpect(jsonPath("$.thongBao").value(org.hamcrest.Matchers.containsString("chỉ áp dụng cho đơn giao hàng")));
+
+        // Không truyền hình thức nhận (mặc định nhận tại quầy) cũng bị từ chối
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+                        .param("maVoucher", v.getMaCode()).param("tongTienHang", "750000"))
+                .andExpect(jsonPath("$.hopLe").value(false));
+
+        // Thanh toán thẳng (bỏ qua giao diện) cũng bị máy chủ chặn, không tạo đơn
+        Long hdcId = taoHoaDonCoHang(1);
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .hinhThucNhanHang("NHAN_TAI_QUAY").maVoucher(v.getMaCode())
+                                .tienKhachDua(new BigDecimal("300000")).build())))
+                .andExpect(status().isBadRequest());
+        assertEquals(0, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung());
+        mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
+    }
+
+    @Test
+    @DisplayName("Mã freeship khi Giao hàng: chỉ giảm vào phí ship, tối đa bằng phí ship")
+    void voucherFreeshipKhiGiaoHang() throws Exception {
+        // Đà Nẵng (miền Trung) phí 35.000 đ; mã 50.000 đ chỉ được giảm 35.000 đ
+        MaGiamGia lon = taoVoucherFreeship("50000");
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+                        .param("maVoucher", lon.getMaCode()).param("tongTienHang", "250000")
+                        .param("hinhThucNhanHang", "GIAO_HANG").param("tinhThanh", "Đà Nẵng"))
+                .andExpect(jsonPath("$.hopLe").value(true))
+                .andExpect(jsonPath("$.voucherVanChuyen").value(true))
+                .andExpect(jsonPath("$.tienGiam").value(35000.0));
+
+        // Giao hàng nhưng chưa chọn tỉnh (chưa có phí ship): chưa áp dụng được
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+                        .param("maVoucher", lon.getMaCode()).param("tongTienHang", "250000")
+                        .param("hinhThucNhanHang", "GIAO_HANG"))
+                .andExpect(jsonPath("$.hopLe").value(false));
+
+        // Thanh toán: 250.000 - 30.000 (freeship) + 35.000 ship = 255.000
+        MaGiamGia v = taoVoucherFreeship("30000");
+        Long hdcId = taoHoaDonCoHang(1);
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .hinhThucNhanHang("GIAO_HANG").tinhThanh("Đà Nẵng")
+                                .diaChiGiaoHang("12 Bạch Đằng, Hải Châu").maVoucher(v.getMaCode())
+                                .tienKhachDua(new BigDecimal("300000")).build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode json = objectMapper.readTree(res);
+        assertEquals(35000.0, json.get("phiVanChuyen").asDouble());
+        assertEquals(30000.0, json.get("tienGiamGia").asDouble());
+        assertEquals(255000.0, json.get("tongThanhToan").asDouble());
+        assertEquals(1, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung());
+    }
+}

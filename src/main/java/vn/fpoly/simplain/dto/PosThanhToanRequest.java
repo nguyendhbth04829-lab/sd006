@@ -20,6 +20,8 @@ public class PosThanhToanRequest {
     @NotNull(message = "ID hóa đơn chờ không được để trống")
     private Long maHoaDonChoId;
 
+    private Long maKhachHangId;
+
     private String tenKhachHang;
 
     private String soDienThoaiKhach;
@@ -27,12 +29,24 @@ public class PosThanhToanRequest {
     @NotNull(message = "Vui lòng chọn phương thức thanh toán")
     private Long maPhuongThucId;
 
-    /** Bỏ qua khi tính tiền; chỉ dùng để xác nhận server không tin giảm giá do client gửi. */
     @Builder.Default
     private BigDecimal tienGiamGia = BigDecimal.ZERO;
+
+    @Builder.Default
+    private BigDecimal tienCoolcashDung = BigDecimal.ZERO;
 
     @Builder.Default
     private BigDecimal tienKhachDua = BigDecimal.ZERO;
 
     private String ghiChu;
+
+    /** Mã voucher áp dụng tại quầy (máy chủ tự tính số tiền giảm, bỏ qua tienGiamGia gửi lên). */
+    private String maVoucher;
+
+    /** NHAN_TAI_QUAY (mặc định, đơn ở trạng thái Đã nhận) hoặc GIAO_HANG (đơn ở trạng thái Giao hàng). */
+    private String hinhThucNhanHang;
+
+    /** Bắt buộc khi GIAO_HANG: tỉnh/thành để tính phí vận chuyển và địa chỉ giao đầy đủ. */
+    private String tinhThanh;
+    private String diaChiGiaoHang;
 }

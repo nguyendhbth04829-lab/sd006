@@ -29,6 +29,11 @@ public class PosThanhToanResponse {
     private String tenPhuongThucThanhToan;
     private BigDecimal tongTienHang;
     private BigDecimal tienGiamGia;
+    private BigDecimal tienCoolcashDung;
+    private BigDecimal phiVanChuyen;
+    private String maVoucher;
+    private String hinhThucNhanHang;
+    private String diaChiGiaoHang;
     private String tenTrangThai;
     private BigDecimal tongThanhToan;
     private BigDecimal tienKhachDua;

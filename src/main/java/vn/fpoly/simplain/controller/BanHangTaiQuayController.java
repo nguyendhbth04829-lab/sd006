@@ -10,8 +10,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import vn.fpoly.simplain.dto.*;
+import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.entity.PhuongThucThanhToan;
+import vn.fpoly.simplain.exception.TrungSoDienThoaiException;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.repository.PhuongThucThanhToanRepository;
 import vn.fpoly.simplain.service.BanHangTaiQuayService;
@@ -35,7 +37,12 @@ public class BanHangTaiQuayController {
     private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienService nhanVienService;
+    private final vn.fpoly.simplain.service.LoyaltyHoiVienService loyaltyHoiVienService;
     private final vn.fpoly.simplain.repository.DanhMucRepository danhMucRepository;
+    private final vn.fpoly.simplain.service.VoucherKhachHangService voucherKhachHangService;
+    private final vn.fpoly.simplain.repository.MaGiamGiaRepository maGiamGiaRepository;
+    private final vn.fpoly.simplain.repository.VoucherSoHuuRepository voucherSoHuuRepository;
+    private final vn.fpoly.simplain.service.PhiVanChuyenService phiVanChuyenService;
 
     /**
      * Màn hình Bán hàng tại quầy (POS Fullscreen Workspace).
@@ -103,6 +110,9 @@ public class BanHangTaiQuayController {
         model.addAttribute("danhSachDanhMuc", dsDmAll);
         model.addAttribute("nhanVienHienTai", actor);
         model.addAttribute("menuActive", "pos");
+        model.addAttribute("dsTinhThanh", vn.fpoly.simplain.service.PhiVanChuyenService.TINH_THANH_THEO_VUNG.values().stream()
+                .flatMap(List::stream).sorted(java.text.Collator.getInstance(new java.util.Locale("vi", "VN"))).toList());
+
         return "admin/ban-hang-tai-quay/index";
     }
 
@@ -191,6 +201,24 @@ public class BanHangTaiQuayController {
     }
 
     /**
+     * Cập nhật thông tin khách hàng cho hóa đơn chờ.
+     */
+    @PostMapping("/admin/ban-hang-tai-quay/api/cap-nhat-khach-hang")
+    @ResponseBody
+    public ResponseEntity<?> capNhatKhachHang(
+            @RequestParam("hoaDonChoId") Long hoaDonChoId,
+            @RequestParam(name = "khachHangId", required = false) Long khachHangId,
+            @RequestParam(name = "tenKhachHang", required = false) String tenKhachHang,
+            @RequestParam(name = "soDienThoai", required = false) String soDienThoai) {
+        try {
+            PosHoaDonChoDto updated = banHangTaiQuayService.capNhatKhachHangChoHoaDon(hoaDonChoId, khachHangId, tenKhachHang, soDienThoai);
+            return ResponseEntity.ok(updated);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));
+        }
+    }
+
+    /**
      * Tìm kiếm sản phẩm / biến thể SKU hoặc quét mã vạch Barcode, có hỗ trợ lọc theo Danh mục.
      */
     @GetMapping("/admin/ban-hang-tai-quay/api/san-pham")
@@ -204,6 +232,171 @@ public class BanHangTaiQuayController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));
         }
+    }
+
+    /**
+     * Tìm kiếm khách hàng theo Tên, SĐT, Mã KH.
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/api/khach-hang")
+    @ResponseBody
+    public ResponseEntity<?> timKiemKhachHang(@RequestParam(name = "q", required = false) String q) {
+        try {
+            List<KhachHang> ds = banHangTaiQuayService.timKiemKhachHangChoPos(q);
+            return ResponseEntity.ok(ds);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));
+        }
+    }
+
+    /**
+     * Tạo nhanh khách hàng mới ngay trên giao diện POS.
+     * Kiểm tra chặt chẽ số điện thoại không được trùng lặp.
+     * Nếu trùng, trả về mã lỗi 400 và dữ liệu chi tiết khách hàng cũ để thu ngân chọn ngay.
+     */
+    @PostMapping("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+    @ResponseBody
+    public ResponseEntity<?> taoKhachHangNhanh(@RequestBody PosTaoKhachHangNhanhRequest req) {
+        try {
+            KhachHang kh = banHangTaiQuayService.taoKhachHangNhanh(req);
+            return ResponseEntity.ok(kh);
+        } catch (TrungSoDienThoaiException e) {
+            Map<String, Object> err = taoErrorMap(e.getMessage());
+            err.put("trungSoDienThoai", true);
+            err.put("field", "soDienThoai");
+            if (e.getKhachHangId() != null) {
+                Map<String, Object> khCu = new HashMap<>();
+                khCu.put("id", e.getKhachHangId());
+                khCu.put("maKhachHang", e.getMaKhachHang());
+                khCu.put("hoTen", e.getHoTen());
+                khCu.put("soDienThoai", e.getSoDienThoai());
+                err.put("khachHangTonTai", khCu);
+            }
+            return ResponseEntity.badRequest().body(err);
+        } catch (IllegalArgumentException e) {
+            Map<String, Object> err = taoErrorMap(e.getMessage());
+            String msg = e.getMessage() != null ? e.getMessage().toLowerCase() : "";
+            if (msg.contains("họ và tên") || msg.contains("họ tên") || msg.contains("tên khách")) {
+                err.put("field", "hoTen");
+            } else if (msg.contains("số điện thoại") || msg.contains("sđt")) {
+                err.put("field", "soDienThoai");
+            } else if (msg.contains("email")) {
+                err.put("field", "email");
+            }
+            return ResponseEntity.badRequest().body(err);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));
+        }
+    }
+
+    /**
+     * Tra cứu thông tin điểm tích lũy Coolcash và hạng hội viên của khách hàng tại quầy.
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/api/khach-hang/{id}/diem")
+    @ResponseBody
+    public ResponseEntity<?> layThongTinDiemKhachHang(@PathVariable("id") Long id) {
+        try {
+            vn.fpoly.simplain.dto.HoiVienResponse info = loyaltyHoiVienService.layThongTinHoiVien(id);
+            return ResponseEntity.ok(info);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));
+        }
+    }
+
+    /**
+     * Danh sách kho voucher đang hiệu lực để thu ngân mở kho chọn nhanh cho khách tại quầy.
+     * Tự động đánh giá khả năng áp dụng và mức giảm dự kiến theo tổng tiền hàng + khách hàng hiện tại.
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/api/voucher")
+    @ResponseBody
+    public ResponseEntity<?> layDanhSachVoucherTaiQuay(
+            @RequestParam(name = "tongTienHang", required = false) java.math.BigDecimal tongTienHang,
+            @RequestParam(name = "khachHangId", required = false) Long khachHangId) {
+        java.math.BigDecimal tienHang = (tongTienHang != null && tongTienHang.compareTo(java.math.BigDecimal.ZERO) > 0)
+                ? tongTienHang : java.math.BigDecimal.ZERO;
+        java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+
+        java.util.Set<Long> voucherTrongVi = new java.util.HashSet<>();
+        if (khachHangId != null) {
+            try {
+                voucherSoHuuRepository.layDanhSachChuaSuDung(khachHangId)
+                        .forEach(vsh -> voucherTrongVi.add(vsh.getMaGiamGiaId()));
+            } catch (Exception ignored) {}
+        }
+
+        List<java.util.Map<String, Object>> ds = maGiamGiaRepository
+                .layDanhSachVoucherKhaDungChoKhachHang(java.time.LocalDateTime.now()).stream()
+                .map(v -> {
+                    ValidateVoucherResultDto kq = voucherKhachHangService.kiemTraVaApDungVoucher(
+                            v.getMaCode(), tienHang, khachHangId);
+
+                    java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("id", v.getId());
+                    m.put("maCode", v.getMaCode());
+                    m.put("tenVoucher", v.getTenVoucher());
+                    m.put("moTa", v.getMoTa());
+                    m.put("dieuKien", vn.fpoly.simplain.service.VoucherKhachHangService.moTaDieuKien(v));
+                    m.put("loaiGiamGia", v.getLoaiGiamGia());
+                    m.put("giaTriGiam", v.getGiaTriGiam());
+                    m.put("giamToiDa", v.getGiamToiDa());
+                    m.put("giaTriDonToiThieu", v.getGiaTriDonToiThieu() != null ? v.getGiaTriDonToiThieu() : java.math.BigDecimal.ZERO);
+                    m.put("hanSuDung", v.getNgayKetThuc() != null ? v.getNgayKetThuc().format(fmt) : "Không giới hạn");
+                    Integer luotConLai = null;
+                    if (v.getTongSoLuong() != null) {
+                        int daDung = v.getSoLuongDaDung() != null ? v.getSoLuongDaDung() : 0;
+                        luotConLai = Math.max(0, v.getTongSoLuong() - daDung);
+                    }
+                    m.put("luotConLai", luotConLai);
+                    boolean coTheDung = tienHang.compareTo(java.math.BigDecimal.ZERO) > 0 && kq.isHopLe();
+                    m.put("coTheDung", coTheDung);
+                    m.put("tienGiamDuKien", coTheDung && kq.getTienGiam() != null ? kq.getTienGiam() : java.math.BigDecimal.ZERO);
+                    m.put("soTienConThieu", kq.getSoTienConThieu() != null ? kq.getSoTienConThieu() : java.math.BigDecimal.ZERO);
+                    if (tienHang.compareTo(java.math.BigDecimal.ZERO) <= 0) {
+                        m.put("lyDoKhongDungDuoc", "Hóa đơn chưa có sản phẩm để áp dụng voucher.");
+                    } else {
+                        m.put("lyDoKhongDungDuoc", kq.isHopLe() ? null : kq.getThongBao());
+                    }
+                    m.put("trongViKhach", voucherTrongVi.contains(v.getId()));
+                    return m;
+                })
+                .sorted((a, b) -> {
+                    boolean okA = Boolean.TRUE.equals(a.get("coTheDung"));
+                    boolean okB = Boolean.TRUE.equals(b.get("coTheDung"));
+                    if (okA != okB) return okA ? -1 : 1;
+                    java.math.BigDecimal giamA = (java.math.BigDecimal) a.get("tienGiamDuKien");
+                    java.math.BigDecimal giamB = (java.math.BigDecimal) b.get("tienGiamDuKien");
+                    return giamB.compareTo(giamA);
+                })
+                .toList();
+        return ResponseEntity.ok(ds);
+    }
+
+    /**
+     * Kiểm tra voucher với tổng tiền hàng của hóa đơn chờ (máy chủ tính số tiền giảm).
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
+    @ResponseBody
+    public ResponseEntity<?> kiemTraVoucherTaiQuay(
+            @RequestParam("maVoucher") String maVoucher,
+            @RequestParam("tongTienHang") java.math.BigDecimal tongTienHang,
+            @RequestParam(name = "khachHangId", required = false) Long khachHangId,
+            @RequestParam(name = "hinhThucNhanHang", required = false) String hinhThucNhanHang,
+            @RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
+        // Phí ship do máy chủ tự tính theo tỉnh/thành (không tin số gửi từ trình duyệt)
+        boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
+        java.math.BigDecimal phiShip = java.math.BigDecimal.ZERO;
+        if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
+            phiShip = phiVanChuyenService.tinhPhi(tinhThanh, false).getTongPhi();
+        }
+        return ResponseEntity.ok(voucherKhachHangService.kiemTraVoucherTaiQuay(maVoucher, tongTienHang, khachHangId, laGiaoHang, phiShip));
+    }
+
+    /**
+     * Phí vận chuyển cho đơn bán tại quầy nhưng giao đến địa chỉ khách (đã thanh toán tại quầy, không có phí COD).
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/api/phi-van-chuyen")
+    @ResponseBody
+    public ResponseEntity<?> tinhPhiVanChuyenTaiQuay(@RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
+        return ResponseEntity.ok(phiVanChuyenService.tinhPhi(tinhThanh, false));
     }
 
     /**

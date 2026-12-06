@@ -266,6 +266,212 @@ class BanHangTaiQuayControllerTest {
     }
 
     @Test
+    @DisplayName("TC6: Thanh toán tại quầy tự động lưu khách hàng, tích điểm Loyalty và trừ điểm khi dùng Coolcash")
+    void testThanhToan_LuuKhachHangVaDungDiemLoyalty() throws Exception {
+        String sdtTest = "0966" + (System.currentTimeMillis() % 1000000);
+        String tenKhTest = "Khách Test Loyalty";
+
+        // Bước 1: Khách mới mua hàng tại quầy lần đầu -> Hệ thống tự động tạo KhachHang và HoSoHoiVien
+        String resTab1Str = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Long hdcId1 = objectMapper.readTree(resTab1Str).get("id").asLong();
+
+        PosThemMatHangRequest themReq1 = PosThemMatHangRequest.builder()
+                .maHoaDonChoId(hdcId1)
+                .maBienTheId(bienTheTest.getId())
+                .soLuong(1)
+                .build();
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(themReq1)))
+                .andExpect(status().isOk());
+
+        PosThanhToanRequest ttReq1 = PosThanhToanRequest.builder()
+                .maHoaDonChoId(hdcId1)
+                .tenKhachHang(tenKhTest)
+                .soDienThoaiKhach(sdtTest)
+                .maPhuongThucId(ptttTienMat.getId())
+                .tienKhachDua(new BigDecimal("250000"))
+                .build();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ttReq1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)));
+
+        // Kiểm tra khách hàng đã được lưu tự động
+        KhachHang khDb = khachHangRepository.findBySoDienThoai(sdtTest).orElseThrow();
+        assertEquals(tenKhTest, khDb.getHoTen());
+
+        // Kiểm tra API lấy thông tin điểm hội viên
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/khach-hang/" + khDb.getId() + "/diem"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maKhachHangId", is(khDb.getId().intValue())))
+                .andExpect(jsonPath("$.tenHang", notNullValue()));
+
+        // Bước 2: Nạp thêm 50,000 điểm cho khách để test áp dụng giảm giá điểm tích lũy
+        HoSoHoiVien hs = hoSoHoiVienRepository.findByMaKhachHangId(khDb.getId()).orElseThrow();
+        hs.setSoDuCoolcash(new BigDecimal("50000"));
+        hoSoHoiVienRepository.save(hs);
+
+        // Bước 3: Mua đơn thứ 2, dùng 20,000 điểm Coolcash để giảm trừ
+        String resTab2Str = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Long hdcId2 = objectMapper.readTree(resTab2Str).get("id").asLong();
+
+        PosThemMatHangRequest themReq2 = PosThemMatHangRequest.builder()
+                .maHoaDonChoId(hdcId2)
+                .maBienTheId(bienTheTest.getId())
+                .soLuong(1)
+                .build();
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(themReq2)))
+                .andExpect(status().isOk());
+
+        PosThanhToanRequest ttReq2 = PosThanhToanRequest.builder()
+                .maHoaDonChoId(hdcId2)
+                .maKhachHangId(khDb.getId())
+                .tenKhachHang(tenKhTest)
+                .soDienThoaiKhach(sdtTest)
+                .maPhuongThucId(ptttTienMat.getId())
+                .tienCoolcashDung(new BigDecimal("20000"))
+                .tienKhachDua(new BigDecimal("230000")) // 250k - 20k = 230k
+                .build();
+
+        String resCheckout2 = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(ttReq2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success", is(true)))
+                .andReturn().getResponse().getContentAsString();
+
+        com.fasterxml.jackson.databind.JsonNode json2 = objectMapper.readTree(resCheckout2);
+        assertEquals(250000.0, json2.get("tongTienHang").asDouble());
+        assertEquals(20000.0, json2.get("tienCoolcashDung").asDouble());
+        assertEquals(230000.0, json2.get("tongThanhToan").asDouble());
+        assertEquals(0.0, json2.get("tienThuaTraKhach").asDouble());
+
+        // Kiểm tra số dư điểm trong DB đã trừ 20,000 điểm và cộng điểm tích mới
+        HoSoHoiVien hsSau = hoSoHoiVienRepository.findByMaKhachHangId(khDb.getId()).orElseThrow();
+        assertTrue(hsSau.getSoDuCoolcash().compareTo(new BigDecimal("30000")) >= 0,
+                "Số dư phải còn ít nhất 30,000 điểm (50k - 20k + điểm tích mới)");
+    }
+
+    @Test
+    @DisplayName("TC7: Tìm kiếm khách hàng bằng số điện thoại (hỗ trợ cả định dạng có dấu cách) và tìm ngay sau khi tạo nhanh")
+    void testTimKiemKhachHang_TheoSoDienThoaiVaTaoNhanh() throws Exception {
+        String sdtGoc = String.format("0355%06d", (System.currentTimeMillis() % 1000000));
+        String sdtCoDauCach = sdtGoc.substring(0, 4) + " " + sdtGoc.substring(4);
+        String tenKh = "Khách Hàng Tìm Kiếm Test";
+
+        // 1. Tạo nhanh khách hàng tại quầy với số điện thoại có dấu cách
+        PosTaoKhachHangNhanhRequest taoReq = PosTaoKhachHangNhanhRequest.builder()
+                .hoTen(tenKh)
+                .soDienThoai(sdtCoDauCach)
+                .email("")
+                .build();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(taoReq)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", notNullValue()))
+                .andExpect(jsonPath("$.hoTen", is(tenKh)));
+
+        // 2. Tìm kiếm bằng số điện thoại liền mạch (không dấu cách)
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/khach-hang?q=" + sdtGoc))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))))
+                .andExpect(jsonPath("$[0].hoTen", is(tenKh)));
+
+        // 3. Tìm kiếm bằng số điện thoại có dấu cách
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/khach-hang?q=" + sdtCoDauCach))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))))
+                .andExpect(jsonPath("$[0].hoTen", is(tenKh)));
+
+        // 4. Tìm kiếm bằng tên khách hàng
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/khach-hang?q=" + tenKh))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))))
+                .andExpect(jsonPath("$[0].hoTen", is(tenKh)));
+    }
+
+    @Test
+    @DisplayName("TC8: Báo lỗi khi tạo khách hàng với số điện thoại sai định dạng (không đủ 10 số hoặc sai đầu số)")
+    void testTaoKhachHang_SaiDinhDangSoDienThoai() throws Exception {
+        // Test SĐT không đủ 10 chữ số
+        PosTaoKhachHangNhanhRequest reqNgan = PosTaoKhachHangNhanhRequest.builder()
+                .hoTen("Khách SĐT Ngắn")
+                .soDienThoai("0912345")
+                .build();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqNgan)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.error", containsString("không đúng định dạng")));
+
+        // Test SĐT sai đầu số mạng Việt Nam (ví dụ 012...)
+        PosTaoKhachHangNhanhRequest reqDauSoSai = PosTaoKhachHangNhanhRequest.builder()
+                .hoTen("Khách Sai Đầu Số")
+                .soDienThoai("0123456789")
+                .build();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqDauSoSai)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.error", containsString("không đúng định dạng")));
+    }
+
+    @Test
+    @DisplayName("TC9: Validate chuyên nghiệp không cho trùng số điện thoại đã có trong hệ thống và báo lỗi kèm thông tin khách cũ")
+    void testTaoKhachHang_BaoLoiTrungSoDienThoai() throws Exception {
+        String sdtTonTai = String.format("0988%06d", (System.currentTimeMillis() % 1000000));
+        String tenKhCu = "Khách Hàng Đã Đăng Ký";
+
+        // 1. Tạo trước khách hàng đầu tiên
+        PosTaoKhachHangNhanhRequest req1 = PosTaoKhachHangNhanhRequest.builder()
+                .hoTen(tenKhCu)
+                .soDienThoai(sdtTonTai)
+                .build();
+
+        String resKh1 = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req1)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", notNullValue()))
+                .andReturn().getResponse().getContentAsString();
+
+        Long khCuId = objectMapper.readTree(resKh1).get("id").asLong();
+
+        // 2. Thử tạo khách hàng thứ hai với CÙNG SỐ ĐIỆN THOẠI (kể cả có thêm khoảng trắng hoặc tiền tố +84)
+        String sdtCoKhoangTrang = "+84 " + sdtTonTai.substring(1, 4) + " " + sdtTonTai.substring(4);
+        PosTaoKhachHangNhanhRequest req2 = PosTaoKhachHangNhanhRequest.builder()
+                .hoTen("Khách Hàng Thứ Hai Cố Tình Trùng")
+                .soDienThoai(sdtCoKhoangTrang)
+                .build();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req2)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.trungSoDienThoai", is(true)))
+                .andExpect(jsonPath("$.khachHangTonTai.id", is(khCuId.intValue())))
+                .andExpect(jsonPath("$.khachHangTonTai.hoTen", is(tenKhCu)))
+                .andExpect(jsonPath("$.error", containsString(sdtTonTai)))
+                .andExpect(jsonPath("$.error", containsString(tenKhCu)));
+    }
+
+    @Test
     @DisplayName("TC10: Hóa đơn chờ tự cập nhật theo giá bán mới nhất và chặn biến thể đã ngừng kinh doanh khi thanh toán")
     void testHoaDonCho_CapNhatGiaMoiVaChanBienTheNgungBan() throws Exception {
         String resTabStr = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
@@ -317,4 +523,50 @@ class BanHangTaiQuayControllerTest {
         }
     }
 
+    @Test
+    @DisplayName("TC11: Đơn POS Giao hàng của hội viên vẫn hiển thị đúng hạng thành viên và số dư Coolcash trên hóa đơn")
+    void testDonPosGiaoHang_HienThiHangVaDiemHoiVien() throws Exception {
+        String sdt = String.format("0933%06d", (System.currentTimeMillis() % 1000000));
+        String resKh = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosTaoKhachHangNhanhRequest.builder()
+                                .hoTen("Khách Giao Hàng Hội Viên").soDienThoai(sdt).build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Long khId = objectMapper.readTree(resKh).get("id").asLong();
+
+        HoSoHoiVien hs = hoSoHoiVienRepository.findByMaKhachHangId(khId).orElseThrow();
+        hs.setSoDuCoolcash(new BigDecimal("40000"));
+        hoSoHoiVienRepository.save(hs);
+
+        String resTabStr = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Long hdcId = objectMapper.readTree(resTabStr).get("id").asLong();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThemMatHangRequest.builder()
+                                .maHoaDonChoId(hdcId).maBienTheId(bienTheTest.getId()).soLuong(1).build())))
+                .andExpect(status().isOk());
+
+        String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId)
+                                .maKhachHangId(khId)
+                                .maPhuongThucId(ptttTienMat.getId())
+                                .hinhThucNhanHang("GIAO_HANG")
+                                .tinhThanh("Hà Nội")
+                                .diaChiGiaoHang("100 Cầu Giấy")
+                                .tienCoolcashDung(new BigDecimal("10000"))
+                                .tienKhachDua(new BigDecimal("300000"))
+                                .build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+
+        com.fasterxml.jackson.databind.JsonNode json = objectMapper.readTree(resPay);
+        assertNotEquals("Khách lẻ", json.get("tenHangThanhVien").asText(), "Đơn POS giao hàng của hội viên không được hiện hạng Khách lẻ");
+        assertEquals(30000.0, json.get("soDuCoolcashConLai").asDouble(), "Số dư Coolcash còn lại phải là 40k - 10k = 30k");
+    }
 }

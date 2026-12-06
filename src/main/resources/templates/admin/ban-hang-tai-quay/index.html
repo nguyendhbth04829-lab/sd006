@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bán Hàng Tại Quầy (POS) | SIMPLAIN STORE</title>
-
+    
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <!-- Font Awesome Pro Icons -->
@@ -52,7 +52,7 @@
                 padding: 0 !important;
             }
             /* Ẩn toàn bộ giao diện màn hình POS khi in ngoại trừ hóa đơn */
-            header, section, aside, main, #adminSidebar, #sidebarBackdrop, #containerTabsHoaDon, #modalChonSanPham, #modalXacNhanThanhToanPos, #posToast, .no-print {
+            header, section, aside, main, #adminSidebar, #sidebarBackdrop, #containerTabsHoaDon, #modalChonSanPham, #modalThemKhachNhanh, #modalKhoVoucherPos, #modalXacNhanThanhToanPos, #posToast, .no-print {
                 display: none !important;
             }
             #modalInHoaDon {
@@ -236,10 +236,65 @@
             </div>
         </section>
 
-        <!-- CỘT PHẢI (4.5 / 12): BẢNG THANH TOÁN -->
+        <!-- CỘT PHẢI (4.5 / 12): THÔNG TIN KHÁCH HÀNG & BẢNG THANH TOÁN -->
         <aside class="w-96 lg:w-[400px] bg-white flex flex-col shrink-0 border-l border-neutral-200 overflow-hidden">
-
+            
             <div class="flex-1 overflow-y-auto pos-scroll p-4 space-y-4">
+
+                <!-- 1. KHỐI KHÁCH HÀNG -->
+                <div class="bg-white pb-4 border-b border-neutral-200 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-neutral-500">
+                            Khách hàng (F4)
+                        </span>
+                        <button type="button" onclick="moModalThemKhachNhanh()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                            <i class="fa-solid fa-user-plus"></i> Thêm mới
+                        </button>
+                    </div>
+
+                    <!-- Ô tìm kiếm khách hàng -->
+                    <div class="relative z-30">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500 text-xs">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="inputTimKhachHang" placeholder="Tìm theo Tên hoặc Số điện thoại (Enter để chọn)..."
+                               autocomplete="off"
+                               class="w-full pl-8 pr-8 h-9 text-sm rounded border border-neutral-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                               oninput="timKiemKhachHangDebounce(this.value)"
+                               onfocus="timKiemKhachHangDebounce(this.value)"
+                               onkeydown="xuLyPhimTatTimKhach(event)" />
+                        <button type="button" id="btnClearKhachHang" onclick="datLaiKhachLe()" title="Đặt lại khách lẻ"
+                                class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-neutral-500 hover:text-rose-500 cursor-pointer">
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+
+                        <!-- Dropdown kết quả tìm kiếm khách hàng -->
+                        <div id="dropdownKhachHang" class="hidden absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded z-50 max-h-56 overflow-y-auto pos-scroll divide-y divide-slate-100">
+                        </div>
+                    </div>
+
+                    <!-- Hiển thị thông tin khách hàng đang chọn -->
+                    <div id="boxThongTinKhachHang" class="p-3 rounded bg-neutral-50 border border-neutral-200 space-y-2 text-[13px]">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <div>
+                                    <div id="labelTenKhachHang" class="font-semibold text-slate-800">Khách lẻ tại quầy</div>
+                                    <div id="labelSdtKhachHang" class="text-xs text-slate-500 font-mono">---</div>
+                                </div>
+                            </div>
+                            <span id="badgeLoaiKhach" class="text-xs font-semibold px-2 h-[22px] inline-flex items-center rounded bg-neutral-100 text-neutral-700">Khách lẻ</span>
+                        </div>
+                        <!-- Chi tiết Hội viên & Điểm tích lũy -->
+                        <div id="boxHoiVienDetail" class="hidden pt-1.5 border-t border-neutral-200 flex items-center justify-between text-xs">
+                            <span class="text-slate-600 font-medium">
+                                Hạng: <b id="badgeHangHoiVien" class="text-amber-800 font-semibold">Đồng</b>
+                            </span>
+                            <span class="text-amber-700 font-semibold font-mono">
+                                Điểm tích lũy: <b id="labelDiemTichLuyHienTai" class="font-semibold text-amber-800">0 đ</b>
+                            </span>
+                        </div>
+                    </div>
+                </div>
 
                 <!-- 2. KHỐI CHI TIẾT TÍNH TIỀN -->
                 <div class="bg-white space-y-3">
@@ -252,6 +307,91 @@
                         <div class="flex items-center justify-between text-slate-600">
                             <span>Tổng tiền hàng:</span>
                             <span id="labelTongTienHang" class="font-semibold font-mono tabular-nums text-neutral-900 text-sm">0 đ</span>
+                        </div>
+
+                        <!-- Voucher áp dụng tại quầy (máy chủ kiểm tra và tính số tiền giảm) -->
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-600 font-semibold">Voucher ưu đãi:</span>
+                                <button type="button" onclick="moModalKhoVoucherPos()"
+                                        class="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-ticket"></i>
+                                    <span>Mở kho voucher</span>
+                                </button>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="inputMaVoucherPos" list="dsVoucherPos" placeholder="Nhập hoặc chọn mã"
+                                       class="flex-1 min-w-0 px-3 h-9 rounded border border-neutral-300 font-mono text-sm focus:outline-none focus:border-blue-600"
+                                       onkeydown="if (event.key === 'Enter') { event.preventDefault(); apDungVoucherPos(); }" />
+                                <datalist id="dsVoucherPos"></datalist>
+                                <button type="button" id="btnApDungVoucherPos" onclick="apDungVoucherPos()"
+                                        class="px-3 h-9 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-sm cursor-pointer">Áp dụng</button>
+                                <button type="button" id="btnBoVoucherPos" onclick="boVoucherPos()"
+                                        class="hidden px-3 h-9 rounded border border-neutral-300 hover:bg-neutral-50 text-neutral-700 font-semibold text-sm cursor-pointer">Bỏ</button>
+                            </div>
+                            <p id="thongBaoVoucherPos" class="hidden text-xs font-semibold"></p>
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-600">Giảm giá voucher:</span>
+                                <span id="labelTienGiamVoucher" class="font-semibold font-mono tabular-nums text-red-700">0 đ</span>
+                            </div>
+                            <input type="hidden" id="inputTienGiamGia" value="0" />
+                        </div>
+
+                        <!-- Giảm giá bằng Điểm tích lũy -->
+                        <div id="boxDungDiemCoolcash" class="hidden p-3 rounded bg-amber-50 border border-amber-200 text-xs space-y-2">
+                            <div class="flex items-center justify-between">
+                                <span class="font-semibold text-amber-900 flex items-center gap-1.5">
+                                    Dùng điểm tích lũy
+                                </span>
+                                <span class="text-xs font-mono font-semibold text-amber-700">
+                                    Khả dụng: <span id="labelDiemKhaDung" class="font-semibold">0</span> đ
+                                </span>
+                            </div>
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="flex items-center gap-1.5 text-xs font-semibold text-amber-900 cursor-pointer">
+                                    <input type="checkbox" id="chkDungDiem" onchange="toggleDungDiem(this.checked)" class="rounded text-amber-600 focus:ring-amber-500 cursor-pointer" />
+                                    <span>Trừ vào hóa đơn</span>
+                                </label>
+                                <div class="flex items-center gap-1">
+                                    <div class="relative w-28">
+                                        <input type="number" id="inputDiemDung" value="0" min="0" step="any" disabled
+                                               class="w-full text-right pr-5 pl-2 py-1 rounded border border-amber-300 font-mono font-semibold text-xs focus:outline-none focus:border-amber-600 bg-white text-amber-900 disabled:bg-slate-100 disabled:text-neutral-500"
+                                               oninput="tinhToanTongTienThanhToan()" />
+                                        <span class="absolute right-1.5 inset-y-0 flex items-center text-xs text-amber-600 font-mono">đ</span>
+                                    </div>
+                                    <button type="button" id="btnDungHetDiem" onclick="dungHetDiem()" disabled
+                                            class="px-3 h-8 rounded bg-amber-100 hover:bg-amber-200 disabled:opacity-40 text-amber-900 font-semibold text-xs cursor-pointer">
+                                        Tối đa
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Hình thức nhận hàng: đơn tại quầy chỉ có Đã nhận (nhận luôn) hoặc Giao hàng -->
+                        <div class="p-3 rounded border border-neutral-200 bg-white space-y-2">
+                            <div class="grid grid-cols-2 gap-1.5">
+                                <button type="button" id="btnNhanTaiQuay" onclick="chonHinhThucNhan('NHAN_TAI_QUAY')"
+                                        class="py-2 rounded border-2 border-blue-600 bg-white text-neutral-900 font-semibold text-xs cursor-pointer">
+                                    Nhận tại quầy
+                                </button>
+                                <button type="button" id="btnGiaoHangPos" onclick="chonHinhThucNhan('GIAO_HANG')"
+                                        class="py-2 rounded border border-neutral-300 bg-white text-neutral-700 font-semibold text-xs cursor-pointer">
+                                    Giao hàng
+                                </button>
+                            </div>
+                            <div id="boxDiaChiGiaoPos" class="hidden space-y-1.5">
+                                <select id="selectTinhPos" onchange="tinhPhiShipPos()"
+                                        class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-blue-600">
+                                    <option value="">Chọn tỉnh / thành phố</option>
+                                    <option th:each="t : ${dsTinhThanh}" th:value="${t}" th:text="${t}">Hà Nội</option>
+                                </select>
+                                <input type="text" id="inputDiaChiGiaoPos" placeholder="Số nhà, đường, phường/xã, quận/huyện"
+                                       class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600" />
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-600">Phí vận chuyển:</span>
+                                <span id="labelPhiShipPos" class="font-semibold font-mono tabular-nums text-neutral-900">0 đ</span>
+                            </div>
                         </div>
 
                         <!-- Divider -->
@@ -450,6 +590,59 @@
     </div>
 
     <!-- =========================================================================
+         5. MODAL TẠO NHANH KHÁCH HÀNG
+         ========================================================================= -->
+    <div id="modalThemKhachNhanh" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-full max-w-md overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+                <div class="flex items-center gap-2 font-semibold text-sm text-slate-900">
+                    Thêm nhanh khách hàng
+                </div>
+                <button type="button" onclick="dongModal('modalThemKhachNhanh')" class="text-neutral-500 hover:text-slate-700 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="formThemKhachNhanh" onsubmit="xuLyThemKhachNhanh(event)" class="p-5 space-y-3.5 text-xs">
+                <!-- Thông báo lỗi hoặc Cảnh báo trùng lặp SĐT -->
+                <div id="modalThemKhachAlert" class="hidden p-3 rounded-lg border text-xs"></div>
+
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Họ và tên khách hàng <span class="text-red-700">*</span></label>
+                    <input type="text" id="modalKhHoTen" placeholder="Ví dụ: Nguyễn Văn An"
+                           oninput="xoaLoiModalKhach('hoTen')"
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-medium transition-colors" />
+                    <p id="errorModalKhHoTen" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Số điện thoại <span class="text-red-700">*</span></label>
+                    <input type="tel" id="modalKhSdt" placeholder="Ví dụ: 0912345678"
+                           oninput="xoaLoiModalKhach('soDienThoai')"
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-mono font-semibold transition-colors" />
+                    <p id="errorModalKhSdt" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">Email (tùy chọn)</label>
+                    <input type="email" id="modalKhEmail" placeholder="Ví dụ: an.nguyen@gmail.com"
+                           oninput="xoaLoiModalKhach('email')"
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-medium transition-colors" />
+                    <p id="errorModalKhEmail" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
+                </div>
+                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                    <button type="button" onclick="dongModal('modalThemKhachNhanh')"
+                            class="h-9 px-4 rounded border border-neutral-300 hover:bg-neutral-50 font-semibold text-neutral-700">
+                        Hủy
+                    </button>
+                    <button type="submit" id="btnLuuKhachNhanh"
+                            class="h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">
+                        Lưu khách hàng
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =========================================================================
          6. MODAL XEM TRƯỚC & IN HÓA ĐƠN BÁN LẺ 80MM (THERMAL RECEIPT MODAL)
          ========================================================================= -->
     <div id="modalInHoaDon" class="fixed inset-0 bg-slate-900/70 z-[70] hidden items-center justify-center p-4">
@@ -470,7 +663,7 @@
             <!-- Preview Card Giống Hóa Đơn In Nhiệt 80mm -->
             <div class="flex-1 overflow-y-auto pos-scroll p-4 bg-slate-100 flex justify-center">
                 <div id="receiptPreviewContainer" class="bg-white p-4 rounded border border-slate-200 w-full text-slate-900" style="font-family: monospace, sans-serif;">
-
+                    
                     <!-- VÙNG IN HÓA ĐƠN CHÍNH THỨC (RECEIPT PRINT AREA) -->
                     <div id="receiptPrintArea">
                         <div style="text-align: center; margin-bottom: 8px;">
@@ -486,6 +679,9 @@
                             <div><b>Mã đơn:</b> <span id="recMaDonHang">#DH-POS-000</span></div>
                             <div><b>Ngày tạo:</b> <span id="recNgayTao">26/10/2026 15:30</span></div>
                             <div><b>Thu ngân:</b> <span id="recThuNgan">Nguyễn Văn A</span></div>
+                            <div><b>Khách hàng:</b> <span id="recKhachHang">Khách lẻ</span></div>
+                            <div><b>SĐT:</b> <span id="recSdt">---</span></div>
+                            <div id="recRowHang" class="hidden"><b>Hạng hội viên:</b> <span id="recHangHoiVien">Đồng</span></div>
                         </div>
 
                         <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
@@ -513,6 +709,21 @@
                                 <span>Tổng tiền hàng:</span>
                                 <span id="recTongTienHang" style="font-weight: bold;">0 đ</span>
                             </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Giảm giá / Voucher<span id="recMaVoucher"></span>:</span>
+                                <span id="recTienGiamGia">0 đ</span>
+                            </div>
+                            <div style="display: flex; justify-content: space-between;">
+                                <span>Phí vận chuyển:</span>
+                                <span id="recPhiVanChuyen">0 đ</span>
+                            </div>
+                            <div id="recRowGiaoHang" style="display: none; font-size: 9px;">
+                                <span>Giao đến: </span><span id="recDiaChiGiao"></span>
+                            </div>
+                            <div id="recRowCoolcash" style="display: none; justify-content: space-between; color: #b45309;">
+                                <span>Giảm điểm Loyalty:</span>
+                                <span id="recTienCoolcash">-0 đ</span>
+                            </div>
                             <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 900; margin: 4px 0; border-top: 1px solid #000; padding-top: 4px;">
                                 <span>TỔNG THANH TOÁN:</span>
                                 <span id="recTongThanhToan">0 đ</span>
@@ -528,6 +739,10 @@
                             <div style="display: flex; justify-content: space-between;">
                                 <span>Tiền thừa trả khách:</span>
                                 <span id="recTienThua" style="font-weight: bold;">0 đ</span>
+                            </div>
+                            <div id="recRowDiemConLai" style="display: none; justify-content: space-between; font-size: 9px; color: #047857; border-top: 1px dashed #ccc; margin-top: 3px; padding-top: 3px;">
+                                <span>Điểm tích lũy còn lại:</span>
+                                <span id="recDiemConLai" style="font-weight: bold;">0 đ</span>
                             </div>
                         </div>
 
@@ -557,6 +772,66 @@
     </div>
 
     <!-- =========================================================================
+         6A. MODAL KHO VOUCHER ÁP DỤNG TẠI QUẦY (POS VOUCHER PICKER)
+         ========================================================================= -->
+    <div id="modalKhoVoucherPos" class="fixed inset-0 bg-slate-900/60 z-[75] hidden items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[86vh] flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+                <div>
+                    <h3 class="font-semibold text-sm text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-ticket text-blue-600"></i>
+                        <span>Kho Voucher áp dụng cho khách tại quầy</span>
+                    </h3>
+                    <p id="subKhoVoucherPos" class="text-xs text-slate-500 mt-0.5">Chọn voucher hợp lệ với tổng tiền hàng hiện tại</p>
+                </div>
+                <button type="button" onclick="dongModal('modalKhoVoucherPos')" class="text-neutral-500 hover:text-slate-700 p-1 cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <div class="px-5 py-3 border-b border-slate-200 bg-white space-y-2.5 shrink-0">
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <div class="relative flex-1">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="inputTimVoucherPosModal" placeholder="Tìm theo mã hoặc tên voucher..."
+                               oninput="renderDanhSachVoucherPosModal()"
+                               class="w-full pl-8 pr-3 h-9 rounded border border-neutral-300 text-xs focus:outline-none focus:border-blue-600" />
+                    </div>
+                    <div class="flex items-center gap-1.5 text-xs shrink-0">
+                        <button type="button" id="tabVoucherPosKhaDung" onclick="doiTabVoucherPos('KHA_DUNG')"
+                                class="h-9 px-3 rounded bg-blue-600 text-white font-semibold cursor-pointer">
+                            Có thể dùng (<span id="countVoucherPosKhaDung">0</span>)
+                        </button>
+                        <button type="button" id="tabVoucherPosTatCa" onclick="doiTabVoucherPos('TAT_CA')"
+                                class="h-9 px-3 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold cursor-pointer">
+                            Tất cả (<span id="countVoucherPosTatCa">0</span>)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listKhoVoucherPosModal" class="flex-1 overflow-y-auto pos-scroll p-4 space-y-2.5 bg-slate-50/70">
+                <div class="py-10 text-center text-slate-400 text-xs">
+                    <i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tải kho voucher...
+                </div>
+            </div>
+
+            <div class="px-5 py-3 bg-white border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" id="btnBoVoucherTrongModalPos" onclick="boVoucherPos(); dongModal('modalKhoVoucherPos');"
+                        class="hidden h-9 px-3.5 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i> Bỏ voucher đang chọn
+                </button>
+                <button type="button" onclick="dongModal('modalKhoVoucherPos')"
+                        class="ml-auto h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-xs cursor-pointer">
+                    Đóng
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================================
          6B. MODAL FORM XÁC NHẬN THANH TOÁN TẠI QUẦY (POS CONFIRMATION FORM)
          ========================================================================= -->
     <div id="modalXacNhanThanhToanPos" class="fixed inset-0 bg-slate-900/65 z-[76] hidden items-center justify-center p-4 no-print">
@@ -577,17 +852,30 @@
             </div>
 
             <div class="flex-1 overflow-y-auto pos-scroll p-5 space-y-4 text-xs">
-                <!-- Thông tin hóa đơn -->
+                <!-- Thông tin khách hàng & hóa đơn -->
                 <div class="p-3.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1.5">
                     <div class="flex justify-between gap-3">
                         <span class="text-slate-500">Hóa đơn chờ:</span>
                         <span id="cfPosMaHoaDon" class="font-mono font-semibold text-slate-900">HDC-0001</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Khách hàng:</span>
+                        <span id="cfPosKhachHang" class="font-semibold text-slate-900 text-right">Khách lẻ tại quầy</span>
+                    </div>
+                    <div class="flex justify-between gap-3">
+                        <span class="text-slate-500">Hình thức nhận hàng:</span>
+                        <span id="cfPosHinhThucNhan" class="font-semibold text-blue-700 text-right">Nhận tại quầy</span>
+                    </div>
+                    <div id="cfPosRowDiaChi" class="hidden flex justify-between gap-3 pt-1 border-t border-slate-200">
+                        <span class="text-slate-500 shrink-0">Địa chỉ giao hàng:</span>
+                        <span id="cfPosDiaChi" class="font-medium text-slate-800 text-right"></span>
                     </div>
                     <div id="cfPosRowGhiChu" class="hidden flex justify-between gap-3 pt-1 border-t border-slate-200">
                         <span class="text-slate-500 shrink-0">Ghi chú:</span>
                         <span id="cfPosGhiChu" class="italic text-slate-700 text-right"></span>
                     </div>
                 </div>
+
                 <!-- Danh sách sản phẩm trong đơn -->
                 <div>
                     <div class="flex items-center justify-between mb-1.5">
@@ -613,6 +901,18 @@
                     <div class="flex justify-between text-slate-600">
                         <span>Tổng tiền hàng:</span>
                         <span id="cfPosTongTienHang" class="font-mono font-semibold text-slate-900">0 đ</span>
+                    </div>
+                    <div id="cfPosRowVoucher" class="hidden flex justify-between text-emerald-700">
+                        <span>Voucher <b id="cfPosMaVoucher" class="font-mono"></b>:</span>
+                        <span id="cfPosTienGiam" class="font-mono font-semibold">- 0 đ</span>
+                    </div>
+                    <div id="cfPosRowDiem" class="hidden flex justify-between text-amber-700">
+                        <span>Trừ điểm tích lũy:</span>
+                        <span id="cfPosTienDiem" class="font-mono font-semibold">- 0 đ</span>
+                    </div>
+                    <div id="cfPosRowShip" class="hidden flex justify-between text-slate-600">
+                        <span>Phí vận chuyển:</span>
+                        <span id="cfPosPhiShip" class="font-mono font-semibold text-slate-900">0 đ</span>
                     </div>
                     <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
                         <span class="font-semibold text-sm text-slate-900">Tổng khách cần trả:</span>
@@ -673,27 +973,53 @@
         let danhSachHoaDonCho = [];
         let hoaDonDangChonId = null;
         let phuongThucHienTai = 'TIEN_MAT'; // 'TIEN_MAT' hoặc 'CHUYEN_KHOAN'
+        let khachHangDangChon = null; // { id, hoTen, soDienThoai }
+        let soDiemKhachCo = 0;
         let debounceTimer = null;
         let debounceSpTimer = null;
+        let voucherPos = null;        // { maCode, tienGiam } voucher đang áp dụng cho hóa đơn hiện tại
+        let hinhThucNhanPos = 'NHAN_TAI_QUAY';
+        let phiShipPos = 0;
 
-                // Khởi động khi tải trang
+        // Khởi động khi tải trang
         document.addEventListener('DOMContentLoaded', () => {
             taiDanhSachHoaDonCho();
             caiDatPhimTat();
+            taiDanhSachVoucherPos();
+
+            // Đóng dropdown tìm khách hàng khi click ra ngoài
+            document.addEventListener('click', (e) => {
+                const dropdown = document.getElementById('dropdownKhachHang');
+                const input = document.getElementById('inputTimKhachHang');
+                if (dropdown && input && !dropdown.contains(e.target) && e.target !== input) {
+                    dropdown.classList.add('hidden');
+                }
+            });
         });
-        // Phím tắt POS
+
+        // 1. Phím tắt bán hàng (Hotkeys)
         function caiDatPhimTat() {
             window.addEventListener('keydown', (e) => {
-                if (e.key === 'F2') { e.preventDefault(); moModalChonSanPham(); }
-                else if (e.key === 'F9') { e.preventDefault(); moFormXacNhanThanhToanPos(); }
-                else if (e.key === 'Escape') {
+                if (e.key === 'F2') {
+                    e.preventDefault();
+                    moModalChonSanPham();
+                } else if (e.key === 'F4') {
+                    e.preventDefault();
+                    document.getElementById('inputTimKhachHang').focus();
+                } else if (e.key === 'F9') {
+                    e.preventDefault();
+                    moFormXacNhanThanhToanPos();
+                } else if (e.key === 'Escape') {
                     dongModal('modalChonSanPham');
+                    dongModal('modalThemKhachNhanh');
+                    dongModal('modalKhoVoucherPos');
                     dongModal('modalXacNhanThanhToanPos');
                     dongModal('modalInHoaDon');
                 }
             });
         }
-// 2. Tải danh sách Hóa đơn chờ từ Server
+
+        // 2. Tải danh sách Hóa đơn chờ từ Server
         function taiDanhSachHoaDonCho() {
             fetch('/admin/ban-hang-tai-quay/api/hoa-don-cho')
                 .then(res => res.json())
@@ -812,7 +1138,7 @@
         // 4. Chuyển đổi tab đang thao tác
         function chuyenTabHoaDon(id) {
             hoaDonDangChonId = id;
-
+            boVoucherPos(true);
             renderTabsHoaDon();
             renderGioHangHienTai();
         }
@@ -866,6 +1192,7 @@
                 tbody.innerHTML = '';
                 emptyNotice.classList.remove('hidden');
                 badgeTong.innerText = '0 món';
+                dongBoKhachHangChoHdc(hdc);
                 capNhatTongTienUI(0);
                 return;
             }
@@ -925,7 +1252,27 @@
             });
 
             tbody.innerHTML = html;
+
+            dongBoKhachHangChoHdc(hdc);
             capNhatTongTienUI(hdc.tongTienHang || 0);
+        }
+
+        function dongBoKhachHangChoHdc(hdc) {
+            if (hdc && hdc.maKhachHangId) {
+                khachHangDangChon = { id: hdc.maKhachHangId, hoTen: hdc.tenKhachHang, soDienThoai: hdc.soDienThoaiKhach };
+                document.getElementById('btnClearKhachHang').classList.remove('hidden');
+                capNhatThongTinKhachHangUI(hdc.tenKhachHang, hdc.soDienThoaiKhach, 'Hội viên');
+                taiThongTinHoiVienVaDiem(hdc.maKhachHangId);
+            } else if (khachHangDangChon && khachHangDangChon.id && hdc && hdc.id === hoaDonDangChonId) {
+                // Khách hàng vừa được chọn trong phiên hiện tại nhưng server chưa kịp trả về
+                document.getElementById('btnClearKhachHang').classList.remove('hidden');
+                capNhatThongTinKhachHangUI(khachHangDangChon.hoTen, khachHangDangChon.soDienThoai, 'Hội viên');
+            } else {
+                khachHangDangChon = null;
+                document.getElementById('btnClearKhachHang').classList.add('hidden');
+                capNhatThongTinKhachHangUI(hdc ? hdc.tenKhachHang : 'Khách lẻ tại quầy', hdc ? hdc.soDienThoaiKhach : '');
+                datLaiDiemHoiVienUI();
+            }
         }
 
         // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ SKU Enter
@@ -1074,25 +1421,352 @@
                 .catch(err => hienToast('Lỗi xóa sản phẩm: ' + err, 'error'));
         }
 
-        // 12. Cập nhật giao diện tiền và tính tiền thừa
+        // 12. Cập nhật giao diện tiền & Tính toán tiền thừa
         function capNhatTongTienUI(tongTienHang) {
             document.getElementById('labelTongTienHang').innerText = new Intl.NumberFormat('vi-VN').format(tongTienHang) + ' đ';
+            if (voucherPos && voucherPos.tongTienHang !== Number(tongTienHang)) {
+                apDungVoucherPos(true); // Giỏ thay đổi: kiểm tra lại voucher với tổng tiền mới
+            }
             tinhToanTongTienThanhToan();
+        }
+
+        // ===== Voucher tại quầy & Kho Voucher POS =====
+        let dsVoucherKhoPos = [];
+        let tabVoucherPosHienTai = 'KHA_DUNG';
+
+        function taiDanhSachVoucherPos() {
+            fetch('/admin/ban-hang-tai-quay/api/voucher')
+                .then(res => res.json())
+                .then(ds => {
+                    const dl = document.getElementById('dsVoucherPos');
+                    if (!dl || !Array.isArray(ds)) return;
+                    dl.innerHTML = ds.map(v => `<option value="${v.maCode}">${v.tenVoucher} - ${v.dieuKien}</option>`).join('');
+                })
+                .catch(() => {});
+        }
+
+        function moModalKhoVoucherPos() {
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const tenKh = khachHangDangChon ? `${khachHangDangChon.hoTen} (${khachHangDangChon.soDienThoai || ''})` : 'Khách lẻ tại quầy';
+
+            const sub = document.getElementById('subKhoVoucherPos');
+            if (sub) {
+                sub.innerText = `Hóa đơn: ${new Intl.NumberFormat('vi-VN').format(tongTienHang)} đ • Khách: ${tenKh}`;
+            }
+            const inpTim = document.getElementById('inputTimVoucherPosModal');
+            if (inpTim) inpTim.value = '';
+
+            const btnBo = document.getElementById('btnBoVoucherTrongModalPos');
+            if (btnBo) btnBo.classList.toggle('hidden', !voucherPos);
+
+            tabVoucherPosHienTai = 'KHA_DUNG';
+            capNhatStyleTabVoucherPos();
+
+            const listEl = document.getElementById('listKhoVoucherPosModal');
+            if (listEl) {
+                listEl.innerHTML = '<div class="py-10 text-center text-slate-400 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tải danh sách voucher khả dụng...</div>';
+            }
+            moModal('modalKhoVoucherPos');
+
+            const params = new URLSearchParams({ tongTienHang: tongTienHang });
+            if (khachHangDangChon && khachHangDangChon.id) {
+                params.append('khachHangId', khachHangDangChon.id);
+            }
+
+            fetch('/admin/ban-hang-tai-quay/api/voucher?' + params.toString())
+                .then(res => res.json())
+                .then(ds => {
+                    dsVoucherKhoPos = Array.isArray(ds) ? ds : [];
+                    const soKhaDung = dsVoucherKhoPos.filter(v => v.coTheDung).length;
+                    document.getElementById('countVoucherPosKhaDung').innerText = soKhaDung;
+                    document.getElementById('countVoucherPosTatCa').innerText = dsVoucherKhoPos.length;
+                    // Nếu chưa có voucher nào đủ điều kiện dùng ngay thì tự chuyển sang tab Tất cả để thu ngân biết lý do
+                    if (soKhaDung === 0 && dsVoucherKhoPos.length > 0) {
+                        tabVoucherPosHienTai = 'TAT_CA';
+                        capNhatStyleTabVoucherPos();
+                    }
+                    renderDanhSachVoucherPosModal();
+                })
+                .catch(err => {
+                    if (listEl) {
+                        listEl.innerHTML = '<div class="py-8 text-center text-rose-600 text-xs">Không thể tải kho voucher: ' + (err.message || err) + '</div>';
+                    }
+                });
+        }
+
+        function doiTabVoucherPos(tab) {
+            tabVoucherPosHienTai = tab;
+            capNhatStyleTabVoucherPos();
+            renderDanhSachVoucherPosModal();
+        }
+
+        function capNhatStyleTabVoucherPos() {
+            const btnKhaDung = document.getElementById('tabVoucherPosKhaDung');
+            const btnTatCa = document.getElementById('tabVoucherPosTatCa');
+            const activeCls = 'h-9 px-3 rounded bg-blue-600 text-white font-semibold cursor-pointer';
+            const idleCls = 'h-9 px-3 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold cursor-pointer';
+            if (btnKhaDung) btnKhaDung.className = (tabVoucherPosHienTai === 'KHA_DUNG') ? activeCls : idleCls;
+            if (btnTatCa) btnTatCa.className = (tabVoucherPosHienTai === 'TAT_CA') ? activeCls : idleCls;
+        }
+
+        function renderDanhSachVoucherPosModal() {
+            const listEl = document.getElementById('listKhoVoucherPosModal');
+            if (!listEl) return;
+
+            const kw = (document.getElementById('inputTimVoucherPosModal')?.value || '').trim().toLowerCase();
+            const maDangDung = voucherPos && voucherPos.maCode ? voucherPos.maCode.toUpperCase() : '';
+
+            const filtered = dsVoucherKhoPos.filter(v => {
+                if (tabVoucherPosHienTai === 'KHA_DUNG' && !v.coTheDung) return false;
+                if (kw) {
+                    const hay = ((v.maCode || '') + ' ' + (v.tenVoucher || '') + ' ' + (v.dieuKien || '')).toLowerCase();
+                    return hay.includes(kw);
+                }
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                const msg = tabVoucherPosHienTai === 'KHA_DUNG'
+                    ? 'Hiện chưa có voucher nào đủ điều kiện áp dụng cho hóa đơn này. Bấm tab "Tất cả" để xem chi tiết điều kiện từng mã.'
+                    : 'Không tìm thấy voucher nào phù hợp.';
+                listEl.innerHTML = `<div class="py-10 text-center text-slate-500 text-xs space-y-2"><i class="fa-solid fa-ticket text-2xl text-slate-300 block"></i><div>${msg}</div></div>`;
+                return;
+            }
+
+            const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
+            let html = '';
+            filtered.forEach(v => {
+                const isSelected = maDangDung && maDangDung === (v.maCode || '').toUpperCase();
+                const usable = Boolean(v.coTheDung);
+                const codeSafe = (v.maCode || '').replace(/'/g, "\\'");
+
+                html += `
+                    <div class="p-3.5 rounded-lg border ${isSelected ? 'border-blue-600 bg-blue-50/60 ring-1 ring-blue-200' : (usable ? 'border-slate-200 bg-white hover:border-blue-400' : 'border-slate-200 bg-slate-100/80 opacity-80')} transition flex items-center justify-between gap-3">
+                        <div class="min-w-0 flex-1 space-y-1">
+                            <div class="flex items-center flex-wrap gap-1.5">
+                                <span class="font-mono font-bold text-xs px-2 py-0.5 rounded ${usable ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-200 text-slate-600'}">${v.maCode}</span>
+                                ${v.trongViKhach ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800"><i class="fa-solid fa-wallet mr-0.5"></i> Có trong ví khách</span>' : ''}
+                                ${usable ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Giảm ngay -${fmt(v.tienGiamDuKien)}</span>` : '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Chưa đủ điều kiện</span>'}
+                                ${isSelected ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-600 text-white">Đang áp dụng</span>' : ''}
+                            </div>
+                            <div class="font-semibold text-slate-900 text-xs truncate" title="${v.tenVoucher || ''}">${v.tenVoucher || v.maCode}</div>
+                            <div class="text-xs text-slate-600">${v.dieuKien || ''}</div>
+                            <div class="text-[11px] text-slate-400 flex items-center flex-wrap gap-3">
+                                <span>HSD: <b class="font-mono text-slate-600">${v.hanSuDung || ''}</b></span>
+                                ${v.luotConLai !== null && v.luotConLai !== undefined ? `<span>Còn lại: <b class="font-mono text-slate-600">${v.luotConLai} lượt</b></span>` : ''}
+                            </div>
+                            ${!usable && v.lyDoKhongDungDuoc ? `<div class="text-[11px] text-rose-600 font-medium mt-1"><i class="fa-solid fa-circle-info mr-1"></i>${v.lyDoKhongDungDuoc}</div>` : ''}
+                        </div>
+                        <div class="shrink-0">
+                            ${isSelected
+                                ? `<button type="button" onclick="boVoucherPos(); dongModal('modalKhoVoucherPos');" class="h-9 px-3 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs cursor-pointer">Bỏ chọn</button>`
+                                : (usable
+                                    ? `<button type="button" onclick="chonVoucherTuKhoPos('${codeSafe}')" class="h-9 px-3.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs cursor-pointer">Chọn dùng</button>`
+                                    : `<button type="button" disabled class="h-9 px-3 rounded bg-slate-200 text-slate-500 font-semibold text-xs cursor-not-allowed">Chưa dùng được</button>`)
+                            }
+                        </div>
+                    </div>
+                `;
+            });
+            listEl.innerHTML = html;
+        }
+
+        function chonVoucherTuKhoPos(maCode) {
+            const inp = document.getElementById('inputMaVoucherPos');
+            if (inp) inp.value = maCode;
+            dongModal('modalKhoVoucherPos');
+            apDungVoucherPos(false);
+        }
+
+        function hienThongBaoVoucherPos(msg, ok) {
+            const el = document.getElementById('thongBaoVoucherPos');
+            if (!el) return;
+            if (!msg) { el.classList.add('hidden'); return; }
+            el.innerText = msg;
+            el.className = 'text-xs font-semibold ' + (ok ? 'text-emerald-700' : 'text-rose-600');
+        }
+
+        function datTienGiamVoucher(tienGiam) {
+            document.getElementById('inputTienGiamGia').value = tienGiam;
+            document.getElementById('labelTienGiamVoucher').innerText = (tienGiam > 0 ? '- ' : '') + new Intl.NumberFormat('vi-VN').format(tienGiam) + ' đ';
+        }
+
+        function apDungVoucherPos(imLang = false) {
+            const input = document.getElementById('inputMaVoucherPos');
+            const ma = (input.value || '').trim().toUpperCase();
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            if (!ma) { hienThongBaoVoucherPos('Nhập mã voucher cần áp dụng.', false); return; }
+            if (tongTienHang <= 0) { hienThongBaoVoucherPos('Hóa đơn chưa có sản phẩm.', false); return; }
+            const params = new URLSearchParams({ maVoucher: ma, tongTienHang: tongTienHang });
+            if (khachHangDangChon && khachHangDangChon.id) params.append('khachHangId', khachHangDangChon.id);
+            // Gửi hình thức nhận + tỉnh để máy chủ xét mã miễn phí vận chuyển (chỉ cho đơn giao hàng)
+            params.append('hinhThucNhanHang', hinhThucNhanPos || 'NHAN_TAI_QUAY');
+            const tinhVc = document.getElementById('selectTinhPos') ? document.getElementById('selectTinhPos').value : '';
+            if (hinhThucNhanPos === 'GIAO_HANG' && tinhVc) params.append('tinhThanh', tinhVc);
+            const daApTruoc = voucherPos ? voucherPos.maCode : null;
+            fetch('/admin/ban-hang-tai-quay/api/voucher/kiem-tra?' + params.toString())
+                .then(res => res.json())
+                .then(kq => {
+                    if (kq.hopLe) {
+                        voucherPos = { maCode: kq.maCode, tienGiam: Number(kq.tienGiam) || 0, tongTienHang: tongTienHang,
+                                       vanChuyen: !!kq.voucherVanChuyen, hinhThuc: hinhThucNhanPos, tinh: tinhVc };
+                        input.value = kq.maCode;
+                        datTienGiamVoucher(voucherPos.tienGiam);
+                        document.getElementById('btnBoVoucherPos').classList.remove('hidden');
+                        hienThongBaoVoucherPos(kq.thongBao, true);
+                    } else {
+                        voucherPos = null;
+                        datTienGiamVoucher(0);
+                        document.getElementById('btnBoVoucherPos').classList.add('hidden');
+                        hienThongBaoVoucherPos(kq.thongBao || 'Voucher không hợp lệ.', false);
+                        if (!imLang) hienToast(kq.thongBao || 'Voucher không hợp lệ.', 'warning');
+                        else if (daApTruoc) {
+                            // Mã đang áp dụng không còn hợp lệ (vd. chuyển sang Nhận tại quầy): tự gỡ và báo nhân viên
+                            input.value = '';
+                            hienToast('Đã gỡ mã ' + daApTruoc + ': ' + (kq.thongBao || 'mã không còn hợp lệ.'), 'warning');
+                        }
+                    }
+                    tinhToanTongTienThanhToan();
+                })
+                .catch(() => hienThongBaoVoucherPos('Lỗi kết nối khi kiểm tra voucher.', false));
+        }
+
+        function boVoucherPos(imLang = false) {
+            voucherPos = null;
+            const input = document.getElementById('inputMaVoucherPos');
+            if (input) input.value = '';
+            datTienGiamVoucher(0);
+            const btnBo = document.getElementById('btnBoVoucherPos');
+            if (btnBo) btnBo.classList.add('hidden');
+            hienThongBaoVoucherPos(imLang ? '' : 'Đã bỏ voucher.', true);
+            if (!imLang) tinhToanTongTienThanhToan();
+        }
+
+        // ===== Hình thức nhận hàng & phí vận chuyển =====
+        function chonHinhThucNhan(hinhThuc) {
+            hinhThucNhanPos = hinhThuc;
+            const btnQuay = document.getElementById('btnNhanTaiQuay');
+            const btnGiao = document.getElementById('btnGiaoHangPos');
+            const box = document.getElementById('boxDiaChiGiaoPos');
+            const active = 'py-1.5 rounded-lg border-2 border-blue-600 bg-white text-neutral-900 font-semibold text-xs cursor-pointer';
+            const idle = 'py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold text-xs cursor-pointer';
+            btnQuay.className = hinhThuc === 'GIAO_HANG' ? idle : active;
+            btnGiao.className = hinhThuc === 'GIAO_HANG' ? active : idle;
+            box.classList.toggle('hidden', hinhThuc !== 'GIAO_HANG');
+            tinhPhiShipPos();
+        }
+
+        function tinhPhiShipPos() {
+            const tinh = document.getElementById('selectTinhPos').value;
+            if (hinhThucNhanPos !== 'GIAO_HANG' || !tinh) {
+                phiShipPos = 0;
+                document.getElementById('labelPhiShipPos').innerText = hinhThucNhanPos === 'GIAO_HANG' ? 'Chọn tỉnh/thành' : '0 đ';
+                tinhToanTongTienThanhToan();
+                kiemTraLaiVoucherVanChuyen();
+                return;
+            }
+            fetch('/admin/ban-hang-tai-quay/api/phi-van-chuyen?tinhThanh=' + encodeURIComponent(tinh))
+                .then(res => res.json())
+                .then(p => {
+                    phiShipPos = Number(p.tongPhi) || 0;
+                    document.getElementById('labelPhiShipPos').innerText = new Intl.NumberFormat('vi-VN').format(phiShipPos) + ' đ (' + p.tenVung + ')';
+                    tinhToanTongTienThanhToan();
+                    kiemTraLaiVoucherVanChuyen();
+                })
+                .catch(() => hienToast('Không tính được phí vận chuyển!', 'error'));
+        }
+
+        // Mã freeship phụ thuộc phí ship: đổi hình thức nhận / tỉnh thì kiểm tra lại với máy chủ
+        function kiemTraLaiVoucherVanChuyen() {
+            if (!voucherPos || !voucherPos.vanChuyen) return;
+            const tinh = document.getElementById('selectTinhPos') ? document.getElementById('selectTinhPos').value : '';
+            if (voucherPos.hinhThuc === hinhThucNhanPos && voucherPos.tinh === tinh) return;
+            apDungVoucherPos(true);
+        }
+
+        function datLaiGiaoHangPos() {
+            const sel = document.getElementById('selectTinhPos');
+            const dc = document.getElementById('inputDiaChiGiaoPos');
+            if (sel) sel.value = '';
+            if (dc) dc.value = '';
+            chonHinhThucNhan('NHAN_TAI_QUAY');
         }
 
         function tinhToanTongTienThanhToan() {
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
-            const tongTienHang = hdc && hdc.tongTienHang ? Number(hdc.tongTienHang) : 0;
-            document.getElementById('labelTongThanhToan').innerText = new Intl.NumberFormat('vi-VN').format(tongTienHang) + ' đ';
-            if (phuongThucHienTai === 'CHUYEN_KHOAN') taoQrChuyenKhoan(tongTienHang);
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
+            
+            let diemDung = 0;
+            const chkDungDiem = document.getElementById('chkDungDiem');
+            if (chkDungDiem && chkDungDiem.checked) {
+                diemDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
+                if (diemDung > soDiemKhachCo) {
+                    diemDung = soDiemKhachCo;
+                    document.getElementById('inputDiemDung').value = diemDung;
+                }
+                const tienToiDaCoTheGiam = Math.max(0, tongTienHang - giamGia);
+                if (diemDung > tienToiDaCoTheGiam) {
+                    diemDung = tienToiDaCoTheGiam;
+                    document.getElementById('inputDiemDung').value = diemDung;
+                }
+            }
+
+            const tongThanhToan = (Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos);
+            document.getElementById('labelTongThanhToan').innerText = new Intl.NumberFormat('vi-VN').format(tongThanhToan) + ' đ';
+
+            // Cập nhật lại QR Code nếu đang chọn chuyển khoản
+            if (phuongThucHienTai === 'CHUYEN_KHOAN') {
+                taoQrChuyenKhoan(tongThanhToan);
+            }
+
             tinhTienThuaTraKhach();
+        }
+
+        function toggleDungDiem(checked) {
+            const inputDiem = document.getElementById('inputDiemDung');
+            const btnDungHet = document.getElementById('btnDungHetDiem');
+            if (checked) {
+                inputDiem.disabled = false;
+                btnDungHet.disabled = false;
+                dungHetDiem();
+            } else {
+                inputDiem.value = 0;
+                inputDiem.disabled = true;
+                btnDungHet.disabled = true;
+                tinhToanTongTienThanhToan();
+            }
+        }
+
+        function dungHetDiem() {
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
+            const tienToiDa = Math.max(0, tongTienHang - giamGia);
+
+            const diemApDung = Math.min(soDiemKhachCo, tienToiDa);
+            document.getElementById('inputDiemDung').value = diemApDung;
+            tinhToanTongTienThanhToan();
         }
 
         function tinhTienThuaTraKhach() {
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
-            const tongTien = hdc && hdc.tongTienHang ? Number(hdc.tongTienHang) : 0;
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
+            
+            let diemDung = 0;
+            const chkDungDiem = document.getElementById('chkDungDiem');
+            if (chkDungDiem && chkDungDiem.checked) {
+                diemDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
+            }
+
+            const tongThanhToan = (Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos);
+
             const tienKhachDua = Math.max(0, Number(document.getElementById('inputTienKhachDua').value) || 0);
-            const tienThua = tienKhachDua - tongTien;
+            const tienThua = tienKhachDua - tongThanhToan;
+
             const elThua = document.getElementById('labelTienThuaTraKhach');
             if (tienThua >= 0) {
                 elThua.innerText = new Intl.NumberFormat('vi-VN').format(tienThua) + ' đ';
@@ -1106,9 +1780,52 @@
 
         function setTienKhachDuaDungSoTien() {
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
-            document.getElementById('inputTienKhachDua').value = hdc && hdc.tongTienHang ? Number(hdc.tongTienHang) : 0;
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
+            
+            let diemDung = 0;
+            const chkDungDiem = document.getElementById('chkDungDiem');
+            if (chkDungDiem && chkDungDiem.checked) {
+                diemDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
+            }
+
+            const tongThanhToan = (Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos);
+
+            document.getElementById('inputTienKhachDua').value = tongThanhToan;
             tinhTienThuaTraKhach();
+            capNhatNutXoaTien();
         }
+
+        function themMenhGia(tien) {
+            const cur = Number(document.getElementById('inputTienKhachDua').value) || 0;
+            document.getElementById('inputTienKhachDua').value = cur + tien;
+            tinhTienThuaTraKhach();
+            capNhatNutXoaTien();
+        }
+
+        // Nút -/+ cạnh ô tiền: mỗi lần 1.000 đ, không xuống dưới 0
+        function doiTienKhachDua(delta) {
+            const input = document.getElementById('inputTienKhachDua');
+            const cur = Number(input.value) || 0;
+            input.value = Math.max(0, cur + delta);
+            tinhTienThuaTraKhach();
+            capNhatNutXoaTien();
+        }
+
+        function xoaTienKhachDua() {
+            const input = document.getElementById('inputTienKhachDua');
+            input.value = 0;
+            tinhTienThuaTraKhach();
+            capNhatNutXoaTien();
+            input.focus();
+            input.select();
+        }
+
+        function capNhatNutXoaTien() {
+            const nut = document.getElementById('btnXoaTienKhachDua');
+            if (nut) nut.classList.toggle('hidden', !(Number(document.getElementById('inputTienKhachDua').value) > 0));
+        }
+
         // 13. Chọn phương thức thanh toán
         function chonPhuongThuc(pttt) {
             phuongThucHienTai = pttt;
@@ -1128,7 +1845,7 @@
                 boxTm.classList.add('hidden');
                 boxQr.classList.remove('hidden');
 
-                // Cập nhật mã VietQR theo tổng tiền hàng hiện tại.
+                // Tính lại tổng tiền (đã trừ voucher, điểm Coolcash và cộng phí ship) rồi cập nhật mã VietQR
                 tinhToanTongTienThanhToan();
             }
         }
@@ -1141,6 +1858,438 @@
             document.getElementById('imgVietQr').src = qrUrl;
         }
 
+        let danhSachKhachHangTimDuoc = [];
+
+        // 14. Tìm kiếm khách hàng (Debounce & Phím Enter)
+        function timKiemKhachHangDebounce(val) {
+            clearTimeout(debounceTimer);
+            const dropdown = document.getElementById('dropdownKhachHang');
+            if (!val || val.trim().length === 0) {
+                dropdown.classList.add('hidden');
+                dropdown.innerHTML = '';
+                danhSachKhachHangTimDuoc = [];
+                return;
+            }
+
+            debounceTimer = setTimeout(() => {
+                thucHienTimKiemKhachHang(val.trim(), false);
+            }, 150);
+        }
+
+        function thucHienTimKiemKhachHang(tuKhoa, chonNgayNeuDuyNhat = false) {
+            const dropdown = document.getElementById('dropdownKhachHang');
+            if (!tuKhoa || tuKhoa.trim().length === 0) {
+                dropdown.classList.add('hidden');
+                danhSachKhachHangTimDuoc = [];
+                return;
+            }
+
+            fetch('/admin/ban-hang-tai-quay/api/khach-hang?q=' + encodeURIComponent(tuKhoa.trim()))
+                .then(res => res.json())
+                .then(list => {
+                    danhSachKhachHangTimDuoc = list || [];
+
+                    if (chonNgayNeuDuyNhat && danhSachKhachHangTimDuoc.length === 1) {
+                        const duyNhat = danhSachKhachHangTimDuoc[0];
+                        chonKhachHang(duyNhat.id, duyNhat.hoTen, duyNhat.soDienThoai);
+                        dropdown.classList.add('hidden');
+                        return;
+                    }
+
+                    if (danhSachKhachHangTimDuoc.length === 0) {
+                        const sdtLoc = tuKhoa.replace(/[^0-9]/g, '');
+                        dropdown.innerHTML = `
+                            <div class="p-3 text-center text-slate-500 text-xs space-y-2">
+                                <div>Không tìm thấy khách hàng nào khớp với "<b>${tuKhoa}</b>".</div>
+                                <button type="button" onclick="moModalThemKhachNhanh('${sdtLoc}')"
+                                        class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-user-plus text-xs"></i> Thêm mới khách hàng với SĐT này
+                                </button>
+                            </div>
+                        `;
+                        dropdown.classList.remove('hidden');
+                        return;
+                    }
+
+                    let html = '';
+                    danhSachKhachHangTimDuoc.forEach((k) => {
+                        const ten = (k.hoTen || 'Khách hàng').replace(/"/g, '&quot;');
+                        const sdt = (k.soDienThoai || '').replace(/"/g, '&quot;');
+                        html += `
+                            <div onclick="chonKhachHang(${k.id}, '${ten.replace(/'/g, "\\'")}', '${sdt}')"
+                                 class="p-2.5 hover:bg-blue-50 transition cursor-pointer flex items-center justify-between group">
+                                <div class="min-w-0 pr-2">
+                                    <div class="font-semibold text-slate-800 text-xs truncate group-hover:text-blue-600 transition">${ten}</div>
+                                    <div class="text-xs text-slate-500 font-mono flex items-center gap-2 mt-0.5">
+                                        <span><i class="fa-solid fa-phone text-xs text-neutral-500"></i> ${sdt || 'Chưa có SĐT'}</span>
+                                        <span class="text-xs text-neutral-500 font-mono">#${k.maKhachHang || ''}</span>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-mono text-blue-600 bg-blue-50 group-hover:bg-blue-600 group-hover:text-white px-2 py-0.5 rounded-lg font-semibold shrink-0 border border-blue-200 transition">
+                                    Chọn
+                                </span>
+                            </div>
+                        `;
+                    });
+                    dropdown.innerHTML = html;
+                    dropdown.classList.remove('hidden');
+                })
+                .catch(() => {
+                    dropdown.classList.add('hidden');
+                    danhSachKhachHangTimDuoc = [];
+                });
+        }
+
+        function xuLyPhimTatTimKhach(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                const val = e.target.value.trim();
+                if (!val) return;
+
+                if (danhSachKhachHangTimDuoc && danhSachKhachHangTimDuoc.length > 0) {
+                    // Nếu đã có danh sách gợi ý, chọn ngay khách đầu tiên
+                    const k = danhSachKhachHangTimDuoc[0];
+                    chonKhachHang(k.id, k.hoTen, k.soDienThoai);
+                    document.getElementById('dropdownKhachHang').classList.add('hidden');
+                } else {
+                    // Tìm kiếm ngay lập tức và tự động chọn nếu có 1 kết quả
+                    thucHienTimKiemKhachHang(val, true);
+                }
+            } else if (e.key === 'Escape') {
+                document.getElementById('dropdownKhachHang').classList.add('hidden');
+            }
+        }
+
+        function chonKhachHang(id, hoTen, sdt) {
+            khachHangDangChon = { id, hoTen, soDienThoai: sdt };
+            document.getElementById('dropdownKhachHang').classList.add('hidden');
+            document.getElementById('inputTimKhachHang').value = '';
+            document.getElementById('btnClearKhachHang').classList.remove('hidden');
+
+            // Cập nhật tab hiện tại trong bộ nhớ ngay lập tức để không bị mất khi sửa giỏ hàng
+            if (hoaDonDangChonId) {
+                const curHdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+                if (curHdc) {
+                    curHdc.maKhachHangId = id;
+                    curHdc.tenKhachHang = hoTen;
+                    curHdc.soDienThoaiKhach = sdt;
+                }
+            }
+
+            capNhatThongTinKhachHangUI(hoTen, sdt, 'Hội viên');
+            taiThongTinHoiVienVaDiem(id);
+            if (voucherPos) apDungVoucherPos(true);
+
+            // Cập nhật lên server cho tab hiện tại
+            if (hoaDonDangChonId) {
+                fetch(`/admin/ban-hang-tai-quay/api/cap-nhat-khach-hang?hoaDonChoId=${hoaDonDangChonId}&khachHangId=${id}&tenKhachHang=${encodeURIComponent(hoTen)}&soDienThoai=${encodeURIComponent(sdt)}`, { method: 'POST' });
+            }
+        }
+
+        function taiThongTinHoiVienVaDiem(khId) {
+            fetch(`/admin/ban-hang-tai-quay/api/khach-hang/${khId}/diem`)
+                .then(res => res.json())
+                .then(info => {
+                    if (info && !info.error) {
+                        soDiemKhachCo = Number(info.soDuCoolcash) || 0;
+                        const tenHang = info.tenHang || 'Thành viên mới';
+                        document.getElementById('badgeHangHoiVien').innerText = tenHang;
+                        document.getElementById('labelDiemTichLuyHienTai').innerText = new Intl.NumberFormat('vi-VN').format(soDiemKhachCo) + ' đ';
+                        document.getElementById('labelDiemKhaDung').innerText = new Intl.NumberFormat('vi-VN').format(soDiemKhachCo);
+                        document.getElementById('boxHoiVienDetail').classList.remove('hidden');
+
+                        if (soDiemKhachCo > 0) {
+                            document.getElementById('boxDungDiemCoolcash').classList.remove('hidden');
+                        } else {
+                            document.getElementById('boxDungDiemCoolcash').classList.add('hidden');
+                        }
+                    } else {
+                        datLaiDiemHoiVienUI();
+                    }
+                    tinhToanTongTienThanhToan();
+                })
+                .catch(() => {
+                    datLaiDiemHoiVienUI();
+                    tinhToanTongTienThanhToan();
+                });
+        }
+
+        function datLaiDiemHoiVienUI() {
+            soDiemKhachCo = 0;
+            document.getElementById('boxHoiVienDetail').classList.add('hidden');
+            document.getElementById('boxDungDiemCoolcash').classList.add('hidden');
+            const chk = document.getElementById('chkDungDiem');
+            if (chk) chk.checked = false;
+            const inpDiem = document.getElementById('inputDiemDung');
+            if (inpDiem) { inpDiem.value = 0; inpDiem.disabled = true; }
+            const btnHet = document.getElementById('btnDungHetDiem');
+            if (btnHet) btnHet.disabled = true;
+        }
+
+        function datLaiKhachLe() {
+            khachHangDangChon = null;
+            document.getElementById('inputTimKhachHang').value = '';
+            document.getElementById('btnClearKhachHang').classList.add('hidden');
+
+            // Xóa khách khỏi tab trong bộ nhớ
+            if (hoaDonDangChonId) {
+                const curHdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+                if (curHdc) {
+                    curHdc.maKhachHangId = null;
+                    curHdc.tenKhachHang = 'Khách lẻ tại quầy';
+                    curHdc.soDienThoaiKhach = '';
+                }
+            }
+
+            capNhatThongTinKhachHangUI('Khách lẻ tại quầy', '', 'Khách lẻ');
+            datLaiDiemHoiVienUI();
+            if (voucherPos) apDungVoucherPos(true);
+            tinhToanTongTienThanhToan();
+
+            if (hoaDonDangChonId) {
+                fetch(`/admin/ban-hang-tai-quay/api/cap-nhat-khach-hang?hoaDonChoId=${hoaDonDangChonId}&tenKhachHang=${encodeURIComponent('Khách lẻ tại quầy')}`, { method: 'POST' });
+            }
+        }
+
+        function capNhatThongTinKhachHangUI(hoTen, sdt, badgeText = 'Khách lẻ') {
+            document.getElementById('labelTenKhachHang').innerText = hoTen || 'Khách lẻ tại quầy';
+            document.getElementById('labelSdtKhachHang').innerText = sdt ? sdt : '---';
+            document.getElementById('badgeLoaiKhach').innerText = badgeText;
+        }
+
+        // 15. Tạo nhanh khách hàng
+        function xoaLoiModalKhach(field) {
+            if (!field || field === 'all') {
+                const alertBox = document.getElementById('modalThemKhachAlert');
+                if (alertBox) {
+                    alertBox.classList.add('hidden');
+                    alertBox.innerHTML = '';
+                }
+                ['modalKhHoTen', 'modalKhSdt', 'modalKhEmail'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.classList.remove('border-rose-500', 'bg-rose-50/50');
+                });
+                ['errorModalKhHoTen', 'errorModalKhSdt', 'errorModalKhEmail'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) {
+                        el.classList.add('hidden');
+                        el.innerHTML = '';
+                    }
+                });
+                return;
+            }
+
+            if (field === 'hoTen') {
+                const el = document.getElementById('modalKhHoTen');
+                if (el) el.classList.remove('border-rose-500', 'bg-rose-50/50');
+                const err = document.getElementById('errorModalKhHoTen');
+                if (err) { err.classList.add('hidden'); err.innerHTML = ''; }
+            } else if (field === 'soDienThoai') {
+                const el = document.getElementById('modalKhSdt');
+                if (el) el.classList.remove('border-rose-500', 'bg-rose-50/50');
+                const err = document.getElementById('errorModalKhSdt');
+                if (err) { err.classList.add('hidden'); err.innerHTML = ''; }
+                const alertBox = document.getElementById('modalThemKhachAlert');
+                if (alertBox) { alertBox.classList.add('hidden'); alertBox.innerHTML = ''; }
+            } else if (field === 'email') {
+                const el = document.getElementById('modalKhEmail');
+                if (el) el.classList.remove('border-rose-500', 'bg-rose-50/50');
+                const err = document.getElementById('errorModalKhEmail');
+                if (err) { err.classList.add('hidden'); err.innerHTML = ''; }
+            }
+        }
+
+        function moModalThemKhachNhanh(prefilledSdt = '') {
+            xoaLoiModalKhach('all');
+            document.getElementById('modalKhHoTen').value = '';
+            document.getElementById('modalKhSdt').value = (typeof prefilledSdt === 'string') ? prefilledSdt : '';
+            document.getElementById('modalKhEmail').value = '';
+            moModal('modalThemKhachNhanh');
+            setTimeout(() => {
+                if (prefilledSdt) {
+                    document.getElementById('modalKhHoTen').focus();
+                } else {
+                    document.getElementById('modalKhSdt').focus();
+                }
+            }, 100);
+        }
+
+        function xuLyThemKhachNhanh(e) {
+            e.preventDefault();
+            xoaLoiModalKhach('all');
+
+            const hoTenInput = document.getElementById('modalKhHoTen');
+            const sdtInput = document.getElementById('modalKhSdt');
+            const emailInput = document.getElementById('modalKhEmail');
+
+            const hoTen = hoTenInput ? hoTenInput.value.trim() : '';
+            const sdt = sdtInput ? sdtInput.value.trim() : '';
+            const email = emailInput ? emailInput.value.trim() : '';
+
+            let coLoi = false;
+
+            // 1. Validate Họ và tên đúng chỗ
+            if (!hoTen) {
+                hoTenInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                const errHoTen = document.getElementById('errorModalKhHoTen');
+                if (errHoTen) {
+                    errHoTen.classList.remove('hidden');
+                    errHoTen.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Họ và tên khách hàng không được để trống!';
+                }
+                if (!coLoi) { hoTenInput.focus(); coLoi = true; }
+            } else if (hoTen.length < 2) {
+                hoTenInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                const errHoTen = document.getElementById('errorModalKhHoTen');
+                if (errHoTen) {
+                    errHoTen.classList.remove('hidden');
+                    errHoTen.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Họ và tên phải có tối thiểu 2 ký tự!';
+                }
+                if (!coLoi) { hoTenInput.focus(); coLoi = true; }
+            }
+
+            // 2. Validate Số điện thoại đúng chỗ
+            if (!sdt) {
+                sdtInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                const errSdt = document.getElementById('errorModalKhSdt');
+                if (errSdt) {
+                    errSdt.classList.remove('hidden');
+                    errSdt.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Số điện thoại khách hàng không được để trống!';
+                }
+                if (!coLoi) { sdtInput.focus(); coLoi = true; }
+            } else {
+                let sdtChuan = sdt.replace(/[^0-9]/g, '');
+                if (sdtChuan.startsWith('84') && sdtChuan.length >= 10) {
+                    sdtChuan = '0' + sdtChuan.substring(2);
+                }
+                const vnfRegex = /^0[35789][0-9]{8}$/;
+                if (!vnfRegex.test(sdtChuan)) {
+                    sdtInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                    const errSdt = document.getElementById('errorModalKhSdt');
+                    if (errSdt) {
+                        errSdt.classList.remove('hidden');
+                        errSdt.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Số điện thoại không đúng định dạng (phải gồm 10 chữ số, bắt đầu bằng 03, 05, 07, 08, 09)!';
+                    }
+                    if (!coLoi) { sdtInput.focus(); coLoi = true; }
+                }
+            }
+
+            // 3. Validate Email đúng chỗ (nếu có nhập)
+            if (email) {
+                const emailRegex = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
+                if (!emailRegex.test(email)) {
+                    emailInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                    const errEmail = document.getElementById('errorModalKhEmail');
+                    if (errEmail) {
+                        errEmail.classList.remove('hidden');
+                        errEmail.innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500"></i> Địa chỉ email không đúng định dạng (VD: example@gmail.com)!';
+                    }
+                    if (!coLoi) { emailInput.focus(); coLoi = true; }
+                }
+            }
+
+            if (coLoi) {
+                hienToast('Vui lòng kiểm tra lại thông tin khách hàng được đánh dấu đỏ!', 'warning');
+                return;
+            }
+
+            const btnLuu = document.getElementById('btnLuuKhachNhanh');
+            if (btnLuu) {
+                btnLuu.disabled = true;
+                btnLuu.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang lưu...';
+            }
+
+            fetch('/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hoTen, soDienThoai: sdt, email })
+            })
+            .then(res => res.json().then(data => ({ status: res.status, ok: res.ok, data })))
+            .then(({ status, ok, data }) => {
+                if (btnLuu) {
+                    btnLuu.disabled = false;
+                    btnLuu.innerHTML = 'Lưu khách hàng';
+                }
+
+                if (!ok || data.error) {
+                    const errorMsg = data.error || data.message || 'Lỗi kiểm tra thông tin khách hàng';
+                    hienToast(errorMsg, 'error');
+
+                    const lowerMsg = errorMsg.toLowerCase();
+                    const targetField = data.field || (
+                        (lowerMsg.includes('họ và tên') || lowerMsg.includes('họ tên') || lowerMsg.includes('tên khách')) ? 'hoTen' :
+                        (lowerMsg.includes('email')) ? 'email' : 'soDienThoai'
+                    );
+
+                    if (targetField === 'hoTen') {
+                        hoTenInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                        const errHoTen = document.getElementById('errorModalKhHoTen');
+                        if (errHoTen) {
+                            errHoTen.classList.remove('hidden');
+                            errHoTen.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500"></i> ${errorMsg}`;
+                        }
+                        hoTenInput.focus();
+                    } else if (targetField === 'email') {
+                        emailInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                        const errEmail = document.getElementById('errorModalKhEmail');
+                        if (errEmail) {
+                            errEmail.classList.remove('hidden');
+                            errEmail.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500"></i> ${errorMsg}`;
+                        }
+                        emailInput.focus();
+                    } else {
+                        sdtInput.classList.add('border-rose-500', 'bg-rose-50/50');
+                        const errSdt = document.getElementById('errorModalKhSdt');
+                        if (errSdt) {
+                            errSdt.classList.remove('hidden');
+                            errSdt.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-500"></i> ${errorMsg}`;
+                        }
+                        sdtInput.focus();
+
+                        if (data.trungSoDienThoai && data.khachHangTonTai) {
+                            const khCu = data.khachHangTonTai;
+                            const alertBox = document.getElementById('modalThemKhachAlert');
+                            if (alertBox) {
+                                alertBox.classList.remove('hidden');
+                                alertBox.className = 'p-3 rounded-lg border border-rose-200 bg-rose-50 text-rose-900 text-xs space-y-2';
+                                alertBox.innerHTML = `
+                                    <div class="flex items-start gap-2">
+                                        <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base mt-0.5"></i>
+                                        <div class="space-y-1">
+                                            <div class="font-semibold text-rose-800">Số điện thoại đã tồn tại trong hệ thống!</div>
+                                            <div class="text-xs text-rose-700">
+                                                Khách hàng: <strong class="font-semibold">${escHtml(khCu.hoTen)}</strong> (${escHtml(khCu.soDienThoai)}) 
+                                                ${khCu.maKhachHang ? `<span class="bg-rose-200 px-1.5 py-0.5 rounded text-xs font-mono font-semibold">${khCu.maKhachHang}</span>` : ''}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="pt-1 flex justify-end">
+                                        <button type="button" 
+                                                onclick="dongModal('modalThemKhachNhanh'); chonKhachHang(${Number(khCu.id)}, ${escHtml(JSON.stringify(khCu.hoTen || ''))}, ${escHtml(JSON.stringify(khCu.soDienThoai || ''))}); hienToast('Đã chọn khách hàng ${khCu.hoTen} vào hóa đơn!', 'success');"
+                                                class="px-3 py-1.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs transition cursor-pointer flex items-center gap-1.5 shadow-sm">
+                                            <i class="fa-solid fa-user-check"></i> Chọn khách hàng này vào đơn
+                                        </button>
+                                    </div>
+                                `;
+                            }
+                        }
+                    }
+                    return;
+                }
+
+                dongModal('modalThemKhachNhanh');
+                chonKhachHang(data.id, data.hoTen, data.soDienThoai);
+                hienToast('Đã lưu và gắn khách hàng ' + data.hoTen + ' vào hóa đơn!', 'success');
+            })
+            .catch(err => {
+                if (btnLuu) {
+                    btnLuu.disabled = false;
+                    btnLuu.innerHTML = 'Lưu khách hàng';
+                }
+                hienToast('Lỗi gửi yêu cầu tạo khách hàng: ' + err, 'error');
+            });
+        }
+
+        // 16. Modal Tìm & Chọn sản phẩm dạng trực quan kết hợp lọc theo danh mục Cha / Con
         let currentModalDanhMucId = null;
         let currentModalDanhMucChaId = null;
 
@@ -1304,56 +2453,158 @@
         let pendingPosPayload = null;
 
         function moFormXacNhanThanhToanPos() {
-            if (!hoaDonDangChonId) { hienToast('Vui lòng chọn hóa đơn chờ!', 'warning'); return; }
+            if (!hoaDonDangChonId) {
+                hienToast('Vui lòng chọn 1 hóa đơn chờ để thanh toán!', 'warning');
+                return;
+            }
+
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
             if (!hdc || !hdc.danhSachMatHang || hdc.danhSachMatHang.length === 0) {
-                hienToast('Hóa đơn chưa có sản phẩm nào!', 'warning');
+                hienToast('Hóa đơn chưa có sản phẩm nào! Vui lòng thêm sản phẩm vào đơn trước khi thanh toán.', 'warning');
                 return;
             }
-            const tongTien = Number(hdc.tongTienHang || 0);
+
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
             const tienKhachDua = Math.max(0, Number(document.getElementById('inputTienKhachDua').value) || 0);
-            if (phuongThucHienTai === 'TIEN_MAT' && tienKhachDua < tongTien) {
-                hienToast('Tiền khách đưa chưa đủ để thanh toán!', 'error');
-                document.getElementById('inputTienKhachDua').focus();
+            const ghiChu = document.getElementById('inputGhiChuDonHang').value.trim();
+
+            let tienCoolcashDung = 0;
+            const chkDungDiem = document.getElementById('chkDungDiem');
+            if (chkDungDiem && chkDungDiem.checked) {
+                tienCoolcashDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
+                if (tienCoolcashDung > soDiemKhachCo) {
+                    hienToast('Số điểm giảm giá (' + new Intl.NumberFormat('vi-VN').format(tienCoolcashDung) + ' đ) vượt quá số dư điểm hiện có (' + new Intl.NumberFormat('vi-VN').format(soDiemKhachCo) + ' đ) của khách hàng!', 'error');
+                    document.getElementById('inputDiemDung').focus();
+                    return;
+                }
+            }
+
+            const tongTienHang = (hdc.tongTienHang != null) ? Number(hdc.tongTienHang) : 0;
+            const tongThanhToan = Math.max(0, tongTienHang - giamGia - tienCoolcashDung) + phiShipPos;
+
+            if (phuongThucHienTai === 'TIEN_MAT') {
+                if (tienKhachDua < tongThanhToan) {
+                    const conThieu = tongThanhToan - tienKhachDua;
+                    hienToast('Tiền khách đưa chưa đủ! Còn thiếu ' + new Intl.NumberFormat('vi-VN').format(conThieu) + ' đ để hoàn tất thanh toán.', 'error');
+                    document.getElementById('inputTienKhachDua').focus();
+                    return;
+                }
+            }
+
+            const tinhGiao = document.getElementById('selectTinhPos').value;
+            const diaChiGiao = document.getElementById('inputDiaChiGiaoPos').value.trim();
+            if (hinhThucNhanPos === 'GIAO_HANG' && (!tinhGiao || !diaChiGiao)) {
+                hienToast('Đơn giao hàng cần chọn Tỉnh/Thành và nhập địa chỉ giao!', 'warning');
                 return;
             }
-            const btnPttt = document.getElementById(phuongThucHienTai === 'TIEN_MAT' ? 'btnPtttTienMat' : 'btnPtttChuyenKhoan');
-            const ptttId = btnPttt ? Number(btnPttt.getAttribute('data-pttt-id')) : null;
+
+            const btnPtttEl = document.getElementById(phuongThucHienTai === 'TIEN_MAT' ? 'btnPtttTienMat' : 'btnPtttChuyenKhoan');
+            const ptttIdRaw = btnPtttEl ? btnPtttEl.getAttribute('data-pttt-id') : null;
+            const ptttId = ptttIdRaw ? Number(ptttIdRaw) : null;
             if (!ptttId || Number.isNaN(ptttId)) {
-                hienToast('Phương thức thanh toán chưa được thiết lập!', 'error');
+                hienToast('Phương thức thanh toán được chọn chưa được thiết lập trong hệ thống!', 'error');
                 return;
             }
-            const tender = phuongThucHienTai === 'TIEN_MAT' ? tienKhachDua : tongTien;
+            const tienKhachDuaThuc = (phuongThucHienTai === 'TIEN_MAT') ? tienKhachDua : tongThanhToan;
+            const tienThua = Math.max(0, tienKhachDuaThuc - tongThanhToan);
+
             pendingPosPayload = {
                 maHoaDonChoId: hoaDonDangChonId,
+                maKhachHangId: khachHangDangChon ? khachHangDangChon.id : null,
+                tenKhachHang: khachHangDangChon ? khachHangDangChon.hoTen : 'Khách lẻ tại quầy',
+                soDienThoaiKhach: khachHangDangChon ? khachHangDangChon.soDienThoai : '0000000000',
                 maPhuongThucId: ptttId,
-                tienKhachDua: tender,
-                ghiChu: document.getElementById('inputGhiChuDonHang').value.trim()
+                tienGiamGia: giamGia,
+                maVoucher: voucherPos ? voucherPos.maCode : null,
+                hinhThucNhanHang: hinhThucNhanPos,
+                tinhThanh: hinhThucNhanPos === 'GIAO_HANG' ? tinhGiao : null,
+                diaChiGiaoHang: hinhThucNhanPos === 'GIAO_HANG' ? diaChiGiao : null,
+                tienCoolcashDung: tienCoolcashDung,
+                tienKhachDua: tienKhachDuaThuc,
+                ghiChu: ghiChu
             };
+
             const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
+
             document.getElementById('cfPosMaHoaDon').innerText = hdc.maHoaDon || ('#' + hdc.id);
-            const noteRow = document.getElementById('cfPosRowGhiChu');
-            if (pendingPosPayload.ghiChu) {
-                document.getElementById('cfPosGhiChu').innerText = pendingPosPayload.ghiChu;
-                noteRow.classList.remove('hidden');
-            } else noteRow.classList.add('hidden');
-            const items = hdc.danhSachMatHang || [];
-            document.getElementById('cfPosTongSoMon').innerText = (hdc.tongSoLuong || 0) + ' sản phẩm';
-            document.getElementById('cfPosTbodyItems').innerHTML = items.map(it => `
-                <tr><td class="px-3 py-2"><div class="font-semibold">${escHtml(it.tenSanPham)}</div><div class="text-[11px] text-slate-500 font-mono">${escHtml(it.maSku)} ${escHtml(it.tenMauSac || '')} ${escHtml(it.tenKichThuoc || '')}</div></td>
-                <td class="px-2 py-2 text-center font-mono">x${it.soLuong}</td><td class="px-3 py-2 text-right font-mono font-semibold">${fmt(it.thanhTien)}</td></tr>
+            document.getElementById('cfPosKhachHang').innerText = khachHangDangChon
+                ? `${khachHangDangChon.hoTen} (${khachHangDangChon.soDienThoai || '---'})`
+                : 'Khách lẻ tại quầy';
+            document.getElementById('cfPosHinhThucNhan').innerText = hinhThucNhanPos === 'GIAO_HANG'
+                ? 'Giao hàng tận nơi'
+                : 'Nhận hàng trực tiếp tại quầy';
+
+            const rowDiaChi = document.getElementById('cfPosRowDiaChi');
+            if (hinhThucNhanPos === 'GIAO_HANG') {
+                document.getElementById('cfPosDiaChi').innerText = `${diaChiGiao}, ${tinhGiao}`;
+                rowDiaChi.classList.remove('hidden');
+            } else {
+                rowDiaChi.classList.add('hidden');
+            }
+
+            const rowGhiChu = document.getElementById('cfPosRowGhiChu');
+            if (ghiChu) {
+                document.getElementById('cfPosGhiChu').innerText = ghiChu;
+                rowGhiChu.classList.remove('hidden');
+            } else {
+                rowGhiChu.classList.add('hidden');
+            }
+
+            const tongSl = (hdc.danhSachMatHang || []).reduce((acc, it) => acc + (Number(it.soLuong) || 0), 0);
+            document.getElementById('cfPosTongSoMon').innerText = tongSl + ' sản phẩm';
+            document.getElementById('cfPosTbodyItems').innerHTML = (hdc.danhSachMatHang || []).map(it => `
+                <tr>
+                    <td class="px-3 py-2">
+                        <div class="font-semibold text-slate-800">${it.tenSanPham || ''}</div>
+                        <div class="text-[11px] text-slate-500 font-mono">${it.maSku || ''} ${it.tenMauSac ? '• ' + it.tenMauSac : ''} ${it.tenKichThuoc ? '/ ' + it.tenKichThuoc : ''}</div>
+                    </td>
+                    <td class="px-2 py-2 text-center font-mono font-semibold text-slate-700">x${it.soLuong}</td>
+                    <td class="px-3 py-2 text-right font-mono font-semibold text-slate-900">${fmt(it.thanhTien)}</td>
+                </tr>
             `).join('');
-            document.getElementById('cfPosTongTienHang').innerText = fmt(tongTien);
-            document.getElementById('cfPosTongThanhToan').innerText = fmt(tongTien);
-            document.getElementById('cfPosPttt').innerText = phuongThucHienTai === 'TIEN_MAT' ? 'Tiền mặt tại quầy' : 'Chuyển khoản QR';
-            const cashRow = document.getElementById('cfPosRowTienMat');
+
+            document.getElementById('cfPosTongTienHang').innerText = fmt(tongTienHang);
+
+            const rowVoucher = document.getElementById('cfPosRowVoucher');
+            if (giamGia > 0) {
+                document.getElementById('cfPosMaVoucher').innerText = voucherPos ? '(' + voucherPos.maCode + ')' : '';
+                document.getElementById('cfPosTienGiam').innerText = '- ' + fmt(giamGia);
+                rowVoucher.classList.remove('hidden');
+            } else {
+                rowVoucher.classList.add('hidden');
+            }
+
+            const rowDiem = document.getElementById('cfPosRowDiem');
+            if (tienCoolcashDung > 0) {
+                document.getElementById('cfPosTienDiem').innerText = '- ' + fmt(tienCoolcashDung);
+                rowDiem.classList.remove('hidden');
+            } else {
+                rowDiem.classList.add('hidden');
+            }
+
+            const rowShip = document.getElementById('cfPosRowShip');
+            if (hinhThucNhanPos === 'GIAO_HANG' && phiShipPos > 0) {
+                document.getElementById('cfPosPhiShip').innerText = fmt(phiShipPos);
+                rowShip.classList.remove('hidden');
+            } else {
+                rowShip.classList.add('hidden');
+            }
+
+            document.getElementById('cfPosTongThanhToan').innerText = fmt(tongThanhToan);
+            document.getElementById('cfPosPttt').innerText = (phuongThucHienTai === 'TIEN_MAT') ? 'Tiền mặt tại quầy' : 'Chuyển khoản QR';
+
+            const rowTm = document.getElementById('cfPosRowTienMat');
             if (phuongThucHienTai === 'TIEN_MAT') {
-                document.getElementById('cfPosTienKhachDua').innerText = fmt(tender);
-                document.getElementById('cfPosTienThua').innerText = fmt(Math.max(0, tender - tongTien));
-                cashRow.classList.remove('hidden');
-            } else cashRow.classList.add('hidden');
+                document.getElementById('cfPosTienKhachDua').innerText = fmt(tienKhachDuaThuc);
+                document.getElementById('cfPosTienThua').innerText = fmt(tienThua);
+                rowTm.classList.remove('hidden');
+            } else {
+                rowTm.classList.add('hidden');
+            }
+
             moModal('modalXacNhanThanhToanPos');
         }
+
         function xacNhanVaGuiThanhToanPos() {
             if (!pendingPosPayload) {
                 dongModal('modalXacNhanThanhToanPos');
@@ -1405,8 +2656,11 @@
 
                 hienToast('Thanh toán thành công đơn hàng #' + data.maDonHang + '!', 'success');
 
-                // Tải lại danh sách hóa đơn chờ sau khi thanh toán.
+                // Tải lại danh sách tabs hóa đơn chờ, xóa trạng thái tạm của đơn vừa xong để tab kế tiếp giữ đúng khách hàng của nó
+                khachHangDangChon = null;
                 hoaDonDangChonId = null;
+                boVoucherPos(true);
+                datLaiGiaoHangPos();
                 taiDanhSachHoaDonCho();
 
                 // Kích hoạt in hóa đơn nhiệt
@@ -1436,26 +2690,71 @@
             document.getElementById('recMaDonHang').innerText = '#' + data.maDonHang;
             document.getElementById('recNgayTao').innerText = data.formattedNgayTao || '';
             document.getElementById('recThuNgan').innerText = data.tenNhanVien || 'Thu ngân';
+            document.getElementById('recKhachHang').innerText = data.tenKhachHang || 'Khách lẻ';
+            document.getElementById('recSdt').innerText = data.soDienThoaiKhach || '---';
+
+            if (data.tenHangThanhVien) {
+                document.getElementById('recHangHoiVien').innerText = data.tenHangThanhVien;
+                document.getElementById('recRowHang').classList.remove('hidden');
+            } else {
+                document.getElementById('recRowHang').classList.add('hidden');
+            }
+
             const tbody = document.getElementById('recTbodyItems');
-            tbody.innerHTML = (data.danhSachMatHang || []).map(it => `
-                <tr style="border-bottom: 1px dashed #eee;">
-                    <td style="padding: 3px 0;">${escHtml(it.tenSanPham)} (${escHtml(it.maSku)})</td>
-                    <td style="padding: 3px 0; text-align: center;">${it.soLuong}</td>
-                    <td style="padding: 3px 0; text-align: right;">${new Intl.NumberFormat('vi-VN').format(it.donGia)}</td>
-                    <td style="padding: 3px 0; text-align: right; font-weight: bold;">${new Intl.NumberFormat('vi-VN').format(it.thanhTien)}</td>
-                </tr>`).join('');
+            let html = '';
+            (data.danhSachMatHang || []).forEach(it => {
+                html += `
+                    <tr style="border-bottom: 1px dashed #eee;">
+                        <td style="padding: 3px 0;">${it.tenSanPham} (${it.maSku})</td>
+                        <td style="padding: 3px 0; text-align: center;">${it.soLuong}</td>
+                        <td style="padding: 3px 0; text-align: right;">${new Intl.NumberFormat('vi-VN').format(it.donGia)}</td>
+                        <td style="padding: 3px 0; text-align: right; font-weight: bold;">${new Intl.NumberFormat('vi-VN').format(it.thanhTien)}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = html;
+
             document.getElementById('recTongTienHang').innerText = new Intl.NumberFormat('vi-VN').format(data.tongTienHang) + ' đ';
+            document.getElementById('recTienGiamGia').innerText = new Intl.NumberFormat('vi-VN').format(data.tienGiamGia) + ' đ';
+            document.getElementById('recMaVoucher').innerText = data.maVoucher ? ' (' + data.maVoucher + ')' : '';
+            document.getElementById('recPhiVanChuyen').innerText = new Intl.NumberFormat('vi-VN').format(data.phiVanChuyen || 0) + ' đ';
+            const rowGiao = document.getElementById('recRowGiaoHang');
+            if (data.hinhThucNhanHang === 'GIAO_HANG') {
+                document.getElementById('recDiaChiGiao').innerText = data.diaChiGiaoHang || '';
+                rowGiao.style.display = 'block';
+            } else {
+                rowGiao.style.display = 'none';
+            }
+
+            const rowCoolcash = document.getElementById('recRowCoolcash');
+            if (data.tienCoolcashDung && Number(data.tienCoolcashDung) > 0) {
+                document.getElementById('recTienCoolcash').innerText = '-' + new Intl.NumberFormat('vi-VN').format(data.tienCoolcashDung) + ' đ';
+                rowCoolcash.style.display = 'flex';
+            } else {
+                rowCoolcash.style.display = 'none';
+            }
+
             document.getElementById('recTongThanhToan').innerText = new Intl.NumberFormat('vi-VN').format(data.tongThanhToan) + ' đ';
             document.getElementById('recPttt').innerText = data.tenPhuongThucThanhToan || 'Tiền mặt';
             document.getElementById('recTienKhachDua').innerText = new Intl.NumberFormat('vi-VN').format(data.tienKhachDua) + ' đ';
             document.getElementById('recTienThua').innerText = new Intl.NumberFormat('vi-VN').format(data.tienThuaTraKhach) + ' đ';
+
+            const rowDiemConLai = document.getElementById('recRowDiemConLai');
+            if (data.soDuCoolcashConLai !== undefined && data.soDuCoolcashConLai !== null) {
+                document.getElementById('recDiemConLai').innerText = new Intl.NumberFormat('vi-VN').format(data.soDuCoolcashConLai) + ' đ';
+                rowDiemConLai.style.display = 'flex';
+            } else {
+                rowDiemConLai.style.display = 'none';
+            }
         }
+
         function inHoaDonNgay() {
             window.print();
         }
 
         function dongModalInVaTiepTuc() {
             dongModal('modalInHoaDon');
+            datLaiKhachLe();
         }
 
         // 19. Tiện ích Modals & Toasts
