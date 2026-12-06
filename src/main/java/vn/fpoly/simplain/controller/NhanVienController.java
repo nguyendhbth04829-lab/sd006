@@ -20,32 +20,37 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.List;
+import java.util.Map;
 import vn.fpoly.simplain.dto.BaoCaoDoanhThuResponse;
 import vn.fpoly.simplain.dto.CapNhatHoSoNhanVienRequest;
+import vn.fpoly.simplain.dto.ChiTietNgayDoanhThuDto;
 import vn.fpoly.simplain.dto.DangNhapNhanVienRequest;
 import vn.fpoly.simplain.dto.NhanVienRequest;
 import vn.fpoly.simplain.dto.TaoDonHangNhanhRequest;
 import vn.fpoly.simplain.dto.ThongKeDashboardResponse;
-import vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
-import vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest;
 import vn.fpoly.simplain.entity.DonHang;
 import vn.fpoly.simplain.entity.NhanVien;
-import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
+import vn.fpoly.simplain.repository.BoSuuTapRepository;
+import vn.fpoly.simplain.repository.DanhMucRepository;
+import vn.fpoly.simplain.repository.KhachHangRepository;
 import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
 import vn.fpoly.simplain.repository.VaiTroRepository;
 import vn.fpoly.simplain.repository.YeuCauDoiTraRepository;
 import vn.fpoly.simplain.service.DashboardService;
 import vn.fpoly.simplain.service.NhanVienService;
-import vn.fpoly.simplain.service.QuenMatKhauService;
+import vn.fpoly.simplain.service.ThongKeDoanhThuService;
 
+import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.PrintWriter;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 
 /**
- * Controller MVC quản lý xác thực CMS, quên mật khẩu OTP, Quản lý Nhân viên và Dashboard tổng quan (US1.04, US1.05, US1.07, US8.04).
+ * Controller MVC quản lý xác thực CMS (US02), Quản lý Nhân viên CRUD (US04) và Biểu đồ Dashboard tổng quan (US05).
  */
 @Controller
 @RequestMapping("/admin")
@@ -54,31 +59,68 @@ public class NhanVienController {
     public static final String COOKIE_ADMIN_TOKEN = "jwt_admin_token";
 
     private final NhanVienService nhanVienService;
-    private final VaiTroRepository vaiTroRepository;
-    private final QuenMatKhauService quenMatKhauService;
     private final DashboardService dashboardService;
+    private final DanhMucRepository danhMucRepository;
+    private final BoSuuTapRepository boSuuTapRepository;
+    private final KhachHangRepository khachHangRepository;
+    private final VaiTroRepository vaiTroRepository;
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
     private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
+    private final vn.fpoly.simplain.service.QuenMatKhauService quenMatKhauService;
+
+    @Autowired(required = false)
+    private ThongKeDoanhThuService thongKeDoanhThuService;
 
     @Autowired
     public NhanVienController(NhanVienService nhanVienService,
+                              DashboardService dashboardService,
+                              DanhMucRepository danhMucRepository,
+                              BoSuuTapRepository boSuuTapRepository,
+                              KhachHangRepository khachHangRepository,
                               VaiTroRepository vaiTroRepository,
-                              @Autowired(required = false) QuenMatKhauService quenMatKhauService,
-                              @Autowired(required = false) DashboardService dashboardService,
-                              @Autowired(required = false) TrangThaiDonHangRepository trangThaiDonHangRepository,
-                              @Autowired(required = false) YeuCauDoiTraRepository yeuCauDoiTraRepository) {
+                              TrangThaiDonHangRepository trangThaiDonHangRepository,
+                              @Autowired(required = false) YeuCauDoiTraRepository yeuCauDoiTraRepository,
+                              @Autowired(required = false) vn.fpoly.simplain.service.QuenMatKhauService quenMatKhauService) {
         this.nhanVienService = nhanVienService;
-        this.vaiTroRepository = vaiTroRepository;
-        this.quenMatKhauService = quenMatKhauService;
         this.dashboardService = dashboardService;
+        this.danhMucRepository = danhMucRepository;
+        this.boSuuTapRepository = boSuuTapRepository;
+        this.khachHangRepository = khachHangRepository;
+        this.vaiTroRepository = vaiTroRepository;
         this.trangThaiDonHangRepository = trangThaiDonHangRepository;
         this.yeuCauDoiTraRepository = yeuCauDoiTraRepository;
+        this.quenMatKhauService = quenMatKhauService;
+    }
+
+    public NhanVienController(NhanVienService nhanVienService,
+                              DashboardService dashboardService,
+                              DanhMucRepository danhMucRepository,
+                              BoSuuTapRepository boSuuTapRepository,
+                              KhachHangRepository khachHangRepository,
+                              VaiTroRepository vaiTroRepository,
+                              TrangThaiDonHangRepository trangThaiDonHangRepository,
+                              YeuCauDoiTraRepository yeuCauDoiTraRepository) {
+        this(nhanVienService, dashboardService, danhMucRepository, boSuuTapRepository, khachHangRepository, vaiTroRepository, trangThaiDonHangRepository, yeuCauDoiTraRepository, null);
+    }
+
+    public NhanVienController(NhanVienService nhanVienService,
+                              DashboardService dashboardService,
+                              DanhMucRepository danhMucRepository,
+                              BoSuuTapRepository boSuuTapRepository,
+                              KhachHangRepository khachHangRepository,
+                              VaiTroRepository vaiTroRepository,
+                              TrangThaiDonHangRepository trangThaiDonHangRepository) {
+        this(nhanVienService, dashboardService, danhMucRepository, boSuuTapRepository, khachHangRepository, vaiTroRepository, trangThaiDonHangRepository, null, null);
     }
 
     @InitBinder
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
     }
+
+    // =========================================================================
+    // PHẦN 1: GIAO DIỆN XÁC THỰC VÀ DASHBOARD TỔNG QUAN CMS (US02 & US05)
+    // =========================================================================
 
     /**
      * Màn hình đăng nhập hệ thống quản trị CMS dành cho nhân viên.
@@ -103,7 +145,7 @@ public class NhanVienController {
     }
 
     /**
-     * Xử lý đăng nhập CMS: Kiểm tra phân quyền và từ chối nếu tài khoản/vai trò bị khóa.
+     * Xử lý đăng nhập CMS: Kiểm tra phân quyền và từ chối nếu tài khoản bị khóa.
      */
     @PostMapping("/dang-nhap")
     public String xuLyDangNhapCms(@Valid @ModelAttribute("dangNhapRequest") DangNhapNhanVienRequest dangNhapRequest,
@@ -118,9 +160,10 @@ public class NhanVienController {
         try {
             XacThucNhanVienResponse xacThuc = nhanVienService.dangNhap(dangNhapRequest);
 
+            // Lưu JWT token quản trị vào Cookie
             Cookie cookie = new Cookie(COOKIE_ADMIN_TOKEN, xacThuc.getToken());
             cookie.setPath("/");
-            cookie.setMaxAge(86400);
+            cookie.setMaxAge(86400); // 1 ngày
             cookie.setHttpOnly(true);
             cookie.setAttribute("SameSite", "Lax");
             response.addCookie(cookie);
@@ -128,13 +171,106 @@ public class NhanVienController {
             session.setAttribute("nhanVienHienTai", xacThuc);
             return "redirect:/admin/dashboard";
         } catch (IllegalStateException e) {
+            // Trường hợp tài khoản nhân viên bị khóa hoặc vai trò bị vô hiệu hóa
             model.addAttribute("loiKhoaTaiKhoan", e.getMessage());
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/dang-nhap";
         } catch (Exception e) {
+            // Sai tên đăng nhập hoặc mật khẩu
             model.addAttribute("loiDangNhap", e.getMessage());
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/dang-nhap";
+        }
+    }
+
+    /**
+     * Màn hình Quên mật khẩu quản trị CMS qua Gmail.
+     */
+    @GetMapping("/quen-mat-khau")
+    public String hienThiQuenMatKhauCms(@RequestParam(value = "email", required = false) String email,
+                                        @RequestParam(value = "buoc", required = false, defaultValue = "1") Integer buoc,
+                                        Model model) {
+        if (!model.containsAttribute("yeuCauQuenMatKhauRequest")) {
+            model.addAttribute("yeuCauQuenMatKhauRequest", vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest.builder().email(email).build());
+        }
+        if (!model.containsAttribute("xacNhanDoiMatKhauRequest")) {
+            model.addAttribute("xacNhanDoiMatKhauRequest", vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest.builder().email(email).build());
+        }
+        if (!model.containsAttribute("buoc")) {
+            model.addAttribute("buoc", buoc != null ? buoc : 1);
+        }
+        return "admin/quen-mat-khau";
+    }
+
+    /**
+     * Xử lý gửi OTP cho nhân viên CMS qua Gmail.
+     */
+    @PostMapping("/quen-mat-khau/gui-otp")
+    public String xuLyGuiOtpQuenMatKhauCms(@Valid @ModelAttribute("yeuCauQuenMatKhauRequest") vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest request,
+                                           BindingResult result,
+                                           RedirectAttributes redirectAttributes,
+                                           Model model) {
+        if (result.hasErrors()) {
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest());
+            return "admin/quen-mat-khau";
+        }
+
+        if (quenMatKhauService == null) {
+            model.addAttribute("thongBaoLoi", "Dịch vụ gửi email chưa sẵn sàng!");
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest());
+            return "admin/quen-mat-khau";
+        }
+
+        try {
+            quenMatKhauService.guiOtpQuenMatKhau(request, "NHAN_VIEN");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Mã OTP xác thực đã được gửi đến email [" + request.getEmail() + "]. Vui lòng kiểm tra hộp thư!");
+            redirectAttributes.addFlashAttribute("emailDaGui", request.getEmail());
+            redirectAttributes.addFlashAttribute("buoc", 2);
+            redirectAttributes.addFlashAttribute("xacNhanDoiMatKhauRequest",
+                    vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest.builder().email(request.getEmail()).build());
+            return "redirect:/admin/quen-mat-khau?buoc=2&email=" + request.getEmail();
+        } catch (Exception e) {
+            model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("buoc", 1);
+            model.addAttribute("xacNhanDoiMatKhauRequest", new vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest());
+            return "admin/quen-mat-khau";
+        }
+    }
+
+    /**
+     * Xử lý xác nhận OTP và đặt lại mật khẩu cho nhân viên CMS.
+     */
+    @PostMapping("/quen-mat-khau/dat-lai")
+    public String xuLyDatLaiMatKhauCms(@Valid @ModelAttribute("xacNhanDoiMatKhauRequest") vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest request,
+                                       BindingResult result,
+                                       RedirectAttributes redirectAttributes,
+                                       Model model) {
+        if (result.hasErrors()) {
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "admin/quen-mat-khau";
+        }
+
+        if (quenMatKhauService == null) {
+            model.addAttribute("thongBaoLoi", "Dịch vụ xác thực chưa sẵn sàng!");
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "admin/quen-mat-khau";
+        }
+
+        try {
+            quenMatKhauService.xacNhanVaDoiMatKhau(request, "NHAN_VIEN");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Đặt lại mật khẩu thành công! Bạn có thể sử dụng mật khẩu mới để đăng nhập CMS.");
+            return "redirect:/admin/dang-nhap";
+        } catch (Exception e) {
+            model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("buoc", 2);
+            model.addAttribute("yeuCauQuenMatKhauRequest", vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
+            return "admin/quen-mat-khau";
         }
     }
 
@@ -147,7 +283,8 @@ public class NhanVienController {
     }
 
     /**
-     * Màn hình Biểu đồ Dashboard tổng quan SIMPLAIN STORE (US8.04).
+     * Màn hình Biểu đồ Dashboard tổng quan SIMPLAIN STORE (US02 & US05).
+     * Thống kê tổng số lượng người dùng, đơn hàng hôm nay, doanh thu trong ngày và biểu đồ trực quan.
      */
     @GetMapping("/dashboard")
     public String hienThiDashboard(
@@ -184,6 +321,9 @@ public class NhanVienController {
             model.addAttribute("thongBaoTuChoiQuyen", tuChoiQuyen.trim());
         }
 
+        // Đếm số lượng RMA chờ xử lý cho CSKH / Admin
+
+
         int soNgay = (soNgayBieuDo != null) ? soNgayBieuDo : ("30_NGAY".equalsIgnoreCase(kyThongKe) ? 30 : 7);
 
         napDuLieuThongKeVaoModel(ngayThongKe, soNgay, kyThongKe, tuNgay, denNgay, kenhBan, model);
@@ -191,7 +331,7 @@ public class NhanVienController {
     }
 
     /**
-     * Xử lý tạo nhanh đơn hàng trên Dashboard để kiểm thử realtime số đơn hôm nay, doanh thu & biểu đồ (US8.04).
+     * Xử lý tạo nhanh đơn hàng trên Dashboard để kiểm thử realtime số đơn hôm nay, doanh thu trong ngày & biểu đồ (US05).
      */
     @PostMapping("/dashboard/tao-don-nhanh")
     public String xuLyTaoDonHangNhanh(
@@ -215,6 +355,7 @@ public class NhanVienController {
             return "redirect:/admin/dang-nhap";
         }
 
+        // "Tạo đơn kiểm thử" chèn đơn HOÀN THÀNH vào doanh thu thật: chỉ Quản trị viên được dùng
         if (!"ADMIN".equalsIgnoreCase(nhanVien.getMaVaiTro())) {
             redirectAttributes.addFlashAttribute("thongBaoLoiDashboard", "Chỉ Quản trị viên mới được tạo đơn kiểm thử.");
             return "redirect:/admin/dashboard";
@@ -261,6 +402,7 @@ public class NhanVienController {
 
         model.addAttribute("thongKe", thongKe);
 
+        // Có ở mọi nhánh render admin/dashboard (kể cả khi form tạo đơn báo lỗi) để tránh lỗi 500 SpEL
         long soRmaChoXuLy = 0;
         if (yeuCauDoiTraRepository != null) {
             try {
@@ -270,6 +412,7 @@ public class NhanVienController {
         }
         model.addAttribute("soRmaChoXuLy", soRmaChoXuLy);
 
+        // Các biến trực tiếp phục vụ hiển thị & kiểm thử tiêu chí US05
         model.addAttribute("tongSoLuongNguoiDung", thongKe.getTongSoLuongNguoiDung());
         model.addAttribute("soDonHangHomNay", thongKe.getSoDonHangHomNay());
         model.addAttribute("doanhThuTrongNgay", thongKe.getDoanhThuTrongNgay());
@@ -281,14 +424,18 @@ public class NhanVienController {
         model.addAttribute("tongNhanVien", thongKe.getTongNhanVien());
         model.addAttribute("soBienTheSapHetHang", thongKe.getSoBienTheSapHetHang());
         model.addAttribute("danhSachBienTheSapHetHang", thongKe.getDanhSachBienTheSapHetHang());
-        if (trangThaiDonHangRepository != null) {
-            model.addAttribute("danhSachTrangThaiDonHang", trangThaiDonHangRepository.findAll());
-        }
+        model.addAttribute("danhSachTrangThaiDonHang", trangThaiDonHangRepository.findAll());
 
-        model.addAttribute("baoCao", BaoCaoDoanhThuResponse.builder()
-                .kyThongKe(kyThongKe)
-                .kenhBan(kenhBan)
-                .build());
+        if (thongKeDoanhThuService != null) {
+            try {
+                BaoCaoDoanhThuResponse baoCao = thongKeDoanhThuService.taoBaoCaoDoanhThu(kyThongKe, tuNgay, denNgay, kenhBan);
+                model.addAttribute("baoCao", baoCao);
+            } catch (Exception ex) {
+                model.addAttribute("baoCao", new BaoCaoDoanhThuResponse());
+            }
+        } else {
+            model.addAttribute("baoCao", new BaoCaoDoanhThuResponse());
+        }
 
         if (!model.containsAttribute("taoDonHangNhanhRequest")) {
             model.addAttribute("taoDonHangNhanhRequest", TaoDonHangNhanhRequest.builder()
@@ -298,6 +445,64 @@ public class NhanVienController {
                     .maTrangThai("HOAN_THANH")
                     .build());
         }
+    }
+
+    /**
+     * Xuất dữ liệu bảng kê doanh thu trên Dashboard ra định dạng CSV (Hỗ trợ mở trực tiếp trên Microsoft Excel tiếng Việt).
+     */
+    @GetMapping("/dashboard/xuat-csv")
+    public void xuatCsvDashboard(
+            @RequestParam(name = "kyThongKe", required = false, defaultValue = "7_NGAY") String kyThongKe,
+            @RequestParam(name = "tuNgay", required = false) String tuNgay,
+            @RequestParam(name = "denNgay", required = false) String denNgay,
+            @RequestParam(name = "kenhBan", required = false, defaultValue = "ALL") String kenhBan,
+            HttpServletResponse response) throws IOException {
+
+        if (thongKeDoanhThuService == null) {
+            response.sendError(HttpServletResponse.SC_NOT_FOUND, "Dịch vụ thống kê không khả dụng");
+            return;
+        }
+
+        BaoCaoDoanhThuResponse baoCao = thongKeDoanhThuService.taoBaoCaoDoanhThu(kyThongKe, tuNgay, denNgay, kenhBan);
+
+        response.setContentType("text/csv; charset=UTF-8");
+        response.setCharacterEncoding("UTF-8");
+        String fileName = "Bao-cao-doanh-thu-SIMPLAIN-" + (baoCao.getTuNgay() != null ? baoCao.getTuNgay().toString() : "all") + ".csv";
+        response.setHeader("Content-Disposition", "attachment; filename=\"" + fileName + "\"");
+
+        OutputStreamWriter osw = new OutputStreamWriter(response.getOutputStream(), StandardCharsets.UTF_8);
+        osw.write('\uFEFF');
+        PrintWriter writer = new PrintWriter(osw);
+
+        writer.println("BÁO CÁO THỐNG KÊ DOANH THU & DASHBOARD - SIMPLAIN STORE");
+        writer.println("Kỳ thống kê:," + baoCao.getKyThongKe());
+        writer.println("Từ ngày:," + (baoCao.getTuNgay() != null ? baoCao.getTuNgay().toString() : ""));
+        writer.println("Đến ngày:," + (baoCao.getDenNgay() != null ? baoCao.getDenNgay().toString() : ""));
+        writer.println("Kênh bán:," + baoCao.getKenhBan());
+        writer.println("Tổng doanh thu:," + (baoCao.getTongDoanhThu() != null ? baoCao.getTongDoanhThu().toString() : "0"));
+        writer.println("Tổng số đơn:," + baoCao.getTongDonHang());
+        writer.println("Số đơn hoàn thành:," + baoCao.getSoDonHoanThanh());
+        writer.println("Số đơn hủy:," + baoCao.getSoDonHuy());
+        writer.println("Tỷ lệ hoàn thành (%):," + baoCao.getTyLeHoanThanh());
+        writer.println();
+
+        writer.println("Ngày,Số đơn phát sinh,Đơn hoàn thành,Đơn hủy,Doanh thu Online (VNĐ),Doanh thu POS (VNĐ),Tổng chiết khấu (VNĐ),Tổng doanh thu (VNĐ)");
+
+        if (baoCao.getChiTietCacNgay() != null) {
+            for (ChiTietNgayDoanhThuDto ct : baoCao.getChiTietCacNgay()) {
+                writer.printf("%s,%d,%d,%d,%s,%s,%s,%s%n",
+                        ct.getNgay(),
+                        ct.getSoDonHang(),
+                        ct.getSoDonHoanThanh(),
+                        ct.getSoDonHuy(),
+                        ct.getDoanhThuOnline() != null ? ct.getDoanhThuOnline().toString() : "0",
+                        ct.getDoanhThuPos() != null ? ct.getDoanhThuPos().toString() : "0",
+                        ct.getTongChietKhau() != null ? ct.getTongChietKhau().toString() : "0",
+                        ct.getTongDoanhThu() != null ? ct.getTongDoanhThu().toString() : "0");
+            }
+        }
+
+        writer.flush();
     }
 
     /**
@@ -315,98 +520,7 @@ public class NhanVienController {
     }
 
     /**
-     * Màn hình Quên mật khẩu quản trị CMS qua Gmail (US1.05).
-     */
-    @GetMapping("/quen-mat-khau")
-    public String hienThiQuenMatKhauCms(@RequestParam(value = "email", required = false) String email,
-                                        @RequestParam(value = "buoc", required = false, defaultValue = "1") Integer buoc,
-                                        Model model) {
-        if (!model.containsAttribute("yeuCauQuenMatKhauRequest")) {
-            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(email).build());
-        }
-        if (!model.containsAttribute("xacNhanDoiMatKhauRequest")) {
-            model.addAttribute("xacNhanDoiMatKhauRequest", XacNhanDoiMatKhauRequest.builder().email(email).build());
-        }
-        if (!model.containsAttribute("buoc")) {
-            model.addAttribute("buoc", buoc != null ? buoc : 1);
-        }
-        return "admin/quen-mat-khau";
-    }
-
-    /**
-     * Xử lý gửi OTP cho nhân viên CMS qua Gmail (US1.05).
-     */
-    @PostMapping("/quen-mat-khau/gui-otp")
-    public String xuLyGuiOtpQuenMatKhauCms(@Valid @ModelAttribute("yeuCauQuenMatKhauRequest") YeuCauQuenMatKhauRequest request,
-                                           BindingResult result,
-                                           RedirectAttributes redirectAttributes,
-                                           Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("buoc", 1);
-            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
-            return "admin/quen-mat-khau";
-        }
-
-        if (quenMatKhauService == null) {
-            model.addAttribute("thongBaoLoi", "Dịch vụ gửi email chưa sẵn sàng!");
-            model.addAttribute("buoc", 1);
-            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
-            return "admin/quen-mat-khau";
-        }
-
-        try {
-            quenMatKhauService.guiOtpQuenMatKhau(request, "NHAN_VIEN");
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Mã OTP xác thực đã được gửi đến email [" + request.getEmail() + "]. Vui lòng kiểm tra hộp thư!");
-            redirectAttributes.addFlashAttribute("emailDaGui", request.getEmail());
-            redirectAttributes.addFlashAttribute("buoc", 2);
-            redirectAttributes.addFlashAttribute("xacNhanDoiMatKhauRequest",
-                    XacNhanDoiMatKhauRequest.builder().email(request.getEmail()).build());
-            return "redirect:/admin/quen-mat-khau?buoc=2&email=" + request.getEmail();
-        } catch (Exception e) {
-            model.addAttribute("thongBaoLoi", e.getMessage());
-            model.addAttribute("buoc", 1);
-            model.addAttribute("xacNhanDoiMatKhauRequest", new XacNhanDoiMatKhauRequest());
-            return "admin/quen-mat-khau";
-        }
-    }
-
-    /**
-     * Xử lý xác nhận OTP và đặt lại mật khẩu cho nhân viên CMS (US1.05).
-     */
-    @PostMapping("/quen-mat-khau/dat-lai")
-    public String xuLyDatLaiMatKhauCms(@Valid @ModelAttribute("xacNhanDoiMatKhauRequest") XacNhanDoiMatKhauRequest request,
-                                       BindingResult result,
-                                       RedirectAttributes redirectAttributes,
-                                       Model model) {
-        if (result.hasErrors()) {
-            model.addAttribute("buoc", 2);
-            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
-            return "admin/quen-mat-khau";
-        }
-
-        if (quenMatKhauService == null) {
-            model.addAttribute("thongBaoLoi", "Dịch vụ xác thực chưa sẵn sàng!");
-            model.addAttribute("buoc", 2);
-            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
-            return "admin/quen-mat-khau";
-        }
-
-        try {
-            quenMatKhauService.xacNhanVaDoiMatKhau(request, "NHAN_VIEN");
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đặt lại mật khẩu thành công! Bạn có thể sử dụng mật khẩu mới để đăng nhập CMS.");
-            return "redirect:/admin/dang-nhap";
-        } catch (Exception e) {
-            model.addAttribute("thongBaoLoi", e.getMessage());
-            model.addAttribute("buoc", 2);
-            model.addAttribute("yeuCauQuenMatKhauRequest", YeuCauQuenMatKhauRequest.builder().email(request.getEmail()).build());
-            return "admin/quen-mat-khau";
-        }
-    }
-
-    /**
-     * API cập nhật thông tin hồ sơ tài khoản cá nhân và đổi mật khẩu của nhân sự.
+     * API cập nhật thông tin hồ sơ tài khoản cá nhân của nhân sự (bất kể vai trò ADMIN, CSKH, BAN_HANG,...).
      */
     @PostMapping("/api/tai-khoan/cap-nhat")
     @ResponseBody
@@ -425,10 +539,12 @@ public class NhanVienController {
         try {
             XacThucNhanVienResponse updated = nhanVienService.capNhatHoSoCaNhan(hienTai.getId(), req);
 
+            // Cập nhật lại session
             if (session != null) {
                 session.setAttribute("nhanVienHienTai", updated);
             }
 
+            // Cập nhật lại Cookie JWT
             Cookie cookie = new Cookie(COOKIE_ADMIN_TOKEN, updated.getToken());
             cookie.setPath("/");
             cookie.setMaxAge(86400);
@@ -659,6 +775,10 @@ public class NhanVienController {
         return "redirect:/admin/nhan-vien/hien-thi";
     }
 
+    // =========================================================================
+    // HELPER METHODS
+    // =========================================================================
+
     private String layTokenTuCookie(HttpServletRequest request) {
         if (request.getCookies() == null) {
             return null;
@@ -673,7 +793,7 @@ public class NhanVienController {
 
     private XacThucNhanVienResponse layNhanVienHienTai(HttpServletRequest request, HttpSession session) {
         if (request != null) {
-            Object verified = request.getAttribute(PhanQuyenAdminInterceptor.ATTR_NHAN_VIEN_HIEN_TAI);
+            Object verified = request.getAttribute(vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor.ATTR_NHAN_VIEN_HIEN_TAI);
             if (verified instanceof XacThucNhanVienResponse) {
                 return (XacThucNhanVienResponse) verified;
             }
