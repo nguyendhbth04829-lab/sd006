@@ -35,6 +35,9 @@ public class QuanLyVanDonService {
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
+    /** Đơn thanh toán trực tuyến chưa trả tiền quá số phút này sẽ tự động hủy và hoàn kho. */
+    public static final long THOI_HAN_THANH_TOAN_TRUOC_PHUT = 15;
+
     private final DonHangRepository donHangRepository;
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
     private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
@@ -45,6 +48,7 @@ public class QuanLyVanDonService {
     private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
     private final VoucherKhachHangService voucherKhachHangService;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
 
     /**
      * Cập nhật trạng thái đơn hàng và mã vận đơn (US22 - Tiêu chí 1 & 2).
@@ -665,5 +669,88 @@ public class QuanLyVanDonService {
             default:
                 return Collections.emptyList();
         }
+    }
+
+    /**
+     * Đơn thanh toán trực tuyến (VNPay, MoMo, ZaloPay, VietQR) còn chờ xác nhận và chưa trả tiền.
+     */
+    private boolean laDonChoThanhToanTrucTuyen(DonHang donHang) {
+        if (donHang == null || donHang.isDaThanhToan() || donHang.getNgayTao() == null) {
+            return false;
+        }
+        String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
+        if (!"CHO_XAC_NHAN".equalsIgnoreCase(maTt)) {
+            return false;
+        }
+        PhuongThucThanhToan pt = donHang.getPhuongThucThanhToan();
+        if (pt == null) {
+            return false;
+        }
+        String maPt = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
+        String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
+        boolean laTrucTuyen = Boolean.TRUE.equals(pt.getLaTrucTuyen())
+                || "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong)
+                || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong);
+        return laTrucTuyen && !"COD".equals(maPt) && !"TIEN_MAT".equals(maPt) && !"TAI_QUAY".equals(maPt);
+    }
+
+    /**
+     * Số giây còn lại để khách thanh toán trực tuyến trước khi đơn tự hủy.
+     * Trả về 0 nếu đơn không còn chờ thanh toán trực tuyến hoặc đã quá hạn.
+     */
+    public long tinhSoGiayConLaiThanhToan(DonHang donHang) {
+        if (!laDonChoThanhToanTrucTuyen(donHang)) {
+            return 0;
+        }
+        LocalDateTime hetHan = donHang.getNgayTao().plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT);
+        long conLai = java.time.Duration.between(LocalDateTime.now(), hetHan).getSeconds();
+        return Math.max(0, conLai);
+    }
+
+    /**
+     * Tự động hủy đơn thanh toán trực tuyến đã quá hạn mà chưa trả tiền
+     * (hoàn tồn kho, suất Flash Sale, voucher, Coolcash theo luồng hủy đơn chuẩn).
+     *
+     * @return true nếu đơn vừa bị hủy trong lần gọi này
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean huyDonThanhToanTruocQuaHanNeuCan(Long donHangId) {
+        if (donHangId == null) {
+            return false;
+        }
+        DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
+        if (!laDonChoThanhToanTrucTuyen(donHang)) {
+            return false;
+        }
+        if (donHang.getNgayTao().plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT).isAfter(LocalDateTime.now())) {
+            return false;
+        }
+        CapNhatTrangThaiVanDonRequest req = new CapNhatTrangThaiVanDonRequest();
+        req.setMaTrangThai("DA_HUY");
+        req.setGhiChu("Hệ thống tự động hủy do quá " + THOI_HAN_THANH_TOAN_TRUOC_PHUT
+                + " phút chưa thanh toán trực tuyến");
+        capNhatTrangThaiVanDon(donHangId, req, null);
+        // Giao dịch cổng thanh toán còn đang chờ của đơn này cũng hết hiệu lực
+        for (GiaoDichThanhToan gd : giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(donHangId)) {
+            if ("CHO_THANH_TOAN".equals(gd.getTrangThai())) {
+                gd.setTrangThai("DA_HUY");
+                giaoDichThanhToanRepository.save(gd);
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Danh sách đơn thanh toán trực tuyến đã quá hạn mà chưa trả tiền, để bộ quét định kỳ tự hủy.
+     */
+    @Transactional(readOnly = true)
+    public List<Long> layIdDonQuaHanThanhToan() {
+        LocalDateTime moc = LocalDateTime.now().minusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT);
+        return donHangRepository.findByTrangThaiDonHangMaTrangThaiAndTrangThaiThanhToanAndNgayTaoBefore(
+                        "CHO_XAC_NHAN", DonHang.TT_CHUA_THANH_TOAN, moc)
+                .stream()
+                .filter(this::laDonChoThanhToanTrucTuyen)
+                .map(DonHang::getId)
+                .collect(Collectors.toList());
     }
 }

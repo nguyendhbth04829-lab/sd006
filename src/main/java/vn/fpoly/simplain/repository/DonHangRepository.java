@@ -295,4 +295,10 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
             @Param("trangThaiBoiThuong") String trangThaiBoiThuong,
             @Param("donViVanChuyen") String donViVanChuyen,
             @Param("tuKhoa") String tuKhoa);
+
+    /**
+     * Đơn ở một trạng thái, theo trạng thái thanh toán, tạo trước một mốc thời gian (dùng để tự hủy đơn quá hạn thanh toán).
+     */
+    List<DonHang> findByTrangThaiDonHangMaTrangThaiAndTrangThaiThanhToanAndNgayTaoBefore(
+            String maTrangThai, String trangThaiThanhToan, LocalDateTime moc);
 }
