@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${'Kiểm định & Xét duyệt RMA #' + rmaDetail.yeuCauDoiTra.maYeuCauRma + ' | SIMPLAIN CMS'}">Kiểm định & Xét duyệt RMA | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('doi-tra')}"></div>
+
+    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Thông báo Thành công / Lỗi -->
+        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                
+                <span th:text="${thongBaoThanhCong}">Thao tác thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl flex items-center justify-between">
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                
+                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- 1. BREADCRUMB & BACK BUTTON -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-2 border-b border-neutral-200">
+            <nav class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                <a href="/admin/don-hang/hien-thi" class="hover:text-neutral-900">Bán hàng</a>
+                
+                <a href="/admin/doi-tra/hien-thi" class="hover:text-neutral-900">Xét duyệt đổi trả</a>
+                
+                <span class="font-semibold text-slate-900 font-mono" th:text="${'#' + rmaDetail.yeuCauDoiTra.maYeuCauRma}">#RMA-123</span>
+            </nav>
+
+            <a href="/admin/doi-tra/hien-thi" class="text-xs font-semibold text-slate-600 hover:text-neutral-900 flex items-center gap-2 transition">
+                Quay lại danh sách
+            </a>
+        </div>
+
+        <!-- 2. HEADER OVERVIEW -->
+        <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-200">
+                <div class="space-y-1">
+                    <div class="flex items-center gap-3 flex-wrap">
+                        <span class="text-xs font-semibold text-slate-400">Phiếu yêu cầu</span>
+                        <h1 class="text-xl sm:text-2xl font-semibold text-slate-900 font-mono"
+                            th:text="${'#' + rmaDetail.yeuCauDoiTra.maYeuCauRma}">#RMA-123</h1>
+                    </div>
+                    <p class="text-xs text-slate-500"
+                       th:text="${'Thời gian tạo: ' + #temporals.format(rmaDetail.yeuCauDoiTra.ngayTao, 'dd/MM/yyyy HH:mm:ss')}">
+                        27/10/2026 14:00:00
+                    </p>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <!-- Badge trạng thái hiện tại -->
+                    <span class="h-[22px] px-2 rounded text-xs font-semibold inline-flex items-center gap-2"
+                          th:classappend="${rmaDetail.badgeClass}"
+                          th:text="${rmaDetail.tenTrangThaiTiengViet}">
+                        Chờ xử lý
+                    </span>
+
+                    <span th:if="${rmaDetail.yeuCauDoiTra.loaiDoiTra == 'DOI_HANG'}"
+                          class="h-[22px] px-2 rounded text-xs font-semibold bg-[#E8EEFC] text-[#1D4ED8] inline-flex items-center">
+                        Đổi sang sản phẩm mới
+                    </span>
+                    <span th:if="${rmaDetail.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN'}"
+                          class="h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800 inline-flex items-center">
+                        Trả hàng và hoàn tiền
+                    </span>
+                    <span th:if="${rmaDetail.yeuCauDoiTra.loaiDoiTra == 'HON_HOP'}"
+                          class="h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800 inline-flex items-center">
+                        Đổi hàng &amp; Hoàn tiền (Hỗn hợp)
+                    </span>
+                </div>
+            </div>
+
+            <!-- Tóm tắt 3 cột -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
+                <div class="p-4 rounded bg-neutral-50 border border-neutral-200">
+                    <span class="text-slate-400 block text-xs">Đơn hàng liên kết:</span>
+                    <a th:if="${rmaDetail.yeuCauDoiTra.donHang != null}"
+                       th:href="@{'/admin/don-hang/hien-thi?tuKhoa=' + ${rmaDetail.yeuCauDoiTra.donHang.maDonHang}}"
+                       class="font-mono font-semibold text-blue-600 hover:underline flex items-center gap-1"
+                       th:text="${'#' + rmaDetail.yeuCauDoiTra.donHang.maDonHang}">#DH123</a>
+                </div>
+
+                <div class="p-4 rounded bg-neutral-50 border border-neutral-200">
+                    <span class="text-slate-400 block text-xs">Khách hàng gửi yêu cầu:</span>
+                    <strong class="font-semibold text-slate-900"
+                            th:text="${rmaDetail.yeuCauDoiTra.khachHang != null ? rmaDetail.yeuCauDoiTra.khachHang.hoTen : 'Khách vãng lai'}">Nguyễn Văn A</strong>
+                    <div class="text-xs text-slate-500"
+                         th:text="${rmaDetail.yeuCauDoiTra.khachHang != null ? rmaDetail.yeuCauDoiTra.khachHang.soDienThoai : ''}">0987654321</div>
+                </div>
+
+                <div class="p-4 rounded bg-neutral-50 border border-neutral-200">
+                    <span class="text-slate-400 block text-xs">Giá trị ước tính / số tiền hoàn:</span>
+                    <strong class="font-semibold text-neutral-900 text-sm font-mono tabular-nums"
+                            th:text="${#numbers.formatDecimal(rmaDetail.tongTienUocTinh, 0, 'COMMA', 0, 'POINT') + ' đ'}">250.000 đ</strong>
+                </div>
+            </div>
+        </div>
+
+        <!-- TIẾN TRÌNH XỬ LÝ RMA (4 BƯỚC CHUẨN THƯƠNG MẠI ĐIỆN TỬ) -->
+        <div class="bg-white rounded border border-neutral-200 p-5">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-neutral-200 flex-wrap gap-2">
+                <span class="text-xs font-semibold text-slate-800 flex items-center gap-2">
+                    Quy trình xử lý yêu cầu
+                </span>
+                <span class="text-xs font-semibold text-slate-500">
+                    Mỗi yêu cầu đi theo thứ tự các bước, không nhảy bước và không đảo ngược.
+                </span>
+            </div>
+
+            <!-- Stepper Container -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-3 relative">
+                <!-- Bước 1: Tiếp nhận yêu cầu -->
+                <div class="p-4 rounded-xl border flex items-start gap-3 transition"
+                     th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'CHO_XU_LY' ? 'bg-amber-50/80 border-amber-300 ring-2 ring-amber-400/30' : (rmaDetail.yeuCauDoiTra.trangThai != 'TU_CHOI' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60')}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                         th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'CHO_XU_LY' ? 'bg-amber-500 text-white shadow-xs' : (rmaDetail.yeuCauDoiTra.trangThai != 'TU_CHOI' ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700')}">
+                        <i th:if="${rmaDetail.yeuCauDoiTra.trangThai != 'CHO_XU_LY' && rmaDetail.yeuCauDoiTra.trangThai != 'TU_CHOI'}" class="fa-solid fa-check text-xs"></i>
+                        <span th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'CHO_XU_LY' || rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI'}">1</span>
+                    </div>
+                    <div class="space-y-1">
+                        <strong class="text-xs font-semibold text-slate-900 block">Tiếp nhận</strong>
+                        <p class="text-xs text-slate-500 leading-tight">CSKH xác minh đơn hàng và chấp thuận cho khách gửi hàng về</p>
+                    </div>
+                </div>
+
+                <!-- Bước 2: Chờ nhận hàng -->
+                <div class="p-4 rounded-xl border flex items-start gap-3 transition"
+                     th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'DA_TIEP_NHAN' ? 'bg-blue-50/80 border-blue-300 ring-2 ring-blue-400/30' : (rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' || rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60')}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                         th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'DA_TIEP_NHAN' ? 'bg-blue-600 text-white shadow-xs' : (rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' || rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700')}">
+                        <i th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' || rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}" class="fa-solid fa-check text-xs"></i>
+                        <span th:unless="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' || rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}">2</span>
+                    </div>
+                    <div class="space-y-1">
+                        <strong class="text-xs font-semibold text-slate-900 block">Chờ gửi hàng</strong>
+                        <p class="text-xs text-slate-500 leading-tight">Khách gửi kiện hàng hoàn về kho</p>
+                    </div>
+                </div>
+
+                <!-- Bước 3: Kiểm định kho -->
+                <div class="p-4 rounded-xl border flex items-start gap-3 transition"
+                     th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' ? 'bg-purple-50/80 border-purple-300 ring-2 ring-purple-400/30' : (rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50 border-slate-200 opacity-60')}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                         th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY' ? 'bg-purple-600 text-white shadow-xs' : (rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-700')}">
+                        <i th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}" class="fa-solid fa-check text-xs"></i>
+                        <span th:unless="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}">3</span>
+                    </div>
+                    <div class="space-y-1">
+                        <strong class="text-xs font-semibold text-slate-900 block">Kiểm định kho</strong>
+                        <p class="text-xs text-slate-500 leading-tight">Mở kiện, kiểm tra tem mác, lỗi kỹ thuật và độ mới</p>
+                    </div>
+                </div>
+
+                <!-- Bước 4: Hoàn tất / Từ chối -->
+                <div class="p-4 rounded-xl border flex items-start gap-3 transition"
+                     th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-50/80 border-emerald-300 ring-2 ring-emerald-500/30' : (rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' ? 'bg-rose-50/80 border-rose-300 ring-2 ring-rose-500/30' : 'bg-slate-50 border-slate-200 opacity-60')}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-semibold shrink-0"
+                         th:classappend="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' ? 'bg-emerald-600 text-white' : (rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' ? 'bg-rose-600 text-white' : 'bg-slate-300 text-slate-700')}">
+                        <i th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}" class="fa-solid fa-check text-xs"></i>
+                        <i th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI'}" class="fa-solid fa-ban text-xs"></i>
+                        <span th:if="${rmaDetail.yeuCauDoiTra.trangThai != 'HOAN_THANH' && rmaDetail.yeuCauDoiTra.trangThai != 'TU_CHOI'}">4</span>
+                    </div>
+                    <div class="space-y-1">
+                        <strong class="text-xs font-semibold text-slate-900 block"
+                                th:text="${rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' ? '4. Đã từ chối' : '4. Hoàn tất'}">
+                            4. Hoàn tất
+                        </strong>
+                        <p class="text-xs text-slate-500 leading-tight"
+                           th:text="${rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' ? 'Không đủ điều kiện &amp; quy trình đã kết thúc' : 'Xuất kho SKU mới hoặc Chuyển khoản hoàn tiền'}">
+                            Xuất kho SKU mới hoặc Chuyển khoản hoàn tiền
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. MAIN CONTENT: 2 CỘT -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- CỘT TRÁI (2/3): THÔNG TIN SẢN PHẨM & MINH CHỨNG -->
+            <div class="lg:col-span-2 space-y-6">
+
+                <!-- THÔNG TIN HOÀN TIỀN (NẾU LÀ TRẢ HÀNG HOÀN TIỀN HOẶC HỖN HỢP) -->
+                <div th:if="${(rmaDetail.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN' or rmaDetail.yeuCauDoiTra.loaiDoiTra == 'HON_HOP') and rmaDetail.yeuCauDoiTra.thongTinNganHang != null}"
+                     class="bg-white rounded border border-neutral-200 p-5 space-y-2">
+                    <div class="flex items-center gap-2 font-semibold text-xs text-emerald-900">
+                        Tài khoản nhận tiền hoàn
+                    </div>
+                    <div class="p-4 rounded bg-neutral-50 border border-neutral-200 text-xs space-y-2">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <span class="text-slate-500">Tài khoản thụ hưởng:</span>
+                            <strong class="font-mono text-neutral-900 text-sm font-semibold"
+                                    th:text="${rmaDetail.yeuCauDoiTra.thongTinNganHang}">VCB - 123456 - NGUYEN VAN A</strong>
+                        </div>
+                        <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-slate-100">
+                            <span class="text-slate-500">Số tiền cần hoàn trả:</span>
+                            <strong class="text-neutral-900 font-semibold text-sm font-mono tabular-nums"
+                                    th:text="${#numbers.formatDecimal(rmaDetail.yeuCauDoiTra.soTienHoan, 0, 'COMMA', 0, 'POINT') + ' đ'}">
+                                500.000 đ
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- DANH SÁCH MẶT HÀNG GỬI TRẢ (TIÊU CHÍ 1 & 2) -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                    <h2 class="font-semibold text-base text-neutral-900 flex items-center gap-2">
+                        Mặt hàng đổi trả
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div th:each="item : ${rmaDetail.danhSachSanPhamDoiTra}"
+                             class="border border-neutral-200 rounded p-4 space-y-3">
+                            
+                            <!-- Mặt hàng cũ gửi trả -->
+                            <div class="flex items-start gap-3">
+                                <img th:src="${item.hinhAnhUrl}" th:alt="${item.tenSanPham}"
+                                     class="w-16 h-16 rounded object-cover border border-neutral-200 bg-white shrink-0" />
+                                
+                                <div class="flex-1 min-w-0 space-y-1 text-xs">
+                                    <div class="flex items-start justify-between gap-2 flex-wrap">
+                                        <h3 class="font-semibold text-slate-900" th:text="${item.tenSanPham}">Tên áo</h3>
+                                        <span class="font-semibold text-slate-900"
+                                              th:text="${#numbers.formatDecimal(item.donGia, 0, 'COMMA', 0, 'POINT') + ' đ'}">250.000 đ</span>
+                                    </div>
+
+                                    <div class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                                        <!-- Badge Hành động đổi hay hoàn tiền -->
+                                        <span th:if="${item.loaiYeuCauItem == 'DOI_HANG' || item.maBienTheMoiId != null}"
+                                              class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-[#E8EEFC] text-[#1D4ED8]">
+                                            Đổi sang SKU mới
+                                        </span>
+                                        <span th:if="${item.loaiYeuCauItem == 'TRA_HANG_HOAN_TIEN' || (item.loaiYeuCauItem == null && item.maBienTheMoiId == null)}"
+                                              class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
+                                            Trả hàng và hoàn tiền
+                                        </span>
+                                        <span class="px-2 py-1 rounded bg-neutral-100 font-mono" th:text="${'SKU cũ: ' + item.skuCu}">SKU-1</span>
+                                        <span th:if="${item.phanLoaiCu != null && !item.phanLoaiCu.isBlank()}" th:text="${'Phân loại: ' + item.phanLoaiCu}">Đen / L</span>
+                                        <span>&bull;</span>
+                                        <span>Số lượng trả: <strong class="text-neutral-900 font-semibold tabular-nums" th:text="${item.soLuongTra}">1</strong></span>
+                                    </div>
+
+                                    <div class="p-3 rounded bg-red-50 text-red-700 text-xs">
+                                        <strong>Lỗi khách báo:</strong> <span th:text="${item.tinhTrangLoi}">Rách chỉ</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- SKU mới muốn đổi sang (Nếu là DOI_HANG) -->
+                            <div th:if="${item.maBienTheMoiId != null}"
+                                 class="p-3 rounded bg-neutral-50 border border-neutral-200 flex items-center justify-between flex-wrap gap-2 text-xs">
+                                <div class="flex items-center gap-3">
+                                    <span class="w-6 h-6 rounded-md bg-blue-600 text-white flex items-center justify-center text-xs">
+                                        
+                                    </span>
+                                    <div>
+                                        <span class="text-xs font-semibold text-neutral-500 block">Đổi sang SKU mới:</span>
+                                        <strong class="font-mono font-semibold text-slate-900" th:text="${item.skuMoi}">SKU-NEW</strong>
+                                        <span class="text-slate-600 ml-1" th:if="${item.phanLoaiMoi != null}" th:text="${'(' + item.phanLoaiMoi + ')'}">(Trắng / XL)</span>
+                                    </div>
+                                </div>
+                                <span class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-[#E8EEFC] text-[#1D4ED8]">
+                                    Đổi 1 - 1
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- THÔNG TIN ĐỊA CHỈ NHẬN HÀNG / THU HỒI HÀNG (CHUẨN SHOPEE) -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-3">
+                    <h2 class="font-semibold text-base text-neutral-900 flex items-center justify-between flex-wrap gap-2">
+                        <span class="flex items-center gap-2">
+                            Địa chỉ giao đổi hoặc thu hồi hàng
+                        </span>
+                        
+                    </h2>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs bg-neutral-50 p-4 rounded border border-neutral-200">
+                        <div>
+                            <span class="text-slate-400 block text-xs">Người nhận / người gửi:</span>
+                            <strong class="font-semibold text-slate-900"
+                                    th:text="${rmaDetail.yeuCauDoiTra.tenNguoiNhan != null && !rmaDetail.yeuCauDoiTra.tenNguoiNhan.isBlank() ? rmaDetail.yeuCauDoiTra.tenNguoiNhan : (rmaDetail.yeuCauDoiTra.donHang != null ? rmaDetail.yeuCauDoiTra.donHang.tenNguoiNhan : 'Chưa cập nhật')}">
+                                Nguyễn Văn A
+                            </strong>
+                            <div class="text-xs font-mono font-semibold text-neutral-700 mt-1"
+                                 th:text="${rmaDetail.yeuCauDoiTra.soDienThoaiNhan != null && !rmaDetail.yeuCauDoiTra.soDienThoaiNhan.isBlank() ? rmaDetail.yeuCauDoiTra.soDienThoaiNhan : (rmaDetail.yeuCauDoiTra.donHang != null ? rmaDetail.yeuCauDoiTra.donHang.soDienThoaiNhan : '')}">
+                                0987654321
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <span class="text-slate-400 block text-xs">Địa chỉ giao nhận chi tiết:</span>
+                            <p class="font-medium text-slate-800 leading-relaxed"
+                               th:text="${rmaDetail.yeuCauDoiTra.diaChiNhanHang != null && !rmaDetail.yeuCauDoiTra.diaChiNhanHang.isBlank() ? rmaDetail.yeuCauDoiTra.diaChiNhanHang : (rmaDetail.yeuCauDoiTra.donHang != null ? rmaDetail.yeuCauDoiTra.donHang.diaChiGiaoHang : 'Chưa cập nhật')}">
+                                123 Cầu Giấy, Hà Nội
+                            </p>
+                            <div th:if="${rmaDetail.yeuCauDoiTra.ghiChuGiaoHang != null && !rmaDetail.yeuCauDoiTra.ghiChuGiaoHang.isBlank()}"
+                                 class="text-xs text-neutral-500 mt-1">
+                                Ghi chú: <span th:text="${rmaDetail.yeuCauDoiTra.ghiChuGiaoHang}">Giao giờ hành chính</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LÝ DO TỔNG THỂ & MINH CHỨNG -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-3">
+                    <h2 class="font-semibold text-base text-neutral-900 flex items-center gap-2">
+                        Lý do và minh chứng của khách
+                    </h2>
+
+                    <div class="p-4 rounded bg-neutral-50 border border-neutral-200 text-xs space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 block">Lý do từ khách hàng:</span>
+                        <p class="text-slate-800 font-medium" th:text="${rmaDetail.yeuCauDoiTra.lyDo}">Lý do...</p>
+                    </div>
+
+                    <!-- Album ảnh minh chứng chụp từ máy -->
+                    <div th:if="${!#lists.isEmpty(rmaDetail.danhSachHinhAnh)}" class="p-4 rounded bg-neutral-50 border border-neutral-200 text-xs space-y-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-slate-700 flex items-center gap-2">
+                                
+                                Ảnh minh chứng lỗi (<span th:text="${rmaDetail.danhSachHinhAnh.size()}">1</span> ảnh):
+                            </span>
+                            <span class="text-xs text-slate-400">Click để phóng to ảnh</span>
+                        </div>
+
+                        <div class="flex items-center gap-3 flex-wrap pt-1">
+                            <div th:each="imgUrl : ${rmaDetail.danhSachHinhAnh}" class="relative group">
+                                <img th:src="${imgUrl}" alt="Minh chứng lỗi"
+                                     th:onclick="moModalXemAnhAdmin([[${imgUrl}]])"
+                                     class="w-20 h-20 sm:w-24 sm:h-24 rounded object-cover border border-neutral-300 group-hover:border-blue-600 cursor-pointer transition transform group-hover:scale-105" />
+                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded-xl transition flex items-center justify-center text-white pointer-events-none">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ẢNH BIÊN LAI / BILL THANH TOÁN HOÀN TIỀN / XUẤT ĐỔI HÀNG ĐÃ TẢI LÊN -->
+                    <div th:if="${rmaDetail.yeuCauDoiTra.hinhAnhBill != null && !rmaDetail.yeuCauDoiTra.hinhAnhBill.isBlank()}"
+                         class="p-4 rounded bg-neutral-50 border border-neutral-200 text-xs space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-semibold text-neutral-900 flex items-center gap-2">
+                                
+                                Ảnh biên lai đã gửi khách:
+                            </span>
+                            <span class="h-[22px] px-2 inline-flex items-center rounded bg-emerald-50 text-emerald-800 text-xs font-semibold">
+                                Đã có bill
+                            </span>
+                        </div>
+
+                        <div class="flex items-start gap-3">
+                            <div class="relative group shrink-0">
+                                <img th:src="${rmaDetail.yeuCauDoiTra.hinhAnhBill}" alt="Ảnh bill giao dịch"
+                                     th:onclick="moModalXemAnhAdmin([[${rmaDetail.yeuCauDoiTra.hinhAnhBill}]])"
+                                     class="w-24 h-24 rounded-xl object-cover border border-neutral-300 group-hover:border-blue-600 cursor-pointer transition transform group-hover:scale-105" />
+                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded-xl transition flex items-center justify-center text-white pointer-events-none">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                </div>
+                            </div>
+                            <div class="text-xs text-slate-700 space-y-1">
+                                <p class="font-semibold text-emerald-900">Biên lai đối soát điện tử đã được đính kèm vào hồ sơ đổi trả.</p>
+                                <p class="text-slate-500">Khách hàng có thể kiểm tra trực tiếp ảnh bill trên trang tài khoản cá nhân.</p>
+                                <button type="button" th:onclick="moModalXemAnhAdmin([[${rmaDetail.yeuCauDoiTra.hinhAnhBill}]])"
+                                        class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold hover:bg-emerald-700 transition inline-flex items-center text-xs cursor-pointer">
+                                    Xem ảnh biên lai
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Phản hồi nếu có link text -->
+                    <div th:if="${rmaDetail.yeuCauDoiTra.hinhAnhMinhChung != null && !rmaDetail.yeuCauDoiTra.hinhAnhMinhChung.isBlank() && #lists.isEmpty(rmaDetail.danhSachHinhAnh)}"
+                         class="p-4 rounded bg-neutral-50 border border-neutral-200 text-xs space-y-2">
+                        <span class="text-xs font-semibold text-slate-400 block">Link ảnh chụp lỗi:</span>
+                        <a th:href="${rmaDetail.yeuCauDoiTra.hinhAnhMinhChung}" target="_blank" rel="noopener noreferrer"
+                           class="text-blue-600 hover:underline break-all flex items-center gap-1 font-mono text-xs">
+                            
+                            <span th:text="${rmaDetail.yeuCauDoiTra.hinhAnhMinhChung}">Link ảnh</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CỘT PHẢI (1/3): FORM XÉT DUYỆT & GHI CHÚ KIỂM ĐỊNH KHO (TIÊU CHÍ 2 & 3) -->
+            <div class="space-y-6">
+
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
+                    <div class="flex items-center justify-between gap-2 pb-3 border-b border-neutral-200">
+                        <div>
+                            <h2 class="font-semibold text-base text-neutral-900">Xử lý yêu cầu</h2>
+                            <p class="text-xs text-neutral-500">Cập nhật trạng thái và kết quả kiểm định</p>
+                        </div>
+                        <span class="h-[22px] px-2 rounded text-xs font-semibold inline-flex items-center"
+                              th:classappend="${rmaDetail.badgeClass}"
+                              th:text="${rmaDetail.tenTrangThaiTiengViet}">Chờ xử lý</span>
+                    </div>
+
+                    <!-- THÔNG BÁO NẾU PHIẾU ĐÃ KẾT THÚC (TERMINAL STATE - KHÓA HOÀN TOÀN) -->
+                    <div th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}"
+                         class="p-4 rounded bg-emerald-50 text-emerald-900 text-xs space-y-2">
+                        <div class="flex items-center gap-2 font-semibold text-emerald-800 text-sm">
+                            
+                            Yêu cầu đã hoàn tất
+                        </div>
+                        <p class="text-xs text-emerald-700 leading-relaxed font-medium">
+                            Phiếu RMA này đã hoàn thành bước cuối cùng. Toàn bộ thông tin trạng thái, số lượng kho và hạch toán kế toán đã được <strong>khóa vĩnh viễn (Terminal State)</strong> để chống gian lận và tuân thủ kiểm toán.
+                        </p>
+                    </div>
+
+                    <div th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI'}"
+                         class="p-4 rounded bg-red-50 text-red-700 text-xs space-y-2">
+                        <div class="flex items-center gap-2 font-semibold text-red-700 text-sm">
+                            
+                            Yêu cầu đã bị từ chối
+                        </div>
+                        <p class="text-xs text-red-700 leading-relaxed">
+                            Yêu cầu đã bị từ chối do không đủ điều kiện chính sách. Đơn hàng gốc đã được khôi phục về trạng thái Hoàn thành. Quy trình đã <strong>đóng vĩnh viễn</strong>.
+                        </p>
+                    </div>
+
+                    <!-- FORM XÉT DUYỆT (CHỈ HIỆN KHI CHƯA KẾT THÚC) -->
+                    <form th:if="${rmaDetail.yeuCauDoiTra.trangThai != 'HOAN_THANH' && rmaDetail.yeuCauDoiTra.trangThai != 'TU_CHOI'}"
+                          th:action="@{'/admin/doi-tra/xet-duyet/' + ${rmaDetail.yeuCauDoiTra.id}}"
+                          th:object="${xetDuyetRequest}" method="POST" enctype="multipart/form-data" class="space-y-4 text-xs" id="formXetDuyetRma">
+
+                        <!-- CHỌN TRẠNG THÁI MỚI (CHỈ HIỂN THỊ CÁC BƯỚC HỢP LỆ TIẾP THEO) -->
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-2 flex items-center justify-between">
+                                <span>Trạng thái mới: <span class="text-red-600">*</span></span>
+                                <span class="text-xs text-neutral-500">Chỉ hiện các bước hợp lệ</span>
+                            </label>
+
+                            <select th:field="*{trangThaiMoi}" id="selTrangThaiMoi"
+                                    onchange="thayDoiTrangThaiDuyet(this.value)"
+                                    class="w-full h-9 rounded px-3 font-semibold border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
+
+                                <!-- Option khi đang ở BƯỚC 1: CHO_XU_LY (Chỉ được sang Bước 2 hoặc Từ chối) -->
+                                <th:block th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'CHO_XU_LY'}">
+                                    <option value="DA_TIEP_NHAN" selected>
+                                        [Duyệt Bước 2] Tiếp nhận yêu cầu (Chấp thuận cho gửi hàng về kho)
+                                    </option>
+                                    <option value="TU_CHOI">
+                                        [Từ chối Bước 1] Từ chối yêu cầu (Không đủ điều kiện / Quá hạn)
+                                    </option>
+                                </th:block>
+
+                                <!-- Option khi đang ở BƯỚC 2: DA_TIEP_NHAN (Chỉ được sang Bước 3 hoặc Từ chối) -->
+                                <th:block th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DA_TIEP_NHAN'}">
+                                    <option value="DANG_XU_LY" selected>
+                                        [Duyệt Bước 3] Đã nhận hàng tại kho &amp; Bắt đầu kiểm định chất lượng
+                                    </option>
+                                    <option value="TU_CHOI">
+                                        [Từ chối Bước 2] Từ chối yêu cầu (Quá hạn khách gửi hàng / Khách hủy)
+                                    </option>
+                                </th:block>
+
+                                <!-- Option khi đang ở BƯỚC 3: DANG_XU_LY (Chỉ được sang Hoàn tất hoặc Từ chối) -->
+                                <th:block th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY'}">
+                                    <option value="HOAN_THANH" selected>
+                                        [Hoàn tất Bước 4] Kiểm định ĐẠT CHUẨN: Xuất đổi hàng / Hoàn tiền
+                                    </option>
+                                    <option value="TU_CHOI">
+                                        [Từ chối Bước 4] Kiểm định KHÔNG ĐẠT: Từ chối &amp; Trả hàng lại khách
+                                    </option>
+                                    <option value="DANG_XU_LY">
+                                        [Lưu tiến trình] Bổ sung thêm biên bản ghi chú kiểm định kho
+                                    </option>
+                                </th:block>
+                            </select>
+                        </div>
+
+                        <!-- THÔNG BÁO HƯỚNG DẪN BƯỚC TIẾP THEO -->
+                        <div class="p-3 rounded bg-neutral-50 border border-neutral-200 text-xs text-neutral-600 space-y-1" id="boxHuongDanBuoc">
+                            <div class="font-semibold text-slate-800 flex items-center gap-2">
+                                
+                                <span id="txtTieuDeHuongDan">Kiểm soát tiến trình</span>
+                            </div>
+                            <p id="txtNoiDungHuongDan" class="leading-relaxed text-slate-500">
+                                Hệ thống tự động giới hạn chỉ cho phép chuyển sang bước kế tiếp hợp lệ để chống nhảy cóc.
+                            </p>
+                        </div>
+
+                        <!-- GHI CHÚ KIỂM ĐỊNH HÀNG VỀ KHO / LÝ DO TỪ CHỐI (TIÊU CHÍ 3) -->
+                        <div>
+                            <label class="block font-semibold text-slate-800 mb-2 flex items-center justify-between">
+                                <span id="lblGhiChu">Ghi chú kiểm định kho / Phản hồi CSKH:</span>
+                                <span class="text-xs text-slate-400 font-normal">Tối đa 500 ký tự</span>
+                            </label>
+                            <textarea th:field="*{ghiChuAdmin}" id="txtGhiChuAdmin" rows="3"
+                                      placeholder="Nhập kết quả kiểm định hàng về kho hoặc lý do từ chối cụ thể..."
+                                      class="w-full rounded p-3 border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"></textarea>
+                            
+                            <!-- Canned responses / Gợi ý nhanh chuẩn Shopee CMS -->
+                            <div class="flex items-center gap-2 flex-wrap pt-2">
+                                <span class="text-xs text-slate-400 font-semibold">Gợi ý nhanh:</span>
+                                <button type="button" onclick="chonGoiYGhiChu('Kiểm định xác nhận hàng gửi bị lỗi hỏng nặng, lập biên bản tiêu hủy bỏ luôn (KHÔNG cộng kho). Xuất đổi sản phẩm mới cho khách.')"
+                                        class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition cursor-pointer">
+                                    Lỗi hỏng, bỏ luôn (đổi mới)
+                                </button>
+                                <button type="button" onclick="chonGoiYGhiChu('Kiểm định hàng hoàn về còn tốt nguyên tem mác, nhập lại kho bán tiếp. Xuất đổi sản phẩm mới cho khách.')"
+                                        class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition cursor-pointer">
+                                    Không lỗi, nhập kho (đổi mới)
+                                </button>
+                                <button type="button" onclick="chonGoiYGhiChu('Kiểm định xác nhận hàng lỗi, tiêu hủy phế phẩm bỏ luôn (KHÔNG cộng kho). Giải ngân hoàn tiền cho khách.')"
+                                        class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition cursor-pointer">
+                                    Lỗi hỏng, bỏ luôn (hoàn tiền)
+                                </button>
+                                <button type="button" onclick="chonGoiYGhiChu('Đã nhận kiện hàng về kho trung tâm, bắt đầu mở niêm phong kiểm định chất lượng chi tiết.')"
+                                        class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition cursor-pointer">
+                                    Đã nhận kiện về kho
+                                </button>
+                            </div>
+
+                            <span th:if="${#fields.hasErrors('ghiChuAdmin')}" th:errors="*{ghiChuAdmin}"
+                                  class="text-xs text-red-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+
+                        <!-- KHỐI KIỂM ĐỊNH CHẤT LƯỢNG HÀNG LỖI / ĐỔI TRẢ (QC INSPECTION) -->
+                        <div id="khoi-tuy-chon-kho" class="p-4 rounded bg-neutral-50 border border-neutral-200 space-y-4">
+                            <div class="flex items-center justify-between pb-2 border-b border-neutral-200">
+                                <span class="text-xs font-semibold text-neutral-900 flex items-center gap-2">
+                                    
+                                    Kiểm tra hàng hoàn trả
+                                </span>
+                                <span class="text-xs text-neutral-500">Phân loại tồn kho</span>
+                            </div>
+
+                            <p class="text-xs text-neutral-600 leading-relaxed">
+                                Nhân viên kho kiểm tra thực tế hàng khách hoàn trả hoặc hàng lỗi gửi về để phân loại xử lý tồn kho:
+                            </p>
+
+                            <!-- 2 Lựa chọn Thẩm định -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <!-- Option 1: Không lỗi / Còn dùng được -> Cộng tồn kho -->
+                                <label class="relative flex items-start p-3 bg-white border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition group">
+                                    <input type="radio" th:field="*{ketQuaKiemDinh}" value="CON_DUNG_DUOC"
+                                           onchange="const h = document.getElementById('hiddenNhapLaiKho'); if (h) h.value = 'true';"
+                                           class="mt-1 text-blue-600 focus:ring-blue-500" checked />
+                                    <div class="ml-3">
+                                        <span class="text-xs font-semibold text-neutral-900 flex items-center gap-1">
+                                            Không lỗi, nhập kho bán tiếp
+                                        </span>
+                                        <span class="text-xs text-slate-500 block mt-1 leading-snug">
+                                            Hàng còn tốt, nguyên tem mác hoặc lỗi đóng gói nhẹ. Hệ thống sẽ <b>tự động cộng lại vào tồn kho</b> để bán tiếp.
+                                        </span>
+                                    </div>
+                                </label>
+
+                                <!-- Option 2: Hàng lỗi hỏng nát -> Không cộng tồn kho (Bỏ luôn) -->
+                                <label class="relative flex items-start p-3 bg-white border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition group">
+                                    <input type="radio" th:field="*{ketQuaKiemDinh}" value="PHE_PHAM_HONG"
+                                           onchange="const h = document.getElementById('hiddenNhapLaiKho'); if (h) h.value = 'false';"
+                                           class="mt-1 text-blue-600 focus:ring-blue-500" />
+                                    <div class="ml-3">
+                                        <span class="text-xs font-semibold text-neutral-900 flex items-center gap-1">
+                                            Hàng lỗi, bỏ luôn (tiêu hủy)
+                                        </span>
+                                        <span class="text-xs text-slate-500 block mt-1 leading-snug">
+                                            Hàng rách nát, lỗi vải/chỉ nặng. Hệ thống <b>tuyệt đối KHÔNG cộng tồn kho</b> (coi như xuất hủy phế phẩm hao hụt).
+                                        </span>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <!-- Nhập tình trạng lỗi thực tế -->
+                            <div class="space-y-1 pt-1">
+                                <label class="block text-xs font-semibold text-slate-700">
+                                    Chi tiết tình trạng kiểm hàng thực tế:
+                                </label>
+                                <input type="text" th:field="*{tinhTrangHangThucTe}"
+                                       placeholder="VD: Nguyên tem mác / Rách đường may sườn / Lỗi khóa kéo..."
+                                       class="w-full h-9 rounded px-3 border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                            </div>
+
+                            <input type="hidden" th:field="*{nhapLaiKho}" id="hiddenNhapLaiKho" />
+
+                            <!-- TỰ ĐỘNG SINH MÃ GIAO DỊCH NGÂN HÀNG / ĐỐI SOÁT RMA -->
+                            <div th:if="${rmaDetail.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN' or rmaDetail.yeuCauDoiTra.loaiDoiTra == 'HON_HOP'}" class="space-y-2" id="boxMaGiaoDichNganHang">
+                                <label class="block text-xs font-semibold text-slate-700 flex items-center justify-between">
+                                    <span>Mã giao dịch ngân hàng chuyển tiền hoàn: <span id="saoMaGd" class="text-rose-600">*</span></span>
+                                    <button type="button" onclick="tuDongSinhMaGd()"
+                                            title="Bấm để tự động sinh mã đối soát chuẩn kế toán"
+                                            class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold transition cursor-pointer">
+                                        Sinh mã tự động
+                                    </button>
+                                </label>
+                                <input type="text" th:field="*{maGiaoDichNganHang}" id="txtMaGiaoDichNganHang" placeholder="VD: TXN-REF-20261027-123456"
+                                       class="w-full h-9 font-mono font-semibold rounded px-3 border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                <span class="text-xs text-slate-400 block">Bắt buộc khi hoàn tất Trả hàng và hoàn tiền để phục vụ đối soát kế toán.</span>
+                            </div>
+
+                            <!-- GỬI LẠI ẢNH BILL CHO KHÁCH TỪ MÁY HOẶC LINK -->
+                            <div class="space-y-2 pt-2 border-t border-slate-200" id="boxGuiAnhBill">
+                                <label class="block text-xs font-semibold text-slate-800 flex items-center justify-between">
+                                    <span class="flex items-center gap-2 text-indigo-900">
+                                        Gửi lại ảnh biên lai cho khách:
+                                    </span>
+                                    <span class="text-xs text-slate-400 font-normal">Từ máy hoặc link</span>
+                                </label>
+
+                                <!-- Tab chuyển đổi tải ảnh từ máy hoặc link -->
+                                <div class="grid grid-cols-2 gap-2 p-1 bg-neutral-100 rounded text-xs font-semibold">
+                                    <button type="button" id="btnTabBillFile" onclick="chuyenTabBill('file')"
+                                            class="py-2 px-2 rounded bg-white text-neutral-900 text-center transition cursor-pointer">
+                                        Tải từ máy tính
+                                    </button>
+                                    <button type="button" id="btnTabBillUrl" onclick="chuyenTabBill('url')"
+                                            class="py-2 px-2 rounded text-neutral-600 hover:text-neutral-900 text-center transition cursor-pointer">
+                                        Dán link ảnh
+                                    </button>
+                                </div>
+
+                                <!-- Cách 1: Tải từ máy tính -->
+                                <div id="khoiUploadBillFile" class="space-y-2">
+                                    <div class="border border-dashed border-neutral-300 rounded p-3 text-center bg-white hover:bg-neutral-50 transition cursor-pointer relative"
+                                         onclick="document.getElementById('inputBillFile').click()">
+                                        <input type="file" name="fileBill" id="inputBillFile" accept="image/*" class="hidden" onchange="previewBillTuMay(this)" />
+                                        <i class="fa-solid fa-cloud-arrow-up text-xl text-indigo-500 mb-1"></i>
+                                        <p class="text-xs font-semibold text-slate-700">Chọn file ảnh bill từ máy tính</p>
+                                        <p class="text-xs text-slate-400">Hỗ trợ JPG, PNG, WEBP, GIF (Tối đa 10MB)</p>
+                                    </div>
+                                    <!-- Preview ảnh bill tải từ máy -->
+                                    <div id="previewBillContainer" class="hidden relative inline-block">
+                                        <img id="imgBillPreview" src="" alt="Preview Bill" class="w-24 h-24 object-cover rounded border border-neutral-300" />
+                                        <button type="button" onclick="xoaPreviewBill()" title="Hủy ảnh"
+                                                class="absolute -top-2 -right-2 h-6 px-2 bg-red-600 text-white rounded text-xs font-semibold hover:bg-red-700 cursor-pointer">
+                                            Xóa ảnh
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Cách 2: Dán link ảnh -->
+                                <div id="khoiDangLinkBill" class="hidden space-y-2">
+                                    <input type="url" th:field="*{hinhAnhBill}" id="txtHinhAnhBill" placeholder="https://i.imgur.com/bill-hoan-tien.jpg"
+                                           oninput="previewBillTuUrl(this.value)"
+                                           class="w-full h-9 rounded px-3 border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                    <span class="text-xs text-slate-400 block">Dán đường dẫn ảnh công khai của biên lai chuyển khoản.</span>
+                                    <div id="previewBillUrlContainer" class="hidden relative inline-block mt-1">
+                                        <img id="imgBillUrlPreview" src="" alt="Preview Bill URL" class="w-24 h-24 object-cover rounded border border-neutral-300" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-2">
+                            <button type="submit"
+                                    class="w-full h-10 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
+                                Lưu và cập nhật trạng thái
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- LỊCH SỬ GHI CHÚ HIỆN TẠI -->
+                    <div th:if="${rmaDetail.yeuCauDoiTra.ghiChuAdmin != null && !rmaDetail.yeuCauDoiTra.ghiChuAdmin.isBlank()}"
+                         class="pt-3 border-t border-neutral-200 text-xs space-y-1">
+                        <span class="text-xs font-semibold text-slate-400 block">
+                            Ghi chú hiện có trên hệ thống:
+                        </span>
+                        <div class="p-3 rounded bg-amber-50 text-amber-800"
+                             th:text="${rmaDetail.yeuCauDoiTra.ghiChuAdmin}">
+                            Ghi chú...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CSKH PHỤ TRÁCH -->
+                <div class="bg-white rounded border border-neutral-200 p-5 text-xs space-y-2">
+                    <span class="text-xs font-semibold text-slate-400 block">Nhân viên xét duyệt:</span>
+                    <div class="flex items-center gap-3">
+                        <div class="w-9 h-9 rounded-full bg-neutral-100 text-neutral-700 font-semibold flex items-center justify-center text-xs">CS</div>
+                        <div>
+                            <strong class="font-semibold text-slate-900 block"
+                                    th:text="${rmaDetail.yeuCauDoiTra.nguoiDuyet != null ? rmaDetail.yeuCauDoiTra.nguoiDuyet.hoTen : (nhanVienDangNhap != null ? nhanVienDangNhap.hoTen : 'CSKH')}">
+                                Admin CSKH
+                            </strong>
+                            <span class="text-xs text-slate-400 font-mono"
+                                  th:text="${rmaDetail.yeuCauDoiTra.nguoiDuyet != null ? rmaDetail.yeuCauDoiTra.nguoiDuyet.email : (nhanVienDangNhap != null ? nhanVienDangNhap.email : '')}">
+                                cskh@simplain.vn
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const loaiDoiTraRma = /*[[${rmaDetail.yeuCauDoiTra.loaiDoiTra}]]*/ 'TRA_HANG_HOAN_TIEN';
+
+        // 1. Chức năng tự động sinh mã giao dịch ngân hàng / mã đối soát hoàn tiền
+        function tuDongSinhMaGd() {
+            const txtMaGd = document.getElementById('txtMaGiaoDichNganHang');
+            if (!txtMaGd) return;
+
+            // Gọi API sinh mã tự động từ backend
+            fetch('/admin/doi-tra/api/sinh-ma-giao-dich?loaiDoiTra=' + encodeURIComponent(loaiDoiTraRma))
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.success && data.maGiaoDich) {
+                        txtMaGd.value = data.maGiaoDich;
+                    } else {
+                        sinhMaGdClientFallback();
+                    }
+                })
+                .catch(() => {
+                    sinhMaGdClientFallback();
+                });
+        }
+
+        function sinhMaGdClientFallback() {
+            const txtMaGd = document.getElementById('txtMaGiaoDichNganHang');
+            if (!txtMaGd) return;
+            const now = new Date();
+            const y = now.getFullYear();
+            const m = String(now.getMonth() + 1).padStart(2, '0');
+            const d = String(now.getDate()).padStart(2, '0');
+            const prefix = (loaiDoiTraRma === 'DOI_HANG') ? 'TXN-EX' : 'TXN-REF';
+            const rnd = Math.floor(100000 + Math.random() * 900000);
+            txtMaGd.value = `${prefix}-${y}${m}${d}-${rnd}`;
+        }
+
+        function chonGoiYGhiChu(text) {
+            const txt = document.getElementById('txtGhiChuAdmin');
+            if (txt) {
+                txt.value = text;
+                txt.focus();
+            }
+        }
+
+        // 2. Chức năng gửi lại ảnh bill: Chuyển đổi giữa Tải từ máy tính và Dán link
+        function chuyenTabBill(tab) {
+            const btnFile = document.getElementById('btnTabBillFile');
+            const btnUrl = document.getElementById('btnTabBillUrl');
+            const khoiFile = document.getElementById('khoiUploadBillFile');
+            const khoiUrl = document.getElementById('khoiDangLinkBill');
+
+            if (tab === 'file') {
+                btnFile.className = 'py-1 px-2 rounded-lg bg-white text-indigo-700 shadow-2xs text-center transition';
+                btnUrl.className = 'py-1 px-2 rounded-lg text-slate-600 hover:text-slate-900 text-center transition';
+                khoiFile.classList.remove('hidden');
+                khoiUrl.classList.add('hidden');
+            } else {
+                btnUrl.className = 'py-1 px-2 rounded-lg bg-white text-indigo-700 shadow-2xs text-center transition';
+                btnFile.className = 'py-1 px-2 rounded-lg text-slate-600 hover:text-slate-900 text-center transition';
+                khoiUrl.classList.remove('hidden');
+                khoiFile.classList.add('hidden');
+            }
+        }
+
+        // Preview ảnh bill tải từ máy tính
+        function previewBillTuMay(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                if (!file.type.match('image.*')) {
+                    alert('Vui lòng chỉ chọn file hình ảnh (JPG, PNG, WEBP, GIF)!');
+                    input.value = '';
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = document.getElementById('imgBillPreview');
+                    const container = document.getElementById('previewBillContainer');
+                    if (img && container) {
+                        img.src = e.target.result;
+                        container.classList.remove('hidden');
+                    }
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function xoaPreviewBill() {
+            const input = document.getElementById('inputBillFile');
+            const container = document.getElementById('previewBillContainer');
+            const img = document.getElementById('imgBillPreview');
+            if (input) input.value = '';
+            if (container) container.classList.add('hidden');
+            if (img) img.src = '';
+        }
+
+        // Preview link ảnh bill URL
+        function previewBillTuUrl(url) {
+            const container = document.getElementById('previewBillUrlContainer');
+            const img = document.getElementById('imgBillUrlPreview');
+            if (!container || !img) return;
+
+            if (url && (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('/'))) {
+                img.src = url;
+                container.classList.remove('hidden');
+            } else {
+                container.classList.add('hidden');
+                img.src = '';
+            }
+        }
+
+        // 3. Xử lý đổi trạng thái và tự động gợi ý mã giao dịch
+        function thayDoiTrangThaiDuyet(value) {
+            const lbl = document.getElementById('lblGhiChu');
+            const txt = document.getElementById('txtGhiChuAdmin');
+            const txtMaGd = document.getElementById('txtMaGiaoDichNganHang');
+            const saoMaGd = document.getElementById('saoMaGd');
+            const boxKho = document.getElementById('khoi-tuy-chon-kho');
+            const boxHd = document.getElementById('boxHuongDanBuoc');
+            const txtTieuDe = document.getElementById('txtTieuDeHuongDan');
+            const txtNd = document.getElementById('txtNoiDungHuongDan');
+
+            if (value === 'TU_CHOI') {
+                if (lbl) lbl.innerHTML = '<span class="text-rose-600 font-bold">Lý do từ chối chi tiết (Bắt buộc tối thiểu 5 ký tự): *</span>';
+                if (txt) {
+                    txt.setAttribute('required', 'required');
+                    txt.placeholder = 'Nhập cụ thể lý do từ chối (VD: Đơn hàng quá hạn 15 ngày theo quy định, sản phẩm bị mất tem mác, lỗi do người dùng cọ rách...)';
+                }
+                if (txtMaGd) txtMaGd.removeAttribute('required');
+                if (saoMaGd) saoMaGd.classList.add('hidden');
+                if (boxKho) boxKho.classList.add('hidden');
+                if (boxHd) {
+                    boxHd.className = 'p-3 rounded-xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800 space-y-1';
+                    if (txtTieuDe) txtTieuDe.textContent = 'Quy chuẩn Từ Chối (Reject)';
+                    if (txtNd) txtNd.textContent = 'Bắt buộc nhập lý do rõ ràng. Hệ thống sẽ tự động khôi phục đơn hàng về trạng thái Hoàn thành và thông báo lý do tới khách hàng.';
+                }
+            } else if (value === 'DANG_XU_LY') {
+                if (lbl) lbl.innerHTML = '<span class="text-purple-700 font-bold">Biên bản tiếp nhận & Ghi chú kiểm định kho (Bắt buộc tối thiểu 5 ký tự): *</span>';
+                if (txt) {
+                    txt.setAttribute('required', 'required');
+                    txt.placeholder = 'Nhập tình trạng kiện hàng khi mở tại kho: Đúng mô tả lỗi, tem mác nguyên vẹn, số lượng đủ, mã vận đơn gửi về...';
+                }
+                if (txtMaGd) txtMaGd.removeAttribute('required');
+                if (saoMaGd) saoMaGd.classList.add('hidden');
+                if (boxKho) boxKho.classList.remove('hidden');
+                if (boxHd) {
+                    boxHd.className = 'p-3 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-800 space-y-1';
+                    if (txtTieuDe) txtTieuDe.textContent = 'Bước 3: Tiếp nhận vào kho & Kiểm định chất lượng';
+                    if (txtNd) txtNd.textContent = 'Xác nhận kiện hàng đã đến kho. Sau khi mở kiện kiểm tra độ mới và tem mác, nhân viên kho ghi nhận biên bản trước khi quyết định Hoàn tất hoặc Từ chối.';
+                }
+            } else if (value === 'HOAN_THANH') {
+                if (lbl) lbl.innerHTML = '<span class="text-emerald-700 font-bold">Biên bản nghiệm thu & Ghi chú hoàn tất (Bắt buộc tối thiểu 5 ký tự): *</span>';
+                if (txt) {
+                    txt.setAttribute('required', 'required');
+                    txt.placeholder = 'Xác nhận kiểm định đạt chuẩn 100%. Phê duyệt hoàn tất đổi sang SKU mới (đã trừ kho) hoặc giải ngân tiền hoàn cho khách...';
+                }
+                if (txtMaGd) {
+                    txtMaGd.setAttribute('required', 'required');
+                    // Tự động sinh mã nếu đang để trống
+                    if (!txtMaGd.value || txtMaGd.value.trim() === '') {
+                        tuDongSinhMaGd();
+                    }
+                }
+                if (saoMaGd) saoMaGd.classList.remove('hidden');
+                if (boxKho) boxKho.classList.remove('hidden');
+                if (boxHd) {
+                    boxHd.className = 'p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-800 space-y-1';
+                    if (txtTieuDe) txtTieuDe.textContent = 'Bước 4: Hoàn tất quy trình Đổi/Trả (Chốt sổ)';
+                    if (txtNd) txtNd.textContent = 'Chỉ duyệt hoàn tất khi sản phẩm đã kiểm định ĐẠT CHUẨN. Hệ thống sẽ tự động trừ kho SKU mới (nếu đổi), sinh mã giao dịch và cho phép tải ảnh bill chuyển khoản cho khách.';
+                }
+            } else if (value === 'DA_TIEP_NHAN') {
+                if (lbl) lbl.innerHTML = '<span>Ghi chú phản hồi CSKH / Hướng dẫn gửi hàng (Tùy chọn):</span>';
+                if (txt) {
+                    txt.removeAttribute('required');
+                    txt.placeholder = 'Nhập thông tin hướng dẫn khách đóng gói và gửi hàng về kho...';
+                }
+                if (txtMaGd) txtMaGd.removeAttribute('required');
+                if (saoMaGd) saoMaGd.classList.add('hidden');
+                if (boxKho) boxKho.classList.add('hidden');
+                if (boxHd) {
+                    boxHd.className = 'p-3 rounded-xl bg-blue-50 border border-blue-200 text-[11px] text-blue-800 space-y-1';
+                    if (txtTieuDe) txtTieuDe.textContent = 'Bước 2: Chấp thuận tiếp nhận yêu cầu ban đầu';
+                    if (txtNd) txtNd.textContent = 'Xác nhận yêu cầu sơ bộ hợp lệ. Trạng thái sẽ chuyển sang [Đã tiếp nhận] và gửi hướng dẫn gửi hàng cho khách để chuyển kiện hàng về kho.';
+                }
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            const sel = document.getElementById('selTrangThaiMoi');
+            if (sel) {
+                thayDoiTrangThaiDuyet(sel.value);
+            }
+            // Khởi tạo preview nếu đã có giá trị link
+            const txtUrl = document.getElementById('txtHinhAnhBill');
+            if (txtUrl && txtUrl.value) {
+                previewBillTuUrl(txtUrl.value);
+            }
+        });
+
+        function moModalXemAnhAdmin(url) {
+            if (!url) return;
+            document.getElementById('imgAdminModalSrc').src = url;
+            document.getElementById('modalXemAnhAdmin').classList.remove('hidden');
+        }
+
+        function dongModalXemAnhAdmin() {
+            document.getElementById('modalXemAnhAdmin').classList.add('hidden');
+            document.getElementById('imgAdminModalSrc').src = '';
+        }
+        /*]]>*/
+    </script>
+
+    <!-- Modal xem ảnh minh chứng phóng to cho CSKH -->
+    <div id="modalXemAnhAdmin" class="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 hidden" onclick="dongModalXemAnhAdmin()">
+        <div class="relative max-w-3xl max-h-[90vh] bg-transparent flex flex-col items-center" onclick="event.stopPropagation()">
+            <button type="button" onclick="dongModalXemAnhAdmin()"
+                    class="absolute -top-10 right-0 px-3 py-1 rounded-lg bg-white/20 hover:bg-white/40 text-white font-semibold text-xs transition cursor-pointer">
+                Đóng
+            </button>
+            <img id="imgAdminModalSrc" src="" alt="Ảnh minh chứng phóng to"
+                 class="max-w-full max-h-[85vh] rounded-2xl object-contain border border-white/20">
+        </div>
+    </div>
+</body>
+</html>

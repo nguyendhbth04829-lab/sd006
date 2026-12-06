@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yêu Cầu Đổi / Trả (RMA Online - US24) | SIMPLAIN STORE</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-800 flex flex-col min-h-screen">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">
+
+        <!-- Breadcrumb -->
+        <nav class="flex items-center gap-2 text-sm text-neutral-600 flex-wrap">
+            <a href="/" class="hover:text-neutral-900">Trang chủ</a>
+            <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+            <a href="/khach-hang/thong-tin" class="hover:text-neutral-900">Tài khoản</a>
+            <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+            <span class="text-neutral-900">Yêu cầu đổi trả</span>
+        </nav>
+
+        <!-- Flash Notifications -->
+        <div th:if="${loiTruyCap}" class="p-4 rounded bg-red-50 border border-red-200 text-red-700 flex items-center justify-between">
+            <div class="flex items-center space-x-3 text-sm">
+                <i class="fa-solid fa-circle-exclamation text-base"></i>
+                <span class="font-semibold" th:text="${loiTruyCap}">Không có quyền truy cập</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-red-700 hover:text-red-900 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div th:if="${thongBaoThanhCong}" class="p-4 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3 text-sm">
+                <i class="fa-solid fa-circle-check text-base"></i>
+                <span class="font-semibold" th:text="${thongBaoThanhCong}">Thao tác thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-700 hover:text-emerald-900 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Banner & Action Header -->
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-2">
+            <div class="space-y-2">
+                <h1 class="font-display text-3xl font-medium text-neutral-900">Yêu cầu đổi trả</h1>
+                <p class="text-sm text-neutral-600 max-w-xl">
+                    Đổi size, màu hoặc hoàn tiền trong 15 ngày kể từ ngày nhận hàng. Đội ngũ chăm sóc khách hàng luôn sẵn sàng hỗ trợ bạn.
+                </p>
+            </div>
+
+            <a href="/khach-hang/don-hang?trangThai=HOAN_THANH"
+               class="h-12 px-6 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition flex items-center justify-center shrink-0">
+                Tạo yêu cầu từ đơn đã mua
+            </a>
+        </div>
+
+        <!-- BỘ LỌC TAB TRẠNG THÁI -->
+        <div class="bg-white border border-neutral-200 rounded overflow-x-auto">
+            <div class="flex items-center min-w-max border-b border-neutral-200 text-sm font-medium text-neutral-700">
+                <a th:href="@{/khach-hang/doi-tra(trangThai='TAT_CA', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'TAT_CA'} ? 'border-blue-600 text-blue-600 bg-blue-50/20' : 'border-transparent'">
+                    Tất cả phiếu
+                </a>
+
+                <a th:href="@{/khach-hang/doi-tra(trangThai='CHO_XU_LY', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'CHO_XU_LY'} ? 'border-amber-600 text-amber-600 bg-amber-50/20' : 'border-transparent'">
+                    Chờ tiếp nhận
+                </a>
+
+                <a th:href="@{/khach-hang/doi-tra(trangThai='DANG_XU_LY', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'DANG_XU_LY'} ? 'border-purple-600 text-purple-600 bg-purple-50/20' : 'border-transparent'">
+                    Đang xử lý
+                </a>
+
+                <a th:href="@{/khach-hang/doi-tra(trangThai='HOAN_THANH', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'HOAN_THANH'} ? 'border-emerald-600 text-emerald-600 bg-emerald-50/20' : 'border-transparent'">
+                    Đã hoàn thành
+                </a>
+
+                <a th:href="@{/khach-hang/doi-tra(trangThai='TU_CHOI', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'TU_CHOI'} ? 'border-rose-600 text-rose-600 bg-rose-50/20' : 'border-transparent'">
+                    Đã từ chối
+                </a>
+            </div>
+
+            <!-- THANH TÌM KIẾM THEO MÃ RMA / LÝ DO -->
+            <div class="p-3 bg-neutral-50 flex items-center gap-2">
+                <form th:action="@{/khach-hang/doi-tra}" method="GET" class="flex-1 flex items-center gap-2">
+                    <input type="hidden" name="trangThai" th:value="${trangThaiHienTai}" />
+                    <div class="relative flex-1">
+                        <input type="text" name="q" th:value="${tuKhoaHienTai}"
+                               placeholder="Tìm theo mã yêu cầu hoặc lý do đổi trả"
+                               class="w-full text-sm rounded border border-neutral-400 px-3 h-11 bg-white focus:ring-neutral-900 focus:border-neutral-900" />
+                    </div>
+                    <button type="submit"
+                            class="px-4 h-11 rounded bg-neutral-900 hover:bg-neutral-800 text-white text-sm font-semibold transition">
+                        Tìm kiếm
+                    </button>
+                    <a th:if="${tuKhoaHienTai != null && !tuKhoaHienTai.isBlank()}"
+                       th:href="@{/khach-hang/doi-tra(trangThai=${trangThaiHienTai})}"
+                       class="px-3 h-11 inline-flex items-center rounded border border-neutral-900 text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition">
+                        Xóa lọc
+                    </a>
+                </form>
+            </div>
+        </div>
+
+        <!-- DANH SÁCH PHIẾU RMA -->
+        <div th:if="${#lists.isEmpty(danhSachRma.content)}" class="bg-white p-12 text-center border border-neutral-200 rounded space-y-4">
+            <div class="space-y-1">
+                <h3 class="font-semibold text-base text-neutral-900">Chưa có yêu cầu đổi trả nào phù hợp</h3>
+                <p class="text-sm text-neutral-600 max-w-sm mx-auto">
+                    Bạn chưa gửi yêu cầu đổi trả nào trong mục này, hoặc không có kết quả khớp với tìm kiếm.
+                </p>
+            </div>
+            <a href="/khach-hang/don-hang?trangThai=HOAN_THANH"
+               class="inline-flex items-center justify-center h-12 px-6 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition">
+                Xem các đơn hàng đã mua
+            </a>
+        </div>
+
+        <div th:if="${!#lists.isEmpty(danhSachRma.content)}" class="space-y-4">
+            <div th:each="rma : ${danhSachRma.content}" 
+                 class="bg-white rounded p-6 border border-neutral-200 space-y-4 hover:border-neutral-400 transition">
+                
+                <!-- Header Card -->
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200 flex-wrap gap-2">
+                    <div class="flex items-center gap-3">
+                        <span class="font-mono font-semibold text-sm text-neutral-900" th:text="${'#' + rma.yeuCauDoiTra.maYeuCauRma}">#RMA-123</span>
+                        
+                        <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'DOI_HANG'}"
+                              class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                            Đổi sản phẩm mới
+                        </span>
+                        <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN'}"
+                              class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                            Trả hàng hoàn tiền
+                        </span>
+                        <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'HON_HOP'}"
+                              class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                            Đổi và hoàn tiền
+                        </span>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold border"
+                              th:classappend="${rma.badgeClass}"
+                              th:text="${rma.tenTrangThaiTiengViet}">
+                            Chờ xử lý
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Tóm tắt sản phẩm -->
+                <div class="space-y-2 text-sm">
+                    <div class="flex items-center justify-between text-neutral-600 text-xs">
+                        <span>Đơn hàng gốc: <strong class="text-neutral-900 font-mono" th:text="${rma.yeuCauDoiTra.donHang != null ? '#' + rma.yeuCauDoiTra.donHang.maDonHang : 'N/A'}">#DH123</strong></span>
+                        <span th:text="${'Ngày gửi: ' + #temporals.format(rma.yeuCauDoiTra.ngayTao, 'dd/MM/yyyy HH:mm')}">27/10/2026</span>
+                    </div>
+
+                    <div class="p-3 rounded bg-neutral-50 space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-neutral-600">Lý do yêu cầu</span>
+                            <span class="font-medium text-neutral-900 line-clamp-1" th:text="${rma.yeuCauDoiTra.lyDo}">Lý do</span>
+                        </div>
+                        <div th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN' or rma.yeuCauDoiTra.loaiDoiTra == 'HON_HOP'}" class="flex items-center justify-between pt-1 border-t border-neutral-200">
+                            <span class="text-neutral-600">Tiền hoàn dự kiến</span>
+                            <strong class="font-semibold text-neutral-900 font-mono tabular-nums"
+                                    th:text="${#numbers.formatDecimal(rma.tongTienUocTinh, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                0 đ
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Card -->
+                <div class="flex items-center justify-between pt-3 border-t border-neutral-200 flex-wrap gap-2 text-sm">
+                    <span class="text-neutral-600 text-xs" th:text="${'Gồm ' + rma.tongSoLuongTra + ' món hàng gửi đổi trả'}">1 món</span>
+
+                    <a th:href="@{'/khach-hang/doi-tra/' + ${rma.yeuCauDoiTra.maYeuCauRma}}"
+                       class="px-4 h-9 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold transition flex items-center">
+                        Xem chi tiết
+                    </a>
+                </div>
+            </div>
+
+            <!-- PHÂN TRANG CHUẨN ĐỒNG BỘ TOÀN HỆ THỐNG -->
+            <div th:if="${totalPages > 1}"
+                 th:with="
+                    cp=${currentPage},
+                    tp=${totalPages},
+                    te=${totalElements},
+                    ps=${pageSize != null ? pageSize : 10},
+                    startPage=${cp > 2 ? cp - 2 : 0},
+                    endPage=${(cp + 2) < (tp - 1) ? (cp + 2) : (tp > 0 ? (tp - 1) : 0)},
+                    fromItem=${(cp * ps) + 1},
+                    toItem=${((cp + 1) * ps) < te ? ((cp + 1) * ps) : te}"
+                 class="bg-white border-t border-neutral-200 py-4 flex flex-col md:flex-row items-center justify-between gap-3 text-sm w-full mt-6">
+
+                <!-- CỘT TRÁI: THÔNG TIN TRANG & TỔNG YÊU CẦU -->
+                <div class="flex items-center gap-2 text-neutral-600 flex-wrap">
+                    <span class="inline-flex items-center gap-1.5 text-neutral-700">
+                        <span>Trang</span>
+                        <span class="text-neutral-900 font-semibold" th:text="${cp + 1}">1</span>
+                        <span>/</span>
+                        <span class="text-neutral-900 font-semibold" th:text="${tp > 0 ? tp : 1}">1</span>
+                    </span>
+                    <span th:if="${te > 0}" class="text-neutral-400">&bull;</span>
+                    <span th:if="${te > 0}" class="text-neutral-700">
+                        Tổng <strong class="text-neutral-900 font-semibold" th:text="${#numbers.formatDecimal(te, 0, 'POINT', 0, 'COMMA')}">0</strong> yêu cầu
+                        <span th:if="${toItem >= fromItem}" class="text-neutral-500 hidden sm:inline" th:text="'(Hiển thị ' + ${fromItem} + ' - ' + ${toItem} + ')'"></span>
+                    </span>
+                </div>
+
+                <!-- CỘT PHẢI: BỘ NÚT ĐIỀU HƯỚNG PHÂN TRANG -->
+                <div class="flex items-center gap-1 flex-wrap justify-center">
+
+                    <!-- Nút Về Trang Đầu « -->
+                    <a th:href="@{/khach-hang/doi-tra(page=0, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                       th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                       class="px-2.5 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                       title="Về trang đầu tiên">
+                        <i class="fa-solid fa-angles-left text-[10px]"></i>
+                        <span class="hidden sm:inline">Đầu</span>
+                    </a>
+
+                    <!-- Nút Trang Trước ‹ -->
+                    <a th:href="@{/khach-hang/doi-tra(page=${cp > 0 ? cp - 1 : 0}, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                       th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                       class="px-3 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                       title="Trang trước">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                        <span>Trước</span>
+                    </a>
+
+                    <!-- Nút trang 1 nếu startPage > 0 -->
+                    <th:block th:if="${startPage > 0}">
+                        <a th:href="@{/khach-hang/doi-tra(page=0, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                           class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 font-semibold flex items-center justify-center text-xs transition cursor-pointer">
+                            1
+                        </a>
+                        <span th:if="${startPage > 1}" class="px-1 text-neutral-500">...</span>
+                    </th:block>
+
+                    <!-- Các nút số trang trong khoảng [startPage, endPage] -->
+                    <th:block th:each="i : ${#numbers.sequence(startPage, endPage)}">
+                        <a th:href="@{/khach-hang/doi-tra(page=${i}, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                           th:text="${i + 1}"
+                           th:classappend="${i == cp} ? 'bg-blue-600 text-white font-black border-blue-600 shadow-xs pointer-events-none' : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-200 hover:border-slate-300 font-bold shadow-2xs cursor-pointer'"
+                           class="w-8 h-8 rounded border flex items-center justify-center text-xs transition">
+                            1
+                        </a>
+                    </th:block>
+
+                    <!-- Dấu ... và trang cuối nếu endPage < tp - 1 -->
+                    <th:block th:if="${endPage < tp - 1}">
+                        <span th:if="${endPage < tp - 2}" class="px-1 text-neutral-500">...</span>
+                        <a th:href="@{/khach-hang/doi-tra(page=${tp > 0 ? tp - 1 : 0}, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                           th:text="${tp}"
+                           class="w-8 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-100 text-neutral-700 font-semibold flex items-center justify-center text-xs transition cursor-pointer">
+                            10
+                        </a>
+                    </th:block>
+
+                    <!-- Nút Trang Sau › -->
+                    <a th:href="@{/khach-hang/doi-tra(page=${cp + 1}, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                       th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                       class="px-3 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                       title="Trang sau">
+                        <span>Sau</span>
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </a>
+
+                    <!-- Nút Đến Trang Cuối » -->
+                    <a th:href="@{/khach-hang/doi-tra(page=${tp > 0 ? tp - 1 : 0}, size=10, trangThai=${trangThaiHienTai}, q=${tuKhoaHienTai})}"
+                       th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-slate-50 text-slate-300 border-slate-200' : 'hover:bg-slate-100 text-slate-700 border-slate-200 bg-white hover:border-slate-300 shadow-2xs cursor-pointer'"
+                       class="px-2.5 py-1.5 rounded border text-xs font-semibold transition flex items-center gap-1"
+                       title="Đến trang cuối cùng">
+                        <span class="hidden sm:inline">Cuối</span>
+                        <i class="fa-solid fa-angles-right text-[10px]"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>

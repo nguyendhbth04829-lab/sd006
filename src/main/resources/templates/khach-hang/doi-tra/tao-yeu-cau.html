@@ -1,0 +1,1622 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${'Tạo Yêu cầu Đổi/Trả (RMA) #' + donHangInfo.donHang.maDonHang + ' | SIMPLAIN STORE'}">Tạo yêu cầu đổi trả | Simplain</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Dữ liệu địa giới hành chính Việt Nam (US13 & US24) -->
+    <script src="/js/vietnam-address.js"></script>
+    <style>
+        body { 
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+        }
+        .form-check-input:checked ~ .item-card {
+            border-color: #4A6655;
+            background-color: #E6ECE8;
+        }
+    </style>
+</head>
+<body class="bg-white text-neutral-800 flex flex-col min-h-screen">
+
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+
+    <!-- Main Container -->
+    <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-8">
+
+        <!-- Breadcrumb -->
+        <nav class="flex items-center gap-2 text-sm text-neutral-600 flex-wrap">
+            <a href="/" class="hover:text-blue-600">Trang chủ</a>
+            <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+            <a href="/khach-hang/don-hang" class="hover:text-blue-600">Đơn hàng của tôi</a>
+            <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+            <a th:href="@{'/khach-hang/don-hang/' + ${donHangInfo.donHang.maDonHang}}" class="hover:text-blue-600 font-mono" th:text="${'#' + donHangInfo.donHang.maDonHang}">#DH123456</a>
+            <i class="fa-solid fa-chevron-right text-xs text-neutral-400"></i>
+            <span class="text-neutral-900">Yêu cầu đổi trả</span>
+        </nav>
+
+        <!-- Notification Alerts -->
+        <div th:if="${loiNghiepVu}" class="p-4 rounded bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3 text-xs">
+                <i class="fa-solid fa-triangle-exclamation text-neutral-500 text-lg"></i>
+                <div>
+                    <h4 class="font-semibold">Không thể gửi yêu cầu đổi trả</h4>
+                    <p class="text-xs" th:text="${loiNghiepVu}">Lỗi nghiệp vụ</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-700 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div th:if="${loiValidation}" class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3 text-xs">
+                <i class="fa-solid fa-circle-exclamation text-neutral-500 text-lg"></i>
+                <div>
+                    <h4 class="font-semibold">Dữ liệu biểu mẫu chưa hợp lệ</h4>
+                    <p class="text-xs" th:text="${loiValidation}">Vui lòng kiểm tra lại các trường được báo đỏ bên dưới.</p>
+                </div>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-amber-500 hover:text-amber-700 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <!-- Form Bắt đầu: multipart/form-data hỗ trợ cả tải file và gửi toàn bộ đơn hàng nhiều sản phẩm -->
+        <form th:action="@{'/khach-hang/don-hang/' + ${donHangInfo.donHang.maDonHang} + '/doi-tra'}"
+              th:object="${taoYeuCauRequest}" method="POST" enctype="multipart/form-data" id="formDoiTra" class="space-y-6">
+
+            <input type="hidden" th:field="*{maDonHang}" />
+
+            <!-- Global Field Errors Alert (if any from BindingResult) -->
+            <div th:if="${#fields.hasAnyErrors()}" class="p-4 rounded bg-red-50 border border-red-200 text-red-700 text-sm">
+                <div class="flex items-center gap-2 font-semibold mb-1 text-sm">
+                    <i class="fa-solid fa-circle-xmark text-neutral-500"></i> Cần sửa các lỗi sau trước khi gửi yêu cầu:
+                </div>
+                <ul class="list-disc list-inside space-y-1 pl-2 text-xs font-medium">
+                    <li th:each="err : ${#fields.allErrors()}" th:text="${err}">Lỗi</li>
+                </ul>
+            </div>
+
+            <!-- CARD 1: THÔNG TIN ĐƠN HÀNG GỐC -->
+            <div class="border-t border-neutral-200 pt-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-100 flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div>
+                            <h2 class="font-semibold text-base text-neutral-900">Thông tin đơn hàng gốc</h2>
+                            <p class="text-xs text-neutral-500">Đơn hàng được áp dụng chính sách đổi trả</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
+                            Giao hàng thành công
+                        </span>
+                        <span class="font-mono text-xs font-bold text-neutral-800" th:text="${'#' + donHangInfo.donHang.maDonHang}">#DH123456</span>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 text-sm text-neutral-700">
+                    <div>
+                        <span class="text-neutral-400 block text-xs">Người nhận hàng:</span>
+                        <strong class="font-bold text-neutral-900" th:text="${donHangInfo.donHang.tenNguoiNhan}">Nguyễn Văn A</strong>
+                        <div class="text-xs text-neutral-500" th:text="${donHangInfo.donHang.soDienThoaiNhan}">0987654321</div>
+                    </div>
+                    <div>
+                        <span class="text-neutral-400 block text-xs">Địa chỉ giao nhận:</span>
+                        <span class="line-clamp-2" th:text="${donHangInfo.donHang.diaChiGiaoHang}">Hà Nội</span>
+                    </div>
+                    <div>
+                        <span class="text-neutral-400 block text-xs">Tổng giá trị đơn hàng:</span>
+                        <strong class="font-semibold text-neutral-900 font-mono tabular-nums"
+                                th:text="${#numbers.formatDecimal(donHangInfo.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                            500,000 đ
+                        </strong>
+                        <div class="text-xs text-neutral-400" th:text="${'Ngày đặt: ' + #temporals.format(donHangInfo.donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">20/10/2026</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: TICK CHỌN SẢN PHẨM LỖI TRONG ĐƠN CŨ (TIÊU CHÍ 1) -->
+            <div class="border-t border-neutral-200 pt-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-100 flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div>
+                            <h2 class="font-semibold text-base text-neutral-900">
+                                Chọn sản phẩm cần đổi trả <span class="text-rose-600">*</span>
+                            </h2>
+                            <p class="text-xs text-neutral-500">Chọn những sản phẩm bạn muốn đổi hoặc trả</p>
+                        </div>
+                    </div>
+                    <span class="text-xs font-semibold text-neutral-500" th:text="${'Tổng ' + donHangInfo.danhSachItem.size() + ' sản phẩm'}">2 sản phẩm</span>
+                </div>
+
+                <!-- Thanh chọn tất cả -->
+                <div class="flex items-center justify-between py-3 border-y border-neutral-200 text-sm font-medium">
+                    <label class="flex items-center gap-2 cursor-pointer select-none">
+                        <input type="checkbox" id="chkChonTatCa" onchange="toggleChonTatCa(this)"
+                               class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 cursor-pointer form-checkbox">
+                        <span class="text-neutral-800">Chọn tất cả sản phẩm trong đơn</span>
+                    </label>
+                    <span class="text-xs text-neutral-500">Chọn từng món để chỉnh số lượng và lý do</span>
+                </div>
+
+                <!-- Danh sách mặt hàng -->
+                <div class="space-y-4">
+                    <div th:each="item, stat : ${donHangInfo.danhSachItem}" 
+                         class="border rounded p-4 transition"
+                         th:id="${'container-item-' + stat.index}"
+                         th:classappend="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-white'">
+                        
+                        <input type="hidden" th:field="*{items[__${stat.index}__].chiTietDonHangId}" />
+
+                        <div class="flex items-start gap-3">
+                            <!-- Checkbox tick chọn -->
+                            <div class="pt-1">
+                                <input type="checkbox" 
+                                       th:id="${'chk-item-' + stat.index}"
+                                       th:field="*{items[__${stat.index}__].selected}"
+                                       th:data-index="${stat.index}"
+                                       th:data-price="${item.giaTriHoanTien != null ? item.giaTriHoanTien : item.donGia}"
+                                       th:data-combo-token="${item.nhomComboToken}"
+                                       th:data-loai-hang="${item.loaiHang}"
+                                       th:data-has-fs-variant="${item.coBienTheFlashSaleKhaDung}"
+                                       th:disabled="${item.daDanhGia || item.matHang}"
+                                       th:data-da-danh-gia="${item.daDanhGia}"
+                                       th:data-mat-hang="${item.matHang}"
+                                       onchange="toggleItemSelection(this)"
+                                       class="w-5 h-5 rounded text-blue-600 focus:ring-blue-500 cursor-pointer form-checkbox transition chk-doi-tra-item disabled:cursor-not-allowed disabled:opacity-40" />
+                            </div>
+
+                            <!-- Ảnh sản phẩm -->
+                            <img loading="lazy" decoding="async" th:src="${item.hinhAnhUrl}" th:alt="${item.tenSanPham}"
+                                 class="w-16 h-16 sm:w-20 sm:h-20 rounded object-cover border border-neutral-100 shrink-0 bg-neutral-50" />
+
+                            <!-- Chi tiết sản phẩm mua -->
+                            <div class="flex-1 min-w-0 space-y-1.5">
+                                <div class="flex items-start justify-between gap-2 flex-wrap">
+                                    <div class="space-y-1">
+                                        <!-- Badge phân loại Combo / Flash Sale / Lẻ -->
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <!-- Badge cảnh báo Hàng Thất Lạc (US35) -->
+                                            <span th:if="${item.matHang}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
+                                                  title="Sản phẩm đã bị thất lạc trong quá trình vận chuyển"> Thất lạc khi giao, đã hoàn tiền
+                                            </span>
+                                            <!-- Badge cảnh báo Đã Đánh Giá (US15 & US24) -->
+                                            <span th:if="${item.daDanhGia}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
+                                                  title="Sản phẩm đã được đánh giá chất lượng sản phẩm"> Đã đánh giá, không thể đổi trả
+                                            </span>
+                                            <span th:if="${item.loaiHang == 'COMBO'}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700"> Gói combo: <span th:text="${item.tenCombo}">Combo</span>
+                                            </span>
+                                            <span th:if="${item.loaiHang == 'COMBO'}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700"
+                                                  title="Sản phẩm mua theo Combo bắt buộc phải đổi trả trọn bộ tất cả các món">
+                                                Đổi/Trả trọn bộ gói
+                                            </span>
+                                            <span th:if="${item.loaiHang == 'FLASH_SALE'}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700"> Flash Sale
+                                            </span>
+                                            <span th:if="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                                                Chỉ hỗ trợ hoàn tiền
+                                            </span>
+                                            <span th:if="${item.loaiHang == 'LE'}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                                                Sản phẩm lẻ
+                                            </span>
+                                        </div>
+                                        <h3 class="font-semibold text-sm text-neutral-900" th:text="${item.tenSanPham}">Tên áo Polo</h3>
+                                    </div>
+                                    <div class="text-right">
+                                        <div class="font-semibold text-sm text-neutral-900 font-mono tabular-nums"
+                                             th:text="${#numbers.formatDecimal(item.giaTriHoanTien != null ? item.giaTriHoanTien : item.donGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">250,000 đ</div>
+                                        <div th:if="${item.loaiHang == 'COMBO'}" class="text-xs text-purple-600 font-semibold italic">Giá phân bổ theo gói</div>
+                                        <div th:if="${item.loaiHang == 'FLASH_SALE'}" class="text-xs text-rose-600 font-semibold italic">Giá Flash Sale</div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center gap-2 text-xs text-neutral-500 flex-wrap">
+                                    <span class="px-2 py-0.5 rounded bg-neutral-100 font-mono" th:text="${'SKU: ' + item.maSku}">SKU-123</span>
+                                    <span>Màu: <strong class="text-neutral-700" th:text="${item.tenMau}">Đen</strong></span>
+                                    <span>Size: <strong class="text-neutral-700" th:text="${item.tenKichThuoc}">L</strong></span>
+                                    <span class="text-neutral-400">&bull;</span>
+                                    <span>Đã mua: <strong class="text-neutral-700" th:text="${item.soLuongMua}">1</strong></span>
+                                </div>
+
+                                <!-- Cảnh báo sản phẩm đã thất lạc không thể đổi trả (US35) -->
+                                <div th:if="${item.matHang}" class="mt-2 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
+                                    <i class="fa-solid fa-box-open text-neutral-500 shrink-0 text-xs"></i>
+                                    <span>Sản phẩm này đã bị thất lạc trong quá trình vận chuyển và đã được hoàn tiền hoặc khấu trừ trực tiếp vào đơn hàng. Do không còn trong kiện hàng thực tế nhận được nên không thể áp dụng đổi hoặc trả hàng.</span>
+                                </div>
+
+                                <!-- Cảnh báo sản phẩm đã đánh giá không thể đổi trả (US15 & US24) -->
+                                <div th:if="${item.daDanhGia}" class="mt-2 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
+                                    <i class="fa-solid fa-circle-exclamation text-neutral-500 shrink-0 text-xs"></i>
+                                    <span>Sản phẩm này đã được bạn gửi đánh giá chất lượng sản phẩm. Theo chính sách của Simplain, các sản phẩm sau khi đã hoàn tất đánh giá nhận xét sẽ không còn đủ điều kiện áp dụng đổi hàng hoặc trả hàng hoàn tiền.</span>
+                                </div>
+
+                                <!-- KHU VỰC CẤU HÌNH ĐỔI TRẢ (HIỆN KHI ĐƯỢC TICK) -->
+                                <div th:id="${'config-item-' + stat.index}" 
+                                     class="pt-3 mt-3 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-3 transition-all"
+                                     th:style="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? '' : 'display: none;'">
+                                    
+                                    <!-- Lựa chọn hình thức đổi/trả riêng cho từng sản phẩm (Hỗn hợp linh hoạt) -->
+                                    <div class="sm:col-span-2 p-3 rounded bg-neutral-50">
+                                        <div class="flex items-center justify-between gap-2 mb-2 flex-wrap">
+                                            <label class="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
+                                                Yêu cầu cho sản phẩm này: <span class="text-rose-600">*</span>
+                                <span th:if="${item.loaiHang == 'COMBO'}" class="text-xs text-neutral-600">Áp dụng chung cho cả gói combo</span>
+                                            </label>
+                                            <span th:if="${item.loaiHang != 'COMBO'}" class="text-xs text-neutral-600">Cho phép đổi món này sang SKU mới và hoàn tiền món khác trong cùng đơn</span>
+                                            <span th:if="${item.loaiHang == 'COMBO'}" class="text-xs text-neutral-600">Đổi hoặc hoàn tiền áp dụng cho cả gói combo</span>
+                                        </div>
+                                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                            <label class="label-action-doi flex items-center gap-2 p-3 rounded border cursor-pointer transition select-none bg-white border-neutral-300 hover:border-neutral-900">
+                                                <input type="radio"
+                                                       th:name="${'items[' + stat.index + '].loaiYeuCauItem'}"
+                                                       th:id="${'radio-action-doi-' + stat.index}"
+                                                       value="DOI_HANG"
+                                                       th:data-index="${stat.index}"
+                                                       th:disabled="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
+                                                       th:checked="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'DOI_HANG' || (item.loaiHang != 'FLASH_SALE' || item.coBienTheFlashSaleKhaDung)}"
+                                                       onchange="onItemHanhDongChange(this)"
+                                                       class="w-4 h-4 text-blue-600 focus:ring-blue-500 radio-item-action" />
+                                                <span class="text-sm font-medium text-neutral-900 flex items-center gap-1">
+                                                    Đổi sang màu hoặc size mới
+                                                </span>
+                                            </label>
+                                            <label class="label-action-hoan flex items-center gap-2 p-3 rounded border cursor-pointer transition select-none bg-white border-neutral-300 hover:border-neutral-900">
+                                                <input type="radio"
+                                                       th:name="${'items[' + stat.index + '].loaiYeuCauItem'}"
+                                                       th:id="${'radio-action-hoan-' + stat.index}"
+                                                       value="TRA_HANG_HOAN_TIEN"
+                                                       th:data-index="${stat.index}"
+                                                       th:checked="${(item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung) || (taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'TRA_HANG_HOAN_TIEN')}"
+                                                       onchange="onItemHanhDongChange(this)"
+                                                       class="w-4 h-4 text-blue-600 focus:ring-blue-500 radio-item-action" />
+                                                <span class="text-sm font-medium text-neutral-900 flex items-center gap-1">
+                                                    Trả hàng và nhận hoàn tiền
+                                                </span>
+                                            </label>
+                                        </div>
+                                        <div th:if="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
+                                             class="text-xs text-amber-800 mt-2 flex items-center gap-1">
+                                            Sản phẩm Flash Sale không còn biến thể Flash Sale để đổi. Hệ thống cố định hình thức hoàn tiền.
+                                        </div>
+                                    </div>
+
+                                    <!-- Số lượng muốn đổi/trả -->
+                                    <div>
+                                        <label class="block text-sm font-medium text-neutral-800 mb-1">
+                                            Số lượng đổi trả <span class="text-rose-600">*</span>
+                                        </label>
+                                        <select th:field="*{items[__${stat.index}__].soLuongTra}"
+                                                th:id="${'qty-item-' + stat.index}"
+                                                th:data-index="${stat.index}"
+                                                th:data-combo-token="${item.nhomComboToken}"
+                                                th:data-price="${item.giaTriHoanTien != null ? item.giaTriHoanTien : item.donGia}"
+                                                onchange="onSoLuongThayDoi(this)"
+                                                class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 select-so-luong-tra">
+                                            <option th:each="q : ${#numbers.sequence(1, item.soLuongMua)}"
+                                                    th:value="${q}" th:text="${q + ' sản phẩm'}">1 sản phẩm</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Tình trạng lỗi của sản phẩm -->
+                                    <div>
+                                        <label class="block text-xs font-bold text-neutral-700 mb-1">
+                                            Tình trạng lỗi cụ thể <span class="text-rose-600">*</span>
+                                        </label>
+                                        <input type="text"
+                                               th:field="*{items[__${stat.index}__].tinhTrangSanPham}"
+                                               placeholder="VD: Rách đường chỉ, sai size, ố bẩn..."
+                                               class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11" />
+                                    </div>
+
+                                    <!-- CHỌN SKU MỚI MUỐN ĐỔI SANG (TIÊU CHÍ 2 - CHỈ DÙNG KHI ĐỔI HÀNG) -->
+                                    <div class="sm:col-span-2 block-sku-moi">
+                                        <label class="block text-sm font-medium text-neutral-800 mb-1">
+                                            Chọn SKU mới muốn đổi (màu, size) <span class="text-rose-600">*</span>
+                                        </label>
+                                        <div th:if="${#lists.isEmpty(item.danhSachBienTheDoi)}" class="p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1">
+                                            <div class="font-semibold flex items-center gap-1.5">
+                                                <span th:if="${item.loaiHang == 'FLASH_SALE'}">Không có biến thể Flash Sale khả dụng để đổi!</span>
+                                                <span th:unless="${item.loaiHang == 'FLASH_SALE'}">Kho hàng đã hết các phân loại khác của sản phẩm này!</span>
+                                            </div>
+                                            <p th:if="${item.loaiHang == 'FLASH_SALE'}" class="text-xs text-amber-800">
+                                                Sản phẩm được mua trong chương trình <strong>Flash Sale</strong> chỉ hỗ trợ đổi sang các biến thể khác đang cùng diễn ra Flash Sale. Hiện không có biến thể Flash Sale nào để đổi, bạn vui lòng chọn hình thức <strong>"Trả hàng & Hoàn tiền"</strong> để nhận lại tiền nhanh chóng!
+                                            </p>
+                                            <p th:unless="${item.loaiHang == 'FLASH_SALE'}" class="text-xs text-amber-800">
+                                                Bạn vui lòng chọn hình thức <strong>"Trả hàng & Hoàn tiền"</strong> để được xử lý hoàn tiền nhanh nhất!
+                                            </p>
+                                        </div>
+                                        <select th:if="${!#lists.isEmpty(item.danhSachBienTheDoi)}"
+                                                th:field="*{items[__${stat.index}__].maBienTheMoiId}"
+                                                class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 select-sku-moi">
+                                            <option value="">Chọn SKU mới muốn đổi sang</option>
+                                            <option th:each="btMoi : ${item.danhSachBienTheDoi}"
+                                                    th:value="${btMoi.id}"
+                                                    th:text="${btMoi.maSku + ' - Phân loại: ' + btMoi.tenMau + ' / Size ' + btMoi.tenKichThuoc + (item.loaiHang == 'FLASH_SALE' ? ' [Đang Flash Sale]' : '') + ' (Còn ' + btMoi.soLuongTon + ' cái)'}">
+                                                SKU-Moi (Đen / XL)
+                                            </option>
+                                        </select>
+                                        <div th:if="${item.loaiHang == 'FLASH_SALE' && !#lists.isEmpty(item.danhSachBienTheDoi)}" class="text-xs text-neutral-600 mt-1 flex items-center gap-1">
+                                            Lưu ý Flash Sale: Hệ thống chỉ hiển thị các biến thể đang nằm trong chương trình Flash Sale đang kích hoạt.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 3: CHỌN HÌNH THỨC ĐỔI TRẢ & THÔNG TIN HOÀN TIỀN (TIÊU CHÍ 2) -->
+            <div class="border-t border-neutral-200 pt-6 space-y-5">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
+                    <div>
+                        <h2 class="font-semibold text-base text-neutral-900">
+                            Hình thức đổi trả và nhận tiền hoàn <span class="text-rose-600">*</span>
+                        </h2>
+                        <p class="text-xs text-neutral-500">Tự động tổng hợp theo các sản phẩm bạn đã chọn ở trên</p>
+                    </div>
+                </div>
+
+                <!-- Input hidden lưu loại đổi trả tự động đồng bộ theo lựa chọn từng sản phẩm -->
+                <input type="hidden" th:field="*{loaiDoiTra}" id="inputLoaiDoiTra" value="DOI_HANG" />
+
+                <!-- Cảnh báo nếu chọn Flash Sale không có biến thể để đổi -->
+                <div id="canh-bao-flash-sale-khong-doi-duoc" style="display: none;"
+                     class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-start gap-3">
+                    <div class="space-y-1">
+                        <h4 class="font-semibold text-amber-800 flex items-center gap-1.5">
+                            Quy định đổi trả cho sản phẩm Flash Sale
+                        </h4>
+                        <p class="msg-fs text-xs text-amber-800 leading-relaxed">
+                            Sản phẩm mua trong đợt Flash Sale chỉ được đổi sang biến thể khác đang cùng áp dụng Flash Sale. Do hiện tại không có biến thể Flash Sale khả dụng, sản phẩm này được cố định hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!
+                        </p>
+                    </div>
+                </div>
+
+                <!-- KHỐI TỔNG HỢP HÌNH THỨC -->
+                <div id="box-tom-tat-hinh-thuc" class="transition-all">
+                    <!-- Trạng thái 1: Chưa tick chọn sản phẩm nào -->
+                    <div id="view-chua-chon-sp" class="p-4 rounded border border-neutral-200 bg-neutral-50 text-sm text-neutral-600">
+                        <span>Hãy chọn sản phẩm ở phần trên để hệ thống tự xác định hình thức đổi hoặc trả tương ứng.</span>
+                    </div>
+
+                    <!-- Trạng thái 2: Tất cả là ĐỔI HÀNG -->
+                    <div id="view-hinh-thuc-doi" style="display: none;" class="p-4 rounded border border-neutral-900 bg-neutral-50 text-sm space-y-2">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div>
+                                    <div class="font-semibold text-sm text-neutral-900 flex items-center gap-2">
+                                        <span>Đổi sang sản phẩm mới</span>
+                                    </div>
+                                    <span class="text-xs text-neutral-600">Miễn phí vận chuyển 2 chiều, giao sản phẩm mới tận nơi</span>
+                                </div>
+                            </div>
+                            <span class="text-xs text-neutral-500">Tự động tổng hợp theo các món bạn chọn</span>
+                        </div>
+                        <p class="text-sm text-neutral-700">
+                            Các sản phẩm được chọn sẽ được nhân viên giao vận mang mẫu/màu/size mới đến đổi và thu hồi sản phẩm cũ cùng lúc. Không phát sinh hoàn tiền qua tài khoản ngân hàng.
+                        </p>
+                    </div>
+
+                    <!-- Trạng thái 3: Tất cả là TRẢ HÀNG & HOÀN TIỀN -->
+                    <div id="view-hinh-thuc-hoan" style="display: none;" class="p-4 rounded border border-neutral-900 bg-neutral-50 text-sm space-y-2">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div>
+                                    <div class="font-semibold text-sm text-neutral-900 flex items-center gap-2">
+                                        <span>Trả hàng và nhận hoàn tiền 100%</span>
+                                    </div>
+                                    <span class="text-xs text-neutral-600">Hoàn tiền 100% qua chuyển khoản ngân hàng</span>
+                                </div>
+                            </div>
+                            <span class="text-xs text-neutral-500">Tự động tổng hợp theo các món bạn chọn</span>
+                        </div>
+                        <p class="text-sm text-neutral-700">
+                            Nhân viên giao vận sẽ đến tận địa chỉ của bạn để thu hồi hàng. Sau khi tiếp nhận và kiểm định, Simplain sẽ chuyển khoản hoàn tiền trực tiếp vào tài khoản ngân hàng của bạn bên dưới.
+                        </p>
+                    </div>
+
+                    <!-- Trạng thái 4: HỖN HỢP (Vừa Đổi Hàng vừa Hoàn Tiền) -->
+                    <div id="view-hinh-thuc-hon-hop" style="display: none;" class="p-4 rounded border border-neutral-900 bg-neutral-50 text-sm space-y-2">
+                        <div class="flex items-center justify-between flex-wrap gap-2">
+                            <div class="flex items-center gap-2.5">
+                                <div>
+                                    <div class="font-semibold text-sm text-neutral-900 flex items-center gap-2">
+                                        <span>Kết hợp đổi sản phẩm và hoàn tiền</span>
+                                    </div>
+                                    <span class="text-xs text-neutral-600">Linh hoạt theo từng sản phẩm</span>
+                                </div>
+                            </div>
+                            <span class="text-xs text-neutral-500">Tự động tổng hợp theo các món bạn chọn</span>
+                        </div>
+                        <p class="text-sm text-neutral-700">
+                            Đơn yêu cầu kết hợp: Các món Đổi hàng sẽ được giao màu/size mới; Các món Trả hàng sẽ được hoàn trả tiền trực tiếp vào tài khoản ngân hàng bạn cung cấp bên dưới.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- KHỐI THÔNG TIN NGÂN HÀNG (CHỈ HIỂN THỊ KHI CHỌN HOÀN TIỀN) -->
+                <div id="khoi-thong-tin-ngan-hang" 
+                     class="p-4 rounded bg-neutral-50 border border-neutral-200 space-y-4 transition"
+                     th:style="${taoYeuCauRequest.loaiDoiTra == 'TRA_HANG_HOAN_TIEN'} ? '' : 'display: none;'">
+                    
+                    <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-neutral-200">
+                        <div class="flex items-center gap-2 text-sm font-semibold text-neutral-900">
+                            Tài khoản nhận tiền hoàn
+                        </div>
+                        <div class="text-sm">
+                            <span class="text-neutral-600">Số tiền hoàn dự kiến:</span>
+                            <span id="soTienHoanHienThi" class="font-semibold text-neutral-900 font-mono tabular-nums ml-1">0 đ</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <!-- Tên ngân hàng -->
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                Tên ngân hàng <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" th:field="*{tenNganHang}" list="danhSachNganHang" id="txtTenNganHang"
+                                   placeholder="Chọn hoặc nhập tên ngân hàng"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 input-ngan-hang" />
+                            <datalist id="danhSachNganHang">
+                                <option value="Vietcombank (VCB)">
+                                <option value="MB Bank (Ngân hàng Quân Đội)">
+                                <option value="Techcombank (TCB)">
+                                <option value="VietinBank">
+                                <option value="BIDV">
+                                <option value="VPBank">
+                                <option value="ACB (Á Châu)">
+                                <option value="TPBank (Tiên Phong)">
+                                <option value="Sacombank">
+                                <option value="Agribank">
+                                <option value="HDBank">
+                                <option value="VIB (Quốc Tế)">
+                                <option value="MSB (Hàng Hải)">
+                            </datalist>
+                            <span th:if="${#fields.hasErrors('tenNganHang')}" th:errors="*{tenNganHang}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+
+                        <!-- Số tài khoản -->
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                Số tài khoản <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" th:field="*{soTaiKhoan}" id="txtSoTaiKhoan"
+                                   placeholder="VD: 1029384756"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 input-ngan-hang font-mono" />
+                            <span th:if="${#fields.hasErrors('soTaiKhoan')}" th:errors="*{soTaiKhoan}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+
+                        <!-- Tên chủ tài khoản -->
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                Tên chủ tài khoản <span class="text-rose-600">*</span>
+                            </label>
+                            <input type="text" th:field="*{tenChuTaiKhoan}" id="txtTenChuTaiKhoan"
+                                   placeholder="VD: NGUYEN VAN A"
+                                   oninput="this.value = this.value.toUpperCase()"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 input-ngan-hang uppercase" />
+                            <span th:if="${#fields.hasErrors('tenChuTaiKhoan')}" th:errors="*{tenChuTaiKhoan}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 4: ĐỊA CHỈ NHẬN HÀNG / THU HỒI HÀNG (CHUẨN SHOPEE) -->
+            <div class="border-t border-neutral-200 pt-6 space-y-4">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-100 flex-wrap gap-2">
+                    <div class="flex items-center gap-2.5">
+                        <div>
+                            <h2 class="font-semibold text-base text-neutral-900 flex items-center gap-2">
+                                Địa chỉ nhận hàng đổi và thu hồi hàng <span class="text-rose-600">*</span>
+                            </h2>
+                            <p class="text-xs text-neutral-500">Nhân viên giao vận sẽ đến địa chỉ này để giao hàng mới hoặc thu hồi sản phẩm trả</p>
+                        </div>
+                    </div>
+                    <button type="button" 
+                            th:onclick="dungDiaChiDonCu([[${donHangInfo.donHang.tenNguoiNhan}]], [[${donHangInfo.donHang.soDienThoaiNhan}]], [[${donHangInfo.donHang.diaChiGiaoHang}]])"
+                            class="px-4 h-9 rounded border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-sm font-semibold transition flex items-center cursor-pointer">
+                        Dùng lại địa chỉ đơn gốc
+                    </button>
+                </div>
+
+                <!-- CHỌN ĐỊA CHỈ NHANH TỪ SỔ ĐỊA CHỈ -->
+                <div class="space-y-1">
+                    <label class="block text-sm font-medium text-neutral-800 flex items-center justify-between">
+                        <span>Chọn nhanh từ sổ địa chỉ</span>
+                        <span class="text-xs text-neutral-500 font-normal">Tự động điền tỉnh, huyện, xã và số điện thoại</span>
+                    </label>
+                    <select id="selectSoDiaChi" onchange="chonDiaChiTuSo(this)"
+                            class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11">
+                        <!-- Option 1: Địa chỉ đơn hàng gốc -->
+                        <option value="don_cu" 
+                                th:data-ten="${donHangInfo.donHang.tenNguoiNhan}"
+                                th:data-sdt="${donHangInfo.donHang.soDienThoaiNhan}"
+                                th:data-diachi="${donHangInfo.donHang.diaChiGiaoHang}">
+                            Địa chỉ đơn hàng gốc: <span th:text="${donHangInfo.donHang.tenNguoiNhan + ' (' + donHangInfo.donHang.soDienThoaiNhan + ') - ' + donHangInfo.donHang.diaChiGiaoHang}"></span>
+                        </option>
+                        <!-- Option 2..N: Sổ địa chỉ đã lưu của khách hàng -->
+                        <option th:each="dc : ${danhSachDiaChi}"
+                                th:value="${'dc_' + dc.id}"
+                                th:data-ten="${dc.tenNguoiNhan}"
+                                th:data-sdt="${dc.soDienThoai}"
+                                th:data-tinh="${dc.tinhThanh}"
+                                th:data-huyen="${dc.quanHuyen}"
+                                th:data-xa="${dc.phuongXa}"
+                                th:data-chitiet="${dc.diaChiChiTiet}"
+                                th:data-diachi="${dc.diaChiDayDu}"
+                                th:text="${(dc.laMacDinh ? '(Mặc định) ' : '') + dc.tenNguoiNhan + ' (' + dc.soDienThoai + ') - ' + dc.diaChiDayDu}">
+                        </option>
+                        <!-- Option cuối: Nhập địa chỉ mới -->
+                        <option value="nhap_moi">Nhập địa chỉ mới khác</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Họ tên người nhận -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-800 mb-1">
+                            Họ và tên người nhận <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" th:field="*{tenNguoiNhan}" id="txtTenNguoiNhan" required
+                                   placeholder="VD: Nguyễn Văn A"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11" />
+                        </div>
+                        <span th:if="${#fields.hasErrors('tenNguoiNhan')}" th:errors="*{tenNguoiNhan}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi họ tên</span>
+                    </div>
+
+                    <!-- Số điện thoại người nhận -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-800 mb-1">
+                            Số điện thoại liên hệ <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="tel" th:field="*{soDienThoaiNhan}" id="txtSoDienThoaiNhan" required
+                                   placeholder="VD: 0987654321"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 font-mono" />
+                        </div>
+                        <span th:if="${#fields.hasErrors('soDienThoaiNhan')}" th:errors="*{soDienThoaiNhan}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi SĐT</span>
+                    </div>
+
+                    <!-- 3 Dropdown Tỉnh/Thành -> Quận/Huyện -> Phường/Xã (Giống Sổ địa chỉ US13) -->
+                    <div class="sm:col-span-2 space-y-3 pt-1">
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                Tỉnh / Thành phố <span class="text-rose-600">*</span>
+                            </label>
+                            <select id="selectTinhRma" th:field="*{tinhThanh}" onchange="capNhatDiaChiRmaDayDu()"
+                                    class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11">
+                                <option value="">--- Chọn Tỉnh / Thành phố ---</option>
+                            </select>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                    Quận / Huyện <span class="text-rose-600">*</span>
+                                </label>
+                                <select id="selectHuyenRma" th:field="*{quanHuyen}" onchange="capNhatDiaChiRmaDayDu()"
+                                        class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11">
+                                    <option value="">--- Chọn Tỉnh/Thành trước ---</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-neutral-800 mb-1">
+                                    Phường / Xã <span class="text-rose-600">*</span>
+                                </label>
+                                <select id="selectXaRma" th:field="*{phuongXa}" onchange="capNhatDiaChiRmaDayDu()"
+                                        class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11">
+                                    <option value="">--- Chọn Quận/Huyện trước ---</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Địa chỉ cụ thể (Số nhà, tòa nhà, ngõ/ngách, tên đường) -->
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-neutral-800 mb-1">
+                            Địa chỉ chi tiết (số nhà, ngõ, tên đường) <span class="text-rose-600">*</span>
+                        </label>
+                        <div class="relative">
+                            <input type="text" th:field="*{diaChiChiTiet}" id="txtDiaChiChiTietRma"
+                                   placeholder="VD: Số 12 ngõ 45 đường Duy Tân"
+                                   oninput="capNhatDiaChiRmaDayDu()"
+                                   class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11" />
+                        </div>
+                    </div>
+
+                    <!-- Địa chỉ nhận hàng hoàn chỉnh (Tự động tổng hợp và gửi về diaChiNhanHang) -->
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-neutral-800 mb-1 flex items-center justify-between">
+                            <span>Địa chỉ nhận hàng đầy đủ <span class="text-rose-600">*</span></span>
+                            <span class="text-xs text-neutral-500 font-normal">Tự động đồng bộ từ các ô chọn phía trên</span>
+                        </label>
+                        <div class="relative">
+                            <textarea th:field="*{diaChiNhanHang}" id="txtDiaChiNhanHang" rows="2" required
+                                      placeholder="Số nhà, ngõ ngách, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..."
+                                      class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 py-2"></textarea>
+                        </div>
+                        <span th:if="${#fields.hasErrors('diaChiNhanHang')}" th:errors="*{diaChiNhanHang}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi địa chỉ</span>
+                    </div>
+
+                    <!-- Ghi chú giao hàng -->
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-neutral-800 mb-1 flex items-center justify-between">
+                            <span>Ghi chú cho nhân viên giao vận</span>
+                            <span class="text-xs text-neutral-400 font-normal">Tùy chọn</span>
+                        </label>
+                        <input type="text" th:field="*{ghiChuGiaoHang}" id="txtGhiChuGiaoHang"
+                               placeholder="VD: Giao giờ hành chính, gọi trước 15 phút"
+                               class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 5: LÝ DO CHI TIẾT & MINH CHỨNG HÌNH ẢNH (TẢI ẢNH TỪ TRÊN MÁY) -->
+            <div class="border-t border-neutral-200 pt-6 space-y-5">
+                <div class="flex items-center gap-2.5 pb-3 border-b border-neutral-100">
+                    <div>
+                        <h2 class="font-semibold text-base text-neutral-900">
+                            Lý do và ảnh minh chứng <span class="text-rose-600">*</span>
+                        </h2>
+                        <p class="text-xs text-neutral-500">Mô tả lý do và tải ảnh chụp để được xử lý nhanh hơn</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Lý do tổng thể -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-800 mb-1.5 flex items-center justify-between">
+                            <span>Lý do yêu cầu đổi trả <span class="text-rose-600">*</span></span>
+                            <span class="text-xs text-neutral-500 font-normal">Chọn lý do có sẵn hoặc mô tả chi tiết</span>
+                        </label>
+                        <!-- Dropdown lý do -->
+                        <div class="mb-3">
+                            <select id="selectLyDoRma" onchange="chonLyDoDropdown(this.value)"
+                                    class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11">
+                                <option value="">Chọn lý do phù hợp nhất</option>
+                                <option value="Sản phẩm bị lỗi kỹ thuật, đường chỉ may bị bung rách">Lỗi rách chỉ, sứt đường may, lỗi kỹ thuật sản xuất</option>
+                                <option value="Sản phẩm bị ố bẩn, phai màu hoặc trầy xước khi nhận hàng">Sản phẩm bị ố bẩn, phai màu hoặc trầy xước</option>
+                                <option value="Sản phẩm không vừa kích cỡ (Size), mặc bị chật hoặc rộng">Không vừa kích cỡ, bị chật hoặc rộng, cần đổi size</option>
+                                <option value="Giao sai màu sắc so với đơn hàng đã đặt">Giao sai màu sắc so với đơn hàng đã đặt</option>
+                                <option value="Giao sai mẫu / sai sản phẩm so với đơn hàng đã đặt">Giao sai mẫu / sai sản phẩm so với đơn hàng</option>
+                                <option value="Giao thiếu món / thiếu chi tiết trong gói Combo">Giao thiếu món / thiếu sản phẩm trong gói Combo</option>
+                                <option value="Hàng bị móp méo, hư hỏng trong quá trình vận chuyển">Hàng bị móp méo, hư hỏng trong quá trình vận chuyển</option>
+                                <option value="Sản phẩm thực tế khác biệt đáng kể so với hình ảnh trên website">Sản phẩm thực tế khác biệt so với hình ảnh mô tả</option>
+                                <option value="KHAC">Lý do khác (nhập chi tiết ở ô bên dưới)</option>
+                            </select>
+                        </div>
+
+                        <!-- Các nút chọn nhanh -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
+                            <button type="button" onclick="chonLyDoNhanh('Sản phẩm bị lỗi kỹ thuật, đường chỉ may bị bung rách')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Bung rách chỉ may
+                            </button>
+                            <button type="button" onclick="chonLyDoNhanh('Sản phẩm không vừa kích cỡ (Size), mặc bị chật hoặc rộng')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Không vừa size
+                            </button>
+                            <button type="button" onclick="chonLyDoNhanh('Giao sai màu sắc hoặc sai mẫu so với đơn đặt hàng')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Giao sai mẫu/màu
+                            </button>
+                            <button type="button" onclick="chonLyDoNhanh('Giao thiếu món trong gói Combo đã mua')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Thiếu món Combo
+                            </button>
+                            <button type="button" onclick="chonLyDoNhanh('Sản phẩm bị ố bẩn hoặc hỏng trong quá trình vận chuyển')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Hỏng do vận chuyển
+                            </button>
+                            <button type="button" onclick="chonLyDoNhanh('Sản phẩm thực tế khác biệt so với mô tả')"
+                                    class="text-left text-sm p-3 rounded border border-neutral-300 hover:border-neutral-900 transition"> Khác mô tả
+                            </button>
+                        </div>
+                        <textarea th:field="*{lyDo}" id="txtLyDo" rows="3" required minlength="5"
+                                  placeholder="Mô tả chi tiết lý do bạn muốn đổi hoặc trả hàng (tối thiểu 5 ký tự)"
+                                  class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 py-2"></textarea>
+                        <span th:if="${#fields.hasErrors('lyDo')}" th:errors="*{lyDo}" class="text-xs text-rose-600 font-semibold block mt-1">Lỗi</span>
+                    </div>
+
+                    <!-- TẢI ẢNH MINH CHỨNG TỪ TRÊN MÁY -->
+                    <div class="space-y-3 pt-4 border-t border-neutral-200">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-sm font-medium text-neutral-800">
+                                Ảnh minh chứng lỗi
+                            </label>
+                            <span id="demAnhTxt" class="text-sm text-neutral-600">
+                                Đã chọn: 0/5 ảnh
+                            </span>
+                        </div>
+
+                        <!-- Khung Dropzone bấm để chọn ảnh từ máy -->
+                        <div class="border border-dashed border-neutral-400 hover:border-neutral-900 rounded p-6 bg-neutral-50 text-center transition cursor-pointer"
+                             onclick="moChonAnhTuMay()">
+                            <input type="file" id="inputAnhMay" name="hinhAnhFiles" multiple accept="image/png, image/jpeg, image/jpg, image/webp" class="hidden" onchange="xuLyChonAnhTuMay(this)">
+                            <div class="font-semibold text-sm text-neutral-900">
+                                Bấm để tải ảnh từ máy tính hoặc điện thoại
+                            </div>
+                            <p class="text-xs text-neutral-600 mt-1">
+                                Định dạng JPG, PNG, WEBP. Tối đa 5 ảnh, mỗi ảnh không quá 10MB
+                            </p>
+                            <button type="button" class="mt-3 px-4 h-9 rounded border border-neutral-900 text-neutral-900 font-semibold text-sm transition inline-flex items-center gap-1.5 pointer-events-none">
+                                Chọn ảnh từ thiết bị
+                            </button>
+                        </div>
+
+                        <!-- Vùng xem trước các ảnh đã chọn (Live Thumbnails Preview) -->
+                        <div id="previewContainer" class="flex items-center gap-3 flex-wrap min-h-0 empty:hidden"></div>
+
+                        <!-- Tùy chọn dán link ảnh bổ sung -->
+                        <div class="pt-2">
+                            <details class="text-xs group">
+                                <summary class="cursor-pointer font-medium text-neutral-600 hover:text-neutral-900 select-none flex items-center gap-1">
+                                    <i class="fa-solid fa-chevron-right text-xs group-open:rotate-90 transition"></i>
+                                    Hoặc dán liên kết ảnh minh chứng nếu có sẵn
+                                </summary>
+                                <div class="mt-2 pl-4">
+                                    <input type="text" th:field="*{hinhAnhMinhChung}"
+                                           placeholder="Dán liên kết ảnh, ví dụ https://i.imgur.com/xyz.jpg"
+                                           class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11" />
+                                </div>
+                            </details>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 6: ĐIỀU KHOẢN VÀ NÚT XÁC NHẬN GỬI YÊU CẦU -->
+            <div class="border-t border-neutral-200 pt-6 space-y-4">
+                <div class="p-4 rounded bg-neutral-50 text-neutral-700 text-sm space-y-1">
+                    <div class="font-semibold text-neutral-900">
+                        Cam kết đổi trả của Simplain
+                    </div>
+                    <p>&bull; Sản phẩm chưa qua sử dụng, chưa giặt ủi, còn nguyên tem mác và bao bì đóng gói.</p>
+                    <p>&bull; Nhân viên giao vận của Simplain sẽ đến tận địa chỉ của bạn để nhận hàng hoàn.</p>
+                </div>
+
+                <div class="flex items-center justify-between pt-2 flex-wrap gap-3">
+                    <a th:href="@{'/khach-hang/don-hang/' + ${donHangInfo.donHang.maDonHang}}"
+                       class="px-5 h-12 inline-flex items-center rounded border border-neutral-900 text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition">
+                        Hủy, quay lại đơn hàng
+                    </a>
+
+                    <button type="submit"
+                            class="px-8 h-12 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition flex items-center gap-2 cursor-pointer">
+                        Gửi yêu cầu đổi trả
+                    </button>
+                </div>
+            </div>
+        </form>
+    </main>
+
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+
+    <!-- SCRIPT TƯƠNG TÁC GIAO DIỆN CHUẨN SHOPEE (ĐỘC LẬP & AN TOÀN) -->
+    <script>
+        // =========================================================================
+        // 1. TỰ ĐỘNG ĐỒNG BỘ HÌNH THỨC ĐỔI TRẢ VÀ THÔNG TIN HOÀN TIỀN
+        // =========================================================================
+        function dongBoHinhThucDoiTraTongThe() {
+            const khoiNganHang = document.getElementById('khoi-thong-tin-ngan-hang');
+            const inputsNganHang = document.querySelectorAll('.input-ngan-hang');
+            const checkedBoxes = document.querySelectorAll('.chk-doi-tra-item:checked');
+            const inputLoaiDoiTra = document.getElementById('inputLoaiDoiTra');
+
+            const viewChuaChon = document.getElementById('view-chua-chon-sp');
+            const viewDoi = document.getElementById('view-hinh-thuc-doi');
+            const viewHoan = document.getElementById('view-hinh-thuc-hoan');
+            const viewHonHop = document.getElementById('view-hinh-thuc-hon-hop');
+
+            if (checkedBoxes.length === 0) {
+                if (viewChuaChon) viewChuaChon.style.display = '';
+                if (viewDoi) viewDoi.style.display = 'none';
+                if (viewHoan) viewHoan.style.display = 'none';
+                if (viewHonHop) viewHonHop.style.display = 'none';
+                if (khoiNganHang) khoiNganHang.style.display = 'none';
+                inputsNganHang.forEach(input => input.removeAttribute('required'));
+                if (inputLoaiDoiTra) inputLoaiDoiTra.value = 'DOI_HANG';
+                return;
+            }
+
+            if (viewChuaChon) viewChuaChon.style.display = 'none';
+
+            let coItemHoan = false;
+            let coItemDoi = false;
+
+            checkedBoxes.forEach(chk => {
+                const idx = chk.getAttribute('data-index');
+                const rHoan = document.getElementById('radio-action-hoan-' + idx);
+                if (rHoan && rHoan.checked) {
+                    coItemHoan = true;
+                } else {
+                    coItemDoi = true;
+                }
+            });
+
+            let xacDinhLoai = 'DOI_HANG';
+            if (coItemDoi && coItemHoan) {
+                xacDinhLoai = 'HON_HOP';
+                if (viewHonHop) viewHonHop.style.display = '';
+                if (viewDoi) viewDoi.style.display = 'none';
+                if (viewHoan) viewHoan.style.display = 'none';
+            } else if (coItemHoan) {
+                xacDinhLoai = 'TRA_HANG_HOAN_TIEN';
+                if (viewHoan) viewHoan.style.display = '';
+                if (viewDoi) viewDoi.style.display = 'none';
+                if (viewHonHop) viewHonHop.style.display = 'none';
+            } else {
+                xacDinhLoai = 'DOI_HANG';
+                if (viewDoi) viewDoi.style.display = '';
+                if (viewHoan) viewHoan.style.display = 'none';
+                if (viewHonHop) viewHonHop.style.display = 'none';
+            }
+
+            if (inputLoaiDoiTra) {
+                inputLoaiDoiTra.value = xacDinhLoai;
+            }
+
+            if (coItemHoan) {
+                if (khoiNganHang) khoiNganHang.style.display = '';
+                inputsNganHang.forEach(input => input.setAttribute('required', 'required'));
+            } else {
+                if (khoiNganHang) khoiNganHang.style.display = 'none';
+                inputsNganHang.forEach(input => input.removeAttribute('required'));
+            }
+        }
+
+        // =========================================================================
+        // 1.1 THAY ĐỔI HÀNH ĐỘNG CHO TỪNG SẢN PHẨM (HỖN HỢP: ĐỔI MÓN NÀY, HOÀN MÓN KIA)
+        // =========================================================================
+        function onItemHanhDongChange(radio) {
+            const idx = radio.getAttribute('data-index');
+            const val = radio.value;
+
+            // Nếu sản phẩm này thuộc gói combo: tự động đồng bộ hình thức cho toàn bộ các món trong cùng gói combo
+            const chk = document.getElementById('chk-item-' + idx);
+            const comboToken = chk ? chk.getAttribute('data-combo-token') : null;
+            if (comboToken && comboToken.trim() !== '') {
+                const sameComboCheckboxes = document.querySelectorAll(`input[type="checkbox"][data-combo-token="${comboToken}"]`);
+                sameComboCheckboxes.forEach(otherChk => {
+                    const otherIdx = otherChk.getAttribute('data-index');
+                    if (otherIdx !== idx) {
+                        const targetRadio = (val === 'DOI_HANG')
+                            ? document.getElementById('radio-action-doi-' + otherIdx)
+                            : document.getElementById('radio-action-hoan-' + otherIdx);
+                        if (targetRadio && !targetRadio.checked && !targetRadio.disabled) {
+                            targetRadio.checked = true;
+                            syncItemHanhDongUI(otherIdx, val);
+                        }
+                    }
+                });
+            }
+
+            syncItemHanhDongUI(idx, val);
+            dongBoHinhThucDoiTraTongThe();
+            capNhatTongTienHoan();
+        }
+
+        function syncItemHanhDongUI(itemIdx, itemVal) {
+            const configBox = document.getElementById('config-item-' + itemIdx);
+            if (configBox) {
+                const blockSku = configBox.querySelector('.block-sku-moi');
+                const selectSku = configBox.querySelector('.select-sku-moi');
+                if (itemVal === 'TRA_HANG_HOAN_TIEN') {
+                    if (blockSku) blockSku.style.display = 'none';
+                    if (selectSku) {
+                        selectSku.disabled = true;
+                        selectSku.removeAttribute('required');
+                    }
+                } else {
+                    if (blockSku) blockSku.style.display = '';
+                    if (selectSku) {
+                        selectSku.disabled = false;
+                        selectSku.setAttribute('required', 'required');
+                    }
+                }
+            }
+        }
+
+        // =========================================================================
+        // 2. TICK CHỌN TỪNG SẢN PHẨM HOẶC CHỌN TẤT CẢ (KÈM NGHIỆP VỤ COMBO & FLASH SALE)
+        // =========================================================================
+        function toggleItemSelection(checkbox) {
+            const isChecked = checkbox.checked;
+            const comboToken = checkbox.getAttribute('data-combo-token');
+
+            // Nghiệp vụ Combo: Mua Combo bắt buộc phải đổi/trả trọn bộ tất cả các món trong Combo
+            if (comboToken && comboToken.trim() !== '') {
+                const comboCheckboxes = document.querySelectorAll(`input[type="checkbox"][data-combo-token="${comboToken}"]`);
+                const anyDisabled = Array.from(comboCheckboxes).some(cb => cb.disabled);
+                if (anyDisabled) {
+                    alert('Gói Combo này có sản phẩm không đủ điều kiện đổi/trả (đã gửi đánh giá hoặc đã bị thất lạc khi giao). Do sản phẩm mua theo Combo bắt buộc phải đổi/trả trọn bộ, gói Combo này hiện không đủ điều kiện để đổi/trả!');
+                    checkbox.checked = false;
+                    return;
+                }
+                comboCheckboxes.forEach(cb => {
+                    cb.checked = isChecked;
+                    applySingleItemSelectionUI(cb);
+                });
+            } else {
+                applySingleItemSelectionUI(checkbox);
+            }
+
+            kiemTraHopLeHinhThucDoiTra();
+            capNhatTongTienHoan();
+        }
+
+        function applySingleItemSelectionUI(checkbox) {
+            const index = checkbox.getAttribute('data-index');
+            const container = document.getElementById('container-item-' + index);
+            const configBox = document.getElementById('config-item-' + index);
+            const radioHoan = document.getElementById('radio-action-hoan-' + index);
+            const laHoanTienItem = radioHoan && radioHoan.checked;
+
+            if (checkbox.checked) {
+                if (container) {
+                    container.classList.add('border-blue-500', 'bg-blue-50/30');
+                    container.classList.remove('border-slate-200', 'bg-white');
+                }
+                if (configBox) {
+                    configBox.style.display = '';
+                    const blockSku = configBox.querySelector('.block-sku-moi');
+                    const selectSku = configBox.querySelector('.select-sku-moi');
+
+                    if (laHoanTienItem) {
+                        if (blockSku) blockSku.style.display = 'none';
+                        if (selectSku) {
+                            selectSku.disabled = true;
+                            selectSku.removeAttribute('required');
+                        }
+                    } else {
+                        if (blockSku) blockSku.style.display = '';
+                        if (selectSku) {
+                            selectSku.disabled = false;
+                            selectSku.setAttribute('required', 'required');
+                        }
+                    }
+                }
+            } else {
+                if (container) {
+                    container.classList.remove('border-blue-500', 'bg-blue-50/30');
+                    container.classList.add('border-slate-200', 'bg-white');
+                }
+                if (configBox) {
+                    configBox.style.display = 'none';
+                    const selectSku = configBox.querySelector('.select-sku-moi');
+                    if (selectSku) {
+                        selectSku.disabled = true;
+                        selectSku.removeAttribute('required');
+                    }
+                }
+            }
+            dongBoHinhThucDoiTraTongThe();
+        }
+
+        function onSoLuongThayDoi(sel) {
+            const comboToken = sel.getAttribute('data-combo-token');
+            if (comboToken && comboToken.trim() !== '') {
+                const val = sel.value;
+                document.querySelectorAll(`select.select-so-luong-tra[data-combo-token="${comboToken}"]`).forEach(s => {
+                    s.value = val;
+                });
+            }
+            capNhatTongTienHoan();
+        }
+
+        function kiemTraHopLeHinhThucDoiTra() {
+            const canhBaoFs = document.getElementById('canh-bao-flash-sale-khong-doi-duoc');
+
+            let coFlashSaleKhongDoiDuoc = false;
+            let tenSpFs = '';
+
+            const checkedBoxes = document.querySelectorAll('input[type="checkbox"][data-price]:checked');
+            checkedBoxes.forEach(cb => {
+                const loaiHang = cb.getAttribute('data-loai-hang');
+                const hasFsVariant = cb.getAttribute('data-has-fs-variant') === 'true';
+                if (loaiHang === 'FLASH_SALE' && !hasFsVariant) {
+                    coFlashSaleKhongDoiDuoc = true;
+                    const idx = cb.getAttribute('data-index');
+                    const c = document.getElementById('container-item-' + idx);
+                    if (c) {
+                        const h3 = c.querySelector('h3');
+                        if (h3) tenSpFs = h3.textContent.trim();
+                    }
+                }
+            });
+
+            if (coFlashSaleKhongDoiDuoc) {
+                if (canhBaoFs) {
+                    canhBaoFs.style.display = '';
+                    const msgEl = canhBaoFs.querySelector('.msg-fs');
+                    if (msgEl) {
+                        msgEl.innerHTML = 'Sản phẩm <strong>"' + (tenSpFs || 'Flash Sale') + '"</strong> được mua trong chương trình Flash Sale và hiện <strong>không có biến thể Flash Sale khả dụng để đổi</strong>. Sản phẩm này được cố định hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!';
+                    }
+                }
+            } else {
+                if (canhBaoFs) canhBaoFs.style.display = 'none';
+            }
+            dongBoHinhThucDoiTraTongThe();
+        }
+
+        function toggleChonTatCa(master) {
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][data-price]');
+            checkboxes.forEach(chk => {
+                if (!chk.disabled) {
+                    chk.checked = master.checked;
+                    applySingleItemSelectionUI(chk);
+                }
+            });
+            kiemTraHopLeHinhThucDoiTra();
+            capNhatTongTienHoan();
+        }
+
+        function capNhatTongTienHoan() {
+            let tongTien = 0;
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][data-price]');
+            checkboxes.forEach(chk => {
+                if (chk.checked) {
+                    const idx = chk.getAttribute('data-index');
+                    const rHoan = document.getElementById('radio-action-hoan-' + idx);
+                    const isHoan = rHoan ? rHoan.checked : false;
+                    if (isHoan) {
+                        const price = parseFloat(chk.getAttribute('data-price')) || 0;
+                        const qtySelect = document.getElementById('qty-item-' + idx);
+                        const qty = qtySelect ? parseInt(qtySelect.value) || 1 : 1;
+                        tongTien += (price * qty);
+                    }
+                }
+            });
+
+            const txtHoan = document.getElementById('soTienHoanHienThi');
+            if (txtHoan) {
+                txtHoan.textContent = new Intl.NumberFormat('vi-VN').format(tongTien) + ' đ';
+            }
+        }
+
+        // =========================================================================
+        // 3. LÝ DO ĐỔI TRẢ (DROPDOWN + QUICK BUTTONS)
+        // =========================================================================
+        function chonLyDoDropdown(val) {
+            const txt = document.getElementById('txtLyDo');
+            if (!txt) return;
+            if (val && val !== 'KHAC') {
+                txt.value = val;
+            } else if (val === 'KHAC') {
+                txt.focus();
+            }
+        }
+
+        function chonLyDoNhanh(text) {
+            const txt = document.getElementById('txtLyDo');
+            const sel = document.getElementById('selectLyDoRma');
+            if (txt) {
+                txt.value = text;
+                txt.focus();
+            }
+            if (sel) {
+                let found = false;
+                for (let i = 0; i < sel.options.length; i++) {
+                    if (sel.options[i].value === text) {
+                        sel.selectedIndex = i;
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) {
+                    sel.value = 'KHAC';
+                }
+            }
+        }
+
+        // =========================================================================
+        // 4. QUẢN LÝ ĐỊA CHỈ: SỔ ĐỊA CHỈ & DROPDOWN 3 CẤP
+        // =========================================================================
+        function chonDiaChiTuSo(sel) {
+            const opt = sel.options[sel.selectedIndex];
+            if (!opt) return;
+
+            const val = opt.value;
+            const elTen = document.getElementById('txtTenNguoiNhan');
+            const elSdt = document.getElementById('txtSoDienThoaiNhan');
+            const elDiaChiFull = document.getElementById('txtDiaChiNhanHang');
+            const elChiTiet = document.getElementById('txtDiaChiChiTietRma');
+            const elTinh = document.getElementById('selectTinhRma');
+            const elHuyen = document.getElementById('selectHuyenRma');
+            const elXa = document.getElementById('selectXaRma');
+
+            if (val === 'don_cu') {
+                const ten = opt.getAttribute('data-ten') || '';
+                const sdt = opt.getAttribute('data-sdt') || '';
+                const diachi = opt.getAttribute('data-diachi') || '';
+                dungDiaChiDonCu(ten, sdt, diachi);
+            } else if (val.startsWith('dc_')) {
+                const ten = opt.getAttribute('data-ten') || '';
+                const sdt = opt.getAttribute('data-sdt') || '';
+                const tinh = opt.getAttribute('data-tinh') || '';
+                const huyen = opt.getAttribute('data-huyen') || '';
+                const xa = opt.getAttribute('data-xa') || '';
+                const chitiet = opt.getAttribute('data-chitiet') || '';
+                const diachi = opt.getAttribute('data-diachi') || '';
+
+                if (elTen) elTen.value = ten;
+                if (elSdt) elSdt.value = sdt;
+                if (elChiTiet) elChiTiet.value = chitiet;
+                if (elDiaChiFull) elDiaChiFull.value = diachi;
+
+                if (elTinh && tinh) {
+                    elTinh.value = tinh;
+                    if (typeof napQuanHuyen === 'function') {
+                        napQuanHuyen(elTinh, elHuyen, elXa, tinh, huyen, xa);
+                    }
+                }
+            } else if (val === 'nhap_moi') {
+                if (elChiTiet) elChiTiet.value = '';
+                if (elDiaChiFull) elDiaChiFull.value = '';
+                if (elTen) elTen.focus();
+            }
+        }
+
+        function dungDiaChiDonCu(ten, sdt, diachi) {
+            const elTen = document.getElementById('txtTenNguoiNhan');
+            const elSdt = document.getElementById('txtSoDienThoaiNhan');
+            const elDiaChiFull = document.getElementById('txtDiaChiNhanHang');
+
+            if (elTen && ten) elTen.value = ten;
+            if (elSdt && sdt) elSdt.value = sdt;
+            if (elDiaChiFull && diachi) elDiaChiFull.value = diachi;
+
+            if (diachi) {
+                phanTichVaNapDiaChiCu(diachi);
+            }
+        }
+
+        function phanTichVaNapDiaChiCu(diachi) {
+            if (!diachi) return;
+            const elTinh = document.getElementById('selectTinhRma');
+            const elHuyen = document.getElementById('selectHuyenRma');
+            const elXa = document.getElementById('selectXaRma');
+            const elChiTiet = document.getElementById('txtDiaChiChiTietRma');
+
+            if (!elTinh || !elHuyen || !elXa) return;
+
+            const parts = diachi.split(',').map(p => p.trim()).filter(Boolean);
+            if (parts.length >= 3 && typeof DULIEU_HANH_CHINH_VN !== 'undefined') {
+                const tinhStr = parts[parts.length - 1];
+                const huyenStr = parts[parts.length - 2];
+                const xaStr = parts.length >= 4 ? parts[parts.length - 3] : '';
+                const chiTietStr = parts.slice(0, parts.length >= 4 ? parts.length - 3 : parts.length - 2).join(', ');
+
+                // Tìm tỉnh khớp
+                const matchTinh = DULIEU_HANH_CHINH_VN.find(t => 
+                    tinhStr.toLowerCase().includes(t.name.toLowerCase()) || t.name.toLowerCase().includes(tinhStr.toLowerCase())
+                );
+
+                if (matchTinh) {
+                    elTinh.value = matchTinh.name;
+                    if (typeof napQuanHuyen === 'function') {
+                        napQuanHuyen(elTinh, elHuyen, elXa, matchTinh.name, huyenStr, xaStr);
+                    }
+                    if (elChiTiet) elChiTiet.value = chiTietStr || diachi;
+                    return;
+                }
+            }
+
+            // Fallback nếu không tách được
+            if (elChiTiet) elChiTiet.value = diachi;
+        }
+
+        function capNhatDiaChiRmaDayDu() {
+            const elTinh = document.getElementById('selectTinhRma');
+            const elHuyen = document.getElementById('selectHuyenRma');
+            const elXa = document.getElementById('selectXaRma');
+            const elChiTiet = document.getElementById('txtDiaChiChiTietRma');
+            const elDiaChiFull = document.getElementById('txtDiaChiNhanHang');
+
+            if (!elDiaChiFull) return;
+
+            const chiTiet = elChiTiet ? elChiTiet.value.trim() : '';
+            const xa = (elXa && elXa.value) ? elXa.value.trim() : '';
+            const huyen = (elHuyen && elHuyen.value) ? elHuyen.value.trim() : '';
+            const tinh = (elTinh && elTinh.value) ? elTinh.value.trim() : '';
+
+            const parts = [];
+            if (chiTiet) parts.push(chiTiet);
+            if (xa) parts.push(xa);
+            if (huyen) parts.push(huyen);
+            if (tinh) parts.push(tinh);
+
+            if (parts.length > 0) {
+                elDiaChiFull.value = parts.join(', ');
+            }
+        }
+
+        // =========================================================================
+        // 5. QUẢN LÝ FILE ẢNH TẢI LÊN TỪ THIẾT BỊ (TỰ ĐỘNG NÉN CANVAS CHỐNG LỖI 413)
+        // =========================================================================
+        let dtImages = new DataTransfer();
+
+        /**
+         * Nén ảnh thông minh phía Client bằng HTML5 Canvas:
+         * Giảm kích thước ảnh xuống tối đa 1600px và nén JPEG chất lượng 0.82
+         * Giúp giảm kích thước ảnh từ 5-10MB xuống còn ~250-400KB, ngăn chặn triệt để lỗi HTTP 413.
+         */
+        async function nenAnhTuMay(file) {
+            // Nếu file đã rất nhỏ (dưới 800KB) thì giữ nguyên
+            if (file.size <= 800 * 1024 && (file.type === 'image/jpeg' || file.type === 'image/png' || file.type === 'image/webp')) {
+                return file;
+            }
+
+            return new Promise((resolve) => {
+                const img = new Image();
+                const url = URL.createObjectURL(file);
+                img.onload = () => {
+                    URL.revokeObjectURL(url);
+                    const MAX_WIDTH = 1600;
+                    const MAX_HEIGHT = 1600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height = Math.round((height * MAX_WIDTH) / width);
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width = Math.round((width * MAX_HEIGHT) / height);
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    canvas.toBlob(
+                        (blob) => {
+                            if (!blob) {
+                                resolve(file);
+                                return;
+                            }
+                            const tenFileMoi = file.name.replace(/\.[^/.]+$/, '') + '.jpg';
+                            const fileNen = new File([blob], tenFileMoi, {
+                                type: 'image/jpeg',
+                                lastModified: Date.now()
+                            });
+                            resolve(fileNen);
+                        },
+                        'image/jpeg',
+                        0.82
+                    );
+                };
+                img.onerror = () => {
+                    URL.revokeObjectURL(url);
+                    resolve(file);
+                };
+                img.src = url;
+            });
+        }
+
+        function moChonAnhTuMay() {
+            const inputAnh = document.getElementById('inputAnhMay');
+            if (inputAnh) {
+                inputAnh.disabled = false;
+                inputAnh.click();
+            }
+        }
+
+        async function xuLyChonAnhTuMay(input) {
+            const files = Array.from(input.files);
+            if (!files || files.length === 0) return;
+
+            if (dtImages.items.length + files.length > 5) {
+                alert('Bạn chỉ có thể chọn tối đa 5 hình ảnh minh chứng!');
+                input.files = dtImages.files;
+                return;
+            }
+
+            const demAnh = document.getElementById('demAnhTxt');
+            if (demAnh) demAnh.textContent = 'Đang tối ưu dung lượng ảnh...';
+
+            for (const file of files) {
+                if (!file.type.startsWith('image/')) {
+                    alert('Tệp "' + file.name + '" không phải là file ảnh hợp lệ!');
+                    continue;
+                }
+                if (file.size > 25 * 1024 * 1024) {
+                    alert('Tệp "' + file.name + '" vượt quá dung lượng tối đa 25MB!');
+                    continue;
+                }
+
+                try {
+                    const fileDaNen = await nenAnhTuMay(file);
+                    dtImages.items.add(fileDaNen);
+                } catch (e) {
+                    dtImages.items.add(file);
+                }
+            }
+
+            input.files = dtImages.files;
+            capNhatGiaoDienPreview();
+        }
+
+        function xoaAnhPreview(index) {
+            const newDt = new DataTransfer();
+            for (let i = 0; i < dtImages.files.length; i++) {
+                if (i !== index) {
+                    newDt.items.add(dtImages.files[i]);
+                }
+            }
+            dtImages = newDt;
+            const input = document.getElementById('inputAnhMay');
+            if (input) {
+                input.files = dtImages.files;
+            }
+            capNhatGiaoDienPreview();
+        }
+
+        function capNhatGiaoDienPreview() {
+            const previewContainer = document.getElementById('previewContainer');
+            const demAnh = document.getElementById('demAnhTxt');
+            const form = document.getElementById('formDoiTra');
+            if (!previewContainer) return;
+
+            previewContainer.innerHTML = '';
+            const total = dtImages.files.length;
+            if (demAnh) {
+                demAnh.textContent = `Đã chọn: ${total}/5 ảnh`;
+            }
+
+            if (form) {
+                if (total > 0) {
+                    form.setAttribute('enctype', 'multipart/form-data');
+                } else {
+                    form.removeAttribute('enctype');
+                    form.setAttribute('enctype', 'application/x-www-form-urlencoded');
+                }
+            }
+
+            for (let i = 0; i < total; i++) {
+                const file = dtImages.files[i];
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const card = document.createElement('div');
+                    card.className = 'relative group w-24 h-24 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-100 shadow-2xs shrink-0';
+                    card.innerHTML = `
+                        <img loading="lazy" decoding="async" src="${e.target.result}" class="w-full h-full object-cover" alt="Preview ảnh ${i+1}">
+                        <button type="button" onclick="xoaAnhPreview(${i})"
+                                class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xs shadow-md transition"
+                                title="Xóa ảnh này">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                        <div class="absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] text-center truncate px-1 py-0.5">
+                            ${file.name}
+                        </div>
+                    `;
+                    previewContainer.appendChild(card);
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // =========================================================================
+        // 6. KHỞI TẠO VÀ VALIDATE TRƯỚC KHI SUBMIT
+        // =========================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            // Khởi tạo cụm Dropdown Tỉnh -> Huyện -> Xã
+            if (typeof khoiTaoDropdownDiaChi === 'function') {
+                khoiTaoDropdownDiaChi('selectTinhRma', 'selectHuyenRma', 'selectXaRma');
+            }
+
+            // Gán sự kiện thay đổi trên các dropdown địa chỉ để tự động ghép địa chỉ đầy đủ
+            const selTinh = document.getElementById('selectTinhRma');
+            const selHuyen = document.getElementById('selectHuyenRma');
+            const selXa = document.getElementById('selectXaRma');
+            if (selTinh) selTinh.addEventListener('change', capNhatDiaChiRmaDayDu);
+            if (selHuyen) selHuyen.addEventListener('change', capNhatDiaChiRmaDayDu);
+            if (selXa) selXa.addEventListener('change', capNhatDiaChiRmaDayDu);
+
+            // Nạp dữ liệu địa chỉ ban đầu từ Sổ địa chỉ (hoặc đơn gốc)
+            const selSoDiaChi = document.getElementById('selectSoDiaChi');
+            if (selSoDiaChi) {
+                chonDiaChiTuSo(selSoDiaChi);
+            }
+
+            // Tự động đồng bộ trạng thái hiển thị hình thức đổi/trả tổng thể
+            dongBoHinhThucDoiTraTongThe();
+
+            // Kiểm tra các item đã được tick sẵn
+            const checkboxes = document.querySelectorAll('input[type="checkbox"][data-price]');
+            checkboxes.forEach(chk => {
+                if (chk.checked) {
+                    toggleItemSelection(chk);
+                }
+            });
+            capNhatTongTienHoan();
+
+            // Validate khắt khe khi submit form
+            const form = document.getElementById('formDoiTra');
+            if (form) {
+                // Mặc định form bắt đầu bằng urlencoded tiêu chuẩn, chỉ chuyển multipart khi có ảnh thực tế
+                form.setAttribute('enctype', 'application/x-www-form-urlencoded');
+
+                form.addEventListener('submit', function(e) {
+                    // 1. Kiểm tra ít nhất 1 sản phẩm được tick chọn
+                    const hasSelected = Array.from(checkboxes).some(chk => chk.checked);
+                    if (!hasSelected) {
+                        e.preventDefault();
+                        alert('Vui lòng tick chọn ít nhất một sản phẩm cần đổi/trả!');
+                        const firstChk = checkboxes[0];
+                        if (firstChk) firstChk.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        return false;
+                    }
+
+                    // 1.0. Kiểm tra sản phẩm đã đánh giá không được chọn đổi/trả
+                    for (const chk of checkboxes) {
+                        if (chk.checked && chk.getAttribute('data-da-danh-gia') === 'true') {
+                            e.preventDefault();
+                            alert('Sản phẩm đã gửi đánh giá chất lượng sản phẩm không đủ điều kiện đổi/trả theo chính sách của SIMPLAIN!');
+                            return false;
+                        }
+                    }
+
+                    // 1.1. Kiểm tra quy tắc gói Combo: Nếu tick 1 món trong Combo, bắt buộc phải tick đủ tất cả các món trong Combo!
+                    const comboTokensSelected = new Set();
+                    checkboxes.forEach(chk => {
+                        if (chk.checked) {
+                            const ct = chk.getAttribute('data-combo-token');
+                            if (ct && ct.trim() !== '') {
+                                comboTokensSelected.add(ct);
+                            }
+                        }
+                    });
+
+                    for (const ct of comboTokensSelected) {
+                        const allComboItems = document.querySelectorAll(`input[type="checkbox"][data-combo-token="${ct}"]`);
+                        const checkedComboItems = document.querySelectorAll(`input[type="checkbox"][data-combo-token="${ct}"]:checked`);
+                        if (checkedComboItems.length < allComboItems.length) {
+                            e.preventDefault();
+                            alert('Sản phẩm thuộc gói Combo bắt buộc phải đổi/trả trọn bộ tất cả các món trong Combo (' + allComboItems.length + ' món)! Bạn vui lòng tick chọn đầy đủ các sản phẩm của gói Combo này.');
+                            return false;
+                        }
+                    }
+
+                    const loai = document.getElementById('inputLoaiDoiTra')?.value || document.querySelector('input[name="loaiDoiTra"]')?.value || 'DOI_HANG';
+
+                    // 1.2 & 2. Validate hành động theo từng item (Hỗ trợ Đổi món này, Hoàn tiền món kia)
+                    let hasItemRefund = false;
+                    for (const chk of checkboxes) {
+                        if (chk.checked) {
+                            const idx = chk.getAttribute('data-index');
+                            const rHoan = document.getElementById('radio-action-hoan-' + idx);
+                            const isHoanItem = rHoan ? rHoan.checked : (loai === 'TRA_HANG_HOAN_TIEN');
+                            if (isHoanItem) {
+                                hasItemRefund = true;
+                            } else {
+                                // Món này là ĐỔI HÀNG -> Kiểm tra ràng buộc Flash Sale & SKU mới
+                                const loaiHang = chk.getAttribute('data-loai-hang');
+                                const hasFsVariant = chk.getAttribute('data-has-fs-variant') === 'true';
+                                if (loaiHang === 'FLASH_SALE' && !hasFsVariant) {
+                                    e.preventDefault();
+                                    alert('Sản phẩm Flash Sale không có biến thể Flash Sale khả dụng để đổi. Vui lòng chuyển sang "Trả hàng & Nhận hoàn tiền" cho sản phẩm này!');
+                                    if (rHoan) {
+                                        rHoan.checked = true;
+                                        onItemHanhDongChange(rHoan);
+                                    }
+                                    return false;
+                                }
+
+                                const configBox = document.getElementById('config-item-' + idx);
+                                const selSku = configBox ? configBox.querySelector('.select-sku-moi') : null;
+                                if (selSku && !selSku.value) {
+                                    e.preventDefault();
+                                    alert('Vui lòng chọn SKU mới (Màu sắc / Kích cỡ) muốn đổi cho tất cả các sản phẩm đã tick chọn!');
+                                    selSku.focus();
+                                    selSku.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                                    return false;
+                                }
+                            }
+                        }
+                    }
+
+                    // 3. Nếu có bất kỳ món nào hoàn tiền: Bắt buộc điền đúng thông tin ngân hàng
+                    if (hasItemRefund || loai === 'TRA_HANG_HOAN_TIEN') {
+                        const txtNH = document.getElementById('txtTenNganHang');
+                        const txtSTK = document.getElementById('txtSoTaiKhoan');
+                        const txtTenChu = document.getElementById('txtTenChuTaiKhoan');
+
+                        if (!txtNH || !txtNH.value.trim()) {
+                            e.preventDefault();
+                            alert('Vui lòng chọn hoặc nhập tên Ngân hàng để nhận tiền hoàn!');
+                            if (txtNH) txtNH.focus();
+                            return false;
+                        }
+                        if (!txtSTK || !/^[0-9]{6,20}$/.test(txtSTK.value.trim())) {
+                            e.preventDefault();
+                            alert('Số tài khoản ngân hàng không hợp lệ (phải từ 6 đến 20 chữ số)!');
+                            if (txtSTK) txtSTK.focus();
+                            return false;
+                        }
+                        if (!txtTenChu || txtTenChu.value.trim().length < 3) {
+                            e.preventDefault();
+                            alert('Vui lòng nhập họ tên chủ tài khoản ngân hàng (tối thiểu 3 ký tự)!');
+                            if (txtTenChu) txtTenChu.focus();
+                            return false;
+                        }
+                    }
+
+                    // 4. Lý do đổi trả tối thiểu 5 ký tự
+                    const txtLyDo = document.getElementById('txtLyDo');
+                    if (!txtLyDo || txtLyDo.value.trim().length < 5) {
+                        e.preventDefault();
+                        alert('Vui lòng chọn hoặc nhập mô tả chi tiết lý do bạn muốn đổi/trả (tối thiểu 5 ký tự)!');
+                        if (txtLyDo) {
+                            txtLyDo.focus();
+                            txtLyDo.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        }
+                        return false;
+                    }
+
+                    // 5. Đồng bộ địa chỉ đầy đủ
+                    capNhatDiaChiRmaDayDu();
+                    const elDiaChiFull = document.getElementById('txtDiaChiNhanHang');
+                    if (!elDiaChiFull || !elDiaChiFull.value.trim()) {
+                        e.preventDefault();
+                        alert('Vui lòng nhập địa chỉ nhận hàng / thu hồi hàng đầy đủ để bàn giao cho shipper!');
+                        if (elDiaChiFull) elDiaChiFull.focus();
+                        return false;
+                    }
+
+                    // 5.5. Cấu hình upload thông minh:
+                    // Nếu KHÔNG có ảnh tải lên: chuyển enctype sang application/x-www-form-urlencoded chuẩn
+                    // Giúp máy chủ xử lý cực nhanh, không phát sinh multipart parts và hoàn toàn không bao giờ chạm giới hạn partCount của Tomcat!
+                    const hasFiles = dtImages && dtImages.files && dtImages.files.length > 0;
+                    const inputAnh = document.getElementById('inputAnhMay');
+                    if (inputAnh) {
+                        inputAnh.disabled = !hasFiles;
+                    }
+                    if (hasFiles) {
+                        form.setAttribute('enctype', 'multipart/form-data');
+                    } else {
+                        form.removeAttribute('enctype');
+                        form.setAttribute('enctype', 'application/x-www-form-urlencoded');
+                    }
+
+                    // 5.6. Tối ưu hóa số lượng form parameters / multipart parts:
+                    // Vô hiệu hóa các trường cấu hình con của những món KHÔNG được tick chọn
+                    checkboxes.forEach(chk => {
+                        if (!chk.checked) {
+                            const idx = chk.getAttribute('data-index');
+                            const configBox = document.getElementById('config-item-' + idx);
+                            if (configBox) {
+                                configBox.querySelectorAll('input, select, textarea').forEach(el => el.disabled = true);
+                            }
+                        }
+                    });
+
+                    // 6. Hiển thị trạng thái đang gửi và khóa nút để tránh bấm đúp
+                    const btnSubmit = form.querySelector('button[type="submit"]');
+                    if (btnSubmit) {
+                        btnSubmit.disabled = true;
+                        btnSubmit.classList.add('opacity-75', 'cursor-not-allowed');
+                        btnSubmit.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang gửi yêu cầu...';
+                    }
+                });
+            }
+        });
+    </script>
+    <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
