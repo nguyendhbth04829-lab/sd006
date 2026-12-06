@@ -50,6 +50,12 @@ public class CuaHangController {
     @Autowired(required = false)
     private FlashSaleService flashSaleService;
 
+    @Autowired(required = false)
+    private vn.fpoly.simplain.repository.ChiTietDonHangRepository chiTietDonHangRepository;
+
+    @Autowired(required = false)
+    private vn.fpoly.simplain.repository.SanPhamRepository sanPhamRepository;
+
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
                              DanhMucService danhMucService,
@@ -65,6 +71,95 @@ public class CuaHangController {
         this.kichThuocService = kichThuocService;
         this.khachHangService = khachHangService;
         this.videoSanPhamService = videoSanPhamService;
+    }
+
+    /**
+     * Trang chủ storefront: hero bộ sưu tập, hàng mới về, flash sale + combo,
+     * bộ sưu tập nổi bật và sản phẩm bán chạy. Trang tất cả sản phẩm vẫn ở /cua-hang.
+     */
+    @GetMapping({"/", "/trang-chu"})
+    public String trangChu(HttpServletRequest request, Model model) {
+        napThongTinKhachHangDangNhap(request, model);
+
+        List<BoSuuTap> boSuuTapDangMo = boSuuTapService.layTatCa().stream()
+                .filter(bst -> Boolean.TRUE.equals(bst.getKichHoat()))
+                .toList();
+        List<BoSuuTap> boSuuTapHero = new ArrayList<>(boSuuTapDangMo.stream()
+                .filter(bst -> bst.getHinhBannerUrl() != null && !bst.getHinhBannerUrl().isBlank())
+                .toList());
+        for (BoSuuTap bst : boSuuTapDangMo) {
+            if (boSuuTapHero.size() >= 5) break;
+            if (!boSuuTapHero.contains(bst)) boSuuTapHero.add(bst);
+        }
+        if (boSuuTapHero.size() > 5) boSuuTapHero = boSuuTapHero.subList(0, 5);
+        model.addAttribute("boSuuTapHero", boSuuTapHero);
+        model.addAttribute("boSuuTapNoiBat", boSuuTapDangMo.size() > 10 ? boSuuTapDangMo.subList(0, 10) : boSuuTapDangMo);
+
+        List<SanPham> sanPhamMoiVe = Collections.emptyList();
+        try {
+            sanPhamMoiVe = sanPhamService.timKiemVaLocStorefront("", null, null, null, null,
+                    "", null, null, "moi-nhat", 0, 12).getContent();
+        } catch (Exception ignored) {
+        }
+        model.addAttribute("sanPhamMoiVe", sanPhamMoiVe);
+        model.addAttribute("sanPhamBanChay", laySanPhamBanChay(12));
+
+        if (flashSaleService != null) {
+            try {
+                model.addAttribute("flashSaleHienTai", flashSaleService.layFlashSaleHienTai());
+            } catch (Exception ignored) {
+                model.addAttribute("flashSaleHienTai", null);
+            }
+        }
+        if (goiComboService != null) {
+            try {
+                model.addAttribute("danhSachComboTrangChu", goiComboService.layDanhSachGoiCombo(
+                        null, true, org.springframework.data.domain.PageRequest.of(0, 4)).getContent());
+            } catch (Exception ignored) {
+                model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
+            }
+        }
+        return "khach-hang/trang-chu";
+    }
+
+    /**
+     * Sản phẩm bán chạy theo tổng số lượng đã bán; nếu chưa đủ thì bổ sung sản phẩm nổi bật.
+     */
+    private List<SanPham> laySanPhamBanChay(int gioiHan) {
+        List<SanPham> ketQua = new ArrayList<>();
+        Set<Long> daCo = new HashSet<>();
+        try {
+            if (chiTietDonHangRepository != null && sanPhamRepository != null) {
+                List<Long> ids = new ArrayList<>();
+                for (Object[] row : chiTietDonHangRepository.findSanPhamBanChayNhat(
+                        org.springframework.data.domain.PageRequest.of(0, gioiHan * 2))) {
+                    if (row != null && row.length > 0 && row[0] instanceof Long id) ids.add(id);
+                }
+                Map<Long, SanPham> theoId = new HashMap<>();
+                for (SanPham sp : sanPhamRepository.findAllById(ids)) theoId.put(sp.getId(), sp);
+                for (Long id : ids) {
+                    SanPham sp = theoId.get(id);
+                    if (sp != null && Boolean.TRUE.equals(sp.getKichHoat()) && ketQua.size() < gioiHan && daCo.add(id)) {
+                        ketQua.add(sp);
+                    }
+                }
+                if (!ketQua.isEmpty()) sanPhamService.lamGiauThongTinHienThi(ketQua);
+            }
+        } catch (Exception ignored) {
+            ketQua.clear();
+            daCo.clear();
+        }
+        if (ketQua.size() < gioiHan) {
+            try {
+                for (SanPham sp : sanPhamService.timKiemVaLocStorefront("", null, null, null, null,
+                        "", null, null, "noi-bat", 0, gioiHan * 2).getContent()) {
+                    if (ketQua.size() >= gioiHan) break;
+                    if (daCo.add(sp.getId())) ketQua.add(sp);
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return ketQua;
     }
 
     /**

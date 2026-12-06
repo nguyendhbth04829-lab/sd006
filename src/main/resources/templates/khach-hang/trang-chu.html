@@ -1,0 +1,844 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simplain — Thời trang nam tối giản</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        * {
+            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    </style>
+</head>
+<body class="bg-white text-neutral-900 min-h-screen flex flex-col">
+
+    <th:block th:replace="~{fragments/header-khach :: header('trang-chu')}"></th:block>
+
+
+    <!-- a) Hero bộ sưu tập: gần full màn hình, tự chuyển 5s -->
+    <section data-hero-bst class="hero-bst relative w-full overflow-hidden bg-neutral-900 text-white"
+             aria-roledescription="carousel" aria-label="Bộ sưu tập nổi bật">
+        <div th:each="bst, it : ${boSuuTapHero}" data-slide th:data-id="${bst.id}"
+             th:with="anh=${bst.hinhBannerUrl != null and !bst.hinhBannerUrl.isBlank() ? bst.hinhBannerUrl : '/images/tam/bo-suu-tap-' + (it.index % 4 + 1) + '.jpg'}"
+             class="absolute inset-0 transition-opacity duration-700 ease-out"
+             th:classappend="${it.first} ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+             role="group" aria-roledescription="slide"
+             th:aria-label="${(it.index + 1) + ' / ' + it.size + ': ' + bst.tenBoSuuTap}"
+             th:aria-hidden="${!it.first}">
+            <img data-anh-hero th:src="${anh}" th:alt="${bst.tenBoSuuTap}"
+                 th:attr="fetchpriority=${it.first} ? 'high' : 'low', loading=${it.first} ? 'eager' : 'lazy'"
+                 th:style="${it.first} ? ('view-transition-name: bst-hero-' + ${bst.id}) : ''"
+                 onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-1.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+                 class="absolute inset-0 w-full h-full object-cover object-[50%_30%]">
+            <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
+            <div class="absolute left-0 bottom-0 w-full max-w-3xl px-4 sm:px-6 lg:px-8 xl:px-12 pb-20 sm:pb-16 space-y-4">
+                <p class="text-xs sm:text-sm tracking-[0.12em] uppercase text-white/85">Bộ sưu tập</p>
+                <h2 class="font-display text-4xl sm:text-6xl lg:text-7xl leading-[1.05] text-white" th:text="${bst.tenBoSuuTap}">Hè năng động</h2>
+                <p class="text-sm sm:text-base text-white/90 max-w-xl"
+                   th:text="${bst.soSanPham > 0 ? bst.soSanPham + ' thiết kế mới, phối sẵn cho mọi ngày.' : 'Những thiết kế tối giản, dễ phối cho mọi ngày.'}">Những thiết kế tối giản, dễ phối cho mọi ngày.</p>
+                <a th:href="@{/bo-suu-tap/{slug}(slug=${bst.duongDanSlug})}"
+                   class="inline-flex items-center gap-2 h-12 px-7 bg-white text-neutral-900 text-sm font-semibold hover:bg-neutral-100 transition">
+                    Mua ngay <i class="fa-solid fa-arrow-right text-xs"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Chưa có bộ sưu tập nào -->
+        <div th:if="${boSuuTapHero == null or boSuuTapHero.isEmpty()}" class="absolute inset-0">
+            <img src="/images/tam/bo-suu-tap-1.jpg" alt="" class="absolute inset-0 w-full h-full object-cover">
+            <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/40 to-transparent"></div>
+            <div class="absolute left-0 bottom-0 px-4 sm:px-6 lg:px-8 xl:px-12 pb-16 space-y-4 max-w-3xl">
+                <h2 class="font-display text-4xl sm:text-6xl text-white">Thời trang nam tối giản</h2>
+                <a href="/cua-hang" class="inline-flex items-center gap-2 h-12 px-7 bg-white text-neutral-900 text-sm font-semibold">Mua ngay <i class="fa-solid fa-arrow-right text-xs"></i></a>
+            </div>
+        </div>
+
+        <!-- Điều khiển: nút trước/sau vuông + thanh tiến trình mảnh (góc dưới phải) -->
+        <div th:if="${boSuuTapHero != null and boSuuTapHero.size() > 1}"
+             class="absolute right-4 sm:right-6 lg:right-8 xl:right-12 bottom-6 sm:bottom-8 flex items-center gap-4 z-10">
+            <div class="hidden sm:flex items-center gap-2">
+                <button type="button" th:each="bst, it : ${boSuuTapHero}" data-thanh
+                        th:aria-label="'Xem bộ sưu tập ' + ${bst.tenBoSuuTap}"
+                        class="relative w-10 h-6 flex items-center cursor-pointer">
+                    <span class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-white/35"></span>
+                    <span class="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-white" style="width:0%"></span>
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" data-hero-truoc aria-label="Bộ sưu tập trước"
+                        class="w-10 h-10 border border-white/60 hover:bg-white hover:text-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-left text-xs"></i>
+                </button>
+                <button type="button" data-hero-sau aria-label="Bộ sưu tập tiếp theo"
+                        class="w-10 h-10 border border-white/60 hover:bg-white hover:text-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-chevron-right text-xs"></i>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <main class="flex-1 w-full pb-4">
+    <!-- b) Mới về -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm mới về" th:if="${sanPhamMoiVe != null and !sanPhamMoiVe.isEmpty()}">
+        <div class="flex items-end justify-between gap-4 mb-6">
+            <h2 class="font-display text-4xl text-neutral-900">Mới về</h2>
+            <a href="/cua-hang?sapXep=moi-nhat" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
+        </div>
+        <div data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
+                <div th:each="sp : ${sanPhamMoiVe}" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
+                    <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
+                </div>
+            </div>
+            <button type="button" data-truoc aria-label="Xem sản phẩm trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <button type="button" data-sau aria-label="Xem sản phẩm tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- c) Flash sale và combo (chuyển từ /cua-hang) -->
+    <!-- ======================================================================= -->
+    <!-- WIDGET: HẠNG NGƯỜI DÙNG & KHO MÃ GIẢM GIÁ (US16 & US27) -->
+    <!-- ======================================================================= -->
+    <!-- SECTION KHUNG GIỜ FLASH SALE & GÓI COMBO KÍCH CẦU -->
+    <!-- ======================================================================= -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Flash sale và combo">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- CỘT 1 (6/12): KHUNG GIỜ FLASH SALE GIÁ SỐC -->
+            <div class="lg:col-span-6 bg-white border border-neutral-200 p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                <!-- Header Flash Sale & Đồng hồ đếm ngược -->
+                <div class="flex flex-wrap items-end justify-between gap-3 border-b border-neutral-200 pb-4">
+                    <div>
+                        <h3 class="font-display text-2xl font-medium text-neutral-900">Flash sale</h3>
+                        <p class="text-sm text-neutral-500"
+                           th:text="${flashSaleHienTai != null ? flashSaleHienTai.tieuDe : 'Giá ưu đãi trong khung giờ giới hạn'}">
+                            Giá ưu đãi hôm nay
+                        </p>
+                    </div>
+
+                    <!-- Countdown Timer -->
+                    <div th:if="${flashSaleHienTai != null and flashSaleHienTai.thoiGianKetThuc != null}"
+                         id="boxCountdownFlashSale"
+                         th:data-end="${flashSaleHienTai.thoiGianKetThuc}"
+                         class="flex items-center gap-1 text-sm text-neutral-700">
+                        <span class="text-xs text-neutral-500 mr-1">Kết thúc sau</span>
+                        <span id="flashSaleHours" class="price text-base text-neutral-900">00</span>
+                        <span class="text-neutral-400">:</span>
+                        <span id="flashSaleMins" class="price text-base text-neutral-900">00</span>
+                        <span class="text-neutral-400">:</span>
+                        <span id="flashSaleSecs" class="price text-base text-neutral-900">00</span>
+                    </div>
+                </div>
+
+                <!-- Danh sách sản phẩm Flash Sale -->
+                <div>
+                    <!-- Khi có sản phẩm tham gia Flash Sale -->
+                    <div th:if="${flashSaleHienTai != null and flashSaleHienTai.danhSachChiTiet != null and !flashSaleHienTai.danhSachChiTiet.isEmpty()}"
+                         class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div th:each="fsItem, iter : ${flashSaleHienTai.danhSachChiTiet}" th:if="${iter.index < 4}"
+                             class="p-3 border border-neutral-200 hover:border-neutral-400 transition flex flex-col justify-between group">
+                            <div class="flex gap-3 items-center">
+                                <a th:href="${fsItem.maSanPhamId != null ? ('/cua-hang/san-pham/' + fsItem.maSanPhamId + '?bienTheId=' + fsItem.maBienTheId) : '/cua-hang'}"
+                                   class="flex-shrink-0">
+                                    <img loading="lazy" decoding="async" th:src="${fsItem.anhDaiDienUrl != null ? fsItem.anhDaiDienUrl : '/images/tam/san-pham.jpg'}"
+                                         class="w-16 h-20 object-cover bg-white border border-neutral-200"
+                                         onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                                </a>
+                                <div class="flex-1 min-w-0 space-y-1">
+                                    <a th:href="${fsItem.maSanPhamId != null ? ('/cua-hang/san-pham/' + fsItem.maSanPhamId + '?bienTheId=' + fsItem.maBienTheId) : '/cua-hang'}"
+                                       class="text-sm font-medium text-neutral-900 hover:underline truncate block"
+                                       th:text="${fsItem.tenSanPham}">Tên sản phẩm</a>
+                                    <div class="text-xs text-neutral-500 flex items-center gap-2 flex-wrap">
+                                        <span class="inline-flex items-center gap-1 text-xs text-neutral-500">
+                                            <span th:if="${fsItem.maMauHex != null}" class="w-3 h-3 rounded-full border border-neutral-300 flex-shrink-0"
+                                                  th:style="'background-color: ' + ${fsItem.maMauHex}"></span>
+                                            <span th:text="${fsItem.tenMauSac}">Đen</span>
+                                        </span>
+                                        <span class="inline-flex items-center text-xs font-medium text-neutral-700"
+                                              th:text="${fsItem.tenKichThuoc}">L</span>
+                                    </div>
+                                    <div class="flex items-baseline gap-1.5 flex-wrap">
+                                        <span class="price text-sm text-red-700"
+                                              th:text="${#numbers.formatDecimal(fsItem.giaFlashSale, 0, 'POINT', 0, 'COMMA') + ' đ'}">99.000 đ</span>
+                                        <span class="text-xs text-neutral-500 line-through"
+                                              th:text="${#numbers.formatDecimal(fsItem.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}">199.000 đ</span>
+                                    </div>
+
+                                    <!-- Progress bar số lượng mở bán -->
+                                    <div class="space-y-1 pt-1">
+                                        <div class="w-full bg-neutral-100 h-1 overflow-hidden">
+                                            <div class="bg-neutral-900 h-full"
+                                                 th:style="'width: ' + ${fsItem.phanTramDaBan != null ? fsItem.phanTramDaBan : 30} + '%'"></div>
+                                        </div>
+                                        <div class="text-xs text-neutral-500 flex justify-between">
+                                            <span>Đã bán <span th:text="${fsItem.soLuongDaBan}">0</span>/<span th:text="${fsItem.soLuongMoBan}">10</span></span>
+                                            <span class="text-red-700 font-medium" th:text="'-' + ${fsItem.phanTramGiamGia} + '%'">-40%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Nút thao tác Săn Ngay Flash Sale -->
+                            <div class="mt-3 pt-3 border-t border-neutral-200 flex items-center gap-2">
+                                <button type="button" th:if="${fsItem.soLuongMoBan > (fsItem.soLuongDaBan != null ? fsItem.soLuongDaBan : 0)}"
+                                        th:onclick="'sanFlashSaleNhanh(' + ${fsItem.maBienTheId} + ', this)'"
+                                        class="flex-1 h-10 px-5 bg-neutral-900 hover:bg-black text-white font-medium text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                    <span>Mua ngay</span>
+                                </button>
+                                <button type="button" th:unless="${fsItem.soLuongMoBan > (fsItem.soLuongDaBan != null ? fsItem.soLuongDaBan : 0)}"
+                                        disabled
+                                        class="flex-1 h-10 px-5 border border-neutral-300 text-neutral-500 font-medium text-sm flex items-center justify-center gap-2 cursor-not-allowed">
+                                    <span>Hết hàng</span>
+                                </button>
+                                <a th:href="${fsItem.maSanPhamId != null ? ('/cua-hang/san-pham/' + fsItem.maSanPhamId + '?bienTheId=' + fsItem.maBienTheId) : '/cua-hang'}"
+                                   class="w-10 h-10 border border-neutral-300 hover:border-neutral-900 text-neutral-500 hover:text-neutral-900 flex items-center justify-center text-xs transition"
+                                   title="Xem chi tiết biến thể">
+                                    <i class="fa-solid fa-arrow-up-right-from-square text-xs"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Khi chưa có đợt Flash Sale đang diễn ra -->
+                    <div th:if="${flashSaleHienTai == null or flashSaleHienTai.danhSachChiTiet == null or flashSaleHienTai.danhSachChiTiet.isEmpty()}"
+                         class="text-center py-10 space-y-2">
+                        <h4 class="text-base font-semibold text-neutral-900">Flash sale sẽ trở lại sớm</h4>
+                        <p class="text-sm text-neutral-500 max-w-sm mx-auto">
+                            Các khung giờ giảm giá tiếp theo sẽ hiển thị tại đây.</p>
+                    </div>
+                </div>
+
+                <!-- Footer Flash Sale -->
+                <div class="pt-4 flex items-center justify-between border-t border-neutral-200 text-sm">
+                    <span class="text-neutral-500">Số lượng mở bán có hạn</span>
+                    <a href="/cua-hang" class="text-blue-600 hover:text-blue-700 font-medium transition underline underline-offset-4">Xem thêm sản phẩm</a>
+                </div>
+            </div>
+
+            <!-- CỘT 2 (6/12): GÓI COMBO KÍCH CẦU ƯU ĐÃI -->
+            <div class="lg:col-span-6 bg-white border border-neutral-200 p-5 sm:p-6 flex flex-col justify-between space-y-5">
+                <!-- Header Combo -->
+                <div class="flex items-end justify-between gap-3 border-b border-neutral-200 pb-4">
+                    <div>
+                        <h3 class="font-display text-2xl font-medium text-neutral-900">Combo</h3>
+                        <p class="text-sm text-neutral-500">Tự chọn số món quy định, mua cùng một mức giá.</p>
+                    </div>
+                    <a href="/gio-hang" class="text-sm font-medium text-blue-600 hover:text-blue-700 underline underline-offset-4 transition">Giỏ hàng</a>
+                </div>
+
+                
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" th:if="${danhSachComboTrangChu != null and !danhSachComboTrangChu.isEmpty()}">
+                    <div th:each="cb : ${danhSachComboTrangChu}"
+                         class="p-4 border border-neutral-200 hover:border-neutral-400 transition flex flex-col justify-between space-y-3">
+                        
+                        <div class="space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="font-mono text-xs text-neutral-500"
+                                      th:text="${cb.maCombo}">COMBO-01</span>
+                                <span class="price text-sm text-red-700"
+                                      th:text="${#numbers.formatDecimal(cb.giaCombo, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                    299.000 đ
+                                </span>
+                            </div>
+                            <h4 class="text-sm font-semibold text-neutral-900 line-clamp-1" th:text="${cb.tenCombo}">Combo 3 Áo Thun Nam</h4>
+                            <p class="text-xs text-neutral-500">
+                                Quy định: <strong class="text-neutral-900 font-medium" th:text="${'Tự chọn ' + cb.soMonQuyDinh + ' món'}">Tự chọn 3 món</strong>
+                            </p>
+
+                            <!-- Ảnh các sản phẩm áp dụng trong combo -->
+                            <div class="flex items-center gap-1 overflow-x-auto py-1">
+                                <div th:each="sp : ${cb.danhSachSanPham}" class="relative flex-shrink-0" th:title="${sp.tenSanPham}">
+                                    <img loading="lazy" decoding="async" th:src="${sp.anhDaiDienUrl != null ? sp.anhDaiDienUrl : '/images/tam/san-pham.jpg'}"
+                                         class="w-8 h-10 object-cover bg-white border border-neutral-200"
+                                         onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Nút Thao tác -->
+                        <div class="pt-3 border-t border-neutral-200 flex items-center justify-end gap-3">
+                            <button type="button"
+                                    th:onclick="'themNhanhGoiCombo(' + ${cb.id} + ')'"
+                                    class="h-10 px-4 border border-neutral-400 hover:border-neutral-900 text-neutral-900 text-sm font-medium transition flex items-center gap-1 cursor-pointer"
+                                    title="Tự động chọn các SKU còn hàng thêm vào giỏ">
+                                Chọn nhanh
+                            </button>
+                            <button type="button"
+                                    th:onclick="'moModalChonCombo(' + ${cb.id} + ')'"
+                                    class="h-10 px-5 bg-neutral-900 hover:bg-black text-white text-sm font-medium transition flex items-center gap-1 cursor-pointer">
+                                Chọn món và mua
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nếu chưa có combo nào -->
+                <div th:if="${danhSachComboTrangChu == null or #lists.isEmpty(danhSachComboTrangChu)}" class="text-center py-8 text-neutral-500 text-sm space-y-1">
+                    <p>Hiện chưa có combo nào. Vui lòng quay lại sau.</p>
+                </div>
+
+                <!-- Footer Combo -->
+                <div class="pt-4 flex items-center justify-between border-t border-neutral-200 text-sm">
+                    <span class="text-neutral-500">
+                        Giá combo được áp dụng khi chọn đủ số món
+                    </span>
+                    <a href="/gio-hang" class="text-blue-600 hover:text-blue-700 font-medium transition underline underline-offset-4">Xem giỏ hàng</a>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- d) Bộ sưu tập nổi bật -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Bộ sưu tập nổi bật" th:if="${boSuuTapNoiBat != null and !boSuuTapNoiBat.isEmpty()}">
+        <div class="flex items-end justify-between gap-4 mb-6">
+            <h2 class="font-display text-4xl text-neutral-900">Bộ sưu tập nổi bật</h2>
+            <a href="/bo-suu-tap" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
+        </div>
+        <div data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
+                <a th:each="bst, it : ${boSuuTapNoiBat}"
+                   th:href="@{/bo-suu-tap/{slug}(slug=${bst.duongDanSlug})}"
+                   th:attr="data-vt-bst=${bst.id}"
+                   th:with="anh=${bst.hinhBannerUrl != null and !bst.hinhBannerUrl.isBlank() ? bst.hinhBannerUrl : '/images/tam/bo-suu-tap-' + (it.index % 4 + 1) + '.jpg'}"
+                   class="group snap-start shrink-0 w-[calc((100%-1rem)/1.4)] sm:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-4.5rem)/4)] relative block aspect-[3/4] overflow-hidden bg-neutral-200">
+                    <img data-anh-the-bst th:src="${anh}" th:alt="${bst.tenBoSuuTap}" loading="lazy" decoding="async"
+                         onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-2.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
+                         class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]">
+                    <div class="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/45 to-transparent"></div>
+                    <div class="absolute left-0 bottom-0 p-5 sm:p-6 text-white space-y-1">
+                        <h3 class="font-display text-2xl sm:text-3xl leading-tight" th:text="${bst.tenBoSuuTap}">Hè năng động</h3>
+                        <span class="inline-flex items-center gap-1.5 text-sm underline-offset-4 group-hover:underline">Khám phá <i class="fa-solid fa-arrow-right text-xs"></i></span>
+                    </div>
+                </a>
+            </div>
+            <button type="button" data-truoc aria-label="Bộ sưu tập trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <button type="button" data-sau aria-label="Bộ sưu tập tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </section>
+    <!-- e) Bán chạy -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm bán chạy" th:if="${sanPhamBanChay != null and !sanPhamBanChay.isEmpty()}">
+        <div class="flex items-end justify-between gap-4 mb-6">
+            <h2 class="font-display text-4xl text-neutral-900">Bán chạy</h2>
+            <a href="/cua-hang" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
+        </div>
+        <div data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
+                <div th:each="sp : ${sanPhamBanChay}" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
+                    <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
+                </div>
+            </div>
+            <button type="button" data-truoc aria-label="Xem sản phẩm trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <button type="button" data-sau aria-label="Xem sản phẩm tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </section>
+    </main>
+
+    <footer th:replace="~{fragments/footer-khach :: footer}"></footer>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL CHỌN MÓN CHO GÓI COMBO TẠI TRANG CHỦ (US28 & US17) -->
+    <!-- ========================================================================= -->
+    <div id="modalChonComboTrangChu" class="fixed inset-0 z-50 hidden bg-neutral-900/60 flex items-center justify-center p-4">
+        <div class="bg-white max-w-2xl w-full border border-neutral-200 overflow-hidden flex flex-col max-h-[90vh]">
+            <!-- Header Modal -->
+            <div class="p-5 border-b border-neutral-200 flex items-center justify-between bg-white">
+                <div class="flex items-center gap-2.5">
+                    <div>
+                        <h3 id="modalHomeComboTenText" class="font-display text-xl font-medium text-neutral-900">Chọn sản phẩm cho combo</h3>
+                        <p id="modalHomeComboQuyDinhText" class="text-sm text-neutral-500">Vui lòng chọn đúng số món quy định</p>
+                    </div>
+                </div>
+                <button type="button" onclick="dongModalChonCombo()" class="text-neutral-500 hover:text-neutral-900 text-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Thanh Tiến Trình Lựa Chọn Món -->
+            <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between text-sm">
+                <div class="font-medium text-neutral-900">
+                    Đã chọn: <span id="soMonDaChonHomeText" class="text-blue-600 font-semibold">0</span> / <span id="soMonCanChonHomeText" class="font-semibold">3</span> món
+                </div>
+                <div class="text-xs text-neutral-500" id="tienDoChonHomeText">
+                    Vui lòng chọn đủ món để thêm combo vào giỏ
+                </div>
+            </div>
+
+            <!-- Danh Sách Biến Thể Khả Dụng Để Chọn -->
+            <div id="danhSachMonComboTrangChuContainer" class="flex-1 overflow-y-auto p-5 space-y-4">
+                <div class="text-center py-8 text-neutral-500 text-sm">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-neutral-500 mb-2"></i>
+                    <p>Đang tải danh sách sản phẩm áp dụng...</p>
+                </div>
+            </div>
+
+            <!-- Footer Modal -->
+            <div class="p-4 border-t border-neutral-200 bg-white flex items-center justify-between gap-3">
+                <div class="text-sm text-neutral-700">
+                    Giá trọn gói: <span id="modalHomeComboGiaText" class="price text-base text-red-700">0 đ</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="dongModalChonCombo()"
+                            class="h-10 px-5 border border-neutral-400 hover:border-neutral-900 text-neutral-900 font-medium text-sm transition cursor-pointer">
+                        Hủy
+                    </button>
+                    <button type="button" id="btnXacNhanThemHomeCombo" onclick="xacNhanThemComboTrangChu()" disabled
+                            class="h-10 px-5 bg-neutral-900 hover:bg-black text-white font-medium text-sm transition flex items-center gap-1.5 opacity-50 cursor-not-allowed">
+                        <span>Thêm combo vào giỏ</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/simplain-store.js?v=20261201b"></script>
+    <script>
+        // =========================================================================
+        // ĐỒNG HỒ ĐẾM NGƯỢC FLASH SALE
+        // =========================================================================
+        function khoiTaoCountdownFlashSale() {
+            const box = document.getElementById('boxCountdownFlashSale');
+            if (!box) return;
+            const endTimeStr = box.getAttribute('data-end');
+            if (!endTimeStr) return;
+
+            const targetTime = new Date(endTimeStr).getTime();
+
+            function capNhatDongHo() {
+                const now = new Date().getTime();
+                const diff = targetTime - now;
+
+                if (diff <= 0) {
+                    document.getElementById('flashSaleHours').innerText = '00';
+                    document.getElementById('flashSaleMins').innerText = '00';
+                    document.getElementById('flashSaleSecs').innerText = '00';
+                    return;
+                }
+
+                const hours = Math.floor(diff / (1000 * 60 * 60));
+                const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+                const secs = Math.floor((diff % (1000 * 60)) / 1000);
+
+                const elH = document.getElementById('flashSaleHours');
+                const elM = document.getElementById('flashSaleMins');
+                const elS = document.getElementById('flashSaleSecs');
+
+                if (elH) elH.innerText = String(hours).padStart(2, '0');
+                if (elM) elM.innerText = String(mins).padStart(2, '0');
+                if (elS) elS.innerText = String(secs).padStart(2, '0');
+            }
+
+            capNhatDongHo();
+            setInterval(capNhatDongHo, 1000);
+        }
+
+        // =========================================================================
+        // SĂN DEAL NHANH SẢN PHẨM FLASH SALE (US29 & US17)
+        // =========================================================================
+        function sanFlashSaleNhanh(bienTheId, btn) {
+            if (!bienTheId) return;
+            const oldHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-xs"></i> <span>Đang săn...</span>';
+
+            fetch('/gio-hang/them', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    maBienTheId: bienTheId,
+                    soLuong: 1
+                })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    btn.innerHTML = '<i class="fa-solid fa-check text-emerald-950"></i> <span>Đã săn!</span>';
+                    btn.classList.remove('from-amber-400', 'via-rose-500', 'to-red-500');
+                    btn.classList.add('bg-emerald-400', 'text-emerald-950');
+
+                    if (res.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', res.tongSoLuong);
+                    thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+
+                    setTimeout(() => {
+                        btn.disabled = false;
+                        btn.innerHTML = oldHtml;
+                        btn.classList.remove('bg-emerald-400', 'text-emerald-950');
+                        btn.classList.add('from-amber-400', 'via-rose-500', 'to-red-500');
+                    }, 2500);
+                } else {
+                    showToast(res.message || 'Lỗi khi thêm sản phẩm Flash Sale!', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = oldHtml;
+                }
+            })
+            .catch(err => {
+                console.error('Lỗi săn flash sale:', err);
+                showToast('Lỗi kết nối khi thêm vào giỏ hàng!', 'error');
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            });
+        }
+
+        // =========================================================================
+        // MODAL CHỌN MÓN VÀ THÊM GÓI COMBO TẠI TRANG CHỦ (US28 & US17)
+        // =========================================================================
+        let currentHomeComboData = null;
+        let selectedHomeSkuMap = {}; // skuId -> count
+
+        function moModalChonCombo(comboId) {
+            selectedHomeSkuMap = {};
+            currentHomeComboData = null;
+            document.getElementById('modalChonComboTrangChu').classList.remove('hidden');
+
+            const container = document.getElementById('danhSachMonComboTrangChuContainer');
+            container.innerHTML = `
+                <div class="text-center py-8 text-slate-400 text-xs">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-indigo-600 mb-2"></i>
+                    <p>Đang tải thông tin gói combo...</p>
+                </div>
+            `;
+
+            fetch(`/gio-hang/api/combo/${comboId}`)
+                .then(res => res.json())
+                .then(combo => {
+                    currentHomeComboData = combo;
+                    hienThiThongTinComboHomeModal(combo);
+                })
+                .catch(err => {
+                    container.innerHTML = `<div class="text-rose-500 font-bold text-xs text-center py-4">Lỗi: ${err.message || 'Không thể tải gói combo!'}</div>`;
+                });
+        }
+
+        function dongModalChonCombo() {
+            document.getElementById('modalChonComboTrangChu').classList.add('hidden');
+            selectedHomeSkuMap = {};
+            currentHomeComboData = null;
+        }
+
+        function layTongSoMonDaChonHome() {
+            return Object.values(selectedHomeSkuMap).reduce((sum, c) => sum + (c || 0), 0);
+        }
+
+        function layDanhSachFlatSkuIdsHome() {
+            const list = [];
+            for (const [skuId, count] of Object.entries(selectedHomeSkuMap)) {
+                for (let i = 0; i < count; i++) {
+                    list.push(Number(skuId));
+                }
+            }
+            return list;
+        }
+
+        function hienThiThongTinComboHomeModal(combo) {
+            document.getElementById('modalHomeComboTenText').innerText = combo.tenCombo || 'Gói Combo Tiết Kiệm';
+            document.getElementById('modalHomeComboQuyDinhText').innerText = `Tự chọn ${combo.soMonQuyDinh} món bất kỳ trong danh sách bên dưới`;
+            document.getElementById('soMonCanChonHomeText').innerText = combo.soMonQuyDinh;
+            document.getElementById('soMonDaChonHomeText').innerText = '0';
+            document.getElementById('modalHomeComboGiaText').innerText = new Intl.NumberFormat('vi-VN').format(combo.giaCombo) + ' đ';
+
+            capNhatTrangThaiNutXacNhanHomeCombo();
+
+            const container = document.getElementById('danhSachMonComboTrangChuContainer');
+            if (!combo.danhSachSanPham || combo.danhSachSanPham.length === 0) {
+                container.innerHTML = `<p class="text-slate-400 text-xs text-center py-4">Chưa có sản phẩm nào được áp dụng cho gói combo này.</p>`;
+                return;
+            }
+
+            let html = '';
+            combo.danhSachSanPham.forEach(sp => {
+                const giaHienThi = sp.giaThapNhat || sp.giaBanThapNhat || sp.giaCoBan || 0;
+                const dsBienThe = (sp.danhSachBienThe && sp.danhSachBienThe.length > 0) ? sp.danhSachBienThe : (sp.bienTheSanPhams || []);
+
+                html += `
+                    <div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/50 space-y-3">
+                        <div class="flex items-center gap-3">
+                            <img loading="lazy" decoding="async" src="${sp.anhDaiDienUrl || '/images/tam/san-pham.jpg'}"
+                                 class="w-12 h-14 object-cover rounded-xl border border-slate-200 bg-white flex-shrink-0"
+                                 onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                            <div class="flex-1 min-w-0">
+                                <h4 class="font-bold text-xs text-slate-900 truncate">${sp.tenSanPham}</h4>
+                                <div class="text-[11px] text-slate-500 font-mono">${new Intl.NumberFormat('vi-VN').format(giaHienThi)} đ</div>
+                            </div>
+                        </div>
+
+                        <!-- Danh sách biến thể SKU của sản phẩm -->
+                        <div class="pt-2 border-t border-slate-200/60">
+                            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Chọn phân loại (Màu / Size):</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                `;
+
+                if (dsBienThe && dsBienThe.length > 0) {
+                    dsBienThe.forEach(bt => {
+                        const hetHang = (bt.soLuong == null || bt.soLuong <= 0);
+                        html += `
+                            <div class="sku-combo-item p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs cursor-pointer select-none transition-all ${hetHang ? 'opacity-40 cursor-not-allowed bg-slate-100' : 'hover:border-indigo-400'}"
+                                 id="home-sku-card-${bt.id}"
+                                 data-sku-id="${bt.id}"
+                                 data-tonkho="${bt.soLuong || 0}"
+                                 data-hethang="${hetHang}"
+                                 onclick="toggleChonSkuTrongHomeCombo(${bt.id})">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="w-3.5 h-3.5 rounded-full border border-slate-300 flex-shrink-0 shadow-sm" style="background-color: ${bt.maMauHex || '#333'}"></span>
+                                    <div class="min-w-0">
+                                        <div class="flex items-center gap-1.5 flex-wrap">
+                                            <span class="font-bold text-slate-800 text-[11px] truncate">${bt.tenMauSac || 'Màu'}</span>
+                                            <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200">${bt.tenKichThuoc || 'Size'}</span>
+                                        </div>
+                                        <span class="text-[10px] text-slate-400 font-mono block">${bt.maSku || ''}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 flex-shrink-0">
+                                    <span class="text-[10px] font-bold ${hetHang ? 'text-rose-500' : 'text-emerald-600'}">
+                                        ${hetHang ? 'Hết hàng' : 'Còn ' + bt.soLuong}
+                                    </span>
+                                    <!-- Nút tăng giảm số lượng SKU đã chọn -->
+                                    <div id="home-sku-counter-${bt.id}" class="hidden items-center bg-indigo-50 border border-indigo-200 rounded-lg p-0.5 ml-1">
+                                        <button type="button" class="w-5 h-5 flex items-center justify-center rounded bg-white text-indigo-700 hover:bg-indigo-100 font-bold text-xs shadow-sm"
+                                                onclick="thayDoiSoLuongSkuHome(${bt.id}, -1, event)">-</button>
+                                        <span id="home-sku-count-${bt.id}" class="w-5 text-center font-bold text-indigo-700 text-xs">1</span>
+                                        <button type="button" class="w-5 h-5 flex items-center justify-center rounded bg-white text-indigo-700 hover:bg-indigo-100 font-bold text-xs shadow-sm"
+                                                onclick="thayDoiSoLuongSkuHome(${bt.id}, 1, event)">+</button>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    });
+                } else {
+                    html += `<div class="text-[11px] text-slate-400 col-span-2">Không có biến thể khả dụng</div>`;
+                }
+
+                html += `
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function toggleChonSkuTrongHomeCombo(skuId) {
+            const card = document.getElementById('home-sku-card-' + skuId);
+            if (!card || card.getAttribute('data-hethang') === 'true') return;
+
+            const quyDinh = currentHomeComboData ? currentHomeComboData.soMonQuyDinh : 3;
+            const currentCount = selectedHomeSkuMap[skuId] || 0;
+
+            if (currentCount > 0) {
+                // Đã chọn -> click lần nữa thì bỏ chọn SKU này
+                thietLapSoLuongSkuHome(skuId, 0);
+            } else {
+                // Chưa chọn -> kiểm tra nếu đã đủ quy định
+                const tongDaChon = layTongSoMonDaChonHome();
+                if (tongDaChon >= quyDinh) {
+                    showToast(`Gói combo này chỉ cho phép chọn chính xác ${quyDinh} món. Vui lòng bỏ chọn bớt món khác trước!`, 'warning');
+                    return;
+                }
+                thietLapSoLuongSkuHome(skuId, 1);
+            }
+        }
+
+        function thayDoiSoLuongSkuHome(skuId, delta, event) {
+            if (event) event.stopPropagation();
+            const card = document.getElementById('home-sku-card-' + skuId);
+            if (!card || card.getAttribute('data-hethang') === 'true') return;
+
+            const quyDinh = currentHomeComboData ? currentHomeComboData.soMonQuyDinh : 3;
+            const currentCount = selectedHomeSkuMap[skuId] || 0;
+            const newCount = currentCount + delta;
+
+            if (delta > 0) {
+                const tongDaChon = layTongSoMonDaChonHome();
+                if (tongDaChon >= quyDinh) {
+                    showToast(`Gói combo này chỉ cho phép chọn chính xác ${quyDinh} món. Đã chọn đủ số lượng!`, 'warning');
+                    return;
+                }
+                const tonKho = parseInt(card.getAttribute('data-tonkho') || '0', 10);
+                if (newCount > tonKho) {
+                    showToast(`Biến thể này chỉ còn ${tonKho} chiếc trong kho!`, 'error');
+                    return;
+                }
+            }
+
+            thietLapSoLuongSkuHome(skuId, Math.max(0, newCount));
+        }
+
+        function thietLapSoLuongSkuHome(skuId, soLuong) {
+            const card = document.getElementById('home-sku-card-' + skuId);
+            const counter = document.getElementById('home-sku-counter-' + skuId);
+            const countText = document.getElementById('home-sku-count-' + skuId);
+
+            if (soLuong <= 0) {
+                delete selectedHomeSkuMap[skuId];
+                if (card) {
+                    card.classList.remove('border-indigo-600', 'bg-indigo-50/70', 'ring-2', 'ring-indigo-600/20');
+                    card.classList.add('border-slate-200', 'bg-white');
+                }
+                if (counter) {
+                    counter.classList.add('hidden');
+                    counter.classList.remove('flex');
+                }
+            } else {
+                selectedHomeSkuMap[skuId] = soLuong;
+                if (card) {
+                    card.classList.remove('border-slate-200', 'bg-white');
+                    card.classList.add('border-indigo-600', 'bg-indigo-50/70', 'ring-2', 'ring-indigo-600/20');
+                }
+                if (counter) {
+                    counter.classList.remove('hidden');
+                    counter.classList.add('flex');
+                }
+                if (countText) countText.innerText = soLuong;
+            }
+
+            const tongDaChon = layTongSoMonDaChonHome();
+            document.getElementById('soMonDaChonHomeText').innerText = tongDaChon;
+            capNhatTrangThaiNutXacNhanHomeCombo();
+        }
+
+        function capNhatTrangThaiNutXacNhanHomeCombo() {
+            const quyDinh = currentHomeComboData ? currentHomeComboData.soMonQuyDinh : 3;
+            const btn = document.getElementById('btnXacNhanThemHomeCombo');
+            const tienDoText = document.getElementById('tienDoChonHomeText');
+            const tongDaChon = layTongSoMonDaChonHome();
+
+            if (tongDaChon === quyDinh) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-50', 'cursor-not-allowed');
+                tienDoText.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Đã chọn đủ ${quyDinh} món! Bạn có thể thêm vào giỏ.</span>`;
+            } else {
+                btn.disabled = true;
+                btn.classList.add('opacity-50', 'cursor-not-allowed');
+                tienDoText.innerText = `Còn thiếu ${quyDinh - tongDaChon} món nữa`;
+            }
+        }
+
+        function xacNhanThemComboTrangChu() {
+            const quyDinh = currentHomeComboData ? currentHomeComboData.soMonQuyDinh : 3;
+            const flatSkuIds = layDanhSachFlatSkuIdsHome();
+            if (!currentHomeComboData || flatSkuIds.length !== quyDinh) {
+                showToast(`Vui lòng chọn đủ ${quyDinh} món!`, 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('btnXacNhanThemHomeCombo');
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang thêm vào giỏ...`;
+
+            fetch('/gio-hang/them-combo', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({
+                    maComboId: currentHomeComboData.id,
+                    danhSachBienTheIds: flatSkuIds,
+                    soLuongCombo: 1
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    dongModalChonCombo();
+                    thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+                    if (data.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', data.tongSoLuong);
+                } else {
+                    showToast('Lỗi: ' + data.message, 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = `<i class="fa-solid fa-cart-plus"></i> Thêm Bó Combo Vào Giỏ`;
+                }
+            })
+            .catch(err => {
+                showToast('Không thể kết nối đến máy chủ: ' + err, 'error');
+                btn.disabled = false;
+                btn.innerHTML = `<i class="fa-solid fa-cart-plus"></i> Thêm Bó Combo Vào Giỏ`;
+            });
+        }
+
+        function themNhanhGoiCombo(comboId) {
+            fetch(`/gio-hang/api/combo/${comboId}`)
+                .then(res => res.json())
+                .then(combo => {
+                    const quyDinh = combo.soMonQuyDinh || 3;
+                    const dsSkuConHang = [];
+
+                    if (combo.danhSachSanPham) {
+                        for (const sp of combo.danhSachSanPham) {
+                            const dsBienThe = (sp.danhSachBienThe && sp.danhSachBienThe.length > 0) ? sp.danhSachBienThe : (sp.bienTheSanPhams || []);
+                            for (const bt of dsBienThe) {
+                                if (bt.soLuong && bt.soLuong > 0 && !dsSkuConHang.includes(bt.id)) {
+                                    dsSkuConHang.push(bt.id);
+                                    if (dsSkuConHang.length >= quyDinh) break;
+                                }
+                            }
+                            if (dsSkuConHang.length >= quyDinh) break;
+                        }
+                    }
+
+                    if (dsSkuConHang.length < quyDinh) {
+                        showToast(`Các sản phẩm trong combo không đủ số lượng khả dụng để thêm nhanh. Vui lòng nhấn "Chọn món & Mua" để tự chọn!`, 'warning');
+                        moModalChonCombo(comboId);
+                        return;
+                    }
+
+                    return fetch('/gio-hang/them-combo', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            maComboId: combo.id,
+                            danhSachBienTheIds: dsSkuConHang,
+                            soLuongCombo: 1
+                        })
+                    }).then(r => r.json());
+                })
+                .then(data => {
+                    if (data && data.success) {
+                        thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+                        if (data.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', data.tongSoLuong);
+                    } else if (data) {
+                        showToast('Lỗi: ' + data.message, 'error');
+                    }
+                })
+                .catch(err => {
+                    showToast('Lỗi khi thêm nhanh combo: ' + err, 'error');
+                });
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            khoiTaoCountdownFlashSale();
+        });
+    </script>
+    <script src="/js/simplain-toast.js?v=20261202a"></script>
+</body>
+</html>
