@@ -147,7 +147,7 @@
                     <div th:each="item, stat : ${donHangInfo.danhSachItem}" 
                          class="border rounded p-4 transition"
                          th:id="${'container-item-' + stat.index}"
-                         th:classappend="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-white'">
+                         th:classappend="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index] != null && taoYeuCauRequest.items[stat.index].selected == true} ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-white'">
                         
                         <input type="hidden" th:field="*{items[__${stat.index}__].chiTietDonHangId}" />
 
@@ -242,7 +242,7 @@
                                 <!-- KHU VỰC CẤU HÌNH ĐỔI TRẢ (HIỆN KHI ĐƯỢC TICK) -->
                                 <div th:id="${'config-item-' + stat.index}" 
                                      class="pt-3 mt-3 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-3 transition-all"
-                                     th:style="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? '' : 'display: none;'">
+                                     th:style="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index] != null && taoYeuCauRequest.items[stat.index].selected == true} ? '' : 'display: none;'">
                                     
                                     <!-- Lựa chọn hình thức đổi/trả riêng cho từng sản phẩm (Hỗn hợp linh hoạt) -->
                                     <div class="sm:col-span-2 p-3 rounded bg-neutral-50">

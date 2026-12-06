@@ -268,17 +268,17 @@ public class CuaHangController {
         if (loiLocGia != null) {
             model.addAttribute("loiLoc", loiLocGia);
             pageSanPham = sanPhamService.timKiemVaLocStorefront(
-                    tuKhoa, maDanhMucId, maBoSuuTapId, null, null,
+                    tuKhoa, maDanhMucId, maBoSuuTapId, maMauSacId, maKichThuocId,
                     "", null, null, sapXep, page, size);
         } else {
             try {
                 pageSanPham = sanPhamService.timKiemVaLocStorefront(
-                        tuKhoa, maDanhMucId, maBoSuuTapId, null, null,
+                        tuKhoa, maDanhMucId, maBoSuuTapId, maMauSacId, maKichThuocId,
                         mucGia, giaTu, giaDen, sapXep, page, size);
             } catch (IllegalArgumentException e) {
                 model.addAttribute("loiLoc", e.getMessage());
                 pageSanPham = sanPhamService.timKiemVaLocStorefront(
-                        tuKhoa, maDanhMucId, maBoSuuTapId, null, null,
+                        tuKhoa, maDanhMucId, maBoSuuTapId, maMauSacId, maKichThuocId,
                         "", null, null, sapXep, page, size);
             }
         }
