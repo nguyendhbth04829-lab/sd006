@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tổng quan &amp; Báo cáo Doanh thu | SIMPLAIN CMS</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <!-- Font Awesome 6 -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <style>
+        body { font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+        @media print {
+            .no-print, aside, header, #sidebar, .sidebar, [th\\:replace*="menu-quan-tri"] {
+                display: none !important;
+            }
+            main {
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                background: #ffffff !important;
+            }
+            .lg\\:pl-64 {
+                padding-left: 0 !important;
+            }
+            .shadow-sm, .shadow-md, .shadow-xs, .shadow-2xl {
+                box-shadow: none !important;
+            }
+            .border {
+                border-color: #cbd5e1 !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+
+    <!-- Thanh Menu Điều hướng Quản trị -->
+    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('dashboard')}"></div>
+
+    <!-- Main Content Container -->
+    <main class="lg:pl-64 flex-grow min-w-0 w-full p-4 sm:p-6 lg:p-7 space-y-6">
+
+        <!-- Thông báo Trạng thái / Cảnh báo -->
+        <div th:if="${thongBaoThanhCongDashboard}" class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                <span th:text="${thongBaoThanhCongDashboard}">Thao tác thành công!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <div th:if="${thongBaoLoiBoLoc}" class="no-print bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600"></i>
+                <span th:text="${thongBaoLoiBoLoc}">Lỗi bộ lọc ngày thống kê!</span>
+            </div>
+            <a href="/admin/dashboard" class="text-xs font-semibold underline hover:text-rose-900">Đặt lại</a>
+        </div>
+
+        <div th:if="${thongBaoLoiDashboard}" class="no-print bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
+                <span th:text="${thongBaoLoiDashboard}">Dữ liệu đơn hàng chưa hợp lệ!</span>
+            </div>
+            <button onclick="moModalTaoDonNhanh()" class="text-xs font-semibold bg-rose-600 text-white px-3 py-1 rounded hover:bg-rose-700">Xem lại</button>
+        </div>
+
+        <div th:if="${thongBaoTuChoiQuyen}" class="no-print bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-shield-halved text-amber-600 text-base"></i>
+                <span th:text="${thongBaoTuChoiQuyen}">Tài khoản của bạn không có quyền truy cập vào chức năng này!</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-amber-500 hover:text-amber-800"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- HEADER: TIÊU ĐỀ & NÚT THAO TÁC XUẤT BÁO CÁO                              -->
+        <!-- ========================================================================= -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+                <h1 class="text-2xl font-semibold text-neutral-900">Tổng quan và doanh thu</h1>
+                <p class="text-sm text-neutral-500 mt-1">
+                    Kỳ báo cáo: <strong class="text-neutral-900 tabular-nums font-semibold"
+                                        th:text="${baoCao != null and baoCao.tuNgay != null ? #temporals.format(baoCao.tuNgay, 'dd/MM/yyyy') + ' - ' + #temporals.format(baoCao.denNgay, 'dd/MM/yyyy') : 'Toàn thời gian'}">Kỳ báo cáo</strong>
+                    &bull; Xin chào, <span class="font-semibold text-neutral-700" th:text="${nhanVien != null ? nhanVien.hoTen : 'Quản trị viên'}">Quản trị viên</span>
+                    <a th:if="${soRmaChoXuLy != null and soRmaChoXuLy > 0}" href="/admin/doi-tra/hien-thi"
+                       class="ml-2 inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+                        <span th:text="${soRmaChoXuLy} + ' yêu cầu đổi trả chờ xử lý'">0 RMA</span>
+                    </a>
+                </p>
+            </div>
+
+            <!-- Nút thao tác nhanh (giữ tối đa 1 nút nhấn cam trên toàn trang) -->
+            <div class="no-print flex flex-wrap items-center gap-2">
+                <a th:href="@{/admin/dashboard/xuat-csv(kyThongKe=${baoCao != null ? baoCao.kyThongKe : '7_NGAY'}, tuNgay=${baoCao != null and baoCao.tuNgay != null ? baoCao.tuNgay : ''}, denNgay=${baoCao != null and baoCao.denNgay != null ? baoCao.denNgay : ''}, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   class="btn-outline h-9 px-3.5">
+                    <i class="fa-solid fa-file-csv text-neutral-500" aria-hidden="true"></i><span>Xuất Excel</span>
+                </a>
+
+                <button type="button" onclick="window.print()"
+                        class="btn-outline h-9 px-3.5">
+                    <i class="fa-solid fa-print text-neutral-500" aria-hidden="true"></i><span>In</span>
+                </button>
+
+                <button type="button" onclick="moModalTaoDonNhanh()"
+                        th:if="${nhanVienHienTai == null or nhanVienHienTai.maVaiTro == 'ADMIN'}"
+                        class="btn-navy h-9 px-3.5">
+                    <i class="fa-solid fa-plus text-xs" aria-hidden="true"></i><span>Tạo đơn kiểm thử</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- THANH CÔNG CỤ BỘ LỌC TINH GỌN (CHU KỲ, KÊNH BÁN, KHOẢNG NGÀY)             -->
+        <!-- ========================================================================= -->
+        <div class="no-print bg-white rounded-lg px-4 py-2.5 border border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-sm">
+            <!-- Nút chọn nhanh chu kỳ -->
+            <div class="flex flex-wrap items-center gap-1">
+                <span class="text-xs font-medium text-neutral-500 mr-1.5">Chu kỳ:</span>
+                <a th:href="@{/admin/dashboard(kyThongKe='HOM_NAY', soNgayBieuDo=1, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == 'HOM_NAY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">Hôm nay</a>
+
+                <a th:href="@{/admin/dashboard(kyThongKe='HOM_QUA', soNgayBieuDo=2, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == 'HOM_QUA'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">Hôm qua</a>
+
+                <a th:href="@{/admin/dashboard(kyThongKe='7_NGAY', soNgayBieuDo=7, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == '7_NGAY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">7 ngày</a>
+
+                <a th:href="@{/admin/dashboard(kyThongKe='30_NGAY', soNgayBieuDo=30, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == '30_NGAY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">30 ngày</a>
+
+                <a th:href="@{/admin/dashboard(kyThongKe='THANG_NAY', soNgayBieuDo=30, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == 'THANG_NAY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">Tháng này</a>
+
+                <a th:href="@{/admin/dashboard(kyThongKe='THANG_TRUOC', soNgayBieuDo=30, kenhBan=${baoCao != null ? baoCao.kenhBan : 'ALL'})}"
+                   th:classappend="${baoCao != null and baoCao.kyThongKe == 'THANG_TRUOC'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent text-neutral-500 hover:text-neutral-900'"
+                   class="px-2.5 h-8 inline-flex items-center whitespace-nowrap border-b-2 text-xs">Tháng trước</a>
+            </div>
+
+            <!-- Kênh bán hàng & Bộ chọn ngày -->
+            <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-1 border-r border-neutral-200 pr-3">
+                    <span class="text-xs font-medium text-neutral-500 mr-1">Kênh:</span>
+                    <a th:href="@{/admin/dashboard(kyThongKe=${baoCao != null ? baoCao.kyThongKe : '7_NGAY'}, kenhBan='ALL')}"
+                       th:classappend="${baoCao != null and baoCao.kenhBan == 'ALL'} ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-600 hover:bg-neutral-100'"
+                       class="px-2.5 h-7 rounded inline-flex items-center whitespace-nowrap text-xs">Tất cả</a>
+
+                    <a th:href="@{/admin/dashboard(kyThongKe=${baoCao != null ? baoCao.kyThongKe : '7_NGAY'}, kenhBan='ONLINE')}"
+                       th:classappend="${baoCao != null and baoCao.kenhBan == 'ONLINE'} ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-600 hover:bg-neutral-100'"
+                       class="px-2.5 h-7 rounded inline-flex items-center whitespace-nowrap text-xs">Online</a>
+
+                    <a th:href="@{/admin/dashboard(kyThongKe=${baoCao != null ? baoCao.kyThongKe : '7_NGAY'}, kenhBan='POS')}"
+                       th:classappend="${baoCao != null and baoCao.kenhBan == 'POS'} ? 'bg-neutral-900 text-white font-semibold' : 'text-neutral-600 hover:bg-neutral-100'"
+                       class="px-2.5 h-7 rounded inline-flex items-center whitespace-nowrap text-xs">Tại quầy</a>
+                </div>
+
+                <form action="/admin/dashboard" method="get" class="flex items-center gap-1.5">
+                    <input type="hidden" name="kyThongKe" value="TUY_CHON">
+                    <input type="hidden" name="kenhBan" th:value="${baoCao != null ? baoCao.kenhBan : 'ALL'}">
+                    <input type="hidden" id="ngayThongKeInput" name="ngayThongKe" th:value="${thongKe != null ? thongKe.ngayThongKe : ''}">
+                    <input type="hidden" id="soNgayBieuDoSelect" name="soNgayBieuDo" th:value="${thongKe != null ? thongKe.soNgayBieuDo : 7}">
+
+                    <input type="date" name="tuNgay" aria-label="Từ ngày" th:value="${baoCao != null and baoCao.tuNgay != null ? baoCao.tuNgay : ''}"
+                           class="bg-white border border-neutral-300 rounded px-2.5 h-8 text-xs text-neutral-900 tabular-nums">
+                    <span class="text-neutral-400 text-xs">-</span>
+                    <input type="date" name="denNgay" aria-label="Đến ngày" th:value="${baoCao != null and baoCao.denNgay != null ? baoCao.denNgay : ''}"
+                           class="bg-white border border-neutral-300 rounded px-2.5 h-8 text-xs text-neutral-900 tabular-nums">
+                    <button type="submit" class="btn-outline px-3 h-8 text-xs">
+                        Lọc
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- 4 THẺ CHỈ SỐ KPI CHÍNH (GỌN GÀNG, TABULAR-NUMS, TÁCH TẦNG RÕ)           -->
+        <!-- ========================================================================= -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <!-- KPI 1: TỔNG DOANH THU THỰC NHẬN -->
+            <div class="bg-white rounded-lg p-4 border border-neutral-200 flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-medium text-neutral-500">Doanh thu thực nhận</span>
+                        <span th:if="${baoCao != null and baoCao.tyLeTangTruongDoanhThu >= 0}"
+                              class="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 h-[20px] inline-flex items-center rounded tabular-nums whitespace-nowrap shrink-0">
+                            +<span th:text="${baoCao.tyLeTangTruongDoanhThu}">0</span>%
+                        </span>
+                        <span th:if="${baoCao != null and baoCao.tyLeTangTruongDoanhThu < 0}"
+                              class="text-xs font-semibold text-red-800 bg-red-50 px-2 h-[20px] inline-flex items-center rounded tabular-nums whitespace-nowrap shrink-0">
+                            <span th:text="${baoCao.tyLeTangTruongDoanhThu}">0</span>%
+                        </span>
+                    </div>
+
+                    <div class="mt-2 text-2xl font-semibold text-neutral-900 tabular-nums"
+                         th:text="${baoCao != null and baoCao.tongDoanhThu != null ? #numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA') : '0'} + ' ₫'">0 ₫</div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-neutral-500">
+                    <span>Hôm nay: <strong id="kpiDoanhThuTrongNgay" class="font-mono text-neutral-800 font-semibold tabular-nums whitespace-nowrap"
+                                            th:text="${#numbers.formatDecimal(thongKe.doanhThuTrongNgay, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong></span>
+                    <span>Online: <strong class="font-mono text-neutral-800 font-semibold tabular-nums whitespace-nowrap" th:text="${baoCao != null and baoCao.doanhThuOnline != null ? #numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA') : '0'} + ' ₫'">0 ₫</strong></span>
+                </div>
+            </div>
+
+            <!-- KPI 2: ĐƠN HÀNG PHÁT SINH & TỶ LỆ HOÀN THÀNH -->
+            <div class="bg-white rounded-lg p-4 border border-neutral-200 flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="flex items-center justify-between gap-2 text-xs">
+                        <span class="font-medium text-neutral-500">Đơn hàng trong kỳ</span>
+                        <span class="text-xs font-semibold text-emerald-800 bg-emerald-50 px-2 h-[20px] inline-flex items-center rounded tabular-nums whitespace-nowrap shrink-0"
+                              th:text="${baoCao != null ? baoCao.tyLeHoanThanh : 0} + '% xong'">100% xong</span>
+                    </div>
+
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span class="text-2xl font-semibold text-neutral-900 tabular-nums"
+                              th:text="${baoCao != null ? baoCao.tongDonHang : 0}">0</span>
+                        <span class="text-xs text-neutral-500">đơn</span>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-neutral-100 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                    <span>Hôm nay: <strong id="kpiDonHangHomNay" class="font-mono text-neutral-800 font-semibold tabular-nums"
+                                           th:text="${thongKe.soDonHangHomNay}">0</strong> đơn</span>
+                    <span class="tabular-nums">Xong <strong class="text-neutral-800 font-mono" th:text="${baoCao != null ? baoCao.soDonHoanThanh : 0}">0</strong> &bull; Hủy <strong class="text-red-700 font-mono" th:text="${baoCao != null ? baoCao.soDonHuy : 0}">0</strong></span>
+                </div>
+            </div>
+
+            <!-- KPI 3: GIÁ TRỊ ĐƠN TRUNG BÌNH (AOV) -->
+            <div class="bg-white rounded-lg p-4 border border-neutral-200 flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="text-xs font-medium text-neutral-500">Giá trị trung bình đơn</div>
+                    <div class="mt-2 text-2xl font-semibold text-neutral-900 tabular-nums truncate"
+                         th:text="${baoCao != null and baoCao.giaTriTrungBinhDon != null ? #numbers.formatDecimal(baoCao.giaTriTrungBinhDon, 0, 'POINT', 0, 'COMMA') : '0'} + ' ₫'">0 ₫</div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-neutral-100 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-xs text-neutral-500">
+                    <span>Voucher: <strong class="text-neutral-800 font-mono tabular-nums whitespace-nowrap" th:text="'-' + ${#numbers.formatDecimal(baoCao != null ? baoCao.tongTienGiamVoucher : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">-0 ₫</strong></span>
+                    <span>Ship: <strong class="text-neutral-800 font-mono tabular-nums whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao != null ? baoCao.tongPhiVanChuyen : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong></span>
+                </div>
+            </div>
+
+            <!-- KPI 4: NGƯỜI DÙNG & QUY MÔ HỆ THỐNG -->
+            <div class="bg-white rounded-lg p-4 border border-neutral-200 flex flex-col justify-between min-w-0">
+                <div>
+                    <div class="text-xs font-medium text-neutral-500">Người dùng hệ thống</div>
+                    <div class="mt-2 flex items-baseline gap-1.5">
+                        <span id="kpiTongNguoiDung" class="text-2xl font-semibold text-neutral-900 tabular-nums"
+                              th:text="${thongKe.tongSoLuongNguoiDung}">0</span>
+                        <span class="text-xs text-neutral-500">tài khoản</span>
+                    </div>
+                </div>
+
+                <div class="mt-3 pt-2.5 border-t border-neutral-100 flex items-center justify-between gap-2 text-xs text-neutral-500">
+                    <span>Khách: <strong class="font-mono text-neutral-800 tabular-nums" th:text="${thongKe.tongKhachHang}">0</strong> <span class="text-emerald-700 font-medium" th:text="'(+' + ${thongKe.khachHangMoiTrongNgay} + ')'">(+0)</span></span>
+                    <span>Nhân sự: <strong class="font-mono text-neutral-800 tabular-nums" th:text="${thongKe.tongNhanVien}">0</strong></span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- CẢNH BÁO TỒN KHO THU GỌN (COLLAPSIBLE DISCLOSURE ĐỂ BIỂU ĐỒ LÊN ĐẦU)      -->
+        <!-- ========================================================================= -->
+        <details th:if="${soBienTheSapHetHang != null and soBienTheSapHetHang > 0}"
+                 class="no-print ops-disclosure bg-white border border-amber-300 rounded-lg overflow-hidden">
+            <summary class="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 cursor-pointer bg-amber-50 hover:bg-amber-100/70">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <i class="fa-solid fa-triangle-exclamation text-amber-700 text-sm flex-shrink-0" aria-hidden="true"></i>
+                    <span class="text-sm font-medium text-neutral-900">
+                        Tồn kho thấp: <strong class="font-semibold text-amber-900 tabular-nums" th:text="${soBienTheSapHetHang}">0</strong> biến thể còn &le; 10 sản phẩm
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <span class="text-xs font-medium text-amber-900 inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-amber-300 bg-white">
+                        <span>Xem danh sách SKU</span>
+                        <i class="fa-solid fa-chevron-down text-[10px] ops-disclosure-chevron transition-transform" aria-hidden="true"></i>
+                    </span>
+                    <a href="/admin/nhap-hang/tao-phieu"
+                       onclick="event.stopPropagation()"
+                       class="btn-accent h-8 px-3 text-xs">
+                        Tạo phiếu nhập
+                    </a>
+                </div>
+            </summary>
+
+            <!-- Bảng danh sách SKU nguy cấp -->
+            <div th:if="${danhSachBienTheSapHetHang != null and not #lists.isEmpty(danhSachBienTheSapHetHang)}"
+                 class="overflow-x-auto ops-table-wrap border-t border-amber-200" tabindex="0" role="region" aria-label="Danh sách biến thể sắp hết hàng">
+                <table class="w-full text-xs text-left">
+                    <thead class="text-xs font-semibold text-neutral-500 border-b border-neutral-200">
+                        <tr>
+                            <th class="py-2.5 px-4">Mã SKU</th>
+                            <th class="py-2.5 px-4">Phân loại (Màu / Size)</th>
+                            <th class="py-2.5 px-4 text-center">Tồn kho hiện tại</th>
+                            <th class="py-2.5 px-4 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-200">
+                        <tr th:each="sku : ${danhSachBienTheSapHetHang}">
+                            <td class="py-2.5 px-4 font-mono font-semibold text-neutral-900">
+                                <a th:href="@{/admin/nhap-hang/tao-phieu(sku=${sku.maSku}, bienTheId=${sku.id}, sanPhamId=${sku.maSanPhamId})}"
+                                   class="hover:text-[#C2410C] hover:underline"
+                                   title="Chuyển đến trang tạo phiếu nhập cho biến thể này"
+                                   th:text="${sku.maSku}">SKU-123</a>
+                            </td>
+                            <td class="py-2.5 px-4 text-neutral-700">
+                                <span th:text="${sku.tenMauSac != null ? sku.tenMauSac : ('Màu #' + sku.maMauSacId)}">Đen</span> / 
+                                <span th:text="${sku.maKichThuoc != null ? sku.maKichThuoc : (sku.tenKichThuoc != null ? sku.tenKichThuoc : ('Size #' + sku.maKichThuocId))}">L</span>
+                            </td>
+                            <td class="py-2.5 px-4 text-center font-semibold font-mono">
+                                <span class="px-2 py-0.5 rounded bg-red-50 text-red-700 tabular-nums" th:text="${(sku.soLuong != null ? sku.soLuong : 0) + ' chiếc'}">5 chiếc</span>
+                            </td>
+                            <td class="py-2.5 px-4 text-right">
+                                <a th:href="@{/admin/nhap-hang/tao-phieu(sku=${sku.maSku}, bienTheId=${sku.id}, sanPhamId=${sku.maSanPhamId})}" 
+                                   class="btn-outline px-2.5 py-1 text-xs"
+                                   title="Chuyển thẳng sang trang tạo phiếu nhập cho biến thể này">
+                                    Nhập kho
+                                </a>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+
+        <!-- ========================================================================= -->
+        <!-- HỆ THỐNG BIỂU ĐỒ (DOANH THU & PHƯƠNG THỨC THANH TOÁN)                     -->
+        <!-- ========================================================================= -->
+        <div class="sr-only">Biểu đồ Tổng quan SIMPLAIN STORE</div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+            <!-- Biểu đồ Doanh thu (Online + POS) & Số đơn (2/3 width) -->
+            <div class="lg:col-span-2 bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-neutral-200">
+                    <div>
+                        <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                            <span>Biểu đồ Doanh thu &amp; Số lượng Đơn hàng</span>
+                        </h2>
+                    </div>
+                    <span class="text-xs text-neutral-500">Đơn vị: VNĐ và số đơn</span>
+                </div>
+
+                <div class="relative h-72 w-full mt-3">
+                    <canvas id="bieuDoDoanhThuVaDonHang"></canvas>
+                </div>
+            </div>
+
+            <!-- Biểu đồ Phương thức thanh toán (1/3 width) -->
+            <div class="bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="pb-3 border-b border-neutral-200">
+                    <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                        <span>Cơ cấu Thanh toán</span>
+                    </h2>
+                </div>
+
+                <div class="relative h-56 w-full my-auto flex items-center justify-center">
+                    <canvas id="bieuDoPhuongThucThanhToan"></canvas>
+                </div>
+
+                <div class="pt-2.5 border-t border-neutral-200 text-center text-xs text-neutral-500">
+                    COD &bull; VNPay &bull; MoMo &bull; Tiền mặt POS
+                </div>
+            </div>
+
+        </div>
+
+        <!-- HÀNG BIỂU ĐỒ PHỤ: TRẠNG THÁI ĐƠN & NGƯỜI DÙNG (CẦN CHO BÀI TEST & PHÂN TÍCH) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            <!-- Biểu đồ Trạng thái Đơn hàng -->
+            <div class="bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                    <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                        <span>Tỷ trọng Trạng thái Đơn hàng</span>
+                    </h2>
+                    <span class="text-xs text-neutral-500 tabular-nums" th:text="${thongKe.tongDonHangToanHeThong} + ' đơn toàn hệ thống'">0 đơn</span>
+                </div>
+
+                <div class="relative h-56 w-full my-auto flex items-center justify-center">
+                    <canvas id="bieuDoTrangThaiDonHang"></canvas>
+                </div>
+            </div>
+
+            <!-- Biểu đồ Cơ cấu Người dùng -->
+            <div class="bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                    <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                        <span>Cơ cấu Người dùng</span>
+                    </h2>
+                    <span class="text-xs text-slate-500 font-mono font-semibold" th:text="${thongKe.tongSoLuongNguoiDung} + ' tài khoản'">0 tài khoản</span>
+                </div>
+
+                <div class="relative h-56 w-full my-auto flex items-center justify-center">
+                    <canvas id="bieuDoCoCauNguoiDung"></canvas>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- PHÂN TÍCH: TOP SẢN PHẨM & ĐƠN HÀNG GẦN NHẤT                               -->
+        <!-- ========================================================================= -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+            <!-- Top 5 Sản phẩm Doanh thu cao nhất -->
+            <div class="bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                    <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                        <span>Top 5 Sản phẩm Doanh thu cao nhất</span>
+                    </h2>
+                    <a href="/admin/san-pham/hien-thi" class="text-xs font-semibold text-slate-600 hover:text-slate-900">Kho hàng →</a>
+                </div>
+
+                <div class="divide-y divide-neutral-200 my-1">
+                    <div th:each="sp, stat : ${baoCao.topSanPham}" class="py-2.5 flex items-center gap-3">
+                        <div class="w-6 h-6 rounded flex items-center justify-center font-semibold text-xs font-mono"
+                             th:classappend="${stat.index == 0} ? 'bg-amber-100 text-amber-800' : (${stat.index == 1} ? 'bg-slate-200 text-slate-800' : (${stat.index == 2} ? 'bg-amber-700/20 text-amber-900' : 'bg-slate-100 text-slate-600'))"
+                             th:text="${stat.index + 1}">1</div>
+                        <div class="flex-grow min-w-0">
+                            <p class="text-xs font-semibold text-neutral-900 truncate" th:text="${sp.tenSanPham}">Tên sản phẩm</p>
+                            <div class="flex items-center justify-between text-xs text-slate-500 mt-0.5">
+                                <span>Đã bán: <strong class="font-mono text-slate-800" th:text="${sp.soLuongDaBan}">0</strong> cái</span>
+                                <strong class="font-mono text-emerald-600 font-semibold"
+                                        th:text="${#numbers.formatDecimal(sp.doanhThu, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</strong>
+                            </div>
+                            <div class="w-full bg-slate-100 rounded-full h-1 mt-1 overflow-hidden">
+                                <div class="bg-slate-800 h-1 rounded-full" th:style="'width: ' + ${sp.tyLeDongGop} + '%;'"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${#lists.isEmpty(baoCao.topSanPham)}" class="py-6 text-center text-xs text-neutral-500">
+                        Chưa có dữ liệu sản phẩm trong kỳ báo cáo này.
+                    </div>
+                </div>
+            </div>
+
+            <!-- Đơn hàng phát sinh mới nhất -->
+            <div class="bg-white rounded p-5 border border-neutral-200 flex flex-col justify-between">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                    <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                        <span>Đơn hàng mới nhất</span>
+                    </h2>
+                    <a href="/admin/don-hang/hien-thi" class="text-xs font-semibold text-slate-600 hover:text-slate-900">Tất cả đơn →</a>
+                </div>
+
+                <div class="overflow-x-auto ops-table-wrap mt-2" tabindex="0" role="region" aria-label="Đơn hàng mới nhất">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="border-b border-neutral-200 text-xs font-semibold text-neutral-500">
+                                <th class="py-2 px-2">Mã đơn</th>
+                                <th class="py-2 px-2">Người nhận</th>
+                                <th class="py-2 px-2">Trạng thái</th>
+                                <th class="py-2 px-2 text-right">Tổng tiền</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-200">
+                            <tr th:each="dh : ${thongKe.danhSachDonHangMoiNhat}">
+                                <td class="py-2 px-2 font-mono font-semibold text-neutral-900" th:text="${dh.maDonHang}">CM-01</td>
+                                <td class="py-2 px-2">
+                                    <div class="font-medium text-neutral-900" th:text="${dh.tenNguoiNhan}">Nguyễn Văn A</div>
+                                    <div class="text-xs text-neutral-500 font-mono" th:text="${dh.soDienThoaiNhan}">0901234567</div>
+                                </td>
+                                <td class="py-2 px-2">
+                                    <span th:if="${dh.trangThaiDonHang != null and dh.trangThaiDonHang.maTrangThai == 'HOAN_THANH'}"
+                                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">Hoàn thành</span>
+                                    <span th:if="${dh.trangThaiDonHang != null and dh.trangThaiDonHang.maTrangThai == 'CHO_XAC_NHAN'}"
+                                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-amber-50 text-amber-800">Chờ xác nhận</span>
+                                    <span th:if="${dh.trangThaiDonHang != null and dh.trangThaiDonHang.maTrangThai == 'DANG_XU_LY'}"
+                                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-sky-100 text-sky-700">Đang xử lý</span>
+                                    <span th:if="${dh.trangThaiDonHang != null and dh.trangThaiDonHang.maTrangThai == 'DANG_GIAO'}"
+                                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-sky-100 text-sky-700">Đang giao</span>
+                                    <span th:if="${dh.trangThaiDonHang != null and dh.trangThaiDonHang.maTrangThai == 'DA_HUY'}"
+                                          class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold bg-red-50 text-red-700">Đã hủy</span>
+                                </td>
+                                <td class="py-2 px-2 text-right font-mono font-semibold text-neutral-900"
+                                    th:text="${#numbers.formatDecimal(dh.tongThanhToan, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(thongKe.danhSachDonHangMoiNhat)}">
+                                <td colspan="4" class="py-6 text-center text-neutral-500">
+                                    Chưa có đơn hàng nào trong hệ thống.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- BẢNG KÊ CHI TIẾT DOANH THU THEO TỪNG NGÀY (AUDIT TABLE)                  -->
+        <!-- ========================================================================= -->
+        <div class="bg-white rounded-lg p-5 border border-neutral-200">
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                <h2 class="text-base font-semibold text-neutral-900">
+                    Bảng kê Chi tiết Doanh thu theo ngày
+                </h2>
+                <a th:href="@{/admin/dashboard/xuat-csv(kyThongKe=${baoCao.kyThongKe}, tuNgay=${baoCao.tuNgay}, denNgay=${baoCao.denNgay}, kenhBan=${baoCao.kenhBan})}"
+                   class="no-print text-xs font-semibold text-neutral-600 hover:text-neutral-900 flex items-center gap-1.5">
+                    <i class="fa-solid fa-download" aria-hidden="true"></i><span>Tải file CSV</span>
+                </a>
+            </div>
+
+            <div class="overflow-x-auto ops-table-wrap mt-3" tabindex="0" role="region" aria-label="Bảng kê chi tiết doanh thu theo ngày">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-neutral-200 text-xs font-semibold text-neutral-500">
+                            <th class="py-2.5 px-3">Ngày</th>
+                            <th class="py-2.5 px-3 text-center">Số đơn</th>
+                            <th class="py-2.5 px-3 text-center">Hoàn thành</th>
+                            <th class="py-2.5 px-3 text-center">Đơn hủy</th>
+                            <th class="py-2.5 px-3 text-right">Doanh thu Online</th>
+                            <th class="py-2.5 px-3 text-right">Doanh thu POS</th>
+                            <th class="py-2.5 px-3 text-right">Chiết khấu</th>
+                            <th class="py-2.5 px-3 text-right font-semibold text-neutral-900">Tổng doanh thu</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-neutral-200">
+                        <tr th:each="row : ${baoCao.chiTietCacNgay}">
+                            <td class="py-2.5 px-3 font-mono font-semibold text-neutral-900" th:text="${row.ngay}">01/11/2026</td>
+                            <td class="py-2.5 px-3 text-center font-mono" th:text="${row.soDonHang}">0</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-emerald-700 font-semibold" th:text="${row.soDonHoanThanh}">0</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-red-700" th:text="${row.soDonHuy}">0</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-neutral-700"
+                                th:text="${#numbers.formatDecimal(row.doanhThuOnline, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-neutral-700"
+                                th:text="${#numbers.formatDecimal(row.doanhThuPos, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-red-700"
+                                th:text="${#numbers.formatDecimal(row.tongChietKhau, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono font-semibold text-neutral-900"
+                                th:text="${#numbers.formatDecimal(row.tongDoanhThu, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(baoCao.chiTietCacNgay)}">
+                            <td colspan="8" class="py-6 text-center text-neutral-500">
+                                Không có phát sinh dữ liệu trong kỳ thống kê này.
+                            </td>
+                        </tr>
+                    </tbody>
+                    <tfoot class="border-t-2 border-neutral-300 bg-neutral-50 font-semibold text-xs">
+                        <tr>
+                            <td class="py-2.5 px-3 text-neutral-900">Tổng cộng toàn kỳ</td>
+                            <td class="py-2.5 px-3 text-center font-mono" th:text="${baoCao.tongDonHang}">0</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-emerald-700" th:text="${baoCao.soDonHoanThanh}">0</td>
+                            <td class="py-2.5 px-3 text-center font-mono text-red-700" th:text="${baoCao.soDonHuy}">0</td>
+                            <td class="py-2.5 px-3 text-right font-mono" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-red-700" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                            <td class="py-2.5 px-3 text-right font-mono text-sm font-semibold text-[#C2410C]" th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ========================================================================= -->
+    <!-- MODAL TẠO NHANH ĐƠN HÀNG HÔM NAY ĐỂ TEST REALTIME DASHBOARD               -->
+    <!-- ========================================================================= -->
+    <div id="modalTaoDonNhanh"
+         th:classappend="${moModalTaoDon} ? 'flex' : 'hidden'"
+         class="no-print fixed inset-0 z-50 bg-slate-900/60 items-center justify-center p-4">
+        <div class="bg-white rounded max-w-lg w-full p-6 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                <h3 class="text-sm font-semibold text-slate-900">Tạo nhanh Đơn hàng hôm nay</h3>
+                <button type="button" onclick="dongModalTaoDonNhanh()" class="text-neutral-500 hover:text-slate-700 w-8 h-8 rounded hover:bg-slate-100 flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <form th:action="@{/admin/dashboard/tao-don-nhanh}" th:object="${taoDonHangNhanhRequest}" method="post" class="space-y-4 mt-4" novalidate>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Mã đơn hàng</label>
+                        <input type="text" th:field="*{maDonHang}" placeholder="Tự sinh nếu trống"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition font-mono font-semibold">
+                        <p th:if="${#fields.hasErrors('maDonHang')}" th:errors="*{maDonHang}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Trạng thái <span class="text-rose-500">*</span></label>
+                        <select th:field="*{maTrangThai}"
+                                class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition">
+                            <option value="HOAN_THANH">Hoàn thành (Tính doanh thu)</option>
+                            <option value="CHO_XAC_NHAN">Chờ xác nhận</option>
+                            <option value="DANG_XU_LY">Đang xử lý</option>
+                            <option value="DANG_GIAO">Đang giao hàng</option>
+                            <option value="DA_HUY">Đã hủy (Không tính doanh thu)</option>
+                        </select>
+                        <p th:if="${#fields.hasErrors('maTrangThai')}" th:errors="*{maTrangThai}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tên người nhận <span class="text-rose-500">*</span></label>
+                        <input type="text" th:field="*{tenNguoiNhan}" placeholder="VD: Lê Hoàng Nam"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition">
+                        <p th:if="${#fields.hasErrors('tenNguoiNhan')}" th:errors="*{tenNguoiNhan}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Số điện thoại <span class="text-rose-500">*</span></label>
+                        <input type="text" th:field="*{soDienThoaiNhan}" placeholder="VD: 0912345678"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition font-mono">
+                        <p th:if="${#fields.hasErrors('soDienThoaiNhan')}" th:errors="*{soDienThoaiNhan}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Địa chỉ giao hàng <span class="text-rose-500">*</span></label>
+                    <input type="text" th:field="*{diaChiGiaoHang}" placeholder="VD: Số 123 Cầu Giấy, Hà Nội"
+                           class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition">
+                    <p th:if="${#fields.hasErrors('diaChiGiaoHang')}" th:errors="*{diaChiGiaoHang}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Tiền hàng (₫) <span class="text-rose-500">*</span></label>
+                        <input type="number" step="1000" min="1000" th:field="*{tongTienHang}" placeholder="499000"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition font-mono font-semibold">
+                        <p th:if="${#fields.hasErrors('tongTienHang')}" th:errors="*{tongTienHang}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Giảm giá (₫)</label>
+                        <input type="number" step="1000" min="0" th:field="*{tienGiamGia}" placeholder="0"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition font-mono font-semibold">
+                        <p th:if="${#fields.hasErrors('tienGiamGia')}" th:errors="*{tienGiamGia}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Phí ship (₫)</label>
+                        <input type="number" step="1000" min="0" th:field="*{phiVanChuyen}" placeholder="25000"
+                               class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition font-mono font-semibold">
+                        <p th:if="${#fields.hasErrors('phiVanChuyen')}" th:errors="*{phiVanChuyen}" class="text-xs text-rose-600 font-semibold mt-1"></p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Ghi chú</label>
+                    <textarea th:field="*{ghiChu}" rows="2" placeholder="Ghi chú thêm..."
+                              class="w-full px-3 py-2 rounded border border-slate-300 bg-white text-xs outline-none focus:border-slate-800 text-slate-800 transition resize-none"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-neutral-200">
+                    <button type="button" onclick="dongModalTaoDonNhanh()" class="px-4 py-2 rounded border border-slate-300 text-slate-600 hover:bg-slate-100 font-semibold text-xs transition cursor-pointer">
+                        Hủy
+                    </button>
+                    <button type="submit" class="btn-navy px-4 py-2 rounded font-semibold text-xs cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-floppy-disk"></i><span>Lưu đơn</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- DỮ LIỆU JAVASCRIPT & KHỞI TẠO BIỂU ĐỒ CHART.JS                            -->
+    <!-- ========================================================================= -->
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        const nhanNgayBieuDo = /*[[${baoCao != null and !#lists.isEmpty(baoCao.nhanThoiGian) ? baoCao.nhanThoiGian : thongKe.nhanNgayBieuDo}]]*/ ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        const duLieuDoanhThuOnline = /*[[${baoCao != null and !#lists.isEmpty(baoCao.duLieuDoanhThuOnline) ? baoCao.duLieuDoanhThuOnline : thongKe.duLieuDoanhThuTheoNgay}]]*/ [0, 0, 0, 0, 0, 0, 0];
+        const duLieuDoanhThuPos = /*[[${baoCao != null and !#lists.isEmpty(baoCao.duLieuDoanhThuPos) ? baoCao.duLieuDoanhThuPos : thongKe.duLieuDoanhThuTheoNgay}]]*/ [0, 0, 0, 0, 0, 0, 0];
+        const duLieuSoDonTheoNgay = /*[[${baoCao != null and !#lists.isEmpty(baoCao.duLieuSoDon) ? baoCao.duLieuSoDon : thongKe.duLieuSoDonTheoNgay}]]*/ [0, 0, 0, 0, 0, 0, 0];
+
+        const nhanPhuongThuc = /*[[${baoCao != null and !#lists.isEmpty(baoCao.nhanPhuongThuc) ? baoCao.nhanPhuongThuc : {}}]]*/ ['COD', 'VNPAY', 'MOMO', 'TIEN_MAT'];
+        const duLieuPhuongThuc = /*[[${baoCao != null and !#lists.isEmpty(baoCao.duLieuPhuongThuc) ? baoCao.duLieuPhuongThuc : {}}]]*/ [0, 0, 0, 0];
+
+        const nhanTrangThaiDonHang = /*[[${thongKe.nhanTrangThaiDonHang}]]*/ ['Chờ xác nhận', 'Đang xử lý', 'Đang giao', 'Hoàn thành', 'Đã hủy'];
+        const duLieuSoDonTheoTrangThai = /*[[${thongKe.duLieuSoDonTheoTrangThai}]]*/ [0, 0, 0, 0, 0];
+
+        const nhanCoCauNguoiDung = /*[[${thongKe.nhanCoCauNguoiDung}]]*/ ['KH Hoạt động', 'KH Bị khóa', 'NV Đang làm', 'NV Đã nghỉ'];
+        const duLieuCoCauNguoiDung = /*[[${thongKe.duLieuCoCauNguoiDung}]]*/ [5, 0, 3, 0];
+
+        // Bảng màu Swiss Utility đồng bộ Sáng / Tối cho Chart.js
+        const isDarkTheme = () => document.documentElement.classList.contains('dark');
+        const chartPalette = () => ({
+            surface: isDarkTheme() ? '#1A1A18' : '#FFFFFF',
+            tick: isDarkTheme() ? '#A1A19A' : '#6E6E68',
+            grid: isDarkTheme() ? 'rgba(255, 255, 255, 0.08)' : 'rgba(110, 110, 104, 0.14)',
+            legend: isDarkTheme() ? '#CACAC4' : '#3D3D39',
+            emptySlice: isDarkTheme() ? '#2E2E2A' : '#E2E2DE'
+        });
+
+        const simCharts = [];
+
+        // 1. Biểu đồ Doanh thu (Online + POS) & Số đơn
+        const ctxDoanhThu = document.getElementById('bieuDoDoanhThuVaDonHang');
+        if (ctxDoanhThu && typeof Chart !== 'undefined') {
+            const p = chartPalette();
+            simCharts.push(new Chart(ctxDoanhThu, {
+                type: 'bar',
+                data: {
+                    labels: nhanNgayBieuDo,
+                    datasets: [
+                        {
+                            type: 'bar',
+                            label: 'Online (₫)',
+                            data: duLieuDoanhThuOnline,
+                            backgroundColor: '#1D4ED8',
+                            hoverBackgroundColor: '#1E40AF',
+                            borderRadius: 4,
+                            stack: 'DoanhThuStack',
+                            yAxisID: 'yDoanhThu',
+                            order: 2
+                        },
+                        {
+                            type: 'bar',
+                            label: 'POS (₫)',
+                            data: duLieuDoanhThuPos,
+                            backgroundColor: '#0F766E',
+                            hoverBackgroundColor: '#115E59',
+                            borderRadius: 4,
+                            stack: 'DoanhThuStack',
+                            yAxisID: 'yDoanhThu',
+                            order: 3
+                        },
+                        {
+                            type: 'line',
+                            label: 'Số đơn',
+                            data: duLieuSoDonTheoNgay,
+                            borderColor: '#C2410C',
+                            backgroundColor: '#FDEEE6',
+                            borderWidth: 2,
+                            pointRadius: 3,
+                            pointHoverRadius: 5,
+                            pointBackgroundColor: '#C2410C',
+                            tension: 0.25,
+                            yAxisID: 'ySoDon',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { position: 'top', labels: { color: p.legend, font: { family: 'Be Vietnam Pro', size: 11, weight: '600' }, boxWidth: 10, usePointStyle: true } },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.dataset.yAxisID === 'yDoanhThu') {
+                                        return ' ' + context.dataset.label + ': ' + new Intl.NumberFormat('vi-VN').format(context.parsed.y) + ' ₫';
+                                    }
+                                    return ' ' + context.dataset.label + ': ' + context.parsed.y + ' đơn';
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: { stacked: true, grid: { display: false }, ticks: { color: p.tick, font: { family: 'Be Vietnam Pro', size: 11 } } },
+                        yDoanhThu: {
+                            type: 'linear', position: 'left', stacked: true, beginAtZero: true,
+                            grid: { color: p.grid },
+                            ticks: {
+                                color: p.tick,
+                                callback: val => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(val) + ' ₫',
+                                font: { family: 'Be Vietnam Pro', size: 10 }
+                            }
+                        },
+                        ySoDon: {
+                            type: 'linear', position: 'right', beginAtZero: true,
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: p.tick, stepSize: 1, font: { family: 'Be Vietnam Pro', size: 10 } }
+                        }
+                    }
+                }
+            }));
+        }
+
+        // 2. Biểu đồ Phương thức thanh toán
+        const ctxPhuongThuc = document.getElementById('bieuDoPhuongThucThanhToan');
+        const hasDataPT = duLieuPhuongThuc && duLieuPhuongThuc.length > 0 && duLieuPhuongThuc.some(v => v > 0);
+        if (ctxPhuongThuc && typeof Chart !== 'undefined') {
+            const p = chartPalette();
+            simCharts.push(new Chart(ctxPhuongThuc, {
+                type: 'doughnut',
+                data: {
+                    labels: hasDataPT ? nhanPhuongThuc : ['Chưa có dữ liệu'],
+                    datasets: [{
+                        data: hasDataPT ? duLieuPhuongThuc : [1],
+                        backgroundColor: hasDataPT ? ['#C2410C', '#1D4ED8', '#0F766E', '#D97706', '#6D28D9'] : [p.emptySlice],
+                        borderWidth: 2,
+                        borderColor: p.surface
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: p.legend, font: { family: 'Be Vietnam Pro', size: 11 }, boxWidth: 10 } },
+                        tooltip: {
+                            callbacks: {
+                                label: ctx => !hasDataPT ? ' Chưa có dữ liệu' : ' ' + ctx.label + ': ' + new Intl.NumberFormat('vi-VN').format(ctx.raw) + ' ₫'
+                            }
+                        }
+                    }
+                }
+            }));
+        }
+
+        // 3. Biểu đồ Trạng thái đơn hàng (Doughnut)
+        const ctxTrangThai = document.getElementById('bieuDoTrangThaiDonHang');
+        if (ctxTrangThai && typeof Chart !== 'undefined') {
+            const p = chartPalette();
+            simCharts.push(new Chart(ctxTrangThai, {
+                type: 'doughnut',
+                data: {
+                    labels: nhanTrangThaiDonHang,
+                    datasets: [{
+                        data: duLieuSoDonTheoTrangThai,
+                        backgroundColor: ['#D97706', '#1D4ED8', '#6D28D9', '#166534', '#B91C1C'],
+                        borderWidth: 2,
+                        borderColor: p.surface
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: { position: 'bottom', labels: { color: p.legend, font: { family: 'Be Vietnam Pro', size: 11 }, boxWidth: 10 } }
+                    }
+                }
+            }));
+        }
+
+        // 4. Biểu đồ Cơ cấu người dùng (Bar)
+        const ctxNguoiDung = document.getElementById('bieuDoCoCauNguoiDung');
+        if (ctxNguoiDung && typeof Chart !== 'undefined') {
+            const p = chartPalette();
+            simCharts.push(new Chart(ctxNguoiDung, {
+                type: 'bar',
+                data: {
+                    labels: nhanCoCauNguoiDung,
+                    datasets: [{
+                        label: 'Số lượng',
+                        data: duLieuCoCauNguoiDung,
+                        backgroundColor: ['#166534', '#8A8A84', '#1D4ED8', '#B91C1C'],
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: p.grid }, ticks: { color: p.tick, stepSize: 1, font: { family: 'Be Vietnam Pro', size: 10 } } },
+                        x: { ticks: { color: p.tick, font: { family: 'Be Vietnam Pro', size: 10 } }, grid: { display: false } }
+                    }
+                }
+            }));
+        }
+
+        window.addEventListener('simplain:theme-changed', function() {
+            const p = chartPalette();
+            simCharts.forEach(chart => {
+                if (chart.config.type === 'doughnut') {
+                    chart.data.datasets.forEach(ds => {
+                        ds.borderColor = p.surface;
+                        if (chart.canvas && chart.canvas.id === 'bieuDoPhuongThucThanhToan' && !hasDataPT) {
+                            ds.backgroundColor = [p.emptySlice];
+                        }
+                    });
+                }
+                if (chart.options.plugins && chart.options.plugins.legend && chart.options.plugins.legend.labels) {
+                    chart.options.plugins.legend.labels.color = p.legend;
+                }
+                if (chart.options.scales) {
+                    Object.values(chart.options.scales).forEach(scale => {
+                        if (scale.ticks) scale.ticks.color = p.tick;
+                        if (scale.grid && scale.grid.display !== false) scale.grid.color = p.grid;
+                    });
+                }
+                chart.update('none');
+            });
+        });
+
+        function moModalTaoDonNhanh() {
+            const modal = document.getElementById('modalTaoDonNhanh');
+            if (modal) {
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            }
+        }
+
+        function dongModalTaoDonNhanh() {
+            const modal = document.getElementById('modalTaoDonNhanh');
+            if (modal) {
+                modal.classList.remove('flex');
+                modal.classList.add('hidden');
+            }
+        }
+        /*]]>*/
+    </script>
+</body>
+</html>

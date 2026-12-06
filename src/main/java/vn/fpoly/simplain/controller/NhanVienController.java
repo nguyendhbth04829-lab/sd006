@@ -11,6 +11,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -19,23 +20,32 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import vn.fpoly.simplain.dto.BaoCaoDoanhThuResponse;
 import vn.fpoly.simplain.dto.CapNhatHoSoNhanVienRequest;
 import vn.fpoly.simplain.dto.DangNhapNhanVienRequest;
 import vn.fpoly.simplain.dto.NhanVienRequest;
+import vn.fpoly.simplain.dto.TaoDonHangNhanhRequest;
+import vn.fpoly.simplain.dto.ThongKeDashboardResponse;
 import vn.fpoly.simplain.dto.XacNhanDoiMatKhauRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest;
+import vn.fpoly.simplain.entity.DonHang;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
+import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
 import vn.fpoly.simplain.repository.VaiTroRepository;
+import vn.fpoly.simplain.repository.YeuCauDoiTraRepository;
+import vn.fpoly.simplain.service.DashboardService;
 import vn.fpoly.simplain.service.NhanVienService;
 import vn.fpoly.simplain.service.QuenMatKhauService;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Controller MVC quản lý xác thực CMS, quên mật khẩu OTP và hồ sơ tài khoản cá nhân Nhân viên (US1.04, US1.05).
+ * Controller MVC quản lý xác thực CMS, quên mật khẩu OTP, Quản lý Nhân viên và Dashboard tổng quan (US1.04, US1.05, US1.07, US8.04).
  */
 @Controller
 @RequestMapping("/admin")
@@ -46,14 +56,23 @@ public class NhanVienController {
     private final NhanVienService nhanVienService;
     private final VaiTroRepository vaiTroRepository;
     private final QuenMatKhauService quenMatKhauService;
+    private final DashboardService dashboardService;
+    private final TrangThaiDonHangRepository trangThaiDonHangRepository;
+    private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
 
     @Autowired
     public NhanVienController(NhanVienService nhanVienService,
                               VaiTroRepository vaiTroRepository,
-                              @Autowired(required = false) QuenMatKhauService quenMatKhauService) {
+                              @Autowired(required = false) QuenMatKhauService quenMatKhauService,
+                              @Autowired(required = false) DashboardService dashboardService,
+                              @Autowired(required = false) TrangThaiDonHangRepository trangThaiDonHangRepository,
+                              @Autowired(required = false) YeuCauDoiTraRepository yeuCauDoiTraRepository) {
         this.nhanVienService = nhanVienService;
         this.vaiTroRepository = vaiTroRepository;
         this.quenMatKhauService = quenMatKhauService;
+        this.dashboardService = dashboardService;
+        this.trangThaiDonHangRepository = trangThaiDonHangRepository;
+        this.yeuCauDoiTraRepository = yeuCauDoiTraRepository;
     }
 
     @InitBinder
@@ -125,6 +144,160 @@ public class NhanVienController {
     @GetMapping({"", "/"})
     public String dieuHuongTrangChuAdmin() {
         return "redirect:/admin/dashboard";
+    }
+
+    /**
+     * Màn hình Biểu đồ Dashboard tổng quan SIMPLAIN STORE (US8.04).
+     */
+    @GetMapping("/dashboard")
+    public String hienThiDashboard(
+            @RequestParam(name = "kyThongKe", required = false, defaultValue = "7_NGAY") String kyThongKe,
+            @RequestParam(name = "tuNgay", required = false) String tuNgay,
+            @RequestParam(name = "denNgay", required = false) String denNgay,
+            @RequestParam(name = "kenhBan", required = false, defaultValue = "ALL") String kenhBan,
+            @RequestParam(name = "ngayThongKe", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ngayThongKe,
+            @RequestParam(name = "soNgayBieuDo", required = false) Integer soNgayBieuDo,
+            @RequestParam(name = "tuChoiQuyen", required = false) String tuChoiQuyen,
+            HttpServletRequest request,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        String token = layTokenTuCookie(request);
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("loiDangNhap", "Vui lòng đăng nhập quyền quản trị CMS để tiếp tục");
+            return "redirect:/admin/dang-nhap";
+        }
+
+        XacThucNhanVienResponse nhanVien;
+        try {
+            nhanVien = nhanVienService.layThongTinNhanVienTuToken(token);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên làm việc đã hết hạn hoặc tài khoản bị khóa, vui lòng đăng nhập lại");
+            return "redirect:/admin/dang-nhap";
+        }
+
+        model.addAttribute("nhanVien", nhanVien);
+        model.addAttribute("jwtToken", token);
+        model.addAttribute("menuActive", "dashboard");
+
+        if (tuChoiQuyen != null && !tuChoiQuyen.trim().isEmpty()) {
+            model.addAttribute("thongBaoTuChoiQuyen", tuChoiQuyen.trim());
+        }
+
+        int soNgay = (soNgayBieuDo != null) ? soNgayBieuDo : ("30_NGAY".equalsIgnoreCase(kyThongKe) ? 30 : 7);
+
+        napDuLieuThongKeVaoModel(ngayThongKe, soNgay, kyThongKe, tuNgay, denNgay, kenhBan, model);
+        return "admin/dashboard";
+    }
+
+    /**
+     * Xử lý tạo nhanh đơn hàng trên Dashboard để kiểm thử realtime số đơn hôm nay, doanh thu & biểu đồ (US8.04).
+     */
+    @PostMapping("/dashboard/tao-don-nhanh")
+    public String xuLyTaoDonHangNhanh(
+            @Valid @ModelAttribute("taoDonHangNhanhRequest") TaoDonHangNhanhRequest taoDonHangNhanhRequest,
+            BindingResult result,
+            HttpServletRequest request,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        String token = layTokenTuCookie(request);
+        if (token == null) {
+            redirectAttributes.addFlashAttribute("loiDangNhap", "Vui lòng đăng nhập quyền quản trị CMS để tiếp tục");
+            return "redirect:/admin/dang-nhap";
+        }
+
+        XacThucNhanVienResponse nhanVien;
+        try {
+            nhanVien = nhanVienService.layThongTinNhanVienTuToken(token);
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên làm việc đã hết hạn hoặc tài khoản bị khóa, vui lòng đăng nhập lại");
+            return "redirect:/admin/dang-nhap";
+        }
+
+        if (!"ADMIN".equalsIgnoreCase(nhanVien.getMaVaiTro())) {
+            redirectAttributes.addFlashAttribute("thongBaoLoiDashboard", "Chỉ Quản trị viên mới được tạo đơn kiểm thử.");
+            return "redirect:/admin/dashboard";
+        }
+
+        if (result.hasErrors()) {
+            model.addAttribute("nhanVien", nhanVien);
+            model.addAttribute("jwtToken", token);
+            model.addAttribute("moModalTaoDon", true);
+            model.addAttribute("thongBaoLoiDashboard", "Dữ liệu đơn hàng chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
+            napDuLieuThongKeVaoModel(LocalDate.now(), 7, model);
+            return "admin/dashboard";
+        }
+
+        try {
+            DonHang donHangMoi = dashboardService.taoDonHangNhanh(taoDonHangNhanhRequest);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCongDashboard",
+                    "Đã tạo đơn hàng [" + donHangMoi.getMaDonHang() + "] thành công! Doanh thu và biểu đồ hôm nay đã được cập nhật.");
+            return "redirect:/admin/dashboard";
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("nhanVien", nhanVien);
+            model.addAttribute("jwtToken", token);
+            model.addAttribute("moModalTaoDon", true);
+            model.addAttribute("thongBaoLoiDashboard", e.getMessage());
+            napDuLieuThongKeVaoModel(LocalDate.now(), 7, model);
+            return "admin/dashboard";
+        }
+    }
+
+    private void napDuLieuThongKeVaoModel(LocalDate ngayThongKe, Integer soNgayBieuDo, Model model) {
+        napDuLieuThongKeVaoModel(ngayThongKe, soNgayBieuDo, "7_NGAY", null, null, "ALL", model);
+    }
+
+    private void napDuLieuThongKeVaoModel(LocalDate ngayThongKe, Integer soNgayBieuDo,
+                                         String kyThongKe, String tuNgay, String denNgay, String kenhBan,
+                                         Model model) {
+        ThongKeDashboardResponse thongKe;
+        try {
+            thongKe = dashboardService.layThongKeDashboard(ngayThongKe, soNgayBieuDo);
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("thongBaoLoiBoLoc", e.getMessage());
+            thongKe = dashboardService.layThongKeDashboard(LocalDate.now(), 7);
+        }
+
+        model.addAttribute("thongKe", thongKe);
+
+        long soRmaChoXuLy = 0;
+        if (yeuCauDoiTraRepository != null) {
+            try {
+                soRmaChoXuLy = yeuCauDoiTraRepository.countByTrangThai("CHO_XU_LY");
+            } catch (Exception ignored) {
+            }
+        }
+        model.addAttribute("soRmaChoXuLy", soRmaChoXuLy);
+
+        model.addAttribute("tongSoLuongNguoiDung", thongKe.getTongSoLuongNguoiDung());
+        model.addAttribute("soDonHangHomNay", thongKe.getSoDonHangHomNay());
+        model.addAttribute("doanhThuTrongNgay", thongKe.getDoanhThuTrongNgay());
+
+        model.addAttribute("tongDanhMuc", thongKe.getTongDanhMuc());
+        model.addAttribute("tongBoSuuTap", thongKe.getTongBoSuuTap());
+        model.addAttribute("tongKhachHang", thongKe.getTongKhachHang());
+        model.addAttribute("tongVaiTro", thongKe.getTongVaiTro());
+        model.addAttribute("tongNhanVien", thongKe.getTongNhanVien());
+        model.addAttribute("soBienTheSapHetHang", thongKe.getSoBienTheSapHetHang());
+        model.addAttribute("danhSachBienTheSapHetHang", thongKe.getDanhSachBienTheSapHetHang());
+        if (trangThaiDonHangRepository != null) {
+            model.addAttribute("danhSachTrangThaiDonHang", trangThaiDonHangRepository.findAll());
+        }
+
+        model.addAttribute("baoCao", BaoCaoDoanhThuResponse.builder()
+                .kyThongKe(kyThongKe)
+                .kenhBan(kenhBan)
+                .build());
+
+        if (!model.containsAttribute("taoDonHangNhanhRequest")) {
+            model.addAttribute("taoDonHangNhanhRequest", TaoDonHangNhanhRequest.builder()
+                    .tongTienHang(new BigDecimal("499000"))
+                    .tienGiamGia(BigDecimal.ZERO)
+                    .phiVanChuyen(new BigDecimal("25000"))
+                    .maTrangThai("HOAN_THANH")
+                    .build());
+        }
     }
 
     /**
