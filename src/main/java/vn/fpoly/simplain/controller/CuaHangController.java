@@ -10,10 +10,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import vn.fpoly.simplain.dto.DanhGiaRequest;
 import vn.fpoly.simplain.dto.HoiVienResponse;
+import vn.fpoly.simplain.dto.ThongKeDanhGiaResponse;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.dto.VoucherKhachHangDto;
 import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.repository.DanhGiaSanPhamRepository;
 import vn.fpoly.simplain.service.*;
 
 import java.math.BigDecimal;
@@ -66,6 +69,12 @@ public class CuaHangController {
 
     @Autowired(required = false)
     private VoucherKhachHangService voucherKhachHangService;
+
+    @Autowired(required = false)
+    private DanhGiaSanPhamService danhGiaSanPhamService;
+
+    @Autowired(required = false)
+    private DanhGiaSanPhamRepository danhGiaSanPhamRepository;
 
     @Autowired
     public CuaHangController(SanPhamService sanPhamService,
@@ -606,16 +615,35 @@ public class CuaHangController {
 
         ThongTinKhachHangResponse kh = (ThongTinKhachHangResponse) model.getAttribute("khachHangDangNhap");
         boolean daYeuThich = false;
-        if (kh != null && sp.getId() != null && sanPhamYeuThichService != null) {
-            daYeuThich = sanPhamYeuThichService.kiemTraDaYeuThich(kh.getId(), sp.getId());
+        List<ChiTietDonHang> dsChiTietDuDieuKien = Collections.emptyList();
+        boolean daDanhGiaSanPhamNay = false;
+        if (kh != null && sp.getId() != null) {
+            if (sanPhamYeuThichService != null) {
+                daYeuThich = sanPhamYeuThichService.kiemTraDaYeuThich(kh.getId(), sp.getId());
+            }
+            if (danhGiaSanPhamRepository != null) {
+                daDanhGiaSanPhamNay = danhGiaSanPhamRepository.existsByMaKhachHangIdAndMaSanPhamId(kh.getId(), sp.getId());
+            }
+            if (!daDanhGiaSanPhamNay && danhGiaSanPhamService != null) {
+                dsChiTietDuDieuKien = danhGiaSanPhamService.layDanhSachChiTietDonHangDuDieuKien(kh.getId(), sp.getId());
+            }
         }
+        boolean coQuyenDanhGia = (kh != null) && !daDanhGiaSanPhamNay && !dsChiTietDuDieuKien.isEmpty();
         model.addAttribute("daYeuThich", daYeuThich);
-        model.addAttribute("daDanhGiaSanPhamNay", false);
-        model.addAttribute("dsChiTietDuDieuKien", Collections.emptyList());
-        model.addAttribute("coQuyenDanhGia", false);
+        model.addAttribute("daDanhGiaSanPhamNay", daDanhGiaSanPhamNay);
+        model.addAttribute("dsChiTietDuDieuKien", dsChiTietDuDieuKien);
+        model.addAttribute("coQuyenDanhGia", coQuyenDanhGia);
         model.addAttribute("daDangNhapKhachHang", kh != null);
-        model.addAttribute("thongKeDanhGia", null);
-        model.addAttribute("danhSachDanhGia", Collections.emptyList());
+        if (danhGiaSanPhamService != null) {
+            model.addAttribute("thongKeDanhGia", danhGiaSanPhamService.layThongKeDanhGiaTheoSanPham(sp.getId()));
+            model.addAttribute("danhSachDanhGia", danhGiaSanPhamService.layDanhSachDanhGiaTheoSanPham(sp.getId()));
+        } else {
+            model.addAttribute("thongKeDanhGia", null);
+            model.addAttribute("danhSachDanhGia", Collections.emptyList());
+        }
+        if (!model.containsAttribute("danhGiaRequest")) {
+            model.addAttribute("danhGiaRequest", new DanhGiaRequest());
+        }
 
         return "khach-hang/chi-tiet-san-pham";
     }
