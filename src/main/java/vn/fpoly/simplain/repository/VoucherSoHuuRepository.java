@@ -75,4 +75,9 @@ public interface VoucherSoHuuRepository extends JpaRepository<VoucherSoHuu, Long
      * Lấy bản ghi voucher chưa sử dụng đầu tiên để đánh dấu khi đặt hàng.
      */
     Optional<VoucherSoHuu> findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungFalseOrderByNgayNhanAsc(Long maKhachHangId, Long maGiamGiaId);
+
+    /**
+     * Lấy bản ghi voucher đã sử dụng gần nhất để hoàn lại vào ví khi hủy đơn.
+     */
+    Optional<VoucherSoHuu> findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungTrueOrderByNgaySuDungDesc(Long maKhachHangId, Long maGiamGiaId);
 }

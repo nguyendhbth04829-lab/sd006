@@ -46,6 +46,14 @@ public class VoucherKhachHangService {
         this.khachHangRepository = khachHangRepository;
     }
 
+    /** Dung cho test don vi: DonHangRepository khong can thiet, dem so don qua JdbcTemplate. */
+    public VoucherKhachHangService(MaGiamGiaRepository maGiamGiaRepository,
+                                   VoucherSoHuuRepository voucherSoHuuRepository,
+                                   KhachHangRepository khachHangRepository,
+                                   vn.fpoly.simplain.repository.DonHangRepository donHangRepository) {
+        this(maGiamGiaRepository, voucherSoHuuRepository, khachHangRepository);
+    }
+
     /**
      * Đếm số đơn hàng (chưa hủy) mà khách hàng đã áp dụng voucher này.
      * Đọc qua JdbcTemplate kèm kiểm tra bảng [don_hang] để module Khuyến mãi chạy độc lập trước khi module Đơn hàng hợp nhất.
@@ -633,5 +641,88 @@ public class VoucherKhachHangService {
         kq.setTongThanhToanMoi(null);
         kq.setThongBao(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Áp dụng thành công mã '%s'! Giảm %,d đ phí vận chuyển.", kq.getMaCode(), tienGiam.longValue()));
         return kq;
+    }
+
+    /**
+     * Hoàn lại lượt dùng Voucher & ngân sách khi đơn hàng bị hủy / giao thất bại.
+     */
+    @Transactional
+    public void hoanLuotSuDungVoucherKhiHuyDon(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
+        if (voucherId == null) return;
+
+        maGiamGiaRepository.findById(voucherId).ifPresent(voucher -> {
+            int slHienTai = (voucher.getSoLuongDaDung() != null) ? voucher.getSoLuongDaDung() : 0;
+            voucher.setSoLuongDaDung(Math.max(0, slHienTai - 1));
+
+            if (tienGiam != null && tienGiam.compareTo(BigDecimal.ZERO) > 0) {
+                BigDecimal nsHienTai = (voucher.getNganSachDaDung() != null) ? voucher.getNganSachDaDung() : BigDecimal.ZERO;
+                voucher.setNganSachDaDung(nsHienTai.subtract(tienGiam).max(BigDecimal.ZERO));
+            }
+            maGiamGiaRepository.save(voucher);
+            log.info("Hoàn lượt dùng voucher [{}] do hủy đơn: Lượt dùng còn={}, Ngân sách đã dùng={}",
+                    voucher.getMaCode(), voucher.getSoLuongDaDung(), voucher.getNganSachDaDung());
+        });
+
+        if (khachHangId != null) {
+            voucherSoHuuRepository.findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungTrueOrderByNgaySuDungDesc(khachHangId, voucherId)
+                    .ifPresent(vsh -> {
+                        vsh.setDaSuDung(false);
+                        vsh.setNgaySuDung(null);
+                        voucherSoHuuRepository.save(vsh);
+                        log.info("Đã hoàn voucher_so_huu ID={} về trạng thái CHƯA SỬ DỤNG cho khách #{}", vsh.getId(), khachHangId);
+                    });
+        }
+    }
+
+    public static final String THONG_BAO_CAN_DIA_CHI_FREESHIP = "Vui lòng chọn địa chỉ giao hàng trước khi dùng mã freeship";
+
+    /**
+     * Kiểm tra voucher cho đơn đặt online (trang thanh toán và bước tạo đơn), có xét phí vận chuyển.
+     * - Mã thường: giữ nguyên cách tính trên tiền hàng.
+     * - Mã freeship: chỉ trừ vào phí vận chuyển, không bao giờ trừ vào tiền hàng, và không vượt quá phí ship thực tế.
+     *   Chưa chọn địa chỉ (chưa có phí ship) thì không áp dụng.
+     */
+    public ValidateVoucherResultDto kiemTraVoucherOnline(String maCode, BigDecimal tongTienHang, Long khachHangId,
+                                                         boolean daCoDiaChi, BigDecimal phiVanChuyen) {
+        ValidateVoucherResultDto kq = kiemTraVaApDungVoucher(maCode, tongTienHang, khachHangId);
+        if (!kq.isHopLe() || !kq.isVoucherVanChuyen()) return kq;
+
+        BigDecimal tienHang = tongTienHang != null ? tongTienHang.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        BigDecimal phi = phiVanChuyen != null ? phiVanChuyen.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        kq.setTongThanhToanMoi(null);
+        if (!daCoDiaChi) {
+            kq.setHopLe(false);
+            kq.setTienGiam(BigDecimal.ZERO);
+            kq.setThongBao(THONG_BAO_CAN_DIA_CHI_FREESHIP + " '" + kq.getMaCode() + "'.");
+            return kq;
+        }
+        if (phi.compareTo(BigDecimal.ZERO) <= 0) {
+            kq.setHopLe(false);
+            kq.setTienGiam(BigDecimal.ZERO);
+            kq.setThongBao("Đơn hàng này không có phí vận chuyển nên không cần dùng mã freeship '" + kq.getMaCode() + "'.");
+            return kq;
+        }
+
+        BigDecimal tienGiam = tinhTienGiamPhiVanChuyen(kq, phi);
+        kq.setTienGiam(tienGiam);
+        kq.setTongThanhToanMoi(tienHang.add(phi).subtract(tienGiam).max(BigDecimal.ZERO));
+        kq.setThongBao(String.format(java.util.Locale.forLanguageTag("vi-VN"),
+                "Áp dụng thành công mã '%s'! Giảm %,d đ phí vận chuyển.", kq.getMaCode(), tienGiam.longValue()));
+        return kq;
+    }
+
+    /** Tiền giảm của mã freeship tính trên phí ship: % thì lấy % phí ship (có trần), số tiền cố định thì lấy giá trị mã; luôn ≤ phí ship. */
+    private static BigDecimal tinhTienGiamPhiVanChuyen(ValidateVoucherResultDto kq, BigDecimal phi) {
+        BigDecimal giaTri = kq.getGiaTriGiam() != null ? kq.getGiaTriGiam() : BigDecimal.ZERO;
+        BigDecimal tienGiam;
+        if ("PERCENT".equalsIgnoreCase(kq.getLoaiGiamGia())) {
+            tienGiam = phi.multiply(giaTri).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            if (kq.getGiamToiDa() != null && kq.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0) {
+                tienGiam = tienGiam.min(kq.getGiamToiDa());
+            }
+        } else {
+            tienGiam = giaTri;
+        }
+        return tienGiam.max(BigDecimal.ZERO).min(phi);
     }
 }
