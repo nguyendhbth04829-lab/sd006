@@ -1039,6 +1039,7 @@ public class DoiTraService {
                 boolean itemLaDoi = "DOI_HANG".equalsIgnoreCase(ct.getLoaiYeuCauItem())
                         || ((ct.getLoaiYeuCauItem() == null || ct.getLoaiYeuCauItem().isBlank()) && "DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra()))
                         || ct.getMaBienTheMoiId() != null;
+                if (!itemLaDoi) coMonHoanTien = true;
 
                 // 1. Với món Đổi hàng: trừ tồn kho SKU mới nguyên tử
                 if (itemLaDoi && ct.getMaBienTheMoiId() != null) {
@@ -1082,6 +1083,11 @@ public class DoiTraService {
             }
             if (!chiTiets.isEmpty()) {
                 chiTietSanPhamDoiTraRepository.saveAll(chiTiets);
+            }
+            // Phiếu cũ chưa có dòng món: dựa vào loại phiếu như trước
+            if (chiTiets.isEmpty() && ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())
+                    || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))) {
+                coMonHoanTien = true;
             }
             if (coMonHoanTien && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
                 ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
