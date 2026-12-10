@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.entity.FormDang;
 import vn.fpoly.simplain.repository.FormDangRepository;
+import vn.fpoly.simplain.repository.SanPhamRepository;
 
 import java.util.List;
 
@@ -19,13 +20,13 @@ import java.util.List;
 public class FormDangService {
 
     private final FormDangRepository formDangRepository;
-    private final SanPhamLienKetService sanPhamLienKetService;
+    private final SanPhamRepository sanPhamRepository;
 
     @Autowired
     public FormDangService(FormDangRepository formDangRepository,
-                           SanPhamLienKetService sanPhamLienKetService) {
+                           SanPhamRepository sanPhamRepository) {
         this.formDangRepository = formDangRepository;
-        this.sanPhamLienKetService = sanPhamLienKetService;
+        this.sanPhamRepository = sanPhamRepository;
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +34,7 @@ public class FormDangService {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         Page<FormDang> page = formDangRepository.timKiemPhanTrang(tuKhoaChuan, kichHoat, pageable);
         page.getContent().forEach(fd -> {
-            fd.setSoSanPhamSuDung(sanPhamLienKetService.demTheoFormDangId(fd.getId()));
+            fd.setSoSanPhamSuDung(sanPhamRepository.countByMaFormDangId(fd.getId()));
         });
         return page;
     }
@@ -41,7 +42,7 @@ public class FormDangService {
     @Transactional(readOnly = true)
     public List<FormDang> layTatCa() {
         List<FormDang> list = formDangRepository.findAll(Sort.by("id").descending());
-        list.forEach(fd -> fd.setSoSanPhamSuDung(sanPhamLienKetService.demTheoFormDangId(fd.getId())));
+        list.forEach(fd -> fd.setSoSanPhamSuDung(sanPhamRepository.countByMaFormDangId(fd.getId())));
         return list;
     }
 
@@ -54,7 +55,7 @@ public class FormDangService {
     public FormDang layTheoId(Long id) {
         FormDang fd = formDangRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy form dáng với ID: " + id));
-        fd.setSoSanPhamSuDung(sanPhamLienKetService.demTheoFormDangId(fd.getId()));
+        fd.setSoSanPhamSuDung(sanPhamRepository.countByMaFormDangId(fd.getId()));
         return fd;
     }
 
@@ -112,7 +113,7 @@ public class FormDangService {
     @Transactional
     public void xoa(Long id) {
         FormDang fd = layTheoId(id);
-        long soSanPham = sanPhamLienKetService.demTheoFormDangId(id);
+        long soSanPham = sanPhamRepository.countByMaFormDangId(id);
         if (soSanPham > 0) {
             throw new IllegalStateException("Không thể xóa form dáng [" + fd.getTenFormDang() + "] vì đang có " + soSanPham + " sản phẩm liên kết!");
         }

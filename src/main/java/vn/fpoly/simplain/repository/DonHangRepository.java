@@ -34,6 +34,14 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
     long demTheoMaTrangThai(@Param("maTrangThai") String maTrangThai);
 
     /**
+     * Đếm chi tiết số đơn ở các trạng thái ngoài 5 nhóm chính trên Dashboard.
+     */
+    @Query("SELECT t.tenTrangThai, t.maTrangThai, COUNT(d) FROM DonHang d LEFT JOIN d.trangThaiDonHang t " +
+           "WHERE t IS NULL OR t.maTrangThai NOT IN ('CHO_XAC_NHAN', 'DANG_XU_LY', 'DANG_GIAO', 'HOAN_THANH', 'DA_HUY') " +
+           "GROUP BY t.tenTrangThai, t.maTrangThai ORDER BY COUNT(d) DESC")
+    List<Object[]> demChiTietTrangThaiKhac();
+
+    /**
      * Đếm số đơn hàng theo mã trạng thái trong khoảng thời gian cụ thể.
      */
     @Query("SELECT COUNT(d) FROM DonHang d WHERE d.trangThaiDonHang.maTrangThai = :maTrangThai " +
@@ -297,8 +305,14 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
             @Param("tuKhoa") String tuKhoa);
 
     /**
-     * Đơn ở một trạng thái, theo trạng thái thanh toán, tạo trước một mốc thời gian (dùng để tự hủy đơn quá hạn thanh toán).
+     * Tìm ID các đơn thanh toán trước đang ở trạng thái CHO_XAC_NHAN, chưa thanh toán và đã quá hạn 15 phút.
      */
-    List<DonHang> findByTrangThaiDonHangMaTrangThaiAndTrangThaiThanhToanAndNgayTaoBefore(
-            String maTrangThai, String trangThaiThanhToan, LocalDateTime moc);
+    @Query("SELECT d.id FROM DonHang d JOIN d.phuongThucThanhToan p " +
+           "WHERE d.trangThaiDonHang.maTrangThai = 'CHO_XAC_NHAN' " +
+           "AND (d.loaiDonHang IS NULL OR UPPER(d.loaiDonHang) <> 'TAI_QUAY') " +
+           "AND (d.trangThaiThanhToan IS NULL OR UPPER(d.trangThaiThanhToan) <> 'DA_THANH_TOAN') " +
+           "AND (p.laTrucTuyen = true OR UPPER(COALESCE(p.loaiCong, '')) IN ('VNPAY', 'MOMO', 'ZALOPAY', 'VIETQR')) " +
+           "AND UPPER(COALESCE(p.maPhuongThuc, '')) NOT IN ('COD', 'TIEN_MAT', 'TAI_QUAY') " +
+           "AND d.ngayTao IS NOT NULL AND d.ngayTao <= :mocHetHan")
+    List<Long> timIdDonThanhToanTruocQuaHan(@Param("mocHetHan") LocalDateTime mocHetHan);
 }

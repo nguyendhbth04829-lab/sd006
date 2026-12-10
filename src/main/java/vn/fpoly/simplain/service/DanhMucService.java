@@ -92,38 +92,50 @@ public class DanhMucService {
 
         String kw = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim().toLowerCase() : null;
 
+        // Gom toàn bộ con cháu nhiều cấp (cấp 2, cấp 3...) theo từng danh mục gốc (tránh đẩy cấp 3 vào nhóm mồ côi)
+        Set<Long> daGanVaoCay = new HashSet<>();
         List<DanhMuc> ketQua = new ArrayList<>();
         for (DanhMuc goc : tatCa) {
             if (goc.getMaDanhMucCha() == null) {
-                List<DanhMuc> dsCon = new ArrayList<>(conTheoChaMap.getOrDefault(goc.getId(), Collections.emptyList()));
+                daGanVaoCay.add(goc.getId());
 
-                // Áp dụng bộ lọc kích hoạt nếu có
-                if (kichHoat != null) {
-                    dsCon.removeIf(c -> !Objects.equals(c.getKichHoat(), kichHoat));
+                // Duyệt BFS/DFS để thu thập toàn bộ con & cháu trực thuộc gốc (chống vòng lặp)
+                List<DanhMuc> dsConChau = new ArrayList<>();
+                thuThapConChauDeQuy(goc.getId(), conTheoChaMap, kichHoat, daGanVaoCay, dsConChau);
+
+                goc.setDanhMucConList(dsConChau);
+                goc.setSoDanhMucCon(dsConChau.size());
+
+                // Không làm rò rỉ danh mục cha đã tắt khi đang lọc theo trạng thái kích hoạt (ví dụ storefront kichHoat = true)
+                if (kichHoat != null && !Objects.equals(goc.getKichHoat(), kichHoat)) {
+                    continue;
                 }
-
-                goc.setDanhMucConList(dsCon);
-                goc.setSoDanhMucCon(dsCon.size());
 
                 // Áp dụng bộ lọc từ khóa nếu có
                 if (kw != null) {
-                    boolean gocKhop = goc.getTenDanhMuc().toLowerCase().contains(kw) || goc.getDuongDanSlug().toLowerCase().contains(kw);
-                    boolean coConKhop = dsCon.stream().anyMatch(c -> c.getTenDanhMuc().toLowerCase().contains(kw) || c.getDuongDanSlug().toLowerCase().contains(kw));
+                    boolean gocKhop = (goc.getTenDanhMuc() != null && goc.getTenDanhMuc().toLowerCase().contains(kw))
+                            || (goc.getDuongDanSlug() != null && goc.getDuongDanSlug().toLowerCase().contains(kw));
+                    boolean coConKhop = dsConChau.stream().anyMatch(c ->
+                            (c.getTenDanhMuc() != null && c.getTenDanhMuc().toLowerCase().contains(kw))
+                                    || (c.getDuongDanSlug() != null && c.getDuongDanSlug().toLowerCase().contains(kw)));
                     if (gocKhop || coConKhop) {
                         ketQua.add(goc);
                     }
                 } else {
-                    if (kichHoat == null || Objects.equals(goc.getKichHoat(), kichHoat) || !dsCon.isEmpty()) {
+                    if (kichHoat == null || Objects.equals(goc.getKichHoat(), kichHoat) || !dsConChau.isEmpty()) {
                         ketQua.add(goc);
                     }
                 }
             }
         }
 
-        // Trường hợp đặc biệt: Danh mục con bị mồ côi (nếu cha bị lỗi hoặc không tìm thấy)
-        Set<Long> rootIds = tatCa.stream().filter(dm -> dm.getMaDanhMucCha() == null).map(DanhMuc::getId).collect(Collectors.toSet());
+        // Trường hợp đặc biệt: Danh mục con bị mồ côi thật sự (cha không còn tồn tại trong DB hoặc chu trình lỗi)
         List<DanhMuc> moCoi = tatCa.stream()
-                .filter(dm -> dm.getMaDanhMucCha() != null && !rootIds.contains(dm.getMaDanhMucCha()))
+                .filter(dm -> dm.getMaDanhMucCha() != null && !daGanVaoCay.contains(dm.getId()))
+                .filter(dm -> kichHoat == null || Objects.equals(dm.getKichHoat(), kichHoat))
+                .filter(dm -> kw == null
+                        || (dm.getTenDanhMuc() != null && dm.getTenDanhMuc().toLowerCase().contains(kw))
+                        || (dm.getDuongDanSlug() != null && dm.getDuongDanSlug().toLowerCase().contains(kw)))
                 .collect(Collectors.toList());
         if (!moCoi.isEmpty()) {
             DanhMuc nhomMoCoi = DanhMuc.builder()
@@ -138,6 +150,64 @@ public class DanhMucService {
             ketQua.add(nhomMoCoi);
         }
 
+        return ketQua;
+    }
+
+    private void thuThapConChauDeQuy(Long parentId,
+                                     Map<Long, List<DanhMuc>> conTheoChaMap,
+                                     Boolean kichHoat,
+                                     Set<Long> visited,
+                                     List<DanhMuc> out) {
+        List<DanhMuc> trucThuoc = conTheoChaMap.getOrDefault(parentId, Collections.emptyList());
+        for (DanhMuc con : trucThuoc) {
+            if (con.getId() == null || !visited.add(con.getId())) {
+                continue;
+            }
+            if (kichHoat != null && !Objects.equals(con.getKichHoat(), kichHoat)) {
+                // Nếu danh mục trung gian đang tắt khi lọc kichHoat=true, vẫn đánh dấu visited để không rớt vào nhóm mồ côi
+                danhDauVisitedDeQuy(con.getId(), conTheoChaMap, visited);
+                continue;
+            }
+            out.add(con);
+            thuThapConChauDeQuy(con.getId(), conTheoChaMap, kichHoat, visited, out);
+        }
+    }
+
+    private void danhDauVisitedDeQuy(Long parentId,
+                                     Map<Long, List<DanhMuc>> conTheoChaMap,
+                                     Set<Long> visited) {
+        for (DanhMuc con : conTheoChaMap.getOrDefault(parentId, Collections.emptyList())) {
+            if (con.getId() != null && visited.add(con.getId())) {
+                danhDauVisitedDeQuy(con.getId(), conTheoChaMap, visited);
+            }
+        }
+    }
+
+    /**
+     * Lấy danh sách toàn bộ ID gồm danh mục hiện tại và mọi danh mục con, cháu... (đa cấp, chống vòng lặp).
+     */
+    @Transactional(readOnly = true)
+    public List<Long> layTatCaIdDanhMucVaConChau(Long maDanhMucId) {
+        List<Long> ketQua = new ArrayList<>();
+        if (maDanhMucId == null) {
+            return ketQua;
+        }
+        Map<Long, List<DanhMuc>> conTheoCha = danhMucRepository.findAll().stream()
+                .filter(dm -> dm.getMaDanhMucCha() != null)
+                .collect(Collectors.groupingBy(DanhMuc::getMaDanhMucCha));
+        Deque<Long> hangDoi = new ArrayDeque<>();
+        Set<Long> daDuyet = new HashSet<>();
+        hangDoi.add(maDanhMucId);
+        daDuyet.add(maDanhMucId);
+        while (!hangDoi.isEmpty()) {
+            Long cur = hangDoi.poll();
+            ketQua.add(cur);
+            for (DanhMuc con : conTheoCha.getOrDefault(cur, Collections.emptyList())) {
+                if (con.getId() != null && daDuyet.add(con.getId())) {
+                    hangDoi.add(con.getId());
+                }
+            }
+        }
         return ketQua;
     }
 
@@ -169,13 +239,10 @@ public class DanhMucService {
     }
 
     /**
-     * Đếm số sản phẩm gán cho từng danh mục qua 1 truy vấn tổng hợp (chỉ chạy khi bảng san_pham đã tồn tại).
+     * Đếm số sản phẩm gán cho từng danh mục qua 1 truy vấn tổng hợp.
      */
     public Map<Long, Long> demSoSanPhamTheoDanhMuc() {
         Map<Long, Long> map = new HashMap<>();
-        if (!coBangSanPham()) {
-            return map;
-        }
         try {
             jdbcTemplate.query(
                     "SELECT [ma_danh_muc_id], COUNT(*) AS cnt FROM [san_pham] WHERE [ma_danh_muc_id] IS NOT NULL GROUP BY [ma_danh_muc_id]",
@@ -384,21 +451,7 @@ public class DanhMucService {
         }
     }
 
-    private boolean coBangSanPham() {
-        try {
-            Long cnt = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS WHERE LOWER(TABLE_NAME) = 'san_pham' AND LOWER(COLUMN_NAME) = 'ma_danh_muc_id'",
-                    Long.class);
-            return cnt != null && cnt > 0;
-        } catch (Exception ignored) {
-            return false;
-        }
-    }
-
     private long demSoSanPhamThuocDanhMuc(Long danhMucId) {
-        if (!coBangSanPham()) {
-            return 0L;
-        }
         try {
             Long count = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM [san_pham] WHERE [ma_danh_muc_id] = ?",
@@ -485,13 +538,11 @@ public class DanhMucService {
         }
 
         Map<Long, Long> soSpTrucTiep = new HashMap<>();
-        if (coBangSanPham()) {
-            try {
-                jdbcTemplate.query(
-                        "SELECT [ma_danh_muc_id], COUNT(*) AS cnt FROM [san_pham] WHERE [ma_danh_muc_id] IS NOT NULL AND [kich_hoat] = 1 GROUP BY [ma_danh_muc_id]",
-                        rs -> { soSpTrucTiep.put(rs.getLong("ma_danh_muc_id"), rs.getLong("cnt")); });
-            } catch (Exception ignored) {
-            }
+        try {
+            jdbcTemplate.query(
+                    "SELECT [ma_danh_muc_id], COUNT(*) AS cnt FROM [san_pham] WHERE [ma_danh_muc_id] IS NOT NULL AND [kich_hoat] = 1 GROUP BY [ma_danh_muc_id]",
+                    rs -> { soSpTrucTiep.put(rs.getLong("ma_danh_muc_id"), rs.getLong("cnt")); });
+        } catch (Exception ignored) {
         }
         Map<Long, Long> soSpTong = new HashMap<>();
         for (DanhMuc dm : tatCa) demSanPhamDeQuy(dm.getId(), conTheoCha, soSpTrucTiep, soSpTong, new HashSet<>());

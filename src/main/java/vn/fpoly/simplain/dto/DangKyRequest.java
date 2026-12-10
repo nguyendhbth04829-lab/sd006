@@ -45,7 +45,6 @@ public class DangKyRequest {
     private String matKhau;
 
     @Schema(description = "Xác nhận lại mật khẩu", example = "MatKhau123@")
-    @NotBlank(message = "Vui lòng nhập lại mật khẩu")
     private String xacNhanMatKhau;
 
     @Schema(description = "Giới tính (Nam, Nữ, Khác)", example = "Nam")

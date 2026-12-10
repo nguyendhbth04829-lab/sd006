@@ -64,4 +64,22 @@ public class PaymentIpnController {
         Map<String, Object> ketQua = giaoDichThanhToanService.xuLyIpnZaloPay(bodyParams);
         return ResponseEntity.ok(ketQua);
     }
+
+    /**
+     * Webhook biến động số dư từ SePay (xác thực Authorization: Apikey <key>).
+     */
+    @PostMapping("/sepay-webhook")
+    public ResponseEntity<Map<String, Object>> tiepNhanWebhookSePay(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestBody(required = false) Map<String, Object> bodyParams) {
+        try {
+            Map<String, Object> ketQua = giaoDichThanhToanService.xuLyWebhookSePay(authorization, bodyParams);
+            return ResponseEntity.ok(ketQua);
+        } catch (SecurityException ex) {
+            return ResponseEntity.status(401).body(Map.of(
+                    "success", false,
+                    "message", ex.getMessage()
+            ));
+        }
+    }
 }

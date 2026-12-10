@@ -13,12 +13,7 @@
 </head>
 <body class="bg-white text-neutral-800 min-h-screen flex flex-col justify-between">
 
-    <header class="border-b border-neutral-200 bg-white">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 h-16 flex items-center justify-between">
-            <a href="/" class="text-[17px] font-bold tracking-[0.16em] text-neutral-900">SIMPLAIN</a>
-            <a href="/cua-hang" class="text-sm font-medium text-neutral-700 hover:text-neutral-900">Cửa hàng</a>
-        </div>
-    </header>
+    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
 
     <!-- Trang lỗi -->
     <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
@@ -56,8 +51,6 @@
         </div>
     </main>
 
-    <footer class="border-t border-neutral-200 py-6 text-center text-xs text-neutral-500">
-        &copy; 2026 SIMPLAIN
-    </footer>
+    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
 </body>
 </html>

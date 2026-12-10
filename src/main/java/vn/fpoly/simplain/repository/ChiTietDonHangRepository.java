@@ -73,6 +73,22 @@ public interface ChiTietDonHangRepository extends JpaRepository<ChiTietDonHang, 
                                               @Param("kenhBan") String kenhBan,
                                               org.springframework.data.domain.Pageable pageable);
 
+    /**
+     * Tính tổng giá vốn (COGS) theo từng đơn hàng hoàn thành/đã đổi trong khoảng thời gian và kênh bán.
+     */
+    @Query("SELECT c.maDonHangId, COALESCE(SUM(COALESCE(c.giaGoc, 0) * c.soLuong), 0) " +
+           "FROM ChiTietDonHang c JOIN c.donHang d " +
+           "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
+           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
+           "  AND (c.trangThaiItem IS NULL OR c.trangThaiItem <> 'MAT_HANG') " +
+           "  AND (:kenhBan = 'ALL' " +
+           "       OR (:kenhBan = 'POS' AND UPPER(COALESCE(d.loaiDonHang, '')) = 'TAI_QUAY') " +
+           "       OR (:kenhBan = 'ONLINE' AND UPPER(COALESCE(d.loaiDonHang, '')) <> 'TAI_QUAY')) " +
+           "GROUP BY c.maDonHangId")
+    List<Object[]> tinhGiaVonTheoDonHangTrongKhoang(@Param("batDau") java.time.LocalDateTime batDau,
+                                                     @Param("ketThuc") java.time.LocalDateTime ketThuc,
+                                                     @Param("kenhBan") String kenhBan);
+
     @Query("SELECT c.tenSanPham, SUM(c.soLuong), SUM(c.thanhTien) " +
            "FROM ChiTietDonHang c JOIN c.donHang d " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +

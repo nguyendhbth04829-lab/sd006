@@ -3010,7 +3010,7 @@
         }
 
         // Bảng biến thể nằm trong 1 ô gộp cột của bảng có cuộn ngang: giữ khung đúng bằng phần bảng đang nhìn thấy
-        // (dính mép trái, cuộn ngang riêng) để không bị cột Thao tác dính phải đè và không tràn ra ngoài.
+        // (dịch theo scrollLeft thay vì position: sticky trong <td> vốn gây lỗi hit-test chuột trên Chromium).
         function khopBeRongDrawer(spId) {
             const container = document.getElementById(`container-bien-the-${spId}`);
             if (!container) return;
@@ -3020,8 +3020,15 @@
             const cs = getComputedStyle(td);
             const w = khung.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
             container.style.width = Math.max(320, w) + 'px';
-            container.style.position = 'sticky';
-            container.style.left = cs.paddingLeft;
+            container.style.position = '';
+            container.style.left = '';
+            container.style.transform = khung.scrollLeft ? `translateX(${khung.scrollLeft}px)` : '';
+            if (!khung.dataset.boundDrawerScroll) {
+                khung.dataset.boundDrawerScroll = '1';
+                khung.addEventListener('scroll', () => {
+                    expandedSpMap.forEach(id => khopBeRongDrawer(id));
+                }, { passive: true });
+            }
         }
         window.addEventListener('resize', () => expandedSpMap.forEach(id => khopBeRongDrawer(id)));
 

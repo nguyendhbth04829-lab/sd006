@@ -1854,7 +1854,7 @@
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
             const maHdc = hdc ? hdc.maHoaDon : 'SIMPLAIN';
             // Dùng VietQR Quick Link Demo
-            const qrUrl = `https://img.vietqr.io/image/MB-0988889999-compact.png?amount=${soTien}&addInfo=${encodeURIComponent('THANH TOAN ' + maHdc)}&accountName=SIMPLAIN%20STORE`;
+            const qrUrl = `https://img.vietqr.io/image/MB-0988889999-qr_only.png?amount=${soTien}&addInfo=${encodeURIComponent('THANH TOAN ' + maHdc)}&accountName=SIMPLAIN%20STORE`;
             document.getElementById('imgVietQr').src = qrUrl;
         }
 

@@ -392,7 +392,7 @@ class DonHangKhachHangControllerTest {
         mockMvc.perform(get("/khach-hang/don-hang/" + maDh).cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/don-hang/chi-tiet"))
-                .andExpect(content().string(containsString("Mặt hàng đã đặt")))
+                .andExpect(content().string(containsString("Toàn bộ mặt hàng đã đặt")))
                 .andExpect(content().string(containsString("Áo Thun Polo Simplain")))
                 .andExpect(content().string(containsString("Quần Short Kaki Nam")))
                 .andExpect(content().string(containsString("2 loại sản phẩm")))

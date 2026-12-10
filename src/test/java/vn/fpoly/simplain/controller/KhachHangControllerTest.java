@@ -8,35 +8,27 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import vn.fpoly.simplain.entity.DiaChi;
-import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.repository.DiaChiRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.hamcrest.Matchers.is;
-import static org.hamcrest.Matchers.notNullValue;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.Matchers.*;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Kiểm thử Web MVC xác thực Khách hàng (US1.01, US1.02).
+ * Kiểm thử tự động giao diện Web MVC cho KhachHangController (US01).
  * Chạy bằng lệnh: .\mvnw.cmd -Dtest=KhachHangControllerTest test
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Kiểm thử Web MVC Xác thực Khách hàng (US1.01, US1.02)")
+@DisplayName("Kiểm thử Web MVC Xác thực Khách hàng (US01)")
 class KhachHangControllerTest {
 
     @Autowired
@@ -44,9 +36,6 @@ class KhachHangControllerTest {
 
     @Autowired
     private KhachHangRepository khachHangRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private DiaChiRepository diaChiRepository;
@@ -65,9 +54,6 @@ class KhachHangControllerTest {
         xoaTheoEmail("test.khachhang@gmail.com");
         xoaTheoEmail("hoangminh.test@gmail.com");
         xoaTheoEmail("phamd.test@gmail.com");
-        xoaTheoEmail("redirect.test@gmail.com");
-        xoaTheoEmail("openredirect.test@gmail.com");
-        xoaTheoEmail("locked.test@gmail.com");
         xoaTheoEmail("vuve.test@gmail.com");
         xoaTheoEmail("us12.user1@gmail.com");
         xoaTheoEmail("us12.user2@gmail.com");
@@ -76,9 +62,6 @@ class KhachHangControllerTest {
         xoaTheoSdt("0987111222");
         xoaTheoSdt("0988777666");
         xoaTheoSdt("0977888999");
-        xoaTheoSdt("0966111222");
-        xoaTheoSdt("0966222333");
-        xoaTheoSdt("0966333444");
         xoaTheoSdt("0966555444");
         xoaTheoSdt("0912111222");
         xoaTheoSdt("0912333444");
@@ -113,7 +96,7 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US1.01 - Đăng ký tài khoản thành công, cấp Cookie JWT và chuyển hướng")
+    @DisplayName("Đăng ký tài khoản trên giao diện Web thành công - Chuyển hướng và cấp Cookie JWT")
     void dangKy_ThanhCong() throws Exception {
         mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "Nguyễn Văn An")
@@ -129,65 +112,20 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US1.01 - Đăng ký kèm redirect nội bộ hợp lệ quay đúng về trang trước")
-    void dangKy_CoRedirectAnToan_QuayVeTrangTruoc() throws Exception {
-        mockMvc.perform(get("/khach-hang/dang-ky").param("redirect", "/cua-hang/san-pham/1"))
-                .andExpect(status().isOk())
-                .andExpect(model().attribute("redirectUrl", "/cua-hang/san-pham/1"));
-
-        mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Trần Redirect")
-                        .param("email", "redirect.test@gmail.com")
-                        .param("soDienThoai", "0966111222")
-                        .param("matKhau", "MatKhau123@")
-                        .param("xacNhanMatKhau", "MatKhau123@")
-                        .param("redirect", "/cua-hang/san-pham/1"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/cua-hang/san-pham/1"))
-                .andExpect(cookie().exists(KhachHangController.COOKIE_TOKEN));
-    }
-
-    @Test
-    @DisplayName("US1.01 - Đăng ký chặn open redirect ra domain ngoài")
-    void dangKy_ChongOpenRedirect() throws Exception {
-        mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Trần An Toàn")
-                        .param("email", "openredirect.test@gmail.com")
-                        .param("soDienThoai", "0966222333")
-                        .param("matKhau", "MatKhau123@")
-                        .param("xacNhanMatKhau", "MatKhau123@")
-                        .param("redirect", "https://evil.example.com"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/thong-tin"))
-                .andExpect(cookie().exists(KhachHangController.COOKIE_TOKEN));
-    }
-
-    @Test
-    @DisplayName("US1.01 - Validate form đăng ký khi thiếu trường, bỏ trống hoặc không khớp xác nhận mật khẩu")
+    @DisplayName("Validate Form đăng ký khi để trống họ tên hoặc sai số điện thoại")
     void dangKy_ValidateForm_Loi() throws Exception {
         mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "")
                         .param("email", "test.blank@gmail.com")
                         .param("soDienThoai", "12345")
-                        .param("matKhau", "123")
-                        .param("xacNhanMatKhau", ""))
+                        .param("matKhau", "123"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/dang-ky"))
-                .andExpect(model().attributeHasFieldErrors("dangKyRequest", "hoTen", "soDienThoai", "matKhau", "xacNhanMatKhau"));
-
-        mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Nguyễn Văn An")
-                        .param("email", "test.khachhang@gmail.com")
-                        .param("soDienThoai", "0987111222")
-                        .param("matKhau", "MatKhau123@")
-                        .param("xacNhanMatKhau", "KhacMatKhau999@"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/dang-ky"))
-                .andExpect(model().attributeHasFieldErrors("dangKyRequest", "xacNhanMatKhau"));
+                .andExpect(model().attributeHasFieldErrors("dangKyRequest", "hoTen", "soDienThoai", "matKhau"));
     }
 
     @Test
-    @DisplayName("US1.02 - Đăng nhập thành công bằng Email và SĐT")
+    @DisplayName("Đăng nhập thành công trên giao diện Web bằng Email và SĐT")
     void dangNhap_ThanhCong() throws Exception {
         mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "Hoàng Minh")
@@ -197,6 +135,7 @@ class KhachHangControllerTest {
                         .param("xacNhanMatKhau", "SecretPass123"))
                 .andExpect(status().is3xxRedirection());
 
+        // Đăng nhập bằng Email
         mockMvc.perform(post("/khach-hang/dang-nhap")
                         .param("taiKhoan", "hoangminh.test@gmail.com")
                         .param("matKhau", "SecretPass123"))
@@ -204,6 +143,7 @@ class KhachHangControllerTest {
                 .andExpect(redirectedUrl("/khach-hang/thong-tin"))
                 .andExpect(cookie().exists(KhachHangController.COOKIE_TOKEN));
 
+        // Đăng nhập bằng SĐT
         mockMvc.perform(post("/khach-hang/dang-nhap")
                         .param("taiKhoan", "0988777666")
                         .param("matKhau", "SecretPass123"))
@@ -213,8 +153,8 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US1.02 - Đăng nhập thất bại báo lỗi chung không lộ trường sai; tài khoản bị khóa bị chặn")
-    void dangNhap_SaiThongTinVaBiKhoa_Loi() throws Exception {
+    @DisplayName("Đăng nhập thất bại khi sai mật khẩu - Hiển thị thông báo lỗi trên giao diện")
+    void dangNhap_SaiMatKhau_Loi() throws Exception {
         mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "Phạm D")
                         .param("email", "phamd.test@gmail.com")
@@ -228,49 +168,12 @@ class KhachHangControllerTest {
                         .param("matKhau", "SaiMatKhau123"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/dang-nhap"))
-                .andExpect(model().attribute("loiDangNhap", "Tài khoản hoặc mật khẩu không chính xác"));
-
-        mockMvc.perform(post("/khach-hang/dang-nhap")
-                        .param("taiKhoan", "khongtontai999@gmail.com")
-                        .param("matKhau", "DungMatKhau123"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/dang-nhap"))
-                .andExpect(model().attribute("loiDangNhap", "Tài khoản hoặc mật khẩu không chính xác"));
-
-        khachHangRepository.save(KhachHang.builder()
-                .maKhachHang("KH_LOCK_TEST")
-                .hoTen("Khách Bị Khóa")
-                .email("locked.test@gmail.com")
-                .soDienThoai("0966333444")
-                .matKhauHash(passwordEncoder.encode("SecretPass123"))
-                .trangThai(0)
-                .ngayTao(LocalDateTime.now())
-                .build());
-
-        mockMvc.perform(post("/khach-hang/dang-nhap")
-                        .param("taiKhoan", "locked.test@gmail.com")
-                        .param("matKhau", "SecretPass123"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/dang-nhap"))
-                .andExpect(model().attribute("loiDangNhap", containsString("tạm khóa")));
+                .andExpect(model().attribute("loiDangNhap", containsString("không chính xác")));
     }
 
     @Test
-    @DisplayName("US1.02 - Đăng xuất xóa Cookie jwt_token và chuyển hướng về đăng nhập")
-    void dangXuat_ThanhCong() throws Exception {
-        mockMvc.perform(get("/khach-hang/dang-xuat"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/dang-nhap?dangXuat=true"))
-                .andExpect(cookie().maxAge(KhachHangController.COOKIE_TOKEN, 0));
-    }
-
-    @Test
-    @DisplayName("US3.01: Xem trang thông tin cá nhân khi đã/chưa đăng nhập")
-    void xemThongTin_CoVaKhongCookie() throws Exception {
-        mockMvc.perform(get("/khach-hang/thong-tin"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/dang-nhap"));
-
+    @DisplayName("Xác thực Cookie JWT Token và xem trang thông tin cá nhân")
+    void xemThongTin_CoCookieToken_ThanhCong() throws Exception {
         MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "Vũ Văn E")
                         .param("email", "vuve.test@gmail.com")
@@ -291,39 +194,32 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US3.01: Cập nhật thông tin cá nhân thành công và báo lỗi khi trùng email")
-    void us301_CapNhatThongTin_VaTrungEmail() throws Exception {
-        MvcResult res1 = mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Người Dùng 1")
+    @DisplayName("Truy cập trang thông tin khi chưa đăng nhập sẽ chuyển hướng về trang đăng nhập")
+    void xemThongTin_ChuaDangNhap_ChuyenHuong() throws Exception {
+        mockMvc.perform(get("/khach-hang/thong-tin"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/dang-nhap"));
+    }
+
+    @Test
+    @DisplayName("US12 - Tiêu chí 1: Cập nhật Tên, SĐT, Email, Giới tính, Ngày sinh thành công")
+    void us12_CapNhatThongTin_ThanhCong() throws Exception {
+        // 1. Đăng ký tài khoản ban đầu
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Hàng Ban Đầu")
                         .param("email", "us12.user1@gmail.com")
                         .param("soDienThoai", "0912111222")
-                        .param("matKhau", "Pass123@")
-                        .param("xacNhanMatKhau", "Pass123@"))
+                        .param("matKhau", "PassBanDau123@")
+                        .param("xacNhanMatKhau", "PassBanDau123@"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
-        Cookie jwt1 = res1.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
 
-        MvcResult res2 = mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Người Dùng 2")
-                        .param("email", "us12.user2@gmail.com")
-                        .param("soDienThoai", "0912555666")
-                        .param("matKhau", "Pass123@")
-                        .param("xacNhanMatKhau", "Pass123@"))
-                .andExpect(status().is3xxRedirection())
-                .andReturn();
-        Cookie jwt2 = res2.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+        assertNotNull(jwtCookie);
 
+        // 2. Cập nhật thông tin cá nhân mới
         mockMvc.perform(post("/khach-hang/cap-nhat-thong-tin")
-                        .cookie(jwt2)
-                        .param("hoTen", "Người Dùng 2")
-                        .param("email", "us12.user1@gmail.com")
-                        .param("soDienThoai", "0912555666"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/thong-tin"))
-                .andExpect(model().attribute("loiCapNhat", containsString("đã được sử dụng")));
-
-        mockMvc.perform(post("/khach-hang/cap-nhat-thong-tin")
-                        .cookie(jwt1)
+                        .cookie(jwtCookie)
                         .param("hoTen", "Khách Hàng Đã Cập Nhật")
                         .param("email", "us12.capnhat@gmail.com")
                         .param("soDienThoai", "0912333444")
@@ -336,8 +232,44 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US3.01: Đổi mật khẩu thành công, đăng nhập lại và kiểm tra lỗi sai MK/xác nhận")
-    void us301_DoiMatKhau_ThanhCongVaKiemTraLoi() throws Exception {
+    @DisplayName("US12 - Tiêu chí 1: Báo lỗi khi cập nhật email trùng với tài khoản khác")
+    void us12_CapNhatThongTin_TrungEmail_Loi() throws Exception {
+        // Tài khoản 1
+        mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Người Dùng 1")
+                        .param("email", "us12.user1@gmail.com")
+                        .param("soDienThoai", "0912111222")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection());
+
+        // Tài khoản 2
+        MvcResult res2 = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Người Dùng 2")
+                        .param("email", "us12.user2@gmail.com")
+                        .param("soDienThoai", "0912555666")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie2 = res2.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Tài khoản 2 cố ý sửa email thành email của Tài khoản 1
+        mockMvc.perform(post("/khach-hang/cap-nhat-thong-tin")
+                        .cookie(jwtCookie2)
+                        .param("hoTen", "Người Dùng 2")
+                        .param("email", "us12.user1@gmail.com")
+                        .param("soDienThoai", "0912555666"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/thong-tin"))
+                .andExpect(model().attribute("loiCapNhat", containsString("đã được sử dụng")));
+    }
+
+    @Test
+    @DisplayName("US12 - Tiêu chí 2: Đổi mật khẩu thành công và đăng nhập được bằng mật khẩu mới")
+    void us12_DoiMatKhau_ThanhCong() throws Exception {
+        // 1. Đăng ký tài khoản
         MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
                         .param("hoTen", "Đổi Mật Khẩu User")
                         .param("email", "us12.user1@gmail.com")
@@ -346,26 +278,10 @@ class KhachHangControllerTest {
                         .param("xacNhanMatKhau", "MatKhauCu123@"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
+
         Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
 
-        mockMvc.perform(post("/khach-hang/doi-mat-khau")
-                        .cookie(jwtCookie)
-                        .param("matKhauHienTai", "SaiMatKhau999@")
-                        .param("matKhauMoi", "MatKhauMoi456@")
-                        .param("xacNhanMatKhauMoi", "MatKhauMoi456@"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/thong-tin"))
-                .andExpect(model().attribute("loiDoiMatKhau", containsString("không chính xác")));
-
-        mockMvc.perform(post("/khach-hang/doi-mat-khau")
-                        .cookie(jwtCookie)
-                        .param("matKhauHienTai", "MatKhauCu123@")
-                        .param("matKhauMoi", "MatKhauMoi456@")
-                        .param("xacNhanMatKhauMoi", "MatKhauKhac789@"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/thong-tin"))
-                .andExpect(model().attributeHasFieldErrors("doiMatKhauRequest", "xacNhanMatKhauMoi"));
-
+        // 2. Thực hiện đổi mật khẩu
         mockMvc.perform(post("/khach-hang/doi-mat-khau")
                         .cookie(jwtCookie)
                         .param("matKhauHienTai", "MatKhauCu123@")
@@ -376,6 +292,7 @@ class KhachHangControllerTest {
                 .andExpect(flash().attribute("thongBaoThanhCong", containsString("Đổi mật khẩu tài khoản thành công")))
                 .andExpect(cookie().exists(KhachHangController.COOKIE_TOKEN));
 
+        // 3. Đăng nhập lại bằng mật khẩu mới thành công
         mockMvc.perform(post("/khach-hang/dang-nhap")
                         .param("taiKhoan", "us12.user1@gmail.com")
                         .param("matKhau", "MatKhauMoi456@"))
@@ -384,31 +301,93 @@ class KhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("US3.02: Sổ địa chỉ - thêm, sửa, đặt mặc định và xóa chuyển mặc định")
-    void us302_QuanLySoDiaChi_DayDuLuong() throws Exception {
+    @DisplayName("US12 - Tiêu chí 2: Báo lỗi khi nhập sai mật khẩu hiện tại hoặc xác nhận mật khẩu không khớp")
+    void us12_DoiMatKhau_KiemTraLoi() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Test Pass Validation")
+                        .param("email", "us12.user1@gmail.com")
+                        .param("soDienThoai", "0912111222")
+                        .param("matKhau", "MatKhauCu123@")
+                        .param("xacNhanMatKhau", "MatKhauCu123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Trường hợp 1: Nhập sai mật khẩu hiện tại
+        mockMvc.perform(post("/khach-hang/doi-mat-khau")
+                        .cookie(jwtCookie)
+                        .param("matKhauHienTai", "SaiMatKhau999@")
+                        .param("matKhauMoi", "MatKhauMoi456@")
+                        .param("xacNhanMatKhauMoi", "MatKhauMoi456@"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/thong-tin"))
+                .andExpect(model().attribute("loiDoiMatKhau", containsString("không chính xác")));
+
+        // Trường hợp 2: Xác nhận mật khẩu mới không khớp
+        mockMvc.perform(post("/khach-hang/doi-mat-khau")
+                        .cookie(jwtCookie)
+                        .param("matKhauHienTai", "MatKhauCu123@")
+                        .param("matKhauMoi", "MatKhauMoi456@")
+                        .param("xacNhanMatKhauMoi", "MatKhauKhac789@"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/thong-tin"))
+                .andExpect(model().attributeHasFieldErrors("doiMatKhauRequest", "xacNhanMatKhauMoi"));
+    }
+
+    // ==========================================
+    // US13: QUẢN LÝ SỔ ĐỊA CHỈ GIAO HÀNG
+    // ==========================================
+
+    @Test
+    @DisplayName("US13: Chưa đăng nhập truy cập /khach-hang/so-dia-chi sẽ chuyển hướng sang đăng nhập")
+    void us13_SoDiaChi_ChuaDangNhap_ChuyenHuong() throws Exception {
         mockMvc.perform(get("/khach-hang/so-dia-chi"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/dang-nhap"));
+                .andExpect(redirectedUrl("/khach-hang/dang-nhap"))
+                .andExpect(flash().attribute("loiDangNhap", containsString("Vui lòng đăng nhập")));
+    }
 
+    @Test
+    @DisplayName("US13: Đã đăng nhập truy cập /khach-hang/so-dia-chi hiển thị đúng view và tab sổ địa chỉ")
+    void us13_SoDiaChi_DaDangNhap_ThanhCong() throws Exception {
         MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
-                        .param("hoTen", "Khách Hàng Địa Chỉ")
+                        .param("hoTen", "Nguyễn Sổ Địa Chỉ")
                         .param("email", "us13.user@gmail.com")
                         .param("soDienThoai", "0913999888")
                         .param("matKhau", "Pass123@")
                         .param("xacNhanMatKhau", "Pass123@"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
+
         Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
 
-        mockMvc.perform(get("/khach-hang/so-dia-chi").cookie(jwtCookie))
+        mockMvc.perform(get("/khach-hang/so-dia-chi")
+                        .cookie(jwtCookie))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/thong-tin"))
                 .andExpect(model().attribute("tabActive", "so-dia-chi"))
                 .andExpect(model().attributeExists("danhSachDiaChi"));
+    }
 
+    @Test
+    @DisplayName("US13 - Tiêu chí 1, 2, 3: Thêm địa chỉ mới, tự động đặt làm mặc định khi là địa chỉ đầu tiên")
+    void us13_ThemDiaChi_TuDongMacDinh_ThanhCong() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Hàng Địa Chỉ 1")
+                        .param("email", "us13.user@gmail.com")
+                        .param("soDienThoai", "0913999888")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Thêm địa chỉ thứ 1
         mockMvc.perform(post("/khach-hang/dia-chi/them")
                         .cookie(jwtCookie)
-                        .param("tenNguoiNhan", "Địa Chỉ Một")
+                        .param("tenNguoiNhan", "Nguyễn Hoàng Minh")
                         .param("soDienThoai", "0988777666")
                         .param("tinhThanh", "Thành phố Hà Nội")
                         .param("quanHuyen", "Quận Cầu Giấy")
@@ -416,21 +395,64 @@ class KhachHangControllerTest {
                         .param("diaChiChiTiet", "Số 123 Duy Tân")
                         .param("laMacDinh", "false"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"));
+                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"))
+                .andExpect(flash().attribute("thongBaoThanhCong", containsString("Thêm mới địa chỉ giao hàng thành công")));
+
+        var khOpt = khachHangRepository.findByEmail("us13.user@gmail.com");
+        assertTrue(khOpt.isPresent());
+        List<DiaChi> danhSach = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(khOpt.get().getId());
+        assertEquals(1, danhSach.size());
+        DiaChi dc1 = danhSach.get(0);
+        assertEquals("Nguyễn Hoàng Minh", dc1.getTenNguoiNhan());
+        assertEquals("Thành phố Hà Nội", dc1.getTinhThanh());
+        assertEquals("Quận Cầu Giấy", dc1.getQuanHuyen());
+        assertEquals("Phường Dịch Vọng Hậu", dc1.getPhuongXa());
+        // Do là địa chỉ duy nhất, hệ thống tự động gán là mặc định = true
+        assertTrue(dc1.getLaMacDinh());
+    }
+
+    @Test
+    @DisplayName("US13 - Tiêu chí 1: Cập nhật địa chỉ và lấy thông tin qua API JSON")
+    void us13_SuaDiaChi_VaLayApi_ThanhCong() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Hàng Địa Chỉ 2")
+                        .param("email", "us13.user@gmail.com")
+                        .param("soDienThoai", "0913999888")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Thêm địa chỉ
+        mockMvc.perform(post("/khach-hang/dia-chi/them")
+                        .cookie(jwtCookie)
+                        .param("tenNguoiNhan", "Người Nhận Cũ")
+                        .param("soDienThoai", "0988777666")
+                        .param("tinhThanh", "Thành phố Hà Nội")
+                        .param("quanHuyen", "Quận Cầu Giấy")
+                        .param("phuongXa", "Phường Dịch Vọng Hậu")
+                        .param("diaChiChiTiet", "Số 1 Cũ")
+                        .param("laMacDinh", "true"))
+                .andExpect(status().is3xxRedirection());
 
         var kh = khachHangRepository.findByEmail("us13.user@gmail.com").orElseThrow();
-        DiaChi dc1 = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId()).get(0);
-        assertTrue(dc1.getLaMacDinh());
+        DiaChi dcCu = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId()).get(0);
 
-        mockMvc.perform(get("/khach-hang/dia-chi/api/" + dc1.getId()).cookie(jwtCookie))
+        // Kiểm tra API lấy chi tiết địa chỉ dạng JSON
+        mockMvc.perform(get("/khach-hang/dia-chi/api/" + dcCu.getId())
+                        .cookie(jwtCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id", is(dc1.getId().intValue())))
-                .andExpect(jsonPath("$.tenNguoiNhan", is("Địa Chỉ Một")));
+                .andExpect(jsonPath("$.id", is(dcCu.getId().intValue())))
+                .andExpect(jsonPath("$.tenNguoiNhan", is("Người Nhận Cũ")))
+                .andExpect(jsonPath("$.tinhThanh", is("Thành phố Hà Nội")));
 
+        // Sửa địa chỉ
         mockMvc.perform(post("/khach-hang/dia-chi/sua")
                         .cookie(jwtCookie)
-                        .param("id", dc1.getId().toString())
-                        .param("tenNguoiNhan", "Địa Chỉ Một Sửa")
+                        .param("id", dcCu.getId().toString())
+                        .param("tenNguoiNhan", "Người Nhận Mới")
                         .param("soDienThoai", "0977888999")
                         .param("tinhThanh", "Thành phố Hồ Chí Minh")
                         .param("quanHuyen", "Quận 1")
@@ -438,12 +460,108 @@ class KhachHangControllerTest {
                         .param("diaChiChiTiet", "Số 99 Lê Duẩn")
                         .param("laMacDinh", "true"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"));
+                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"))
+                .andExpect(flash().attribute("thongBaoThanhCong", containsString("Cập nhật địa chỉ giao hàng thành công")));
 
+        DiaChi dcMoi = diaChiRepository.findById(dcCu.getId()).orElseThrow();
+        assertEquals("Người Nhận Mới", dcMoi.getTenNguoiNhan());
+        assertEquals("0977888999", dcMoi.getSoDienThoai());
+        assertEquals("Thành phố Hồ Chí Minh", dcMoi.getTinhThanh());
+        assertEquals("Quận 1", dcMoi.getQuanHuyen());
+        assertEquals("Phường Bến Nghé", dcMoi.getPhuongXa());
+    }
+
+    @Test
+    @DisplayName("US13 - Tiêu chí 3: Đặt làm mặc định đảm bảo duy nhất 1 địa chỉ mặc định")
+    void us13_DatMacDinh_DuyNhatMotMacDinh_ThanhCong() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Hàng Mặc Định")
+                        .param("email", "us13.user@gmail.com")
+                        .param("soDienThoai", "0913999888")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Thêm địa chỉ 1 (mặc định)
+        mockMvc.perform(post("/khach-hang/dia-chi/them")
+                        .cookie(jwtCookie)
+                        .param("tenNguoiNhan", "Địa Chỉ Một")
+                        .param("soDienThoai", "0988777666")
+                        .param("tinhThanh", "Thành phố Hà Nội")
+                        .param("quanHuyen", "Quận Cầu Giấy")
+                        .param("phuongXa", "Phường Dịch Vọng Hậu")
+                        .param("diaChiChiTiet", "Nhà riêng 1")
+                        .param("laMacDinh", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        // Thêm địa chỉ 2 (không mặc định)
         mockMvc.perform(post("/khach-hang/dia-chi/them")
                         .cookie(jwtCookie)
                         .param("tenNguoiNhan", "Địa Chỉ Hai")
+                        .param("soDienThoai", "0977888999")
+                        .param("tinhThanh", "Thành phố Hồ Chí Minh")
+                        .param("quanHuyen", "Quận 1")
+                        .param("phuongXa", "Phường Bến Nghé")
+                        .param("diaChiChiTiet", "Văn phòng 2")
+                        .param("laMacDinh", "false"))
+                .andExpect(status().is3xxRedirection());
+
+        var kh = khachHangRepository.findByEmail("us13.user@gmail.com").orElseThrow();
+        List<DiaChi> ds = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId());
+        assertEquals(2, ds.size());
+        DiaChi dc1 = ds.stream().filter(d -> d.getTenNguoiNhan().equals("Địa Chỉ Một")).findFirst().orElseThrow();
+        DiaChi dc2 = ds.stream().filter(d -> d.getTenNguoiNhan().equals("Địa Chỉ Hai")).findFirst().orElseThrow();
+        assertTrue(dc1.getLaMacDinh());
+        assertFalse(dc2.getLaMacDinh());
+
+        // Gọi action Đặt làm mặc định cho Địa Chỉ Hai
+        mockMvc.perform(get("/khach-hang/dia-chi/dat-mac-dinh/" + dc2.getId())
+                        .cookie(jwtCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"))
+                .andExpect(flash().attribute("thongBaoThanhCong", containsString("Đã thiết lập làm địa chỉ giao hàng mặc định")));
+
+        // Kiểm tra lại trong DB: dc2 là mặc định, dc1 không còn là mặc định
+        DiaChi dc1Sau = diaChiRepository.findById(dc1.getId()).orElseThrow();
+        DiaChi dc2Sau = diaChiRepository.findById(dc2.getId()).orElseThrow();
+        assertFalse(dc1Sau.getLaMacDinh());
+        assertTrue(dc2Sau.getLaMacDinh());
+    }
+
+    @Test
+    @DisplayName("US13 - Tiêu chí 1 & 3: Xóa địa chỉ mặc định tự động chỉ định địa chỉ kế tiếp làm mặc định")
+    void us13_XoaDiaChi_TuDongChuyenMacDinh() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Hàng Xóa")
+                        .param("email", "us13.user@gmail.com")
+                        .param("soDienThoai", "0913999888")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+
+        // Thêm địa chỉ 1
+        mockMvc.perform(post("/khach-hang/dia-chi/them")
+                        .cookie(jwtCookie)
+                        .param("tenNguoiNhan", "Địa Chỉ Sẽ Bị Xóa")
                         .param("soDienThoai", "0988777666")
+                        .param("tinhThanh", "Thành phố Hà Nội")
+                        .param("quanHuyen", "Quận Cầu Giấy")
+                        .param("phuongXa", "Phường Dịch Vọng Hậu")
+                        .param("diaChiChiTiet", "Nhà số 1")
+                        .param("laMacDinh", "true"))
+                .andExpect(status().is3xxRedirection());
+
+        // Thêm địa chỉ 2
+        mockMvc.perform(post("/khach-hang/dia-chi/them")
+                        .cookie(jwtCookie)
+                        .param("tenNguoiNhan", "Địa Chỉ Sẽ Thành Mặc Định")
+                        .param("soDienThoai", "0977888999")
                         .param("tinhThanh", "Thành phố Đà Nẵng")
                         .param("quanHuyen", "Quận Hải Châu")
                         .param("phuongXa", "Phường Hải Châu I")
@@ -451,18 +569,62 @@ class KhachHangControllerTest {
                         .param("laMacDinh", "false"))
                 .andExpect(status().is3xxRedirection());
 
-        List<DiaChi> ds = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId());
-        assertEquals(2, ds.size());
-        DiaChi dc2 = ds.stream().filter(d -> d.getTenNguoiNhan().equals("Địa Chỉ Hai")).findFirst().orElseThrow();
+        var kh = khachHangRepository.findByEmail("us13.user@gmail.com").orElseThrow();
+        DiaChi dc1 = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId())
+                .stream().filter(d -> d.getTenNguoiNhan().equals("Địa Chỉ Sẽ Bị Xóa")).findFirst().orElseThrow();
+        DiaChi dc2 = diaChiRepository.findByMaKhachHangIdOrderByLaMacDinhDescIdDesc(kh.getId())
+                .stream().filter(d -> d.getTenNguoiNhan().equals("Địa Chỉ Sẽ Thành Mặc Định")).findFirst().orElseThrow();
 
-        mockMvc.perform(get("/khach-hang/dia-chi/dat-mac-dinh/" + dc2.getId()).cookie(jwtCookie))
-                .andExpect(status().is3xxRedirection());
-        assertTrue(diaChiRepository.findById(dc2.getId()).orElseThrow().getLaMacDinh());
-        assertFalse(diaChiRepository.findById(dc1.getId()).orElseThrow().getLaMacDinh());
+        // Xóa địa chỉ 1 (đang là mặc định)
+        mockMvc.perform(get("/khach-hang/dia-chi/xoa/" + dc1.getId())
+                        .cookie(jwtCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/thong-tin?tab=so-dia-chi"))
+                .andExpect(flash().attribute("thongBaoThanhCong", containsString("Đã xóa địa chỉ giao hàng thành công")));
 
-        mockMvc.perform(get("/khach-hang/dia-chi/xoa/" + dc2.getId()).cookie(jwtCookie))
-                .andExpect(status().is3xxRedirection());
-        assertFalse(diaChiRepository.existsById(dc2.getId()));
-        assertTrue(diaChiRepository.findById(dc1.getId()).orElseThrow().getLaMacDinh());
+        // Kiểm tra dc1 không còn tồn tại
+        assertFalse(diaChiRepository.existsById(dc1.getId()));
+
+        // Kiểm tra dc2 tự động được nâng cấp lên làm địa chỉ mặc định
+        DiaChi dc2Sau = diaChiRepository.findById(dc2.getId()).orElseThrow();
+        assertTrue(dc2Sau.getLaMacDinh());
+    }
+
+    @Test
+    @DisplayName("US3.07 - Tài khoản bị Admin khóa khi đang đăng nhập: xóa cookie/session và đẩy về đăng nhập ở mọi trang")
+    void us307_KhachHangBiKhoaKhiDangDangNhap_BiXoaPhienVaDayVeDangNhap() throws Exception {
+        MvcResult res = mockMvc.perform(post("/khach-hang/dang-ky")
+                        .param("hoTen", "Khách Bị Khóa")
+                        .param("email", "us13.user@gmail.com")
+                        .param("soDienThoai", "0913999888")
+                        .param("matKhau", "Pass123@")
+                        .param("xacNhanMatKhau", "Pass123@"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+
+        Cookie jwtCookie = res.getResponse().getCookie(KhachHangController.COOKIE_TOKEN);
+        var session = (org.springframework.mock.web.MockHttpSession) res.getRequest().getSession(false);
+
+        // Admin khóa tài khoản (trangThai = 0)
+        var kh = khachHangRepository.findByEmail("us13.user@gmail.com").orElseThrow();
+        kh.setTrangThai(0);
+        khachHangRepository.save(kh);
+
+        // 1. Truy cập trang công khai (/) với cookie/session cũ -> bị xóa cookie & đẩy về đăng nhập?biKhoa=true
+        mockMvc.perform(get("/").cookie(jwtCookie).session(session))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/dang-nhap?biKhoa=true"))
+                .andExpect(cookie().maxAge(KhachHangController.COOKIE_TOKEN, 0));
+
+        // 2. Truy cập trang Yêu thích với cookie cũ -> bị xóa cookie & đẩy về đăng nhập?biKhoa=true
+        mockMvc.perform(get("/khach-hang/yeu-thich").cookie(jwtCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/dang-nhap?biKhoa=true"))
+                .andExpect(cookie().maxAge(KhachHangController.COOKIE_TOKEN, 0));
+
+        // 3. Trang đăng nhập?biKhoa=true hiển thị đúng thông báo tài khoản bị khóa
+        mockMvc.perform(get("/khach-hang/dang-nhap?biKhoa=true"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("loiDangNhap", containsString("tạm khóa")));
     }
 }

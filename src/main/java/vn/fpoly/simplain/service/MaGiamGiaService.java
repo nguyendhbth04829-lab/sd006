@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.TaoMaGiamGiaRequest;
 import vn.fpoly.simplain.entity.MaGiamGia;
 import vn.fpoly.simplain.repository.MaGiamGiaRepository;
+import vn.fpoly.simplain.repository.VoucherSoHuuRepository;
 
 import java.math.BigDecimal;
 import java.security.SecureRandom;
@@ -27,6 +28,7 @@ import java.util.*;
 public class MaGiamGiaService {
 
     private final MaGiamGiaRepository maGiamGiaRepository;
+    private final VoucherSoHuuRepository voucherSoHuuRepository;
     private static final SecureRandom RANDOM = new SecureRandom();
     private static final String KY_TU_NGAU_NHIEN = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
@@ -128,12 +130,16 @@ public class MaGiamGiaService {
         MaGiamGia voucher = maGiamGiaRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mã giảm giá với ID: " + id));
 
-        if (voucher.getSoLuongDaDung() != null && voucher.getSoLuongDaDung() > 0) {
+        if ((voucher.getSoLuongDaDung() != null && voucher.getSoLuongDaDung() > 0)
+                || voucherSoHuuRepository.existsByMaGiamGiaIdAndDaSuDungTrue(id)) {
             throw new IllegalStateException("Mã giảm giá [" + voucher.getMaCode() +
-                    "] đã có " + voucher.getSoLuongDaDung() + " đơn hàng áp dụng. Không thể xóa để bảo toàn dữ liệu lịch sử đối soát!");
+                    "] đã có đơn hàng áp dụng. Không thể xóa để bảo toàn dữ liệu lịch sử đối soát!");
         }
 
+        // Gỡ các bản ghi khách hàng chỉ mới lưu vào ví (chưa sử dụng) để tránh lỗi khóa ngoại FK
+        voucherSoHuuRepository.xoaTheoMaGiamGiaId(id);
         maGiamGiaRepository.delete(voucher);
+        maGiamGiaRepository.flush();
         log.info("Đã xóa mã giảm giá ID={}, Code={}", id, voucher.getMaCode());
     }
 
@@ -156,37 +162,17 @@ public class MaGiamGiaService {
 
     /**
      * Lấy danh sách phân trang mã giảm giá với bộ lọc đa tiêu chí kèm giá trị đơn tối thiểu (US26).
+     * Lọc trạng thái trực tiếp trên DB trước khi phân trang để không thiếu bản ghi ở các trang sau.
      */
     @Transactional(readOnly = true)
     public Page<MaGiamGia> layDanhSachPhanTrang(String tuKhoa, String loaiGiamGia, String trangThai, BigDecimal giaTriDonToiThieu, Pageable pageable) {
         String kw = (tuKhoa != null && !tuKhoa.trim().isEmpty()) ? tuKhoa.trim() : null;
         String type = (loaiGiamGia != null && !loaiGiamGia.trim().isEmpty() && !"TAT_CA".equalsIgnoreCase(loaiGiamGia)) ? loaiGiamGia.trim() : null;
+        String status = (trangThai != null && !trangThai.trim().isEmpty() && !"TAT_CA".equalsIgnoreCase(trangThai))
+                ? trangThai.trim().toUpperCase()
+                : null;
 
-        Boolean kichHoatFilter = null;
-        if ("TAM_NGUNG".equalsIgnoreCase(trangThai)) {
-            kichHoatFilter = false;
-        }
-
-        Page<MaGiamGia> pageData = maGiamGiaRepository.timKiemPhanTrang(kw, type, kichHoatFilter, giaTriDonToiThieu, pageable);
-
-        // Lọc thêm theo trạng thái thời gian / tiến độ nếu cần
-        if (trangThai != null && !trangThai.isBlank() && !"TAT_CA".equalsIgnoreCase(trangThai) && !"TAM_NGUNG".equalsIgnoreCase(trangThai)) {
-            List<MaGiamGia> filteredList = pageData.getContent().stream()
-                    .filter(m -> {
-                        return switch (trangThai.toUpperCase()) {
-                            case "DANG_DIEN_RA" -> m.isDangDienRa();
-                            case "SAP_DIEN_RA" -> m.isSapDienRa();
-                            case "DA_KET_THUC" -> m.isDaKetThuc();
-                            case "HET_LUOT" -> m.isHetLuot() || m.isHetNganSach();
-                            default -> true;
-                        };
-                    })
-                    .toList();
-
-            return new PageImpl<>(filteredList, pageable, filteredList.size());
-        }
-
-        return pageData;
+        return maGiamGiaRepository.timKiemPhanTrangTheoTrangThai(kw, type, status, giaTriDonToiThieu, LocalDateTime.now(), pageable);
     }
 
     /**

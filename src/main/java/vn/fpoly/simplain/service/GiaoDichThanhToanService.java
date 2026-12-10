@@ -48,6 +48,9 @@ public class GiaoDichThanhToanService {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
+    @org.springframework.beans.factory.annotation.Value("${simplain.sepay.api-key:SIMPLAIN_SEPAY_2026}")
+    private String sepayApiKey;
+
     /**
      * Tạo hoặc lấy giao dịch thanh toán khởi tạo cho đơn hàng (US20 - Tiêu chí 3).
      */
@@ -149,7 +152,7 @@ public class GiaoDichThanhToanService {
             String encodedAccountName = java.net.URLEncoder.encode(accountName, java.nio.charset.StandardCharsets.UTF_8);
             String encodedSyntax = java.net.URLEncoder.encode(transferSyntax, java.nio.charset.StandardCharsets.UTF_8);
 
-            String qrUrl = "https://img.vietqr.io/image/" + bankBin + "-" + bankAccount + "-compact2.png"
+            String qrUrl = "https://img.vietqr.io/image/" + bankBin + "-" + bankAccount + "-qr_only.png"
                     + "?amount=" + donHang.getTongThanhToan().longValue()
                     + "&addInfo=" + encodedSyntax
                     + "&accountName=" + encodedAccountName;
@@ -860,6 +863,131 @@ public class GiaoDichThanhToanService {
         return giaoDichRepository.findTopByDonHangMaDonHangOrderByIdDesc(maDonHang)
                 .map(GiaoDichThanhToan::getTrangThai)
                 .orElse(TRANG_THAI_CHO);
+    }
+
+    /**
+     * Xử lý Webhook biến động số dư từ SePay cho luồng Chuyển khoản VietQR.
+     */
+    @Transactional
+    public Map<String, Object> xuLyWebhookSePay(String authorization, Map<String, Object> payload) {
+        Map<String, Object> resp = new HashMap<>();
+        String expectedKey = sepayApiKey != null ? sepayApiKey.trim() : "";
+        if (!expectedKey.isEmpty()) {
+            String auth = authorization != null ? authorization.trim() : "";
+            String token = "";
+            if (auth.regionMatches(true, 0, "Apikey ", 0, 7)) {
+                token = auth.substring(7).trim();
+            } else if (auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                token = auth.substring(7).trim();
+            }
+            if (!expectedKey.equals(token)) {
+                throw new SecurityException("API Key SePay không hợp lệ!");
+            }
+        }
+
+        if (payload == null || !"in".equalsIgnoreCase(String.valueOf(payload.get("transferType")))) {
+            resp.put("success", true);
+            resp.put("message", "Bỏ qua giao dịch không phải tiền vào");
+            return resp;
+        }
+
+        String noiDung = payload.get("content") != null ? payload.get("content").toString() : "";
+        if (noiDung.isBlank() && payload.get("code") != null) {
+            noiDung = payload.get("code").toString();
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(DH[0-9]+|DH[0-9A-Z_]{2,})", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(noiDung);
+        DonHang donHang = null;
+        String maDonHang = null;
+        while (matcher.find()) {
+            String candidate = matcher.group(1).toUpperCase();
+            Optional<DonHang> opt = donHangRepository.findByMaDonHang(candidate);
+            if (opt.isPresent()) {
+                donHang = opt.get();
+                maDonHang = donHang.getMaDonHang();
+                break;
+            }
+        }
+        if (donHang == null) {
+            resp.put("success", true);
+            resp.put("message", "Không tìm thấy đơn hàng phù hợp trong nội dung chuyển khoản");
+            return resp;
+        }
+        if (donHang.isDaThanhToan()) {
+            resp.put("success", true);
+            resp.put("maDonHang", maDonHang);
+            resp.put("message", "Đơn hàng đã thanh toán trước đó");
+            return resp;
+        }
+
+        BigDecimal transferAmount = BigDecimal.ZERO;
+        Object amtObj = payload.get("transferAmount");
+        if (amtObj != null) {
+            try {
+                transferAmount = new BigDecimal(amtObj.toString().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        BigDecimal canThanhToan = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan() : BigDecimal.ZERO;
+        if (transferAmount.compareTo(canThanhToan) < 0) {
+            log.warn("SePay Webhook: Số tiền chuyển khoản chưa đủ cho đơn #{}! Nhận: {}, Cần: {}",
+                    maDonHang, transferAmount, canThanhToan);
+            resp.put("success", true);
+            resp.put("maDonHang", maDonHang);
+            resp.put("message", "Số tiền chuyển khoản chưa đủ");
+            return resp;
+        }
+
+        PhuongThucThanhToan pttt = donHang.getPhuongThucThanhToan();
+        if (pttt == null) {
+            pttt = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
+                    .orElseGet(() -> phuongThucThanhToanRepository.findAll().stream().findFirst().orElse(null));
+        }
+        final DonHang donHangTarget = donHang;
+        final String maDonTarget = maDonHang;
+        final PhuongThucThanhToan ptttDung = pttt;
+        final BigDecimal soTienNhan = transferAmount;
+
+        GiaoDichThanhToan giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHangTarget.getId())
+                .orElseGet(() -> GiaoDichThanhToan.builder()
+                        .donHang(donHangTarget)
+                        .phuongThucThanhToan(ptttDung)
+                        .maGiaoDichNoiBo("SEPAY_" + maDonTarget + "_" + System.currentTimeMillis())
+                        .soTien(soTienNhan)
+                        .ngayTao(LocalDateTime.now())
+                        .build());
+
+        Object refObj = payload.get("referenceCode");
+        String maCong = (refObj != null && !refObj.toString().isBlank())
+                ? refObj.toString().trim()
+                : ("SEPAY_" + String.valueOf(payload.get("id")));
+        giaoDich.setMaGiaoDichCong(maCong);
+        giaoDich.setSoTien(transferAmount);
+        giaoDich.setTrangThai(TRANG_THAI_THANH_CONG);
+        try {
+            giaoDich.setDuLieuPhanHoi(objectMapper.writeValueAsString(payload));
+        } catch (Exception e) {
+            giaoDich.setDuLieuPhanHoi(payload.toString());
+        }
+        giaoDichRepository.save(giaoDich);
+
+        if (donHangCoTheXacNhanThanhToan(donHang)) {
+            TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
+                    .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
+            if (ttDangXuLy != null) {
+                donHang.setTrangThaiDonHang(ttDangXuLy);
+                donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+                donHang.setNgayThanhToan(LocalDateTime.now());
+                donHangRepository.save(donHang);
+            }
+            log.info("SePay Webhook: Xác nhận thanh toán thành công đơn #{}, số tiền {}đ", maDonHang, transferAmount);
+        }
+
+        resp.put("success", true);
+        resp.put("maDonHang", maDonHang);
+        resp.put("message", "Xác nhận thanh toán SePay thành công");
+        return resp;
     }
 
     // ===================================

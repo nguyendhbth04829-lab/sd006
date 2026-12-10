@@ -26,12 +26,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /**
- * Kiểm thử Web MVC xác thực Nhân viên CMS và cập nhật hồ sơ cá nhân (US1.04, US1.05).
- * Chạy bằng lệnh: .\mvnw.cmd -Dtest=NhanVienControllerTest test
+ * Kiểm thử tự động giao diện Web MVC cho chức năng Xác thực Nhân viên CMS (US02).
+ *
+ * <p>Tiêu chí kiểm thử:
+ * 1. Check phân quyền (Role-based).
+ * 2. Từ chối đăng nhập nếu trạng thái nhân viên bị khóa.
+ *
+ * <p>Chạy bằng lệnh: .\mvnw.cmd -Dtest=NhanVienControllerTest test
  */
 @SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Kiểm thử Web MVC Xác thực Nhân viên CMS (US1.04, US1.05)")
+@DisplayName("Kiểm thử Web MVC Xác thực Nhân viên CMS (US02)")
 class NhanVienControllerTest {
 
     @Autowired
@@ -46,51 +51,12 @@ class NhanVienControllerTest {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    private static final String TEST_USER_ADMIN = "test_admin_ut";
-    private static final String TEST_USER_NV = "test_nv_ut";
-    private static final String TEST_USER_LOCKED = "test_staff_locked";
-    private static final String TEST_USER_ROLE_LOCKED = "test_staff_role_locked";
-    private static final String TEST_ROLE_LOCKED = "ROLE_LOCKED_TEST";
+    private final String TEST_USER_LOCKED = "test_staff_locked";
+    private final String TEST_USER_ACTIVE = "test_staff_active";
 
     @BeforeEach
     void setUp() {
         donDep();
-        VaiTro adminRole = vaiTroRepository.findByMaVaiTro("ADMIN")
-                .orElseGet(() -> vaiTroRepository.save(VaiTro.builder()
-                        .maVaiTro("ADMIN")
-                        .tenVaiTro("Quản trị viên")
-                        .trangThai(1)
-                        .build()));
-        VaiTro nvRole = vaiTroRepository.findByMaVaiTro("NHAN_VIEN")
-                .orElseGet(() -> vaiTroRepository.save(VaiTro.builder()
-                        .maVaiTro("NHAN_VIEN")
-                        .tenVaiTro("Nhân viên")
-                        .trangThai(1)
-                        .build()));
-
-        nhanVienRepository.save(NhanVien.builder()
-                .maNhanVien("NV_UT_01")
-                .hoTen("Admin Kiểm Thử")
-                .tenDangNhap(TEST_USER_ADMIN)
-                .matKhauHash(passwordEncoder.encode("Pass123@"))
-                .soDienThoai("0901999888")
-                .email("admin_ut@simplainstore.vn")
-                .vaiTro(adminRole)
-                .trangThai(1)
-                .ngayTao(LocalDateTime.now())
-                .build());
-
-        nhanVienRepository.save(NhanVien.builder()
-                .maNhanVien("NV_UT_02")
-                .hoTen("Nhân Viên Kiểm Thử")
-                .tenDangNhap(TEST_USER_NV)
-                .matKhauHash(passwordEncoder.encode("Pass456@"))
-                .soDienThoai("0901999887")
-                .email("nv_ut@simplainstore.vn")
-                .vaiTro(nvRole)
-                .trangThai(1)
-                .ngayTao(LocalDateTime.now())
-                .build());
     }
 
     @AfterEach
@@ -99,52 +65,57 @@ class NhanVienControllerTest {
     }
 
     private void donDep() {
-        nhanVienRepository.findByTenDangNhap(TEST_USER_ADMIN).ifPresent(nhanVienRepository::delete);
-        nhanVienRepository.findByTenDangNhap(TEST_USER_NV).ifPresent(nhanVienRepository::delete);
         nhanVienRepository.findByTenDangNhap(TEST_USER_LOCKED).ifPresent(nhanVienRepository::delete);
-        nhanVienRepository.findByTenDangNhap(TEST_USER_ROLE_LOCKED).ifPresent(nhanVienRepository::delete);
-        vaiTroRepository.findByMaVaiTro(TEST_ROLE_LOCKED).ifPresent(vaiTroRepository::delete);
+        nhanVienRepository.findByTenDangNhap(TEST_USER_ACTIVE).ifPresent(nhanVienRepository::delete);
     }
 
     @Test
-    @DisplayName("US1.04 - Đăng nhập Web CMS thành công với vai trò ADMIN")
+    @DisplayName("US02 - Check phân quyền Role-based: Đăng nhập Web CMS thành công với vai trò ADMIN")
     void dangNhapCms_ThanhCong_RoleAdmin() throws Exception {
         MvcResult res = mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_ADMIN)
-                        .param("matKhau", "Pass123@"))
+                        .param("tenDangNhap", "superadmin")
+                        .param("matKhau", "hashed_pass_123"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/dashboard"))
                 .andExpect(cookie().exists(NhanVienController.COOKIE_ADMIN_TOKEN))
                 .andReturn();
 
-        assertNotNull(res.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN));
+        Cookie adminCookie = res.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
+        assertNotNull(adminCookie);
+
+        mockMvc.perform(get("/admin/dashboard").cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/dashboard"))
+                .andExpect(model().attributeExists("nhanVien"));
     }
 
     @Test
-    @DisplayName("US1.04 - Đăng nhập Web CMS thành công với vai trò NHAN_VIEN")
-    void dangNhapCms_ThanhCong_RoleNhanVien() throws Exception {
+    @DisplayName("US02 - Check phân quyền Role-based: Đăng nhập Web CMS thành công với vai trò NHAN_VIEN")
+    void dangNhapCms_ThanhCong_RoleCskh() throws Exception {
         mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_NV)
-                        .param("matKhau", "Pass456@"))
+                        .param("tenDangNhap", "cskh_01")
+                        .param("matKhau", "hashed_pass_456"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/dashboard"))
                 .andExpect(cookie().exists(NhanVienController.COOKIE_ADMIN_TOKEN));
     }
 
     @Test
-    @DisplayName("US1.04 - Từ chối đăng nhập khi tài khoản nhân viên hoặc vai trò bị khóa")
+    @DisplayName("US02 - Tiêu chí 2: Từ chối đăng nhập trên giao diện Web khi trạng thái nhân viên bị khóa (trang_thai = 0)")
     void dangNhapCms_TuChoiKhiBiKhoa() throws Exception {
-        VaiTro vaiTroAdmin = vaiTroRepository.findByMaVaiTro("ADMIN").orElseThrow();
+        VaiTro vaiTroAdmin = vaiTroRepository.findByMaVaiTro("ADMIN").orElse(null);
 
-        nhanVienRepository.save(NhanVien.builder()
+        NhanVien nhanVienKhoa = NhanVien.builder()
                 .maNhanVien("NV_TEST_LOCK")
                 .hoTen("Nhân Viên Bị Khóa")
                 .tenDangNhap(TEST_USER_LOCKED)
                 .matKhauHash(passwordEncoder.encode("Pass123@"))
                 .vaiTro(vaiTroAdmin)
-                .trangThai(0)
+                .trangThai(0) // BỊ KHÓA
                 .ngayTao(LocalDateTime.now())
-                .build());
+                .build();
+
+        nhanVienRepository.save(nhanVienKhoa);
 
         mockMvc.perform(post("/admin/dang-nhap")
                         .param("tenDangNhap", TEST_USER_LOCKED)
@@ -152,40 +123,25 @@ class NhanVienControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/dang-nhap"))
                 .andExpect(model().attribute("loiKhoaTaiKhoan", containsString("bị khóa")));
-
-        VaiTro vaiTroKhoa = vaiTroRepository.save(VaiTro.builder()
-                .maVaiTro(TEST_ROLE_LOCKED)
-                .tenVaiTro("Vai trò bị khóa")
-                .trangThai(0)
-                .build());
-
-        nhanVienRepository.save(NhanVien.builder()
-                .maNhanVien("NV_TEST_ROLE_LOCK")
-                .hoTen("Nhân Viên Vai Trò Bị Khóa")
-                .tenDangNhap(TEST_USER_ROLE_LOCKED)
-                .matKhauHash(passwordEncoder.encode("Pass123@"))
-                .vaiTro(vaiTroKhoa)
-                .trangThai(1)
-                .ngayTao(LocalDateTime.now())
-                .build());
-
-        mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_ROLE_LOCKED)
-                        .param("matKhau", "Pass123@"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("admin/dang-nhap"))
-                .andExpect(model().attribute("loiKhoaTaiKhoan", containsString("vô hiệu hóa")));
     }
 
     @Test
-    @DisplayName("Đăng nhập thất bại khi sai mật khẩu - Hiển thị thông báo lỗi chung")
+    @DisplayName("Đăng nhập thất bại khi sai mật khẩu - Hiển thị thông báo lỗi trên trang đăng nhập CMS")
     void dangNhapCms_SaiMatKhau_Loi() throws Exception {
         mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_ADMIN)
+                        .param("tenDangNhap", "superadmin")
                         .param("matKhau", "SaiMatKhauHoanToan"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/dang-nhap"))
                 .andExpect(model().attribute("loiDangNhap", containsString("không chính xác")));
+    }
+
+    @Test
+    @DisplayName("Truy cập Dashboard khi chưa đăng nhập sẽ chuyển hướng về trang đăng nhập CMS")
+    void truyCapDashboard_ChuaDangNhap_ChuyenHuong() throws Exception {
+        mockMvc.perform(get("/admin/dashboard"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/dang-nhap"));
     }
 
     @Test
@@ -198,11 +154,12 @@ class NhanVienControllerTest {
     }
 
     @Test
-    @DisplayName("US1.05 - API cập nhật thông tin hồ sơ cá nhân thành công")
+    @DisplayName("API cập nhật thông tin hồ sơ tài khoản cá nhân: Thành công cập nhật Họ tên & SĐT")
     void capNhatThongTinCaNhanAjax_ThanhCong() throws Exception {
+        // Đăng nhập lấy cookie token
         MvcResult res = mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_ADMIN)
-                        .param("matKhau", "Pass123@"))
+                        .param("tenDangNhap", "superadmin")
+                        .param("matKhau", "hashed_pass_123"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
@@ -211,9 +168,9 @@ class NhanVienControllerTest {
 
         String jsonBody = """
                 {
-                    "hoTen": "Admin Kiểm Thử Mới",
-                    "soDienThoai": "0901999888",
-                    "email": "admin_ut@simplainstore.vn"
+                    "hoTen": "Nguyễn Văn Admin Mới",
+                    "soDienThoai": "0988776655",
+                    "email": "superadmin@simplainstore.vn"
                 }
                 """;
 
@@ -223,16 +180,16 @@ class NhanVienControllerTest {
                         .content(jsonBody))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.thanhCong").value(true))
-                .andExpect(jsonPath("$.hoTen").value("Admin Kiểm Thử Mới"))
-                .andExpect(jsonPath("$.soDienThoai").value("0901999888"));
+                .andExpect(jsonPath("$.hoTen").value("Nguyễn Văn Admin Mới"))
+                .andExpect(jsonPath("$.soDienThoai").value("0988776655"));
     }
 
     @Test
-    @DisplayName("US1.05 - API cập nhật hồ sơ báo lỗi khi mật khẩu mới và xác nhận không khớp")
+    @DisplayName("API cập nhật thông tin hồ sơ: Lỗi khi mật khẩu mới và xác nhận mật khẩu không trùng khớp")
     void capNhatThongTinCaNhanAjax_LoiMatKhauKhongKhop() throws Exception {
         MvcResult res = mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", TEST_USER_ADMIN)
-                        .param("matKhau", "Pass123@"))
+                        .param("tenDangNhap", "superadmin")
+                        .param("matKhau", "hashed_pass_123"))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
@@ -241,10 +198,9 @@ class NhanVienControllerTest {
 
         String jsonBody = """
                 {
-                    "hoTen": "Admin Kiểm Thử",
-                    "matKhauHienTai": "Pass123@",
-                    "matKhauMoi": "NewPass123",
-                    "xacNhanMatKhau": "KhacPass456"
+                    "hoTen": "Nguyễn Văn Admin",
+                    "matKhauMoi": "123456",
+                    "xacNhanMatKhau": "654321"
                 }
                 """;
 

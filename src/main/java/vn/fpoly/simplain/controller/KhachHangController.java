@@ -32,7 +32,7 @@ import vn.fpoly.simplain.service.SanPhamYeuThichService;
 import java.util.List;
 
 /**
- * Controller MVC xử lý xác thực tài khoản Khách hàng (Đăng ký, Đăng nhập, Đăng xuất, Quên mật khẩu OTP).
+ * Controller MVC quản lý tài khoản Khách hàng (US01, US12), Sổ địa chỉ giao hàng (US13) và Danh sách Yêu thích (US14).
  */
 @Controller
 @RequestMapping("/khach-hang")
@@ -41,22 +41,29 @@ public class KhachHangController {
     public static final String COOKIE_TOKEN = "jwt_token";
 
     private final KhachHangService khachHangService;
+    private final DiaChiService diaChiService;
+    private final SanPhamYeuThichService sanPhamYeuThichService;
+    private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final QuenMatKhauService quenMatKhauService;
-
-    @Autowired(required = false)
-    private DiaChiService diaChiService;
-
-    @Autowired(required = false)
-    private SanPhamYeuThichService sanPhamYeuThichService;
-
-    @Autowired(required = false)
-    private LoyaltyHoiVienService loyaltyHoiVienService;
 
     @Autowired
     public KhachHangController(KhachHangService khachHangService,
+                               DiaChiService diaChiService,
+                               SanPhamYeuThichService sanPhamYeuThichService,
+                               LoyaltyHoiVienService loyaltyHoiVienService,
                                @Autowired(required = false) QuenMatKhauService quenMatKhauService) {
         this.khachHangService = khachHangService;
+        this.diaChiService = diaChiService;
+        this.sanPhamYeuThichService = sanPhamYeuThichService;
+        this.loyaltyHoiVienService = loyaltyHoiVienService;
         this.quenMatKhauService = quenMatKhauService;
+    }
+
+    public KhachHangController(KhachHangService khachHangService,
+                               DiaChiService diaChiService,
+                               SanPhamYeuThichService sanPhamYeuThichService,
+                               LoyaltyHoiVienService loyaltyHoiVienService) {
+        this(khachHangService, diaChiService, sanPhamYeuThichService, loyaltyHoiVienService, null);
     }
 
     /**
@@ -64,6 +71,7 @@ public class KhachHangController {
      */
     @GetMapping("/dang-nhap")
     public String hienThiDangNhap(@RequestParam(value = "redirect", required = false) String redirect,
+                                  @RequestParam(value = "biKhoa", required = false) Boolean biKhoa,
                                   Model model,
                                   HttpServletRequest request) {
         String safeRedirect = chuanHoaRedirectAnToan(redirect);
@@ -76,6 +84,9 @@ public class KhachHangController {
             }
         }
 
+        if (Boolean.TRUE.equals(biKhoa) && !model.containsAttribute("loiDangNhap")) {
+            model.addAttribute("loiDangNhap", "Tài khoản của bạn đã bị tạm khóa, vui lòng liên hệ quản trị viên!");
+        }
         if (!model.containsAttribute("dangNhapRequest")) {
             model.addAttribute("dangNhapRequest", new DangNhapRequest());
         }
@@ -105,7 +116,16 @@ public class KhachHangController {
 
         try {
             XacThucResponse xacThuc = khachHangService.dangNhap(dangNhapRequest);
-            luuCookieVaSession(xacThuc, response, session);
+
+            // Lưu JWT token vào Cookie để duy trì phiên làm việc
+            Cookie cookie = new Cookie(COOKIE_TOKEN, xacThuc.getToken());
+            cookie.setPath("/");
+            cookie.setMaxAge(86400); // 1 ngày
+            cookie.setHttpOnly(true);
+            cookie.setAttribute("SameSite", "Lax");
+            response.addCookie(cookie);
+
+            session.setAttribute("khachHangHienTai", xacThuc);
             return "redirect:" + (safeRedirect != null ? safeRedirect : "/khach-hang/thong-tin");
         } catch (Exception e) {
             model.addAttribute("loiDangNhap", e.getMessage());
@@ -116,84 +136,20 @@ public class KhachHangController {
         }
     }
 
-    /**
-     * Màn hình đăng ký tài khoản khách hàng mới.
-     */
-    @GetMapping("/dang-ky")
-    public String hienThiDangKy(@RequestParam(value = "redirect", required = false) String redirect,
-                                Model model,
-                                HttpServletRequest request) {
-        String safeRedirect = chuanHoaRedirectAnToan(redirect);
-        String token = layTokenTuCookie(request);
-        if (token != null) {
-            try {
-                khachHangService.layThongTinTuToken(token);
-                return "redirect:" + (safeRedirect != null ? safeRedirect : "/khach-hang/thong-tin");
-            } catch (Exception ignored) {
-            }
+    private String chuanHoaRedirectAnToan(String redirect) {
+        if (redirect == null) {
+            return null;
         }
-
-        if (!model.containsAttribute("dangKyRequest")) {
-            model.addAttribute("dangKyRequest", new DangKyRequest());
+        String r = redirect.trim();
+        if (r.isEmpty() || !r.startsWith("/") || r.startsWith("//") || r.startsWith("/\\")
+                || r.contains("://") || r.contains("\r") || r.contains("\n")) {
+            return null;
         }
-        if (safeRedirect != null) {
-            model.addAttribute("redirectUrl", safeRedirect);
+        if (r.equals("/khach-hang/dang-nhap") || r.startsWith("/khach-hang/dang-nhap?")
+                || r.equals("/khach-hang/dang-xuat") || r.startsWith("/khach-hang/dang-xuat?")) {
+            return null;
         }
-        return "khach-hang/dang-ky";
-    }
-
-    /**
-     * Xử lý gửi form đăng ký, tự đăng nhập và quay về trang trước (nếu có redirect hợp lệ).
-     */
-    @PostMapping("/dang-ky")
-    public String xuLyDangKy(@Valid @ModelAttribute("dangKyRequest") DangKyRequest dangKyRequest,
-                             BindingResult result,
-                             @RequestParam(value = "anhDaiDienFile", required = false) MultipartFile anhDaiDienFile,
-                             @RequestParam(value = "redirect", required = false) String redirect,
-                             HttpServletResponse response,
-                             HttpSession session,
-                             Model model) {
-        String safeRedirect = chuanHoaRedirectAnToan(redirect);
-
-        if (dangKyRequest.getMatKhau() != null
-                && dangKyRequest.getXacNhanMatKhau() != null
-                && !dangKyRequest.getXacNhanMatKhau().isBlank()
-                && !dangKyRequest.getMatKhau().equals(dangKyRequest.getXacNhanMatKhau())) {
-            result.rejectValue("xacNhanMatKhau", "error.dangKyRequest", "Mật khẩu xác nhận không trùng khớp");
-        }
-
-        if (result.hasErrors()) {
-            if (safeRedirect != null) {
-                model.addAttribute("redirectUrl", safeRedirect);
-            }
-            return "khach-hang/dang-ky";
-        }
-
-        try {
-            XacThucResponse xacThuc = khachHangService.dangKy(dangKyRequest, anhDaiDienFile);
-            luuCookieVaSession(xacThuc, response, session);
-            return "redirect:" + (safeRedirect != null ? safeRedirect : "/khach-hang/thong-tin");
-        } catch (Exception e) {
-            model.addAttribute("loiDangKy", e.getMessage());
-            if (safeRedirect != null) {
-                model.addAttribute("redirectUrl", safeRedirect);
-            }
-            return "khach-hang/dang-ky";
-        }
-    }
-
-    /**
-     * Đăng xuất tài khoản khách hàng.
-     */
-    @GetMapping("/dang-xuat")
-    public String dangXuat(HttpServletResponse response, HttpSession session) {
-        Cookie cookie = new Cookie(COOKIE_TOKEN, "");
-        cookie.setPath("/");
-        cookie.setMaxAge(0);
-        response.addCookie(cookie);
-
-        session.invalidate();
-        return "redirect:/khach-hang/dang-nhap?dangXuat=true";
+        return r;
     }
 
     /**
@@ -288,7 +244,67 @@ public class KhachHangController {
     }
 
     /**
-     * Màn hình xem hồ sơ thông tin khách hàng, đổi mật khẩu và Sổ địa chỉ giao hàng (US3.01, US3.02).
+     * Màn hình đăng ký tài khoản khách hàng mới.
+     */
+    @GetMapping("/dang-ky")
+    public String hienThiDangKy(Model model, HttpServletRequest request) {
+        String token = layTokenTuCookie(request);
+        if (token != null) {
+            try {
+                khachHangService.layThongTinTuToken(token);
+                return "redirect:/khach-hang/thong-tin";
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (!model.containsAttribute("dangKyRequest")) {
+            model.addAttribute("dangKyRequest", new DangKyRequest());
+        }
+        return "khach-hang/dang-ky";
+    }
+
+    /**
+     * Xử lý gửi form đăng ký kèm tải ảnh đại diện từ máy tính.
+     */
+    @PostMapping("/dang-ky")
+    public String xuLyDangKy(@Valid @ModelAttribute("dangKyRequest") DangKyRequest dangKyRequest,
+                             BindingResult result,
+                             @RequestParam(value = "anhDaiDienFile", required = false) MultipartFile anhDaiDienFile,
+                             HttpServletResponse response,
+                             HttpSession session,
+                             Model model) {
+        // Kiểm tra khớp mật khẩu
+        if (dangKyRequest.getXacNhanMatKhau() != null && !dangKyRequest.getXacNhanMatKhau().isBlank()) {
+            if (!dangKyRequest.getMatKhau().equals(dangKyRequest.getXacNhanMatKhau())) {
+                result.rejectValue("xacNhanMatKhau", "error.dangKyRequest", "Mật khẩu xác nhận không trùng khớp");
+            }
+        }
+
+        if (result.hasErrors()) {
+            return "khach-hang/dang-ky";
+        }
+
+        try {
+            XacThucResponse xacThuc = khachHangService.dangKy(dangKyRequest, anhDaiDienFile);
+
+            // Tự động cấp Cookie JWT sau khi đăng ký
+            Cookie cookie = new Cookie(COOKIE_TOKEN, xacThuc.getToken());
+            cookie.setPath("/");
+            cookie.setMaxAge(86400);
+            cookie.setHttpOnly(true);
+            cookie.setAttribute("SameSite", "Lax");
+            response.addCookie(cookie);
+
+            session.setAttribute("khachHangHienTai", xacThuc);
+            return "redirect:/khach-hang/thong-tin";
+        } catch (Exception e) {
+            model.addAttribute("loiDangKy", e.getMessage());
+            return "khach-hang/dang-ky";
+        }
+    }
+
+    /**
+     * Màn hình xem hồ sơ thông tin khách hàng, đổi mật khẩu và Sổ địa chỉ giao hàng (US12, US13).
      */
     @GetMapping({"/thong-tin", "/so-dia-chi"})
     public String hienThiThongTin(
@@ -324,20 +340,18 @@ public class KhachHangController {
         }
     }
 
+    /**
+     * Bổ sung đầy đủ dữ liệu model cho trang thông tin (Hồ sơ, Mật khẩu, Sổ địa chỉ)
+     * tránh lỗi thiếu binding object khi Thymeleaf render.
+     */
     private void boSungDuLieuTrangThongTin(Model model, ThongTinKhachHangResponse thongTin, String token, String tabActive) {
         model.addAttribute("thongTin", thongTin);
         model.addAttribute("jwtToken", token);
-        if (diaChiService != null) {
-            model.addAttribute("danhSachDiaChi", diaChiService.layDanhSach(thongTin.getId()));
-            model.addAttribute("diaChiMacDinh", diaChiService.layDiaChiMacDinh(thongTin.getId()));
-        }
-        if (sanPhamYeuThichService != null) {
-            model.addAttribute("soLuongYeuThich", sanPhamYeuThichService.demSoLuongYeuThich(thongTin.getId()));
-            model.addAttribute("danhSachYeuThich", sanPhamYeuThichService.layDanhSachSanPhamYeuThich(thongTin.getId()));
-        }
-        if (loyaltyHoiVienService != null) {
-            model.addAttribute("hoiVien", loyaltyHoiVienService.layThongTinHoiVien(thongTin.getId()));
-        }
+        model.addAttribute("danhSachDiaChi", diaChiService.layDanhSach(thongTin.getId()));
+        model.addAttribute("diaChiMacDinh", diaChiService.layDiaChiMacDinh(thongTin.getId()));
+        model.addAttribute("soLuongYeuThich", sanPhamYeuThichService.demSoLuongYeuThich(thongTin.getId()));
+        model.addAttribute("danhSachYeuThich", sanPhamYeuThichService.layDanhSachSanPhamYeuThich(thongTin.getId()));
+        model.addAttribute("hoiVien", loyaltyHoiVienService.layThongTinHoiVien(thongTin.getId()));
 
         if (!model.containsAttribute("capNhatThongTinRequest")) {
             CapNhatThongTinRequest capNhatReq = CapNhatThongTinRequest.builder()
@@ -361,7 +375,7 @@ public class KhachHangController {
     }
 
     /**
-     * Xử lý Cập nhật thông tin cá nhân khách hàng (US3.01).
+     * Xử lý Cập nhật thông tin cá nhân khách hàng (US12 - Tiêu chí 1).
      */
     @PostMapping("/cap-nhat-thong-tin")
     public String xuLyCapNhatThongTin(@Valid @ModelAttribute("capNhatThongTinRequest") CapNhatThongTinRequest capNhatRequest,
@@ -393,7 +407,16 @@ public class KhachHangController {
 
         try {
             XacThucResponse xacThuc = khachHangService.capNhatThongTin(thongTinHienTai.getId(), capNhatRequest, anhDaiDienFile);
-            luuCookieVaSession(xacThuc, response, session);
+
+            // Cập nhật lại Cookie token mới
+            Cookie cookie = new Cookie(COOKIE_TOKEN, xacThuc.getToken());
+            cookie.setPath("/");
+            cookie.setMaxAge(86400);
+            cookie.setHttpOnly(true);
+            cookie.setAttribute("SameSite", "Lax");
+            response.addCookie(cookie);
+
+            session.setAttribute("khachHangHienTai", xacThuc);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Cập nhật thông tin cá nhân thành công!");
             return "redirect:/khach-hang/thong-tin";
         } catch (Exception e) {
@@ -404,7 +427,7 @@ public class KhachHangController {
     }
 
     /**
-     * Xử lý Đổi mật khẩu tài khoản khách hàng (US3.01).
+     * Xử lý Đổi mật khẩu tài khoản khách hàng (US12 - Tiêu chí 2).
      */
     @PostMapping("/doi-mat-khau")
     public String xuLyDoiMatKhau(@Valid @ModelAttribute("doiMatKhauRequest") DoiMatKhauRequest doiMatKhauRequest,
@@ -441,7 +464,16 @@ public class KhachHangController {
 
         try {
             XacThucResponse xacThuc = khachHangService.doiMatKhau(thongTinHienTai.getId(), doiMatKhauRequest);
-            luuCookieVaSession(xacThuc, response, session);
+
+            // Cập nhật lại Cookie token mới
+            Cookie cookie = new Cookie(COOKIE_TOKEN, xacThuc.getToken());
+            cookie.setPath("/");
+            cookie.setMaxAge(86400);
+            cookie.setHttpOnly(true);
+            cookie.setAttribute("SameSite", "Lax");
+            response.addCookie(cookie);
+
+            session.setAttribute("khachHangHienTai", xacThuc);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đổi mật khẩu tài khoản thành công!");
             return "redirect:/khach-hang/thong-tin";
         } catch (Exception e) {
@@ -452,7 +484,7 @@ public class KhachHangController {
     }
 
     /**
-     * Thêm mới địa chỉ vào sổ địa chỉ (US3.02).
+     * Thêm mới địa chỉ vào sổ địa chỉ (US13 - Tiêu chí 1 & 3).
      */
     @PostMapping("/dia-chi/them")
     public String themDiaChi(
@@ -486,9 +518,8 @@ public class KhachHangController {
         try {
             DiaChi dcMoi = diaChiService.them(thongTin.getId(), diaChiRequest);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Thêm mới địa chỉ giao hàng thành công!");
-            String safeRedirect = chuanHoaRedirectAnToan(redirect);
-            if (safeRedirect != null) {
-                String target = safeRedirect;
+            if (redirect != null && !redirect.isBlank()) {
+                String target = redirect;
                 if (target.startsWith("/thanh-toan") && dcMoi != null) {
                     target = target + (target.contains("?") ? "&" : "?") + "diaChiId=" + dcMoi.getId();
                 }
@@ -498,13 +529,12 @@ public class KhachHangController {
             redirectAttributes.addFlashAttribute("loiDiaChi", e.getMessage());
         }
 
-        String safeRedirect = chuanHoaRedirectAnToan(redirect);
-        String extraRedirect = (safeRedirect != null) ? ("&redirect=" + safeRedirect) : "";
+        String extraRedirect = (redirect != null && !redirect.isBlank()) ? ("&redirect=" + redirect) : "";
         return "redirect:/khach-hang/thong-tin?tab=so-dia-chi" + extraRedirect;
     }
 
     /**
-     * Cập nhật địa chỉ trong sổ địa chỉ (US3.02).
+     * Cập nhật địa chỉ trong sổ địa chỉ (US13 - Tiêu chí 1 & 3).
      */
     @PostMapping("/dia-chi/sua")
     public String suaDiaChi(
@@ -542,9 +572,8 @@ public class KhachHangController {
         try {
             diaChiService.sua(diaChiRequest.getId(), thongTin.getId(), diaChiRequest);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Cập nhật địa chỉ giao hàng thành công!");
-            String safeRedirect = chuanHoaRedirectAnToan(redirect);
-            if (safeRedirect != null) {
-                String target = safeRedirect;
+            if (redirect != null && !redirect.isBlank()) {
+                String target = redirect;
                 if (target.startsWith("/thanh-toan")) {
                     target = target + (target.contains("?") ? "&" : "?") + "diaChiId=" + diaChiRequest.getId();
                 }
@@ -554,13 +583,12 @@ public class KhachHangController {
             redirectAttributes.addFlashAttribute("loiDiaChi", e.getMessage());
         }
 
-        String safeRedirect = chuanHoaRedirectAnToan(redirect);
-        String extraRedirect = (safeRedirect != null) ? ("&redirect=" + safeRedirect) : "";
+        String extraRedirect = (redirect != null && !redirect.isBlank()) ? ("&redirect=" + redirect) : "";
         return "redirect:/khach-hang/thong-tin?tab=so-dia-chi" + extraRedirect;
     }
 
     /**
-     * Thiết lập địa chỉ mặc định (US3.02).
+     * Thiết lập địa chỉ mặc định (US13 - Tiêu chí 3).
      */
     @GetMapping("/dia-chi/dat-mac-dinh/{id}")
     public String datMacDinh(
@@ -577,9 +605,8 @@ public class KhachHangController {
             ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
             diaChiService.datLamMacDinh(id, thongTin.getId());
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã thiết lập làm địa chỉ giao hàng mặc định!");
-            String safeRedirect = chuanHoaRedirectAnToan(redirect);
-            if (safeRedirect != null) {
-                String target = safeRedirect;
+            if (redirect != null && !redirect.isBlank()) {
+                String target = redirect;
                 if (target.startsWith("/thanh-toan")) {
                     target = target + (target.contains("?") ? "&" : "?") + "diaChiId=" + id;
                 }
@@ -592,7 +619,7 @@ public class KhachHangController {
     }
 
     /**
-     * Xóa địa chỉ giao hàng (US3.02).
+     * Xóa địa chỉ giao hàng (US13 - Tiêu chí 1).
      */
     @GetMapping("/dia-chi/xoa/{id}")
     public String xoaDiaChi(
@@ -615,7 +642,7 @@ public class KhachHangController {
     }
 
     /**
-     * API lấy chi tiết địa chỉ dạng JSON để điền tự động vào Modal Sửa địa chỉ (US3.02).
+     * API lấy chi tiết địa chỉ dạng JSON để điền tự động vào Modal Sửa địa chỉ (US13).
      */
     @GetMapping("/dia-chi/api/{id}")
     @ResponseBody
@@ -633,32 +660,18 @@ public class KhachHangController {
         }
     }
 
-    private void luuCookieVaSession(XacThucResponse xacThuc, HttpServletResponse response, HttpSession session) {
-        Cookie cookie = new Cookie(COOKIE_TOKEN, xacThuc.getToken());
+    /**
+     * Đăng xuất tài khoản khách hàng.
+     */
+    @GetMapping("/dang-xuat")
+    public String dangXuat(HttpServletResponse response, HttpSession session) {
+        Cookie cookie = new Cookie(COOKIE_TOKEN, "");
         cookie.setPath("/");
-        cookie.setMaxAge(86400); // 1 ngày
-        cookie.setHttpOnly(true);
-        cookie.setAttribute("SameSite", "Lax");
+        cookie.setMaxAge(0);
         response.addCookie(cookie);
 
-        session.setAttribute("khachHangHienTai", xacThuc);
-    }
-
-    private String chuanHoaRedirectAnToan(String redirect) {
-        if (redirect == null) {
-            return null;
-        }
-        String r = redirect.trim();
-        if (r.isEmpty() || !r.startsWith("/") || r.startsWith("//") || r.startsWith("/\\")
-                || r.contains("://") || r.contains("\r") || r.contains("\n")) {
-            return null;
-        }
-        if (r.equals("/khach-hang/dang-nhap") || r.startsWith("/khach-hang/dang-nhap?")
-                || r.equals("/khach-hang/dang-ky") || r.startsWith("/khach-hang/dang-ky?")
-                || r.equals("/khach-hang/dang-xuat") || r.startsWith("/khach-hang/dang-xuat?")) {
-            return null;
-        }
-        return r;
+        session.invalidate();
+        return "redirect:/khach-hang/dang-nhap?dangXuat=true";
     }
 
     private String layTokenTuCookie(HttpServletRequest request) {

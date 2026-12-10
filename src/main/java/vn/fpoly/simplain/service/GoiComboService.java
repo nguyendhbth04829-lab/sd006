@@ -165,7 +165,9 @@ public class GoiComboService {
      */
     @Transactional(readOnly = true)
     public List<SanPham> layTatCaSanPhamKhaDungChoCombo() {
-        List<SanPham> dsSanPham = sanPhamRepository.findAll();
+        List<SanPham> dsSanPham = sanPhamRepository.findAll().stream()
+                .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
+                .toList();
         sanPhamService.lamGiauThongTinHienThi(dsSanPham);
         return dsSanPham;
     }
@@ -308,10 +310,12 @@ public class GoiComboService {
                     + " sản phẩm để khách hàng lựa chọn (Hiện bạn mới chọn " + req.getDanhSachSanPhamIds().size() + " sản phẩm)!");
         }
 
-        // Kiểm tra sự tồn tại của từng sản phẩm
+        // Kiểm tra sự tồn tại và trạng thái đang mở bán của từng sản phẩm
         for (Long spId : req.getDanhSachSanPhamIds()) {
-            if (!sanPhamRepository.existsById(spId)) {
-                throw new IllegalArgumentException("Sản phẩm có ID [" + spId + "] không tồn tại trên hệ thống!");
+            SanPham sp = sanPhamRepository.findById(spId)
+                    .orElseThrow(() -> new IllegalArgumentException("Sản phẩm có ID [" + spId + "] không tồn tại trên hệ thống!"));
+            if (!Boolean.TRUE.equals(sp.getKichHoat())) {
+                throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] đang tạm ẩn/ngừng kinh doanh, không thể đưa vào gói Combo!");
             }
         }
     }

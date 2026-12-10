@@ -28,6 +28,7 @@ import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.LichSuTrangThaiDonHangRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
+import vn.fpoly.simplain.service.DonHangQuaHanThanhToanScheduler;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.NhanVienService;
 import vn.fpoly.simplain.service.QuanLyVanDonService;
@@ -62,6 +63,7 @@ public class QuanLyDonHangController {
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienService nhanVienService;
     private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
+    private final DonHangQuaHanThanhToanScheduler donHangQuaHanThanhToanScheduler;
 
     /**
      * Màn hình danh sách đơn hàng cho Admin (US21).
@@ -74,6 +76,12 @@ public class QuanLyDonHangController {
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             Model model) {
+
+        try {
+            donHangQuaHanThanhToanScheduler.quetVaHuyDonQuaHan();
+        } catch (Exception e) {
+            log.warn("Lỗi quét đơn quá hạn 15 phút khi mở danh sách đơn hàng: {}", e.getMessage());
+        }
 
         String kw = (tuKhoa != null && !tuKhoa.trim().isEmpty()) ? tuKhoa.trim() : null;
         String st = (maTrangThai != null && !maTrangThai.trim().isEmpty()) ? maTrangThai.trim() : null;
@@ -152,6 +160,11 @@ public class QuanLyDonHangController {
             RedirectAttributes redirectAttributes) {
 
         try {
+            if (!"DA_HUY".equalsIgnoreCase(maTrangThai) && quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
+                redirectAttributes.addFlashAttribute("thongBaoLoi",
+                        "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
+                return "redirect:/admin/don-hang/hien-thi";
+            }
             NhanVien actor = layNhanVienHienTai(request, session);
             CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                     .maTrangThai(maTrangThai)
@@ -193,6 +206,11 @@ public class QuanLyDonHangController {
             HttpSession session,
             RedirectAttributes redirectAttributes) {
         try {
+            if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
+                redirectAttributes.addFlashAttribute("thongBaoLoi",
+                        "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy!");
+                return "redirect:/admin/don-hang/hien-thi";
+            }
             NhanVien actor = layNhanVienHienTai(request, session);
             DonHang donHang = quanLyVanDonService.xacNhanThanhToan(id, actor);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
@@ -224,6 +242,13 @@ public class QuanLyDonHangController {
             HttpServletRequest request,
             HttpSession session) {
         try {
+            if (req != null && !"DA_HUY".equalsIgnoreCase(req.getMaTrangThai())
+                    && quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
+                Map<String, Object> err = new HashMap<>();
+                err.put("success", false);
+                err.put("message", "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
+                return ResponseEntity.badRequest().body(err);
+            }
             NhanVien actor = layNhanVienHienTai(request, session);
             DonHang donHang = quanLyVanDonService.capNhatTrangThaiVanDon(id, req, actor);
 

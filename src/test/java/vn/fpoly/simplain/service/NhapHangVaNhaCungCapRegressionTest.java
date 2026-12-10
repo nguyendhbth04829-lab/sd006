@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
@@ -36,6 +37,7 @@ class NhapHangVaNhaCungCapRegressionTest {
     @Autowired private DanhMucRepository danhMucRepository;
     @Autowired private MauSacRepository mauSacRepository;
     @Autowired private KichThuocRepository kichThuocRepository;
+    @Autowired private NhanVienRepository nhanVienRepository;
     @Autowired private MockMvc mockMvc;
 
     private String suffix;
@@ -247,5 +249,75 @@ class NhapHangVaNhaCungCapRegressionTest {
         PhieuNhapHang chiTiet = nhapHangService.layPhieuNhapTheoId(p.getId()).orElseThrow();
         assertEquals(expectedThumb, chiTiet.getDanhSachChiTiet().get(0).getAnhUrl(),
                 "Ảnh thumbnail chi tiết phiếu nhập phải lấy từ bảng hinh_anh, không bị null");
+    }
+
+    @Test
+    @DisplayName("4. Lưu người lập phiếu nhập, chặn biến thể lỗi/trùng, validate SĐT NCC & đổi trạng thái NCC qua POST")
+    void kiemTraNguoiLapPhieuTrungBienTheVaDoiTrangThaiPost() throws Exception {
+        // Chặn biến thể không tồn tại & trùng biến thể trong cùng phiếu nhập
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.taoPhieuNhap(
+                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).build(),
+                List.of(ChiTietPhieuNhapHang.builder()
+                        .maBienTheId(-999999L).soLuongNhap(1).giaNhap(new BigDecimal("100000")).build()),
+                false
+        ));
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.taoPhieuNhap(
+                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).build(),
+                List.of(
+                        ChiTietPhieuNhapHang.builder().maBienTheId(btSeed130.getId()).soLuongNhap(2).giaNhap(new BigDecimal("100000")).build(),
+                        ChiTietPhieuNhapHang.builder().maBienTheId(btSeed130.getId()).soLuongNhap(3).giaNhap(new BigDecimal("100000")).build()
+                ),
+                false
+        ));
+
+        // Validate SĐT nhà cung cấp thân thiện trước khi chạm Hibernate Bean Validation
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.luuNhaCungCap(NhaCungCap.builder()
+                .maNhaCungCap("NCC-SDT-" + suffix)
+                .tenNhaCungCap("NCC Sai SDT")
+                .soDienThoai("abc123")
+                .build()));
+
+        // Lưu phiếu nhập phải ghi nhận maNhanVienId từ nhân viên đăng nhập
+        NhanVien nv = nhanVienRepository.findAll().stream()
+                .filter(n -> Integer.valueOf(1).equals(n.getTrangThai())
+                        && "ADMIN".equalsIgnoreCase(n.getMaVaiTro()))
+                .findFirst()
+                .orElseGet(() -> nhanVienRepository.findAll().stream()
+                        .filter(n -> Integer.valueOf(1).equals(n.getTrangThai()))
+                        .findFirst()
+                        .orElseThrow());
+        XacThucNhanVienResponse auth = XacThucNhanVienResponse.builder()
+                .id(nv.getId())
+                .hoTen(nv.getHoTen())
+                .email(nv.getEmail())
+                .build();
+
+        String ghiChuUnique = "Ghi chu nguoi lap " + suffix;
+        mockMvc.perform(post("/admin/nhap-hang/luu-phieu")
+                        .sessionAttr("nhanVienHienTai", auth)
+                        .param("maNhaCungCapId", String.valueOf(nccActive.getId()))
+                        .param("ghiChu", ghiChuUnique)
+                        .param("bienTheIds", String.valueOf(btSeed130.getId()))
+                        .param("soLuongs", "4")
+                        .param("giaNhaps", "150000"))
+                .andExpect(status().is3xxRedirection());
+
+        PhieuNhapHang saved = phieuNhapHangRepository.findAll().stream()
+                .filter(p -> ghiChuUnique.equals(p.getGhiChu()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(nv.getId(), saved.getMaNhanVienId());
+        assertEquals(nv.getHoTen(), nhapHangService.layPhieuNhapTheoId(saved.getId()).orElseThrow().getTenNhanVien());
+
+        // Đổi trạng thái NCC chỉ chấp nhận POST (GET bị 405)
+        mockMvc.perform(get("/admin/nhap-hang/nha-cung-cap/doi-trang-thai")
+                        .param("id", String.valueOf(nccActive.getId())))
+                .andExpect(status().isMethodNotAllowed());
+
+        mockMvc.perform(post("/admin/nhap-hang/nha-cung-cap/doi-trang-thai")
+                        .param("id", String.valueOf(nccActive.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/nhap-hang/nha-cung-cap"));
+        assertFalse(Boolean.TRUE.equals(nhaCungCapRepository.findById(nccActive.getId()).orElseThrow().getKichHoat()));
     }
 }

@@ -92,7 +92,7 @@
                         </label>
 
                         <!-- Hidden select cho Spring Form binding & submit -->
-                        <select id="selectNhaCungCap" name="maNhaCungCapId" required onchange="thayDoiNhaCungCap(this)" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition hidden">
+                        <select id="selectNhaCungCap" name="maNhaCungCapId" onchange="thayDoiNhaCungCap(this)" class="h-9 px-3 rounded border border-neutral-300 bg-white text-sm text-neutral-800 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition hidden">
                             <option value="">-- Chọn Nhà Cung Cấp --</option>
                             <option th:each="ncc : ${listNhaCungCap}"
                                     th:value="${ncc.id}"
@@ -122,8 +122,8 @@
                                 <button type="button"
                                         id="btn-clear-nhap-ncc"
                                         onclick="xoaComboboxNhap('ncc')"
-                                        class="text-slate-400 hover:text-slate-600 text-xs px-1 hidden cursor-pointer"
-                                        title="Xóa lựa chọn"></button>
+                                        class="text-slate-400 hover:text-slate-600 text-sm px-1 hidden cursor-pointer leading-none"
+                                        title="Xóa lựa chọn">&times;</button>
                                 <button type="button"
                                         onclick="toggleComboboxNhap('ncc')"
                                         class="text-slate-400 hover:text-slate-600 text-xs px-1 cursor-pointer transition"
@@ -138,7 +138,7 @@
                     </div>
 
                     <!-- Thông tin chi tiết NCC đã chọn -->
-                    <div id="boxThongTinNCC" class="p-3.5 rounded bg-slate-50 border border-slate-200 text-xs space-y-1.5">
+                    <div id="boxThongTinNCC" class="hidden p-3.5 rounded bg-slate-50 border border-slate-200 text-xs space-y-1.5">
                         <div class="flex items-center gap-2">
                             <span class="text-slate-400 font-semibold text-xs">Thương hiệu:</span>
                             <span id="nccBadgeHang" class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-100 text-blue-800">Nhà cung cấp chính hãng</span>
@@ -792,11 +792,14 @@
         }
 
         function thayDoiNhaCungCap(select) {
+            const box = document.getElementById('boxThongTinNCC');
             const opt = select.options[select.selectedIndex];
             if (!opt || !opt.value) {
+                if (box) box.classList.add('hidden');
                 document.getElementById('nccDiaChi').innerText = 'Vui lòng chọn nhà cung cấp';
                 return;
             }
+            if (box) box.classList.remove('hidden');
             const chinhHang = opt.getAttribute('data-chinhhang') === 'true';
             const diaChi = opt.getAttribute('data-diachi') || 'Chưa có địa chỉ';
             const sdt = opt.getAttribute('data-sdt') || '';

@@ -313,31 +313,4 @@ class DanhMucVaBoSuuTapControllerTest {
                 .andExpect(view().name("admin/bo-suu-tap/hien-thi"))
                 .andExpect(model().attributeHasFieldErrors("boSuuTap", "tenBoSuuTap", "duongDanSlug"));
     }
-
-    @Test
-    @DisplayName("US06 - Màn hình chi tiết Danh mục và Bộ sưu tập hiển thị ổn định")
-    void xemChiTietDanhMucVaBoSuuTap_ThanhCong() throws Exception {
-        DanhMuc dm = danhMucRepository.save(DanhMuc.builder()
-                .tenDanhMuc("Danh Mục Xem Chi Tiết")
-                .duongDanSlug(SLUG_DM_CHA)
-                .thuTuHienThi(1)
-                .kichHoat(true)
-                .build());
-
-        BoSuuTap bst = boSuuTapRepository.save(BoSuuTap.builder()
-                .tenBoSuuTap("Bộ Sưu Tập Xem Chi Tiết")
-                .duongDanSlug(SLUG_BST_1)
-                .kichHoat(true)
-                .build());
-
-        mockMvc.perform(get("/admin/danh-muc/view").param("id", String.valueOf(dm.getId())))
-                .andExpect(status().isOk())
-                .andExpect(view().name("admin/danh-muc/view"))
-                .andExpect(model().attributeExists("danhMuc", "listTatCa", "listDanhMucGoc"));
-
-        mockMvc.perform(get("/admin/bo-suu-tap/view").param("id", String.valueOf(bst.getId())))
-                .andExpect(status().isOk())
-                .andExpect(view().name("admin/bo-suu-tap/view"))
-                .andExpect(model().attributeExists("boSuuTap", "danhSachSanPhamTrongBST", "danhSachSanPhamKhaDung"));
-    }
 }

@@ -68,6 +68,15 @@ public class BaoCaoDoanhThuResponse {
     @Builder.Default
     private BigDecimal tongPhiVanChuyen = BigDecimal.ZERO;
 
+    @Builder.Default
+    private BigDecimal tongGiaVon = BigDecimal.ZERO;
+
+    @Builder.Default
+    private BigDecimal loiNhuanGop = BigDecimal.ZERO;
+
+    @Builder.Default
+    private Double tyLeLoiNhuanGop = 0.0;
+
     // --- Dữ liệu Biểu đồ (Chart.js) ---
     @Builder.Default
     private List<String> nhanThoiGian = new ArrayList<>();

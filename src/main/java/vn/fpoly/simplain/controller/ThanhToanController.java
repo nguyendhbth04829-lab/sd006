@@ -858,6 +858,16 @@ public class ThanhToanController {
     // ==========================================
 
     private Long layKhachHangIdTuCookie(HttpServletRequest request) {
+        String token = layTokenTuCookie(request);
+        if (token != null) {
+            try {
+                ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+                return thongTin != null ? thongTin.getId() : null;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
         try {
             jakarta.servlet.http.HttpSession session = request.getSession(false);
             if (session != null) {
@@ -876,17 +886,7 @@ public class ThanhToanController {
             }
         } catch (Exception ignored) {
         }
-
-        String token = layTokenTuCookie(request);
-        if (token == null) {
-            return null;
-        }
-        try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
-            return thongTin != null ? thongTin.getId() : null;
-        } catch (Exception e) {
-            return null;
-        }
+        return null;
     }
 
     private Long layCartIdVangLaiTuCookie(HttpServletRequest request) {

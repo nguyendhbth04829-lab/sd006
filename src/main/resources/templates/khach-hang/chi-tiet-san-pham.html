@@ -218,14 +218,14 @@
                             <span id="labelGiaBan" th:text="${#numbers.formatDecimal(giaBanHienThi, 0, 'POINT', 0, 'COMMA')}">299.000</span>
                             <span class="ml-0.5">₫</span>
                         </div>
-                        <div id="boxGiaGoc" th:classappend="${chiTietFlashSaleDangChon != null or (giaGocHienThi != null and giaGocHienThi > giaBanHienThi)} ? '' : 'hidden'"
+                        <div id="boxGiaGoc" th:classappend="${chiTietFlashSaleDangChon != null} ? '' : 'hidden'"
                              class="text-sm text-neutral-500 line-through">
                             <span id="labelGiaGoc" th:text="${#numbers.formatDecimal(giaGocHienThi, 0, 'POINT', 0, 'COMMA')}">399.000</span>₫
                         </div>
                         <span id="badgeTietKiem" th:classappend="${chiTietFlashSaleDangChon != null} ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-red-50 text-red-600 border-red-200'"
                               class="border text-xs font-medium px-2 py-0.5 rounded-full">
                             <span id="labelTietKiem"
-                                  th:text="${chiTietFlashSaleDangChon != null ? ('-' + chiTietFlashSaleDangChon.phanTramGiamGia + '% Flash Sale') : ((giaGocHienThi != null and giaBanHienThi != null and giaGocHienThi > giaBanHienThi and giaGocHienThi > 0) ? ('-' + #numbers.formatDecimal(((giaGocHienThi - giaBanHienThi) * 100) / giaGocHienThi, 1, 0) + '%') : 'Chính hãng')}">Chính hãng</span>
+                                  th:text="${chiTietFlashSaleDangChon != null ? ('-' + chiTietFlashSaleDangChon.phanTramGiamGia + '% Flash Sale') : 'Chính hãng'}">Chính hãng</span>
                         </span>
                     </div>
 
@@ -1529,25 +1529,14 @@
                     }
                 } else {
                     const giaBanNum = matched.giaBan != null ? Number(matched.giaBan) : 0;
-                    const giaGocNum = matched.giaGoc != null ? Number(matched.giaGoc) : 0;
                     if (matched.giaBan != null) {
                         document.getElementById('labelGiaBan').innerText = giaBanNum.toLocaleString('vi-VN');
                     }
                     if (fsBanner) fsBanner.classList.add('hidden');
-                    if (boxGiaGoc && labelGiaGoc && giaGocNum > giaBanNum && giaBanNum > 0) {
-                        boxGiaGoc.classList.remove('hidden');
-                        labelGiaGoc.innerText = giaGocNum.toLocaleString('vi-VN');
-                        if (badgeTietKiem && labelTietKiem) {
-                            const pct = Math.round(((giaGocNum - giaBanNum) / giaGocNum) * 100);
-                            badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border-red-200';
-                            labelTietKiem.innerText = pct > 0 ? ('-' + pct + '%') : 'Chính hãng';
-                        }
-                    } else {
-                        if (boxGiaGoc) boxGiaGoc.classList.add('hidden');
-                        if (badgeTietKiem && labelTietKiem) {
-                            badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border-red-200';
-                            labelTietKiem.innerText = 'Chính hãng';
-                        }
+                    if (boxGiaGoc) boxGiaGoc.classList.add('hidden');
+                    if (badgeTietKiem && labelTietKiem) {
+                        badgeTietKiem.className = 'border text-xs font-medium px-2 py-0.5 rounded-full bg-red-50 text-red-600 border-red-200';
+                        labelTietKiem.innerText = 'Chính hãng';
                     }
                 }
 

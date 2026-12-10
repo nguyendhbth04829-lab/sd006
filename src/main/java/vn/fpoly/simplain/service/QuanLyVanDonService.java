@@ -10,6 +10,7 @@ import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -30,13 +31,12 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class QuanLyVanDonService {
 
+    public static final long THOI_HAN_THANH_TOAN_TRUOC_PHUT = 15L;
+
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
-
-    /** Đơn thanh toán trực tuyến chưa trả tiền quá số phút này sẽ tự động hủy và hoàn kho. */
-    public static final long THOI_HAN_THANH_TOAN_TRUOC_PHUT = 15;
 
     private final DonHangRepository donHangRepository;
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
@@ -332,6 +332,17 @@ public class QuanLyVanDonService {
             if (donHang.isDaThanhToan() && (donHang.getTrangThaiHoanTien() == null || donHang.getTrangThaiHoanTien().isBlank())) {
                 donHang.setTrangThaiHoanTien("CHO_HOAN_TIEN");
             }
+
+            // Đồng bộ hủy các giao dịch thanh toán đang chờ nếu khách chưa thanh toán
+            if ("DA_HUY".equalsIgnoreCase(maTrangThaiMoi) && !donHang.isDaThanhToan() && giaoDichThanhToanRepository != null) {
+                List<GiaoDichThanhToan> dsGiaoDich = giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(donHang.getId());
+                for (GiaoDichThanhToan gd : dsGiaoDich) {
+                    if (GiaoDichThanhToanService.TRANG_THAI_CHO.equalsIgnoreCase(gd.getTrangThai())) {
+                        gd.setTrangThai(GiaoDichThanhToanService.TRANG_THAI_DA_HUY);
+                        giaoDichThanhToanRepository.save(gd);
+                    }
+                }
+            }
         }
 
         donHang.setNgayCapNhat(LocalDateTime.now());
@@ -407,7 +418,7 @@ public class QuanLyVanDonService {
     }
 
     /**
-     * Xác nhận đơn hàng đã được thanh toán (nhân viên kiểm tra tiền đã về: chuyển khoản, cổng thanh toán, COD đã đối soát).
+     * Xác nhận đơn hàng đã được thanh toán (nhân viên kiểm tra tiền đã về: chuyển khoản, COD đã đối soát).
      * Không đổi trạng thái giao hàng, chỉ ghi nhận trạng thái thanh toán và lưu lịch sử.
      */
     @Transactional(rollbackFor = Exception.class)
@@ -422,13 +433,26 @@ public class QuanLyVanDonService {
             throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " đã kết thúc ("
                     + donHang.getTrangThaiDonHang().getTenTrangThai() + "), không thể xác nhận thanh toán!");
         }
+        if (daQuaHanThanhToanTruoc(donHang)) {
+            throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang()
+                    + " đã quá thời hạn 15 phút thanh toán trực tuyến và sẽ bị tự động hủy, không thể xác nhận thanh toán!");
+        }
+        String tenPt = donHang.getPhuongThucThanhToan() != null ? donHang.getPhuongThucThanhToan().getTenPhuongThuc() : "Chưa rõ";
+        if (laCongThanhToanTuDong(donHang) && giaoDichThanhToanRepository != null) {
+            boolean coGiaoDichThanhCong = giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(donHang.getId())
+                    .stream()
+                    .anyMatch(gd -> GiaoDichThanhToanService.TRANG_THAI_THANH_CONG.equalsIgnoreCase(gd.getTrangThai()));
+            if (!coGiaoDichThanhCong) {
+                throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " sử dụng cổng thanh toán tự động ("
+                        + tenPt + "). Hệ thống chỉ xác nhận đã thanh toán khi cổng thanh toán phản hồi giao dịch thành công!");
+            }
+        }
 
         donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
         donHang.setNgayThanhToan(LocalDateTime.now());
         donHang.setNgayCapNhat(LocalDateTime.now());
         DonHang saved = donHangRepository.save(donHang);
 
-        String tenPt = saved.getPhuongThucThanhToan() != null ? saved.getPhuongThucThanhToan().getTenPhuongThuc() : "Chưa rõ";
         lichSuTrangThaiDonHangRepository.save(LichSuTrangThaiDonHang.builder()
                 .donHang(saved)
                 .trangThaiMoi(saved.getTrangThaiDonHang())
@@ -438,6 +462,90 @@ public class QuanLyVanDonService {
                 .ngayChuyen(LocalDateTime.now())
                 .build());
         return saved;
+    }
+
+    /**
+     * Tự động hủy đơn thanh toán trước nếu đã quá 15 phút mà khách chưa thanh toán.
+     *
+     * @return true nếu đơn vừa được tự động hủy trong lần kiểm tra này
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public boolean huyDonThanhToanTruocQuaHanNeuCan(Long donHangId) {
+        if (donHangId == null) {
+            return false;
+        }
+        DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
+        if (donHang == null) {
+            return false;
+        }
+        if (entityManager != null && entityManager.contains(donHang)) {
+            entityManager.flush();
+            entityManager.refresh(donHang, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+        if (!daQuaHanThanhToanTruoc(donHang)) {
+            return false;
+        }
+        CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("DA_HUY")
+                .ghiChu("Hệ thống tự động hủy đơn do quá 15 phút chưa thanh toán trực tuyến.")
+                .build();
+        capNhatTrangThaiVanDon(donHangId, req, null);
+        log.info("Đã tự động hủy đơn thanh toán trước quá hạn 15 phút: #{}", donHang.getMaDonHang());
+        return true;
+    }
+
+    public boolean laDonThanhToanTruoc(DonHang donHang) {
+        if (donHang == null || "TAI_QUAY".equalsIgnoreCase(donHang.getLoaiDonHang())) {
+            return false;
+        }
+        PhuongThucThanhToan pt = donHang.getPhuongThucThanhToan();
+        if (pt == null) {
+            return false;
+        }
+        String maPt = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
+        String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
+        if ("COD".equals(maPt) || "TIEN_MAT".equals(maPt) || "TAI_QUAY".equals(maPt) || "COD".equals(loaiCong)) {
+            return false;
+        }
+        return Boolean.TRUE.equals(pt.getLaTrucTuyen())
+                || "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong)
+                || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong)
+                || maPt.contains("VNPAY") || maPt.contains("MOMO")
+                || maPt.contains("ZALO") || maPt.contains("VIETQR");
+    }
+
+    public boolean laCongThanhToanTuDong(DonHang donHang) {
+        if (!laDonThanhToanTruoc(donHang) || donHang.getPhuongThucThanhToan() == null) {
+            return false;
+        }
+        PhuongThucThanhToan pt = donHang.getPhuongThucThanhToan();
+        String maPt = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
+        String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
+        return "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong) || "ZALOPAY".equals(loaiCong)
+                || maPt.contains("VNPAY") || maPt.contains("MOMO") || maPt.contains("ZALO");
+    }
+
+    public boolean daQuaHanThanhToanTruoc(DonHang donHang) {
+        if (!laDonThanhToanTruoc(donHang) || donHang.isDaThanhToan()) {
+            return false;
+        }
+        String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
+        if (!"CHO_XAC_NHAN".equalsIgnoreCase(maTt)) {
+            return false;
+        }
+        LocalDateTime ngayTao = donHang.getNgayTao();
+        if (ngayTao == null) {
+            return false;
+        }
+        return !ngayTao.plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT).isAfter(LocalDateTime.now());
+    }
+
+    public long tinhSoGiayConLaiThanhToan(DonHang donHang) {
+        if (donHang == null || donHang.getNgayTao() == null) {
+            return THOI_HAN_THANH_TOAN_TRUOC_PHUT * 60L;
+        }
+        LocalDateTime hanChot = donHang.getNgayTao().plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT);
+        return Math.max(0L, Duration.between(LocalDateTime.now(), hanChot).getSeconds());
     }
 
     /**
@@ -532,15 +640,20 @@ public class QuanLyVanDonService {
             throw new IllegalStateException("Không được chuyển trực tiếp sang [Đang giao hàng] ngay khi khách vừa đặt đơn! Vui lòng chuyển sang [Đã xác nhận] trước rồi mới tiến hành giao hàng.");
         }
 
-        // Đơn thanh toán trực tuyến phải được xác nhận thanh toán trước khi xác nhận đơn
-        if (donHang != null && "CHO_XAC_NHAN".equalsIgnoreCase(oldStatus)
-                && "DANG_XU_LY".equalsIgnoreCase(newStatus)
-                && donHang.getPhuongThucThanhToan() != null
-                && Boolean.TRUE.equals(donHang.getPhuongThucThanhToan().getLaTrucTuyen())
-                && !donHang.isDaThanhToan()) {
-            throw new IllegalStateException("Đơn #" + donHang.getMaDonHang() + " thanh toán trực tuyến ("
-                    + donHang.getPhuongThucThanhToan().getTenPhuongThuc()
-                    + ") nhưng chưa xác nhận thanh toán. Hãy bấm [Xác nhận đã thanh toán] trước khi xác nhận đơn!");
+        // Đơn thanh toán trước chưa thanh toán: Admin tuyệt đối không được xác nhận hoặc chuyển sang các bước xử lý/giao/hoàn thành
+        if (donHang != null && laDonThanhToanTruoc(donHang) && !donHang.isDaThanhToan()
+                && !"DA_HUY".equalsIgnoreCase(newStatus)
+                && !oldStatus.equalsIgnoreCase(newStatus)) {
+            if (daQuaHanThanhToanTruoc(donHang)) {
+                throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang()
+                        + " thanh toán trước đã quá 15 phút chưa thanh toán và sẽ bị tự động hủy. Admin không được xác nhận đơn này!");
+            }
+            String tenPt = donHang.getPhuongThucThanhToan() != null
+                    ? donHang.getPhuongThucThanhToan().getTenPhuongThuc()
+                    : "Trực tuyến";
+            throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " là đơn thanh toán trước ("
+                    + tenPt
+                    + ") nhưng khách hàng CHƯA thanh toán. Admin không được phép xác nhận hoặc xử lý đơn này trước khi khách hoàn tất thanh toán!");
         }
 
         kiemTraChuyenDoiTrangThaiHopLe(oldStatus, newStatus);
@@ -669,88 +782,5 @@ public class QuanLyVanDonService {
             default:
                 return Collections.emptyList();
         }
-    }
-
-    /**
-     * Đơn thanh toán trực tuyến (VNPay, MoMo, ZaloPay, VietQR) còn chờ xác nhận và chưa trả tiền.
-     */
-    private boolean laDonChoThanhToanTrucTuyen(DonHang donHang) {
-        if (donHang == null || donHang.isDaThanhToan() || donHang.getNgayTao() == null) {
-            return false;
-        }
-        String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
-        if (!"CHO_XAC_NHAN".equalsIgnoreCase(maTt)) {
-            return false;
-        }
-        PhuongThucThanhToan pt = donHang.getPhuongThucThanhToan();
-        if (pt == null) {
-            return false;
-        }
-        String maPt = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
-        String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
-        boolean laTrucTuyen = Boolean.TRUE.equals(pt.getLaTrucTuyen())
-                || "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong)
-                || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong);
-        return laTrucTuyen && !"COD".equals(maPt) && !"TIEN_MAT".equals(maPt) && !"TAI_QUAY".equals(maPt);
-    }
-
-    /**
-     * Số giây còn lại để khách thanh toán trực tuyến trước khi đơn tự hủy.
-     * Trả về 0 nếu đơn không còn chờ thanh toán trực tuyến hoặc đã quá hạn.
-     */
-    public long tinhSoGiayConLaiThanhToan(DonHang donHang) {
-        if (!laDonChoThanhToanTrucTuyen(donHang)) {
-            return 0;
-        }
-        LocalDateTime hetHan = donHang.getNgayTao().plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT);
-        long conLai = java.time.Duration.between(LocalDateTime.now(), hetHan).getSeconds();
-        return Math.max(0, conLai);
-    }
-
-    /**
-     * Tự động hủy đơn thanh toán trực tuyến đã quá hạn mà chưa trả tiền
-     * (hoàn tồn kho, suất Flash Sale, voucher, Coolcash theo luồng hủy đơn chuẩn).
-     *
-     * @return true nếu đơn vừa bị hủy trong lần gọi này
-     */
-    @Transactional(rollbackFor = Exception.class)
-    public boolean huyDonThanhToanTruocQuaHanNeuCan(Long donHangId) {
-        if (donHangId == null) {
-            return false;
-        }
-        DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
-        if (!laDonChoThanhToanTrucTuyen(donHang)) {
-            return false;
-        }
-        if (donHang.getNgayTao().plusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT).isAfter(LocalDateTime.now())) {
-            return false;
-        }
-        CapNhatTrangThaiVanDonRequest req = new CapNhatTrangThaiVanDonRequest();
-        req.setMaTrangThai("DA_HUY");
-        req.setGhiChu("Hệ thống tự động hủy do quá " + THOI_HAN_THANH_TOAN_TRUOC_PHUT
-                + " phút chưa thanh toán trực tuyến");
-        capNhatTrangThaiVanDon(donHangId, req, null);
-        // Giao dịch cổng thanh toán còn đang chờ của đơn này cũng hết hiệu lực
-        for (GiaoDichThanhToan gd : giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(donHangId)) {
-            if ("CHO_THANH_TOAN".equals(gd.getTrangThai())) {
-                gd.setTrangThai("DA_HUY");
-                giaoDichThanhToanRepository.save(gd);
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Danh sách đơn thanh toán trực tuyến đã quá hạn mà chưa trả tiền, để bộ quét định kỳ tự hủy.
-     */
-    @Transactional(readOnly = true)
-    public List<Long> layIdDonQuaHanThanhToan() {
-        LocalDateTime moc = LocalDateTime.now().minusMinutes(THOI_HAN_THANH_TOAN_TRUOC_PHUT);
-        return donHangRepository.findByTrangThaiDonHangMaTrangThaiAndTrangThaiThanhToanAndNgayTaoBefore(
-                        "CHO_XAC_NHAN", DonHang.TT_CHUA_THANH_TOAN, moc)
-                .stream()
-                .filter(this::laDonChoThanhToanTrucTuyen)
-                .map(DonHang::getId)
-                .collect(Collectors.toList());
     }
 }

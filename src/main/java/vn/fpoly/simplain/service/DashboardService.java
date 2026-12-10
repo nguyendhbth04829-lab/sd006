@@ -207,6 +207,15 @@ public class DashboardService {
                 donHangRepository.demTheoMaTrangThai("HOAN_THANH"),
                 donHangRepository.demTheoMaTrangThai("DA_HUY")
         );
+        List<String> chiTietTrangThaiKhac = new ArrayList<>();
+        for (Object[] row : donHangRepository.demChiTietTrangThaiKhac()) {
+            long count = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+            if (count <= 0) continue;
+            String ten = row[0] != null ? row[0].toString().trim() : "";
+            String ma = row[1] != null ? row[1].toString().trim() : "";
+            String nhan = !ten.isEmpty() ? ten : (!ma.isEmpty() ? ma : "Chưa phân loại");
+            chiTietTrangThaiKhac.add(nhan + ": " + count);
+        }
 
         // =========================================================================
         // 7. DỮ LIỆU BIỂU ĐỒ 3: CƠ CẤU NGƯỜI DÙNG HỆ THỐNG
@@ -290,6 +299,7 @@ public class DashboardService {
                 .duLieuSoDonTheoNgay(duLieuSoDonTheoNgay)
                 .nhanTrangThaiDonHang(nhanTrangThaiDonHang)
                 .duLieuSoDonTheoTrangThai(duLieuSoDonTheoTrangThai)
+                .chiTietTrangThaiKhac(chiTietTrangThaiKhac)
                 .nhanCoCauNguoiDung(nhanCoCauNguoiDung)
                 .duLieuCoCauNguoiDung(duLieuCoCauNguoiDung)
                 .danhSachDonHangMoiNhat(danhSachDonHangMoiNhat)

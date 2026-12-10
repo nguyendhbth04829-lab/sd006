@@ -38,6 +38,15 @@ public interface DanhGiaSanPhamRepository extends JpaRepository<DanhGiaSanPham, 
     boolean existsByMaKhachHangIdAndMaSanPhamId(Long maKhachHangId, Long maSanPhamId);
 
     /**
+     * Kiểm tra xem sản phẩm đã được đánh giá trong đơn hàng này chưa (mỗi sản phẩm trong đơn 1 lần).
+     */
+    @Query("SELECT CASE WHEN COUNT(d) > 0 THEN true ELSE false END FROM DanhGiaSanPham d " +
+           "JOIN d.chiTietDonHang ct " +
+           "WHERE ct.maDonHangId = :maDonHangId AND d.maSanPhamId = :maSanPhamId")
+    boolean daDanhGiaSanPhamTrongDon(@Param("maDonHangId") Long maDonHangId,
+                                     @Param("maSanPhamId") Long maSanPhamId);
+
+    /**
      * Lấy bản ghi đánh giá theo mã chi tiết đơn hàng.
      */
     Optional<DanhGiaSanPham> findByMaChiTietDonHangId(Long maChiTietDonHangId);

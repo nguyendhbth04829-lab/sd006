@@ -6,6 +6,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import vn.fpoly.simplain.interceptor.KiemTraKhoaKhachHangInterceptor;
 import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 
 import java.util.concurrent.TimeUnit;
@@ -14,10 +15,13 @@ import java.util.concurrent.TimeUnit;
 public class WebConfig implements WebMvcConfigurer {
 
     private final PhanQuyenAdminInterceptor phanQuyenAdminInterceptor;
+    private final KiemTraKhoaKhachHangInterceptor kiemTraKhoaKhachHangInterceptor;
 
     @Autowired
-    public WebConfig(PhanQuyenAdminInterceptor phanQuyenAdminInterceptor) {
+    public WebConfig(PhanQuyenAdminInterceptor phanQuyenAdminInterceptor,
+                     KiemTraKhoaKhachHangInterceptor kiemTraKhoaKhachHangInterceptor) {
         this.phanQuyenAdminInterceptor = phanQuyenAdminInterceptor;
+        this.kiemTraKhoaKhachHangInterceptor = kiemTraKhoaKhachHangInterceptor;
     }
 
     @Override
@@ -36,5 +40,15 @@ public class WebConfig implements WebMvcConfigurer {
                 .addPathPatterns("/admin/**", "/api/don-hang/**",
                         "/docs", "/docs/**", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                 .excludePathPatterns("/admin/dang-nhap", "/admin/dang-xuat", "/admin/quen-mat-khau", "/admin/quen-mat-khau/**", "/uploads/**");
+
+        registry.addInterceptor(kiemTraKhoaKhachHangInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns(
+                        "/admin/**", "/api/don-hang/**",
+                        "/uploads/**", "/css/**", "/js/**", "/images/**", "/favicon*",
+                        "/docs", "/docs/**", "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html",
+                        "/khach-hang/dang-nhap", "/khach-hang/dang-xuat", "/khach-hang/dang-ky",
+                        "/khach-hang/quen-mat-khau", "/khach-hang/quen-mat-khau/**"
+                );
     }
 }

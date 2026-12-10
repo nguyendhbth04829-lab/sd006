@@ -75,4 +75,7 @@ public class PhieuNhapHang {
 
     @Transient
     private Boolean nhaCungCapChinhHang;
+
+    @Transient
+    private String tenNhanVien;
 }

@@ -160,6 +160,32 @@ public class ThongKeDoanhThuService {
                 .map(d -> d.getPhiVanChuyen() != null ? d.getPhiVanChuyen() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
+        Map<Long, BigDecimal> giaVonTheoDon = new HashMap<>();
+        try {
+            List<Object[]> gvRows = chiTietDonHangRepository.tinhGiaVonTheoDonHangTrongKhoang(batDau, ketThuc, kenhChuan);
+            if (gvRows != null) {
+                for (Object[] row : gvRows) {
+                    if (row == null || row.length < 2 || row[0] == null) continue;
+                    Long donId = ((Number) row[0]).longValue();
+                    BigDecimal gv = row[1] instanceof BigDecimal
+                            ? (BigDecimal) row[1]
+                            : (row[1] != null ? new BigDecimal(row[1].toString()) : BigDecimal.ZERO);
+                    giaVonTheoDon.put(donId, gv);
+                }
+            }
+        } catch (Exception ex) {
+            log.warn("Lỗi tính tổng giá vốn theo đơn: {}", ex.getMessage());
+        }
+
+        BigDecimal tongGiaVon = donThanhCong.stream()
+                .map(d -> giaVonTheoDon.getOrDefault(d.getId(), BigDecimal.ZERO))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        BigDecimal loiNhuanGop = tongDoanhThu.subtract(tongGiaVon);
+        double tyLeLoiNhuanGop = (tongDoanhThu.compareTo(BigDecimal.ZERO) > 0)
+                ? loiNhuanGop.multiply(BigDecimal.valueOf(100)).divide(tongDoanhThu, 1, RoundingMode.HALF_UP).doubleValue()
+                : 0.0;
+
         long tongDonHang = danhSachDon.size();
         long soDonHoanThanh = donThanhCong.size();
         long soDonHuy = donHuy.size();
@@ -242,6 +268,11 @@ public class ThongKeDoanhThuService {
 
             BigDecimal revTotal = revOnline.add(revPos);
 
+            BigDecimal giaVonNgay = donTcNgay.stream()
+                    .map(d -> giaVonTheoDon.getOrDefault(d.getId(), BigDecimal.ZERO))
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            BigDecimal loiNhuanNgay = revTotal.subtract(giaVonNgay);
+
             BigDecimal discountNgay = donTcNgay.stream()
                     .map(d -> {
                         BigDecimal v = d.getTienGiamGia() != null ? d.getTienGiamGia() : BigDecimal.ZERO;
@@ -264,6 +295,8 @@ public class ThongKeDoanhThuService {
                     .doanhThuPos(revPos)
                     .tongDoanhThu(revTotal)
                     .tienGiamGia(discountNgay)
+                    .giaVon(giaVonNgay)
+                    .loiNhuanGop(loiNhuanNgay)
                     .build());
         }
 
@@ -332,6 +365,9 @@ public class ThongKeDoanhThuService {
                 .tongTienGiamVoucher(tongTienGiamVoucher)
                 .tongTienGiamDiem(tongTienGiamDiem)
                 .tongPhiVanChuyen(tongPhiVanChuyen)
+                .tongGiaVon(tongGiaVon)
+                .loiNhuanGop(loiNhuanGop)
+                .tyLeLoiNhuanGop(tyLeLoiNhuanGop)
                 .nhanThoiGian(nhanThoiGian)
                 .duLieuDoanhThu(duLieuDoanhThu)
                 .duLieuSoDon(duLieuSoDon)

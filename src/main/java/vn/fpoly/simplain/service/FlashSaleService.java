@@ -63,7 +63,8 @@ public class FlashSaleService {
     }
 
     /**
-     * Lấy đợt Flash Sale đang diễn ra hoặc đợt kích hoạt mới nhất để hiển thị ra Storefront / Trang chủ (US29).
+     * Chỉ lấy đợt Flash Sale thực sự ĐANG DIỄN RA trong khung giờ hiện tại (kichHoat = true và thoiGianBatDau <= now <= thoiGianKetThuc).
+     * Tuyệt đối không fallback sang đợt đã hết hạn hoặc chưa đến giờ mở bán.
      */
     @Transactional(readOnly = true)
     public FlashSale layFlashSaleHienTai() {
@@ -74,30 +75,22 @@ public class FlashSaleService {
             lamGiauThongTinFlashSale(fs);
             return fs;
         }
-
-        // Không có đợt đang chạy: chỉ hiển thị đợt SẮP diễn ra (chưa kết thúc), không lấy đợt đã hết hạn
-        List<FlashSale> dsKichHoat = new java.util.ArrayList<>(flashSaleRepository.findByKichHoatTrue());
-        dsKichHoat.removeIf(f -> f.getThoiGianKetThuc() == null || !f.getThoiGianKetThuc().isAfter(now));
-        if (!dsKichHoat.isEmpty()) {
-            // Sắp xếp ID giảm dần để lấy đợt mới nhất
-            dsKichHoat.sort((a, b) -> Long.compare(b.getId(), a.getId()));
-            FlashSale fs = dsKichHoat.get(0);
-            lamGiauThongTinFlashSale(fs);
-            return fs;
-        }
-
         return null;
     }
 
     /**
-     * Tìm chi tiết Flash Sale đang áp dụng cho 1 biến thể SKU cụ thể (US29).
+     * Tìm chi tiết Flash Sale đang áp dụng (trong khung giờ và còn suất mở bán) cho 1 biến thể SKU cụ thể (US29).
      */
     @Transactional(readOnly = true)
     public Optional<ChiTietFlashSale> timChiTietFlashSaleDangApDungCuaBienThe(Long bienTheId) {
         if (bienTheId == null) return Optional.empty();
         List<ChiTietFlashSale> list = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, LocalDateTime.now());
-        if (!list.isEmpty()) {
-            ChiTietFlashSale ct = list.get(0);
+        for (ChiTietFlashSale ct : list) {
+            int daBan = ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0;
+            int moBan = ct.getSoLuongMoBan() != null ? ct.getSoLuongMoBan() : 0;
+            if (daBan >= moBan) {
+                continue;
+            }
             BienTheSanPham bt = bienTheRepository.findById(bienTheId).orElse(null);
             if (bt != null) {
                 ct.setBienTheSanPham(bt);
@@ -113,37 +106,51 @@ public class FlashSaleService {
     }
 
     /**
-     * Lấy Map biến thể ID -> ChiTietFlashSale của các đợt Flash Sale đang diễn ra (US29).
+     * Lấy Map biến thể ID -> ChiTietFlashSale của các đợt Flash Sale ĐANG DIỄN RA trong khung giờ (US29).
      */
     @Transactional(readOnly = true)
     public Map<Long, ChiTietFlashSale> layMapFlashSaleHienTaiTheoBienTheId() {
         Map<Long, ChiTietFlashSale> map = new HashMap<>();
         List<ChiTietFlashSale> list = chiTietFlashSaleRepository.timTatCaChiTietFlashSaleDangApDung(LocalDateTime.now());
+        if (list.isEmpty()) {
+            return map;
+        }
+        Set<Long> btIds = list.stream().map(ChiTietFlashSale::getMaBienTheId).collect(Collectors.toSet());
+        Map<Long, BienTheSanPham> mapBt = bienTheRepository.findAllById(btIds).stream()
+                .collect(Collectors.toMap(BienTheSanPham::getId, bt -> bt, (a, b) -> a));
         for (ChiTietFlashSale ct : list) {
-            map.put(ct.getMaBienTheId(), ct);
+            BienTheSanPham bt = mapBt.get(ct.getMaBienTheId());
+            if (bt != null) {
+                ct.setBienTheSanPham(bt);
+                ct.setMaSku(bt.getMaSku());
+                ct.setGiaBanGoc(bt.getGiaBan());
+                ct.setMaSanPhamId(bt.getMaSanPhamId());
+            }
+            map.putIfAbsent(ct.getMaBienTheId(), ct);
         }
 
         return map;
     }
 
     /**
-     * Ghi nhận số lượng đã bán của biến thể trong đợt Flash Sale (US29).
+     * Ghi nhận số lượng đã bán của biến thể trong đợt Flash Sale một cách nguyên tử, chặn vượt quá số lượng mở bán (US29).
      */
     @Transactional
     public void ghiNhanBanFlashSale(Long bienTheId, int soLuong) {
         if (bienTheId == null || soLuong <= 0) return;
         List<ChiTietFlashSale> list = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, LocalDateTime.now());
-        ChiTietFlashSale ct = null;
-        if (!list.isEmpty()) {
-            ct = list.get(0);
+        if (list.isEmpty()) {
+            return;
         }
-
-        if (ct != null) {
+        ChiTietFlashSale ct = list.get(0);
+        int updated = chiTietFlashSaleRepository.tangSoLuongDaBanAtomic(ct.getId(), soLuong);
+        if (updated == 0) {
             int daBan = ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0;
-            ct.setSoLuongDaBan(daBan + soLuong);
-            chiTietFlashSaleRepository.save(ct);
-            log.info("Đã cập nhật số lượng đã bán Flash Sale cho biến thể ID [{}]: {} -> {}", bienTheId, daBan, ct.getSoLuongDaBan());
+            int moBan = ct.getSoLuongMoBan() != null ? ct.getSoLuongMoBan() : 0;
+            int conLai = Math.max(0, moBan - daBan);
+            throw new IllegalStateException("Sản phẩm Flash Sale chỉ còn " + conLai + " suất ưu đãi, không đủ cho số lượng " + soLuong + "!");
         }
+        log.info("Đã cập nhật nguyên tử số lượng đã bán Flash Sale cho biến thể ID [{}]: +{}", bienTheId, soLuong);
     }
 
     /**
@@ -155,7 +162,7 @@ public class FlashSaleService {
             throw new IllegalArgumentException("Dữ liệu tạo Flash Sale không được để trống!");
         }
         chuanHoaDuLieu(req);
-        validateNghiepVu(req, null);
+        validateNghiepVu(req, null, Collections.emptyMap());
 
         FlashSale fs = FlashSale.builder()
                 .tieuDe(req.getTieuDe())
@@ -167,7 +174,9 @@ public class FlashSaleService {
         fs = flashSaleRepository.saveAndFlush(fs);
 
         luuDanhSachChiTietFlashSale(fs.getId(), req.getDanhSachChiTiet(), Collections.emptyMap());
-        log.info("Admin đã tạo mới đợt Flash Sale ID [{}] - '{}' thành công", fs.getId(), fs.getTieuDe());
+        lamGiauThongTinFlashSale(fs);
+        log.info("Admin đã tạo mới đợt Flash Sale ID [{}] - '{}' với {} biến thể thành công",
+                fs.getId(), fs.getTieuDe(), fs.getDanhSachChiTiet().size());
         return fs;
     }
 
@@ -184,22 +193,23 @@ public class FlashSaleService {
         }
         chuanHoaDuLieu(req);
         req.setId(id);
-        validateNghiepVu(req, id);
 
         FlashSale fs = flashSaleRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đợt Flash Sale ID: " + id));
+
+        // Lưu giữ số lượng đã bán trước đó để kiểm tra soLuongMoBan >= soLuongDaBan
+        Map<Long, Integer> mapSoLuongDaBan = chiTietFlashSaleRepository.findByMaFlashSaleId(id).stream()
+                .collect(Collectors.toMap(ChiTietFlashSale::getMaBienTheId,
+                        ct -> ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0,
+                        (a, b) -> a));
+
+        validateNghiepVu(req, id, mapSoLuongDaBan);
 
         fs.setTieuDe(req.getTieuDe());
         fs.setThoiGianBatDau(req.getThoiGianBatDau());
         fs.setThoiGianKetThuc(req.getThoiGianKetThuc());
         fs.setKichHoat(req.getKichHoat() != null ? req.getKichHoat() : true);
         fs = flashSaleRepository.saveAndFlush(fs);
-
-        // Lưu giữ số lượng đã bán trước đó nếu có
-        Map<Long, Integer> mapSoLuongDaBan = chiTietFlashSaleRepository.findByMaFlashSaleId(id).stream()
-                .collect(Collectors.toMap(ChiTietFlashSale::getMaBienTheId,
-                        ct -> ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0,
-                        (a, b) -> a));
 
         chiTietFlashSaleRepository.xoaTheoMaFlashSaleId(id);
         chiTietFlashSaleRepository.flush();
@@ -210,19 +220,18 @@ public class FlashSaleService {
     }
 
     /**
-     * Bật / Tắt trạng thái kích hoạt của đợt Flash Sale.
+     * Bật / Tắt trạng thái kích hoạt của đợt Flash Sale (kiểm tra chồng chéo khung giờ khi bật lại).
      */
     @Transactional
     public boolean toggleKichHoat(Long id) {
         FlashSale fs = layTheoId(id);
         boolean trangThaiMoi = !Boolean.TRUE.equals(fs.getKichHoat());
-        // Chặn trùng khung giờ ngay cả khi Admin bật lại chiến dịch cũ đang tạm tắt (US6.04)
-        if (trangThaiMoi && fs.getThoiGianBatDau() != null && fs.getThoiGianKetThuc() != null) {
+        if (trangThaiMoi) {
             List<FlashSale> chongCheo = flashSaleRepository.timKhungGioChongCheo(
                     fs.getThoiGianBatDau(), fs.getThoiGianKetThuc(), fs.getId());
             if (!chongCheo.isEmpty()) {
                 FlashSale trung = chongCheo.get(0);
-                throw new IllegalArgumentException("Không thể bật lại vì khung giờ bị chồng chéo với đợt ["
+                throw new IllegalArgumentException("Không thể bật đợt Flash Sale này vì khung giờ bị chồng chéo với đợt ["
                         + trung.getTieuDe() + "] (" + trung.getThoiGianBatDau() + " ~ " + trung.getThoiGianKetThuc() + ") đang hoạt động!");
             }
         }
@@ -266,7 +275,7 @@ public class FlashSaleService {
             MauSac ms = mapMauSac.get(bt.getMaMauSacId());
             KichThuoc kt = mapKichThuoc.get(bt.getMaKichThuocId());
 
-            String anhUrl = "/images/default-product.png";
+            String anhUrl = "/images/tam/san-pham.jpg";
             List<HinhAnh> anhBienThe = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
             if (!anhBienThe.isEmpty() && anhBienThe.get(0).getDuongDanAnh() != null) {
                 anhUrl = anhBienThe.get(0).getDuongDanAnh();
@@ -314,7 +323,7 @@ public class FlashSaleService {
         MauSac ms = mauSacRepository.findById(bt.getMaMauSacId()).orElse(null);
         KichThuoc kt = kichThuocRepository.findById(bt.getMaKichThuocId()).orElse(null);
 
-        String anhUrl = "/images/default-product.png";
+        String anhUrl = "/images/tam/san-pham.jpg";
         List<HinhAnh> anhBienThe = hinhAnhRepository.findByMaBienTheIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(bt.getId());
         if (!anhBienThe.isEmpty() && anhBienThe.get(0).getDuongDanAnh() != null) {
             anhUrl = anhBienThe.get(0).getDuongDanAnh();
@@ -357,7 +366,7 @@ public class FlashSaleService {
         }
     }
 
-    private void validateNghiepVu(TaoFlashSaleRequest req, Long excludeId) {
+    private void validateNghiepVu(TaoFlashSaleRequest req, Long excludeId, Map<Long, Integer> mapSoLuongDaBan) {
         // 1. Tiêu chí 1: Đặt khung giờ Bắt đầu / Kết thúc
         if (req.getThoiGianBatDau() == null) {
             throw new IllegalArgumentException("Thời gian bắt đầu đợt Flash Sale không được để trống!");
@@ -411,8 +420,13 @@ public class FlashSaleService {
             if (item.getSoLuongMoBan() == null || item.getSoLuongMoBan() < 1) {
                 throw new IllegalArgumentException("Số lượng mở bán của biến thể [" + bt.getMaSku() + "] phải từ 1 sản phẩm trở lên!");
             }
+            int daBanHienTai = mapSoLuongDaBan != null ? mapSoLuongDaBan.getOrDefault(item.getMaBienTheId(), 0) : 0;
+            if (item.getSoLuongMoBan() < daBanHienTai) {
+                throw new IllegalArgumentException("Số lượng mở bán của biến thể [" + bt.getMaSku() + "] ("
+                        + item.getSoLuongMoBan() + ") không được nhỏ hơn số lượng đã bán (" + daBanHienTai + ")!");
+            }
             int tonKho = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
-            if (item.getSoLuongMoBan() > tonKho) {
+            if (item.getSoLuongMoBan() > tonKho + daBanHienTai) {
                 throw new IllegalArgumentException("Số lượng mở bán của biến thể [" + bt.getMaSku() + "] ("
                         + item.getSoLuongMoBan() + ") không được vượt quá số lượng tồn kho khả dụng hiện tại (" + tonKho + ")!");
             }

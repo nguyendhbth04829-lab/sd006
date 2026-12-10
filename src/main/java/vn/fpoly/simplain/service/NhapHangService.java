@@ -34,6 +34,7 @@ public class NhapHangService {
     private final HinhAnhRepository hinhAnhRepository;
     private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
     private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
+    private final NhanVienRepository nhanVienRepository;
 
     // =========================================================================
     // 1. QUẢN LÝ NHÀ CUNG CẤP HÀNG HÓA
@@ -113,13 +114,30 @@ public class NhapHangService {
 
     @Transactional
     public NhaCungCap luuNhaCungCap(NhaCungCap ncc) {
-        if (ncc.getTenNhaCungCap() == null || ncc.getTenNhaCungCap().trim().isBlank()) {
-            throw new IllegalArgumentException("Tên nhà cung cấp không được để trống!");
+        if (ncc.getTenNhaCungCap() == null || ncc.getTenNhaCungCap().trim().length() < 2) {
+            throw new IllegalArgumentException("Tên nhà cung cấp phải có từ 2 ký tự trở lên!");
         }
         ncc.setTenNhaCungCap(ncc.getTenNhaCungCap().trim());
 
         if (ncc.getMaNhaCungCap() != null) {
             ncc.setMaNhaCungCap(ncc.getMaNhaCungCap().trim().toUpperCase());
+            if (!ncc.getMaNhaCungCap().isEmpty() && ncc.getMaNhaCungCap().length() < 2) {
+                throw new IllegalArgumentException("Mã nhà cung cấp phải có từ 2 đến 50 ký tự!");
+            }
+        }
+        if (ncc.getSoDienThoai() != null) {
+            String sdt = ncc.getSoDienThoai().trim();
+            ncc.setSoDienThoai(sdt.isEmpty() ? null : sdt);
+            if (ncc.getSoDienThoai() != null && !ncc.getSoDienThoai().matches("^0[0-9]{9,10}$")) {
+                throw new IllegalArgumentException("Số điện thoại nhà cung cấp không hợp lệ (cần 10-11 chữ số, bắt đầu bằng số 0)!");
+            }
+        }
+        if (ncc.getEmail() != null) {
+            String email = ncc.getEmail().trim();
+            ncc.setEmail(email.isEmpty() ? null : email);
+            if (ncc.getEmail() != null && !ncc.getEmail().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                throw new IllegalArgumentException("Email nhà cung cấp không hợp lệ!");
+            }
         }
         if (ncc.getMaSoThue() != null) {
             ncc.setMaSoThue(ncc.getMaSoThue().trim());
@@ -259,6 +277,9 @@ public class NhapHangService {
                     p.setNhaCungCapChinhHang(ncc.getChinhHang());
                 });
             }
+            if (p.getMaNhanVienId() != null) {
+                nhanVienRepository.findById(p.getMaNhanVienId()).ifPresent(nv -> p.setTenNhanVien(nv.getHoTen()));
+            }
         });
         return page;
     }
@@ -273,6 +294,9 @@ public class NhapHangService {
                     p.setTenNhaCungCap(ncc.getTenNhaCungCap());
                     p.setNhaCungCapChinhHang(ncc.getChinhHang());
                 });
+            }
+            if (p.getMaNhanVienId() != null) {
+                nhanVienRepository.findById(p.getMaNhanVienId()).ifPresent(nv -> p.setTenNhanVien(nv.getHoTen()));
             }
             List<ChiTietPhieuNhapHang> chiTietList = chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(p.getId());
             for (ChiTietPhieuNhapHang ct : chiTietList) {
@@ -341,8 +365,15 @@ public class NhapHangService {
 
         int tongSoLuong = 0;
         BigDecimal tongTien = BigDecimal.ZERO;
+        Set<Long> seenBienTheIds = new HashSet<>();
 
         for (ChiTietPhieuNhapHang ct : chiTietList) {
+            if (ct.getMaBienTheId() == null || !bienTheSanPhamRepository.existsById(ct.getMaBienTheId())) {
+                throw new IllegalArgumentException("Biến thể sản phẩm không tồn tại trên hệ thống!");
+            }
+            if (!seenBienTheIds.add(ct.getMaBienTheId())) {
+                throw new IllegalArgumentException("Biến thể SKU bị trùng lặp trong cùng phiếu nhập! Vui lòng gộp số lượng vào một dòng.");
+            }
             if (ct.getSoLuongNhap() == null || ct.getSoLuongNhap() <= 0) {
                 throw new IllegalArgumentException("Số lượng nhập của từng mặt hàng phải lớn hơn 0!");
             }

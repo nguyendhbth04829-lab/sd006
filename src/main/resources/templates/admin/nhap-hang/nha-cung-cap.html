@@ -333,10 +333,13 @@
                 <button type="button" onclick="dongModalXacNhanDoiTrangThai()" class="border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold h-9 px-4 text-sm rounded inline-flex items-center gap-2">
                     Hủy bỏ
                 </button>
-                <a id="btnDongYDoiTrangThai" href="#" class="font-semibold text-white transition inline-inline-flex items-center gap-1.5 h-9 px-4 text-sm rounded">
-                    <i class="fa-solid fa-check"></i>
-                    <span id="txtBtnDongY">Đồng ý</span>
-                </a>
+                <form id="formDoiTrangThaiNcc" th:action="@{/admin/nhap-hang/nha-cung-cap/doi-trang-thai}" method="post" class="inline">
+                    <input type="hidden" name="id" id="inputDoiTrangThaiNccId" value="">
+                    <button type="submit" id="btnDongYDoiTrangThai" class="font-semibold text-white transition inline-flex items-center gap-1.5 h-9 px-4 text-sm rounded cursor-pointer">
+                        <i class="fa-solid fa-check"></i>
+                        <span id="txtBtnDongY">Đồng ý</span>
+                    </button>
+                </form>
             </div>
         </div>
     </div>
@@ -397,6 +400,7 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 p-3.5 rounded-lg bg-blue-50/50 border border-blue-200/80">
                     <label class="flex items-center gap-2.5 cursor-pointer">
                         <input type="checkbox" id="nccCheckChinhHang" name="chinhHang" value="true" checked class="w-4 h-4 text-blue-600 rounded">
+                        <input type="hidden" name="_chinhHang" value="on">
                         <div>
                             <span class="text-xs font-semibold text-blue-900 block">Nhà cung cấp lớn chính hãng</span>
                             <span class="text-xs text-blue-700">Có mã vạch Barcode/QR chuẩn hãng</span>
@@ -535,8 +539,8 @@
                 txtBtnDongY.textContent = 'Xác nhận Hợp tác lại';
             }
 
-            // Gán link chuyển đổi trạng thái
-            btnDongY.href = '/admin/nhap-hang/nha-cung-cap/doi-trang-thai?id=' + id;
+            // Gán ID vào form POST chuyển đổi trạng thái
+            document.getElementById('inputDoiTrangThaiNccId').value = id || '';
 
             modal.classList.remove('hidden');
             modal.classList.add('flex');

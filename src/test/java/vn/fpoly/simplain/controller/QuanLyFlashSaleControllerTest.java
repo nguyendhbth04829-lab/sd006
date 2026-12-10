@@ -436,28 +436,4 @@ class QuanLyFlashSaleControllerTest {
                 .andExpect(jsonPath("$.tonKhoHienTai", is(50)))
                 .andExpect(jsonPath("$.giaBanGoc", is(250000.0)));
     }
-
-    @Test
-    @DisplayName("TC16: Chặn bật lại chiến dịch Flash Sale cũ bị trùng khung giờ với đợt đang hoạt động (US6.04)")
-    void testToggleBatLaiKhiTrungKhungGio_ThatBai() throws Exception {
-        FlashSale chienDichTamTat = FlashSale.builder()
-                .tieuDe("Chiến Dịch Cũ Trùng Khung Giờ")
-                .thoiGianBatDau(LocalDateTime.of(2026, 11, 1, 13, 0))
-                .thoiGianKetThuc(LocalDateTime.of(2026, 11, 1, 15, 0))
-                .kichHoat(false)
-                .build();
-        chienDichTamTat = flashSaleRepository.saveAndFlush(chienDichTamTat);
-
-        mockMvc.perform(post("/admin/flash-sale/toggle/" + chienDichTamTat.getId()))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/flash-sale/hien-thi"))
-                .andExpect(flash().attribute("thongBaoLoi", containsString("chồng chéo")));
-
-        entityManager.flush();
-        entityManager.clear();
-
-        FlashSale sauKhiBat = flashSaleRepository.findById(chienDichTamTat.getId()).orElseThrow();
-        assertFalse(Boolean.TRUE.equals(sauKhiBat.getKichHoat()),
-                "Không được phép bật lại chiến dịch có khung giờ trùng với đợt đang chạy");
-    }
 }

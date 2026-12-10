@@ -1,8 +1,10 @@
 -- =========================================================================================
 -- BỔ SUNG DATABASE CHO TÍNH NĂNG:
--- Quên mật khẩu xác thực qua Gmail (Bảng: quen_mat_khau_otp)
+-- 1. Quên mật khẩu xác thực qua Gmail (Bảng: quen_mat_khau_otp)
+-- 2. Cổng thanh toán chuyên nghiệp đa nhà cung cấp (Cột: loai_cong trong phuong_thuc_thanh_toan)
 -- =========================================================================================
 
+-- 1. Bảng lưu trữ OTP quên mật khẩu
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'quen_mat_khau_otp')
 BEGIN
     CREATE TABLE quen_mat_khau_otp (
@@ -20,7 +22,7 @@ BEGIN
 END
 GO
 
--- 2. Thêm cột cổng thanh toán cho phương thức thanh toán nếu chưa có
+-- 2. Thêm cột loai_cong vào bảng phuong_thuc_thanh_toan nếu chưa có
 IF NOT EXISTS (
     SELECT * FROM sys.columns
     WHERE object_id = OBJECT_ID('phuong_thuc_thanh_toan') AND name = 'loai_cong'
@@ -31,7 +33,7 @@ BEGIN
 END
 GO
 
--- 3. Chuẩn hóa loại cổng cho dữ liệu hiện tại
+-- 3. Chuẩn hóa dữ liệu loai_cong cho các bản ghi hiện tại
 UPDATE phuong_thuc_thanh_toan SET loai_cong = 'COD' WHERE ma_phuong_thuc LIKE '%COD%' OR ma_phuong_thuc LIKE '%TIEN_MAT%';
 UPDATE phuong_thuc_thanh_toan SET loai_cong = 'VNPAY' WHERE ma_phuong_thuc LIKE '%VNPAY%';
 UPDATE phuong_thuc_thanh_toan SET loai_cong = 'MOMO' WHERE ma_phuong_thuc LIKE '%MOMO%';

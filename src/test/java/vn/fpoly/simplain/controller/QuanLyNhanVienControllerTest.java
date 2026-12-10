@@ -355,12 +355,21 @@ class QuanLyNhanVienControllerTest {
                     .andExpect(flash().attributeExists("thongBaoThanhCong"));
 
             // 3. Đăng nhập bằng mã nhân viên (BH1) hoặc username (bh1)
-            mockMvc.perform(post("/admin/dang-nhap")
+            var loginResult = mockMvc.perform(post("/admin/dang-nhap")
                             .param("tenDangNhap", "BH1")
                             .param("matKhau", "hashed_pass_123"))
                     .andExpect(status().is3xxRedirection())
-                    .andExpect(redirectedUrl("/admin/dashboard"))
-                    .andExpect(cookie().exists(NhanVienController.COOKIE_ADMIN_TOKEN));
+                    .andReturn();
+
+            jakarta.servlet.http.Cookie tokenCookie = loginResult.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
+            jakarta.servlet.http.HttpSession loginSession = loginResult.getRequest().getSession();
+
+            // 4. Truy cập Dashboard với tài khoản thu ngân bán hàng
+            mockMvc.perform(get("/admin/dashboard")
+                            .cookie(tokenCookie)
+                            .session((org.springframework.mock.web.MockHttpSession) loginSession))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("admin/dashboard"));
         }
     }
 }
