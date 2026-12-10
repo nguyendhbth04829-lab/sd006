@@ -39,6 +39,15 @@ public class XetDuyetRmaRequest {
     @Schema(description = "Kết quả thẩm định chất lượng hàng lỗi: CON_DUNG_DUOC (Cộng tồn kho bán tiếp) hoặc PHE_PHAM_HONG (Không cộng tồn kho, coi như vứt)")
     private String ketQuaKiemDinh;
 
+    /**
+     * Kết quả kiểm định theo TỪNG món (US5.06): khóa = id dòng chi_tiet_san_pham_doi_tra,
+     * giá trị = CON_DUNG_DUOC hoặc PHE_PHAM_HONG. Form gửi dạng ketQuaKiemDinhTheoMon[12]=CON_DUNG_DUOC.
+     * Món không có trong map sẽ dùng {@link #ketQuaKiemDinh} chung (tương thích API cũ).
+     */
+    @Builder.Default
+    @Schema(description = "Kết quả kiểm định từng món: {idChiTietDoiTra: CON_DUNG_DUOC | PHE_PHAM_HONG}")
+    private java.util.Map<Long, String> ketQuaKiemDinhTheoMon = new java.util.HashMap<>();
+
     @Schema(description = "Chi tiết tình trạng lỗi thực tế khi kiểm hàng (ví dụ: rách vải, ố màu, hỏng khóa, mất tem)")
     private String tinhTrangHangThucTe;
 

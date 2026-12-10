@@ -261,6 +261,14 @@
                                         <span th:if="${item.phanLoaiCu != null && !item.phanLoaiCu.isBlank()}" th:text="${'Phân loại: ' + item.phanLoaiCu}">Đen / L</span>
                                         <span>&bull;</span>
                                         <span>Số lượng trả: <strong class="text-neutral-900 font-semibold tabular-nums" th:text="${item.soLuongTra}">1</strong></span>
+                                        <span th:if="${item.ketQuaKiemDinh == 'CON_DUNG_DUOC'}"
+                                              class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
+                                            Kiểm định: còn dùng được, đã nhập kho
+                                        </span>
+                                        <span th:if="${item.ketQuaKiemDinh == 'PHE_PHAM_HONG'}"
+                                              class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-red-50 text-red-700">
+                                            Kiểm định: lỗi hỏng, ghi hao hụt
+                                        </span>
                                     </div>
 
                                     <div class="p-3 rounded bg-red-50 text-red-700 text-xs">
@@ -342,19 +350,27 @@
                         <div class="flex items-center justify-between">
                             <span class="text-xs font-semibold text-slate-700 flex items-center gap-2">
                                 
-                                Ảnh minh chứng lỗi (<span th:text="${rmaDetail.danhSachHinhAnh.size()}">1</span> ảnh):
+                                Ảnh/video minh chứng lỗi (<span th:text="${rmaDetail.danhSachHinhAnh.size()}">1</span> tệp):
                             </span>
-                            <span class="text-xs text-slate-400">Click để phóng to ảnh</span>
+                            <span class="text-xs text-slate-400">Click ảnh để phóng to, bấm phát để xem video</span>
                         </div>
 
                         <div class="flex items-center gap-3 flex-wrap pt-1">
-                            <div th:each="imgUrl : ${rmaDetail.danhSachHinhAnh}" class="relative group">
-                                <img th:src="${imgUrl}" alt="Minh chứng lỗi"
-                                     th:onclick="moModalXemAnhAdmin([[${imgUrl}]])"
-                                     class="w-20 h-20 sm:w-24 sm:h-24 rounded object-cover border border-neutral-300 group-hover:border-blue-600 cursor-pointer transition transform group-hover:scale-105" />
-                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded-xl transition flex items-center justify-center text-white pointer-events-none">
-                                    <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
-                                </div>
+                            <div th:each="imgUrl : ${rmaDetail.danhSachHinhAnh}" class="relative group" th:with="laVideo=${#strings.endsWith(#strings.toLowerCase(imgUrl),'.mp4') or #strings.endsWith(#strings.toLowerCase(imgUrl),'.webm') or #strings.endsWith(#strings.toLowerCase(imgUrl),'.mov')}">
+                                <th:block th:if="${laVideo}">
+                                    <video th:src="${imgUrl}" controls preload="metadata"
+                                           class="w-48 h-28 sm:w-56 sm:h-32 rounded bg-black border border-neutral-300"></video>
+                                    <a th:href="${imgUrl}" target="_blank" rel="noopener"
+                                       class="block text-[11px] text-neutral-600 hover:text-neutral-900 underline mt-1">Mở video trong tab mới</a>
+                                </th:block>
+                                <th:block th:unless="${laVideo}">
+                                    <img th:src="${imgUrl}" alt="Minh chứng lỗi"
+                                         th:onclick="moModalXemAnhAdmin([[${imgUrl}]])"
+                                         class="w-20 h-20 sm:w-24 sm:h-24 rounded object-cover border border-neutral-300 group-hover:border-blue-600 cursor-pointer transition transform group-hover:scale-105" />
+                                    <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded-xl transition flex items-center justify-center text-white pointer-events-none">
+                                        <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                                    </div>
+                                </th:block>
                             </div>
                         </div>
                     </div>
@@ -553,37 +569,40 @@
                                 Nhân viên kho kiểm tra thực tế hàng khách hoàn trả hoặc hàng lỗi gửi về để phân loại xử lý tồn kho:
                             </p>
 
-                            <!-- 2 Lựa chọn Thẩm định -->
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <!-- Option 1: Không lỗi / Còn dùng được -> Cộng tồn kho -->
-                                <label class="relative flex items-start p-3 bg-white border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition group">
-                                    <input type="radio" th:field="*{ketQuaKiemDinh}" value="CON_DUNG_DUOC"
-                                           onchange="const h = document.getElementById('hiddenNhapLaiKho'); if (h) h.value = 'true';"
-                                           class="mt-1 text-blue-600 focus:ring-blue-500" checked />
-                                    <div class="ml-3">
-                                        <span class="text-xs font-semibold text-neutral-900 flex items-center gap-1">
-                                            Không lỗi, nhập kho bán tiếp
-                                        </span>
-                                        <span class="text-xs text-slate-500 block mt-1 leading-snug">
-                                            Hàng còn tốt, nguyên tem mác hoặc lỗi đóng gói nhẹ. Hệ thống sẽ <b>tự động cộng lại vào tồn kho</b> để bán tiếp.
+                            <!-- Kết quả kiểm định theo TỪNG món (US5.06) -->
+                            <div class="space-y-2" id="khoiKiemDinhTheoMon">
+                                <div th:each="item : ${rmaDetail.danhSachSanPhamDoiTra}"
+                                     th:with="kqDaChon=${xetDuyetRequest.ketQuaKiemDinhTheoMon != null ? xetDuyetRequest.ketQuaKiemDinhTheoMon.get(item.id) : null}"
+                                     class="p-3 bg-white border border-neutral-300 rounded space-y-2 dong-kiem-dinh"
+                                     th:data-ten-mon="${item.tenSanPham}">
+                                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                                        <span class="text-xs font-semibold text-neutral-900" th:text="${item.tenSanPham}">Tên sản phẩm</span>
+                                        <span class="text-xs text-neutral-500">
+                                            <span class="font-mono" th:text="${item.skuCu}">SKU</span>
+                                            &bull; SL: <span class="tabular-nums" th:text="${item.soLuongTra}">1</span>
                                         </span>
                                     </div>
-                                </label>
-
-                                <!-- Option 2: Hàng lỗi hỏng nát -> Không cộng tồn kho (Bỏ luôn) -->
-                                <label class="relative flex items-start p-3 bg-white border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition group">
-                                    <input type="radio" th:field="*{ketQuaKiemDinh}" value="PHE_PHAM_HONG"
-                                           onchange="const h = document.getElementById('hiddenNhapLaiKho'); if (h) h.value = 'false';"
-                                           class="mt-1 text-blue-600 focus:ring-blue-500" />
-                                    <div class="ml-3">
-                                        <span class="text-xs font-semibold text-neutral-900 flex items-center gap-1">
-                                            Hàng lỗi, bỏ luôn (tiêu hủy)
-                                        </span>
-                                        <span class="text-xs text-slate-500 block mt-1 leading-snug">
-                                            Hàng rách nát, lỗi vải/chỉ nặng. Hệ thống <b>tuyệt đối KHÔNG cộng tồn kho</b> (coi như xuất hủy phế phẩm hao hụt).
-                                        </span>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                        <label class="flex items-start gap-2 p-2 border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition">
+                                            <input type="radio" class="mt-0.5 text-blue-600 focus:ring-blue-500"
+                                                   th:name="${'ketQuaKiemDinhTheoMon[' + item.id + ']'}" value="CON_DUNG_DUOC"
+                                                   th:checked="${kqDaChon == 'CON_DUNG_DUOC'}" />
+                                            <span class="text-xs leading-snug">
+                                                <span class="font-semibold text-neutral-900 block">Còn dùng được, nhập kho bán tiếp</span>
+                                                <span class="text-slate-500">Hệ thống <b>tự cộng lại tồn kho</b> SKU này.</span>
+                                            </span>
+                                        </label>
+                                        <label class="flex items-start gap-2 p-2 border border-neutral-300 rounded cursor-pointer hover:border-blue-600 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 transition">
+                                            <input type="radio" class="mt-0.5 text-blue-600 focus:ring-blue-500"
+                                                   th:name="${'ketQuaKiemDinhTheoMon[' + item.id + ']'}" value="PHE_PHAM_HONG"
+                                                   th:checked="${kqDaChon == 'PHE_PHAM_HONG'}" />
+                                            <span class="text-xs leading-snug">
+                                                <span class="font-semibold text-neutral-900 block">Lỗi hỏng, tiêu hủy</span>
+                                                <span class="text-slate-500"><b>Không cộng tồn kho</b>, ghi biên bản hao hụt.</span>
+                                            </span>
+                                        </label>
                                     </div>
-                                </label>
+                                </div>
                             </div>
 
                             <!-- Nhập tình trạng lỗi thực tế -->
@@ -899,6 +918,24 @@
             const sel = document.getElementById('selTrangThaiMoi');
             if (sel) {
                 thayDoiTrangThaiDuyet(sel.value);
+            }
+            // Hoàn tất phiếu: bắt buộc chọn kết quả kiểm định cho từng món (US5.06)
+            const formXetDuyet = document.getElementById('formXetDuyetRma');
+            if (formXetDuyet) {
+                formXetDuyet.addEventListener('submit', (ev) => {
+                    const selTt = document.getElementById('selTrangThaiMoi');
+                    if (!selTt || selTt.value !== 'HOAN_THANH') return;
+                    const monChuaChon = [];
+                    document.querySelectorAll('#khoiKiemDinhTheoMon .dong-kiem-dinh').forEach((dong) => {
+                        if (!dong.querySelector('input[type="radio"]:checked')) {
+                            monChuaChon.push(dong.dataset.tenMon || 'sản phẩm');
+                        }
+                    });
+                    if (monChuaChon.length > 0) {
+                        ev.preventDefault();
+                        alert('Vui lòng chọn kết quả kiểm định cho từng sản phẩm trước khi hoàn tất:\n- ' + monChuaChon.join('\n- '));
+                    }
+                });
             }
             // Khởi tạo preview nếu đã có giá trị link
             const txtUrl = document.getElementById('txtHinhAnhBill');

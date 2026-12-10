@@ -49,6 +49,13 @@ public class ChiTietSanPhamDoiTra {
     @Column(name = "loai_yeu_cau_item", length = 50)
     private String loaiYeuCauItem; // "DOI_HANG" hoặc "HOAN_TIEN"
 
+    /**
+     * Kết quả kiểm định riêng của món này khi hàng về kho (US5.06):
+     * CON_DUNG_DUOC (cộng lại tồn kho) hoặc PHE_PHAM_HONG (không cộng kho, ghi hao hụt). Null khi chưa kiểm định.
+     */
+    @Column(name = "ket_qua_kiem_dinh", length = 30)
+    private String ketQuaKiemDinh;
+
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY)

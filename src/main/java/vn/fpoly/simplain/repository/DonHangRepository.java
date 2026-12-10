@@ -107,9 +107,9 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
 
     /**
      * Đếm số đơn hàng hợp lệ mà khách hàng đã áp dụng mã giảm giá này (US27).
-     * Loại trừ đơn đã hủy để khách hàng có thể dùng lại voucher nếu đơn cũ bị hủy.
+     * Loại trừ đơn đã hủy / giao thất bại (đã được hoàn lượt voucher) để khách hàng có thể dùng lại voucher.
      */
-    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai <> 'DA_HUY')")
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai NOT IN ('DA_HUY', 'GIAO_THAT_BAI'))")
     long demSoDonApDungVoucherCuaKhachHang(@Param("khachHangId") Long khachHangId, @Param("maGiamGiaId") Long maGiamGiaId);
 
     /**
@@ -124,13 +124,26 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            " (:maTrangThai = 'CHO_HOAN_TIEN' AND d.trangThaiHoanTien = 'CHO_HOAN_TIEN') OR " +
            " (:maTrangThai = 'DA_HOAN_TIEN' AND d.trangThaiHoanTien = 'DA_HOAN_TIEN') OR " +
            " d.trangThaiDonHang.maTrangThai = :maTrangThai) AND " +
-           "(:loaiDonHang IS NULL OR :loaiDonHang = '' OR d.loaiDonHang = :loaiDonHang) " +
+           "(:loaiDonHang IS NULL OR :loaiDonHang = '' OR d.loaiDonHang = :loaiDonHang) AND " +
+           "(:tuNgay IS NULL OR d.ngayTao >= :tuNgay) AND " +
+           "(:denNgay IS NULL OR d.ngayTao < :denNgay) " +
            "ORDER BY COALESCE(d.ngayCapNhat, d.ngayTao) DESC, d.id DESC")
     org.springframework.data.domain.Page<DonHang> timKiemPhanTrang(
             @Param("tuKhoa") String tuKhoa,
             @Param("maTrangThai") String maTrangThai,
             @Param("loaiDonHang") String loaiDonHang,
+            @Param("tuNgay") LocalDateTime tuNgay,
+            @Param("denNgay") LocalDateTime denNgay,
             org.springframework.data.domain.Pageable pageable);
+
+    /** Tìm kiếm không lọc theo ngày (giữ tương thích các chỗ gọi cũ). */
+    default org.springframework.data.domain.Page<DonHang> timKiemPhanTrang(
+            String tuKhoa,
+            String maTrangThai,
+            String loaiDonHang,
+            org.springframework.data.domain.Pageable pageable) {
+        return timKiemPhanTrang(tuKhoa, maTrangThai, loaiDonHang, null, null, pageable);
+    }
 
     long countByTrangThaiHoanTien(String trangThaiHoanTien);
 

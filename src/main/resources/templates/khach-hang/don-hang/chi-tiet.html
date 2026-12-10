@@ -122,11 +122,11 @@
                     </span>
 
                     <!-- Payment Status Badge -->
-                    <span th:if="${donHangDto.donHang.daThanhToan}"
+                    <span th:if="${donHangDto.donHang.daThanhToan or (donHangDto.donHang.trangThaiDonHang != null and (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' or donHangDto.donHang.trangThaiDonHang.maTrangThai == 'GIAO_HANG_THANH_CONG' or donHangDto.donHang.trangThaiDonHang.id == 4))}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-emerald-50 text-emerald-800 flex items-center gap-1.5">
                         <span>Đã thanh toán</span>
                     </span>
-                    <span th:unless="${donHangDto.donHang.daThanhToan}"
+                    <span th:unless="${donHangDto.donHang.daThanhToan or (donHangDto.donHang.trangThaiDonHang != null and (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' or donHangDto.donHang.trangThaiDonHang.maTrangThai == 'GIAO_HANG_THANH_CONG' or donHangDto.donHang.trangThaiDonHang.id == 4))}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-amber-50 text-amber-800 flex items-center gap-1.5">
                         <span>Chưa thanh toán</span>
                     </span>
@@ -558,11 +558,11 @@
 
                         <div class="pt-2 flex justify-between items-center text-neutral-700">
                             <span>Trạng thái thanh toán:</span>
-                            <span th:if="${donHangDto.donHang.daThanhToan}"
+                            <span th:if="${donHangDto.donHang.daThanhToan or (donHangDto.donHang.trangThaiDonHang != null and (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' or donHangDto.donHang.trangThaiDonHang.maTrangThai == 'GIAO_HANG_THANH_CONG' or donHangDto.donHang.trangThaiDonHang.id == 4))}"
                                   class="h-[22px] px-2 text-xs font-semibold rounded bg-emerald-50 text-emerald-800 inline-flex items-center gap-1.5">
                                 <span>Đã thanh toán</span>
                             </span>
-                            <span th:unless="${donHangDto.donHang.daThanhToan}"
+                            <span th:unless="${donHangDto.donHang.daThanhToan or (donHangDto.donHang.trangThaiDonHang != null and (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' or donHangDto.donHang.trangThaiDonHang.maTrangThai == 'GIAO_HANG_THANH_CONG' or donHangDto.donHang.trangThaiDonHang.id == 4))}"
                                   class="h-[22px] px-2 text-xs font-semibold rounded bg-amber-50 text-amber-800 inline-flex items-center gap-1.5">
                                 <span>Chưa thanh toán</span>
                             </span>
@@ -832,8 +832,8 @@
                     <p th:if="${#fields.hasErrors('ghiChuChiTiet')}" th:errors="*{ghiChuChiTiet}" class="text-red-700 text-xs font-medium mt-1"></p>
                 </div>
 
-                <!-- THÔNG TIN HOÀN TIỀN DÀNH CHO ĐƠN ĐÃ THỰC SỰ THANH TOÁN TRƯỚC -->
-                <div th:if="${donHangDto.donHang.daThanhToan}"
+                <!-- THÔNG TIN HOÀN TIỀN: CHỈ HIỆN KHI ĐƠN ĐÃ THỰC SỰ THANH TOÁN (trạng thái thanh toán = DA_THANH_TOAN) -->
+                <div th:if="${donHangDto.donHang.daThanhToan and donHangDto.donHang.phuongThucThanhToan != null}"
                      class="p-4 bg-neutral-50 border border-neutral-200 text-neutral-900 space-y-3">
                     <div class="flex items-center gap-2 font-semibold text-sm text-neutral-900">
                         <span>Thông tin nhận hoàn tiền (đơn đã thanh toán trước)</span>

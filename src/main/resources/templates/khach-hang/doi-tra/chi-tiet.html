@@ -294,19 +294,25 @@
                 <div th:if="${!#lists.isEmpty(rmaDetail.danhSachHinhAnh)}" class="space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-xs text-neutral-700 flex items-center gap-1.5">
-                            Ảnh minh chứng sản phẩm lỗi (<span th:text="${rmaDetail.danhSachHinhAnh.size()}">1</span> ảnh):
+                            Ảnh/video minh chứng sản phẩm lỗi (<span th:text="${rmaDetail.danhSachHinhAnh.size()}">1</span> tệp):
                         </span>
-                        <span class="text-xs text-neutral-500">Bấm vào ảnh để phóng to</span>
+                        <span class="text-xs text-neutral-500">Bấm vào ảnh để phóng to, bấm phát để xem video</span>
                     </div>
 
                     <div class="flex items-center gap-3 flex-wrap pt-1">
-                        <div th:each="imgUrl : ${rmaDetail.danhSachHinhAnh}" class="relative group">
-                            <img loading="lazy" decoding="async" th:src="${imgUrl}" alt="Minh chứng lỗi"
-                                 th:onclick="moModalXemAnh([[${imgUrl}]])"
-                                 class="w-24 h-24 sm:w-28 sm:h-28 rounded object-cover border border-neutral-300 group-hover:border-neutral-900 cursor-pointer transition" />
-                            <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded transition flex items-center justify-center text-white pointer-events-none">
-                                <i class="fa-solid fa-magnifying-glass-plus text-sm"></i>
-                            </div>
+                        <div th:each="imgUrl : ${rmaDetail.danhSachHinhAnh}" class="relative group" th:with="laVideo=${#strings.endsWith(#strings.toLowerCase(imgUrl),'.mp4') or #strings.endsWith(#strings.toLowerCase(imgUrl),'.webm') or #strings.endsWith(#strings.toLowerCase(imgUrl),'.mov')}">
+                            <th:block th:if="${laVideo}">
+                                <video th:src="${imgUrl}" controls preload="metadata"
+                                       class="w-56 h-32 sm:w-64 sm:h-36 rounded bg-black border border-neutral-300"></video>
+                            </th:block>
+                            <th:block th:unless="${laVideo}">
+                                <img loading="lazy" decoding="async" th:src="${imgUrl}" alt="Minh chứng lỗi"
+                                     th:onclick="moModalXemAnh([[${imgUrl}]])"
+                                     class="w-24 h-24 sm:w-28 sm:h-28 rounded object-cover border border-neutral-300 group-hover:border-neutral-900 cursor-pointer transition" />
+                                <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded transition flex items-center justify-center text-white pointer-events-none">
+                                    <i class="fa-solid fa-magnifying-glass-plus text-sm"></i>
+                                </div>
+                            </th:block>
                         </div>
                     </div>
                 </div>

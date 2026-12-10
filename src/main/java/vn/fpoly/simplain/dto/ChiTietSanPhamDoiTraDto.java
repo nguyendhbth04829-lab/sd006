@@ -29,6 +29,7 @@ public class ChiTietSanPhamDoiTraDto {
     private BigDecimal thanhTienTra;
     private String tinhTrangLoi;
     private String loaiYeuCauItem; // "DOI_HANG" hoặc "HOAN_TIEN"
+    private String ketQuaKiemDinh; // CON_DUNG_DUOC / PHE_PHAM_HONG (null khi chưa kiểm định) - US5.06
 
     // Thông tin nếu đổi SKU mới
     private Long maBienTheMoiId;

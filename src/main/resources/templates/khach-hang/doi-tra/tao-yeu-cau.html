@@ -730,25 +730,25 @@
                     <div class="space-y-3 pt-4 border-t border-neutral-200">
                         <div class="flex items-center justify-between">
                             <label class="block text-sm font-medium text-neutral-800">
-                                Ảnh minh chứng lỗi
+                                Ảnh/video minh chứng lỗi
                             </label>
                             <span id="demAnhTxt" class="text-sm text-neutral-600">
-                                Đã chọn: 0/5 ảnh
+                                Đã chọn: 0/5 tệp
                             </span>
                         </div>
 
                         <!-- Khung Dropzone bấm để chọn ảnh từ máy -->
                         <div class="border border-dashed border-neutral-400 hover:border-neutral-900 rounded p-6 bg-neutral-50 text-center transition cursor-pointer"
                              onclick="moChonAnhTuMay()">
-                            <input type="file" id="inputAnhMay" name="hinhAnhFiles" multiple accept="image/png, image/jpeg, image/jpg, image/webp" class="hidden" onchange="xuLyChonAnhTuMay(this)">
+                            <input type="file" id="inputAnhMay" name="hinhAnhFiles" multiple accept="image/png, image/jpeg, image/jpg, image/webp, image/gif, video/mp4, video/webm, video/quicktime, .mov" class="hidden" onchange="xuLyChonAnhTuMay(this)">
                             <div class="font-semibold text-sm text-neutral-900">
-                                Bấm để tải ảnh từ máy tính hoặc điện thoại
+                                Bấm để tải ảnh hoặc video từ máy tính hoặc điện thoại
                             </div>
                             <p class="text-xs text-neutral-600 mt-1">
-                                Định dạng JPG, PNG, WEBP. Tối đa 5 ảnh, mỗi ảnh không quá 10MB
+                                Ảnh JPG, PNG, WEBP, GIF hoặc video MP4, WEBM, MOV. Tối đa 5 tệp, mỗi tệp không quá 50MB
                             </p>
                             <button type="button" class="mt-3 px-4 h-9 rounded border border-neutral-900 text-neutral-900 font-semibold text-sm transition inline-flex items-center gap-1.5 pointer-events-none">
-                                Chọn ảnh từ thiết bị
+                                Chọn ảnh/video từ thiết bị
                             </button>
                         </div>
 
@@ -1316,35 +1316,61 @@
             }
         }
 
+        // Giới hạn khớp với máy chủ: tối đa 5 tệp, mỗi tệp 50MB, cả lần gửi dưới 200MB
+        const SO_TEP_TOI_DA = 5;
+        const DUNG_LUONG_TEP_TOI_DA = 50 * 1024 * 1024;
+        const TONG_DUNG_LUONG_TOI_DA = 190 * 1024 * 1024;
+        const DUOI_ANH_HOP_LE = /\.(jpg|jpeg|png|webp|gif)$/i;
+        const DUOI_VIDEO_HOP_LE = /\.(mp4|webm|mov)$/i;
+
+        function laTepVideo(file) {
+            return DUOI_VIDEO_HOP_LE.test(file.name || '');
+        }
+
+        function tongDungLuongDaChon() {
+            let tong = 0;
+            for (let i = 0; i < dtImages.files.length; i++) tong += dtImages.files[i].size;
+            return tong;
+        }
+
         async function xuLyChonAnhTuMay(input) {
             const files = Array.from(input.files);
             if (!files || files.length === 0) return;
 
-            if (dtImages.items.length + files.length > 5) {
-                alert('Bạn chỉ có thể chọn tối đa 5 hình ảnh minh chứng!');
+            if (dtImages.items.length + files.length > SO_TEP_TOI_DA) {
+                alert('Bạn chỉ có thể chọn tối đa 5 tệp ảnh/video minh chứng!');
                 input.files = dtImages.files;
                 return;
             }
 
             const demAnh = document.getElementById('demAnhTxt');
-            if (demAnh) demAnh.textContent = 'Đang tối ưu dung lượng ảnh...';
+            if (demAnh) demAnh.textContent = 'Đang xử lý tệp...';
 
             for (const file of files) {
-                if (!file.type.startsWith('image/')) {
-                    alert('Tệp "' + file.name + '" không phải là file ảnh hợp lệ!');
+                const laAnh = DUOI_ANH_HOP_LE.test(file.name || '');
+                const laVideo = laTepVideo(file);
+                if (!laAnh && !laVideo) {
+                    alert('Tệp "' + file.name + '" không đúng định dạng. Chỉ nhận ảnh JPG, PNG, WEBP, GIF hoặc video MP4, WEBM, MOV!');
                     continue;
                 }
-                if (file.size > 25 * 1024 * 1024) {
-                    alert('Tệp "' + file.name + '" vượt quá dung lượng tối đa 25MB!');
+                if (file.size > DUNG_LUONG_TEP_TOI_DA) {
+                    alert('Tệp "' + file.name + '" vượt quá dung lượng tối đa 50MB!');
                     continue;
                 }
 
-                try {
-                    const fileDaNen = await nenAnhTuMay(file);
-                    dtImages.items.add(fileDaNen);
-                } catch (e) {
-                    dtImages.items.add(file);
+                let tepThem = file;
+                if (laAnh) {
+                    try {
+                        tepThem = await nenAnhTuMay(file);
+                    } catch (e) {
+                        tepThem = file;
+                    }
                 }
+                if (tongDungLuongDaChon() + tepThem.size > TONG_DUNG_LUONG_TOI_DA) {
+                    alert('Tổng dung lượng các tệp đã chọn vượt quá giới hạn gửi. Vui lòng bỏ bớt video hoặc chọn tệp nhỏ hơn!');
+                    continue;
+                }
+                dtImages.items.add(tepThem);
             }
 
             input.files = dtImages.files;
@@ -1375,7 +1401,7 @@
             previewContainer.innerHTML = '';
             const total = dtImages.files.length;
             if (demAnh) {
-                demAnh.textContent = `Đã chọn: ${total}/5 ảnh`;
+                demAnh.textContent = `Đã chọn: ${total}/5 tệp`;
             }
 
             if (form) {
@@ -1389,6 +1415,33 @@
 
             for (let i = 0; i < total; i++) {
                 const file = dtImages.files[i];
+                if (laTepVideo(file)) {
+                    const card = document.createElement('div');
+                    card.className = 'relative group w-24 h-24 rounded-2xl overflow-hidden border-2 border-slate-200 bg-slate-900 shadow-2xs shrink-0';
+                    const video = document.createElement('video');
+                    video.src = URL.createObjectURL(file);
+                    video.muted = true;
+                    video.preload = 'metadata';
+                    video.className = 'w-full h-full object-cover';
+                    card.appendChild(video);
+                    const nhan = document.createElement('div');
+                    nhan.className = 'absolute top-1 left-1 bg-slate-900/80 text-white text-[9px] font-semibold px-1.5 py-0.5 rounded';
+                    nhan.textContent = 'VIDEO';
+                    card.appendChild(nhan);
+                    const nutXoa = document.createElement('button');
+                    nutXoa.type = 'button';
+                    nutXoa.title = 'Xóa video này';
+                    nutXoa.className = 'absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 hover:bg-rose-700 text-white flex items-center justify-center text-xs shadow-md transition';
+                    nutXoa.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+                    nutXoa.addEventListener('click', () => xoaAnhPreview(i));
+                    card.appendChild(nutXoa);
+                    const ten = document.createElement('div');
+                    ten.className = 'absolute bottom-0 inset-x-0 bg-slate-900/70 text-white text-[9px] text-center truncate px-1 py-0.5';
+                    ten.textContent = file.name;
+                    card.appendChild(ten);
+                    previewContainer.appendChild(card);
+                    continue;
+                }
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     const card = document.createElement('div');

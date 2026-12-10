@@ -545,10 +545,14 @@ public class VoucherKhachHangService {
     }
 
     /**
-     * Hoàn lại lượt dùng Voucher & ngân sách khi đơn hàng bị hủy / giao thất bại.
+     * Trả lại lượt dùng voucher khi đơn bị hủy hoặc giao thất bại (US5.02 / US5.03 - Tiêu chí 3).
+     * Làm ngược đúng những gì {@link #ghiNhanSuDungVoucher} đã làm lúc đặt hàng:
+     * - Giảm số lượng đã dùng của chương trình (không để âm).
+     * - Trừ ngân sách đã giải ngân (không để âm).
+     * - Đưa voucher trong ví khách về trạng thái chưa sử dụng.
      */
     @Transactional
-    public void hoanLuotSuDungVoucherKhiHuyDon(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
+    public void hoanLuotSuDungVoucher(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
         if (voucherId == null) return;
 
         maGiamGiaRepository.findById(voucherId).ifPresent(voucher -> {
@@ -560,7 +564,7 @@ public class VoucherKhachHangService {
                 voucher.setNganSachDaDung(nsHienTai.subtract(tienGiam).max(BigDecimal.ZERO));
             }
             maGiamGiaRepository.save(voucher);
-            log.info("Hoàn lượt dùng voucher [{}] do hủy đơn: Lượt dùng còn={}, Ngân sách đã dùng={}",
+            log.info("Hoàn lượt dùng voucher [{}]: Lượt dùng còn={}, Ngân sách đã dùng còn={}",
                     voucher.getMaCode(), voucher.getSoLuongDaDung(), voucher.getNganSachDaDung());
         });
 
@@ -570,7 +574,7 @@ public class VoucherKhachHangService {
                         vsh.setDaSuDung(false);
                         vsh.setNgaySuDung(null);
                         voucherSoHuuRepository.save(vsh);
-                        log.info("Đã hoàn voucher_so_huu ID={} về trạng thái CHƯA SỬ DỤNG cho khách #{}", vsh.getId(), khachHangId);
+                        log.info("Trả voucher_so_huu ID={} của khách hàng ID={} về CHƯA SỬ DỤNG", vsh.getId(), khachHangId);
                     });
         }
     }

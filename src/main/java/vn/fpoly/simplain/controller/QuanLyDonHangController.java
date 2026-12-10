@@ -38,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
@@ -73,6 +74,8 @@ public class QuanLyDonHangController {
             @RequestParam(name = "tuKhoa", required = false) String tuKhoa,
             @RequestParam(name = "maTrangThai", required = false) String maTrangThai,
             @RequestParam(name = "loaiDonHang", required = false) String loaiDonHang,
+            @RequestParam(name = "tuNgay", required = false) String tuNgay,
+            @RequestParam(name = "denNgay", required = false) String denNgay,
             @RequestParam(name = "page", defaultValue = "0") int page,
             @RequestParam(name = "size", defaultValue = "10") int size,
             Model model) {
@@ -87,8 +90,20 @@ public class QuanLyDonHangController {
         String st = (maTrangThai != null && !maTrangThai.trim().isEmpty()) ? maTrangThai.trim() : null;
         String ldh = (loaiDonHang != null && !loaiDonHang.trim().isEmpty()) ? loaiDonHang.trim() : null;
 
+        // Lọc theo ngày đặt đơn (US5.02 - Tiêu chí 1): nhận yyyy-MM-dd từ ô chọn ngày, sai định dạng thì bỏ qua.
+        // Khoảng lọc tính trọn ngày: từ 00:00 của "Từ ngày" đến hết 23:59:59 của "Đến ngày".
+        LocalDate ngayBatDau = docNgay(tuNgay);
+        LocalDate ngayKetThuc = docNgay(denNgay);
+        if (ngayBatDau != null && ngayKetThuc != null && ngayBatDau.isAfter(ngayKetThuc)) {
+            LocalDate tam = ngayBatDau;
+            ngayBatDau = ngayKetThuc;
+            ngayKetThuc = tam;
+        }
+        LocalDateTime tuThoiDiem = ngayBatDau != null ? ngayBatDau.atStartOfDay() : null;
+        LocalDateTime denTruocThoiDiem = ngayKetThuc != null ? ngayKetThuc.plusDays(1).atStartOfDay() : null;
+
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(size, 1));
-        Page<DonHang> trangDonHang = donHangRepository.timKiemPhanTrang(kw, st, ldh, pageable);
+        Page<DonHang> trangDonHang = donHangRepository.timKiemPhanTrang(kw, st, ldh, tuThoiDiem, denTruocThoiDiem, pageable);
 
         List<TrangThaiDonHang> dsTrangThai = trangThaiDonHangRepository.findAll();
 
@@ -106,6 +121,8 @@ public class QuanLyDonHangController {
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("maTrangThai", maTrangThai != null ? maTrangThai : "");
         model.addAttribute("loaiDonHang", loaiDonHang != null ? loaiDonHang : "");
+        model.addAttribute("tuNgay", ngayBatDau != null ? ngayBatDau.toString() : "");
+        model.addAttribute("denNgay", ngayKetThuc != null ? ngayKetThuc.toString() : "");
         model.addAttribute("currentPage", page);
         model.addAttribute("pageSize", size);
 
@@ -118,6 +135,18 @@ public class QuanLyDonHangController {
         model.addAttribute("tongDoanhThu", tongDoanhThu != null ? tongDoanhThu : BigDecimal.ZERO);
 
         return "admin/don-hang/hien-thi";
+    }
+
+    /** Đọc ngày dạng yyyy-MM-dd (giá trị của input type="date"); rỗng hoặc sai định dạng trả về null. */
+    private static LocalDate docNgay(String giaTri) {
+        if (giaTri == null || giaTri.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(giaTri.trim());
+        } catch (java.time.format.DateTimeParseException e) {
+            return null;
+        }
     }
 
     /**

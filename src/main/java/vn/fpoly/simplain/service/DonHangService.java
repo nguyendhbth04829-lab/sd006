@@ -65,6 +65,7 @@ public class DonHangService {
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
     private final PhiVanChuyenService phiVanChuyenService;
+    private final HoanKhuyenMaiService hoanKhuyenMaiService;
 
     /**
      * Tính toán chi phí đơn hàng động: Tổng = Hàng - Voucher - Điểm + Ship (US19 - Tiêu chí 1 & US27).
@@ -946,8 +947,11 @@ public class DonHangService {
 
         dh.setTrangThaiDonHang(ttHuy);
 
-        // Chỉ kích hoạt hoàn tiền khi đơn hàng ĐÃ THỰC SỰ THANH TOÁN (tránh hoàn tiền cho đơn VNPay/MoMo/ZaloPay chưa trả tiền)
-        if (dh.isDaThanhToan()) {
+        // Lưu thông tin hoàn tiền chỉ khi khách THỰC SỰ đã trả tiền (cổng thanh toán báo thành công
+        // hoặc nhân viên đã xác nhận đã nhận tiền). Đơn chọn VNPay/MoMo nhưng chưa trả thì không có gì để hoàn.
+        boolean laDonThanhToanTruoc = dh.isDaThanhToan();
+
+        if (laDonThanhToanTruoc) {
             if (req.getNganHangHoanTien() != null && !req.getNganHangHoanTien().isBlank()
                     && req.getSoTaiKhoanHoanTien() != null && !req.getSoTaiKhoanHoanTien().isBlank()) {
                 dh.setNganHangHoanTien(req.getNganHangHoanTien().trim());
@@ -965,23 +969,10 @@ public class DonHangService {
 
         // 1. Hoàn trả tồn kho thật nguyên tử (Atomic inventory restock) & suất Flash Sale nếu có
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dhSaved.getId());
-        LocalDateTime thoiDiemDat = dhSaved.getNgayTao() != null ? dhSaved.getNgayTao() : LocalDateTime.now();
         for (ChiTietDonHang item : items) {
             if (item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                 bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                 log.info("US23: Đã hoàn trả {} cái vào tồn kho cho biến thể #{}", item.getSoLuong(), item.getMaBienTheId());
-
-                if (chiTietFlashSaleRepository != null && item.getDonGia() != null) {
-                    List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(item.getMaBienTheId(), thoiDiemDat);
-                    if (!dsFs.isEmpty()) {
-                        ChiTietFlashSale ctFs = dsFs.get(0);
-                        if (ctFs.getGiaFlashSale() != null && ctFs.getGiaFlashSale().compareTo(item.getDonGia()) == 0) {
-                            int daBan = ctFs.getSoLuongDaBan() != null ? ctFs.getSoLuongDaBan() : 0;
-                            ctFs.setSoLuongDaBan(Math.max(0, daBan - item.getSoLuong()));
-                            chiTietFlashSaleRepository.save(ctFs);
-                        }
-                    }
-                }
             }
         }
 
@@ -993,9 +984,9 @@ public class DonHangService {
             }
         }
 
-        // 2.5. Hoàn lại lượt sử dụng Voucher (nếu đơn có áp dụng voucher)
-        if (dhSaved.getMaGiamGiaId() != null && voucherKhachHangService != null) {
-            voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(dhSaved.getMaGiamGiaId(), targetKhId, dhSaved.getTienGiamGia());
+        // 2.1. Hoàn lượt Voucher và suất Flash Sale đã dùng cho đơn (US5.03)
+        if (hoanKhuyenMaiService != null) {
+            hoanKhuyenMaiService.hoanVoucherVaSuatFlashSale(dhSaved, items);
         }
 
         // 3. Ghi log lịch sử trạng thái

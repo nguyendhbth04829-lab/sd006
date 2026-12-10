@@ -47,4 +47,30 @@ public interface ChiTietFlashSaleRepository extends JpaRepository<ChiTietFlashSa
     @Query("UPDATE ChiTietFlashSale c SET c.soLuongDaBan = COALESCE(c.soLuongDaBan, 0) + :soLuong " +
            "WHERE c.id = :id AND COALESCE(c.soLuongDaBan, 0) + :soLuong <= c.soLuongMoBan")
     int tangSoLuongDaBanAtomic(@Param("id") Long id, @Param("soLuong") int soLuong);
+    /**
+     * Tìm suất Flash Sale mà một dòng đơn hàng đã dùng (US5.02 / US5.03 - hoàn suất khi hủy / giao thất bại):
+     * cùng biến thể, đúng giá Flash Sale khách đã trả và đợt Flash Sale bao trùm thời điểm đặt đơn.
+     */
+    @Query("SELECT c FROM ChiTietFlashSale c JOIN c.flashSale fs " +
+           "WHERE c.maBienTheId = :bienTheId " +
+           "AND c.giaFlashSale = :gia " +
+           "AND fs.thoiGianBatDau <= :thoiDiem AND fs.thoiGianKetThuc >= :thoiDiem " +
+           "ORDER BY c.id ASC")
+    List<ChiTietFlashSale> timSuatFlashSaleCuaDonHang(@Param("bienTheId") Long bienTheId,
+                                                     @Param("gia") java.math.BigDecimal gia,
+                                                     @Param("thoiDiem") java.time.LocalDateTime thoiDiem);
+
+    /**
+     * Trả lại suất Flash Sale đã bán (trừ so_luong_da_ban) bằng một câu UPDATE nguyên tử, không để âm.
+     * @return 1 nếu trừ được, 0 nếu số đã bán nhỏ hơn số cần trả.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE ChiTietFlashSale c SET c.soLuongDaBan = c.soLuongDaBan - :soLuong " +
+           "WHERE c.id = :id AND c.soLuongDaBan >= :soLuong")
+    int hoanSuatFlashSaleAtomic(@Param("id") Long id, @Param("soLuong") Integer soLuong);
+
+    /** Dùng khi số đã bán ít hơn số cần trả (dữ liệu cũ lệch): đưa về 0 thay vì để âm. */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("UPDATE ChiTietFlashSale c SET c.soLuongDaBan = 0 WHERE c.id = :id AND c.soLuongDaBan < :soLuong")
+    int datSuatFlashSaleDaBanVeKhong(@Param("id") Long id, @Param("soLuong") Integer soLuong);
 }

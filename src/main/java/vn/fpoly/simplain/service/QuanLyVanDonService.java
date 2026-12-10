@@ -49,6 +49,7 @@ public class QuanLyVanDonService {
     private final VoucherKhachHangService voucherKhachHangService;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
+    private final HoanKhuyenMaiService hoanKhuyenMaiService;
 
     /**
      * Cập nhật trạng thái đơn hàng và mã vận đơn (US22 - Tiêu chí 1 & 2).
@@ -294,38 +295,19 @@ public class QuanLyVanDonService {
             // Hủy đơn thông thường (khách hủy, hết hàng) hoặc giao thất bại (hàng hoàn về kho): Chỉ hoàn kho cho các sản phẩm BINH_THUONG (không hoàn cho sản phẩm MAT_HANG)
             // Hủy kèm "hàng bị thất lạc": hàng không còn để nhập lại kho
             boolean huyDoThatLac = Boolean.TRUE.equals(req.getHangBiThatLac());
-            LocalDateTime thoiDiemDat = donHang.getNgayTao() != null ? donHang.getNgayTao() : LocalDateTime.now();
             for (ChiTietDonHang item : allItems) {
                 if (!huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
                         item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                     bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                     log.info("US22 -> US21: Đã hoàn trả {} sản phẩm SKU: {} vào kho do hủy/giao thất bại đơn #{}",
                             item.getSoLuong(), item.getMaSku(), donHang.getMaDonHang());
-
-                    // Hoàn suất Flash Sale nếu món được mua trong đợt Flash Sale
-                    if (chiTietFlashSaleRepository != null && item.getDonGia() != null) {
-                        List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(item.getMaBienTheId(), thoiDiemDat);
-                        if (!dsFs.isEmpty()) {
-                            ChiTietFlashSale ctFs = dsFs.get(0);
-                            if (ctFs.getGiaFlashSale() != null && ctFs.getGiaFlashSale().compareTo(item.getDonGia()) == 0) {
-                                int daBan = ctFs.getSoLuongDaBan() != null ? ctFs.getSoLuongDaBan() : 0;
-                                ctFs.setSoLuongDaBan(Math.max(0, daBan - item.getSoLuong()));
-                                chiTietFlashSaleRepository.save(ctFs);
-                            }
-                        }
-                    }
                 }
             }
-
-            // Hoàn điểm Coolcash đã dùng cho khách hàng
-            Long khId = (donHang.getKhachHang() != null) ? donHang.getKhachHang().getId() : null;
-            if (khId != null && donHang.getTienCoolcashDung() != null && donHang.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0) {
-                loyaltyHoiVienService.hoanDiemKhiHuyDon(khId, donHang.getId(), donHang.getMaDonHang(), donHang.getTienCoolcashDung());
-            }
-
-            // Hoàn lại lượt sử dụng Voucher & ví voucher của khách
-            if (donHang.getMaGiamGiaId() != null && voucherKhachHangService != null) {
-                voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(donHang.getMaGiamGiaId(), khId, donHang.getTienGiamGia());
+            // Hoàn CoolCash khách đã dùng khi hủy hoặc giao thất bại (hàm hoàn điểm tự chặn hoàn trùng cho cùng 1 đơn)
+            if (donHang.getKhachHang() != null
+                    && donHang.getTienCoolcashDung() != null && donHang.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0) {
+                loyaltyHoiVienService.hoanDiemKhiHuyDon(donHang.getKhachHang().getId(), donHang.getId(),
+                        donHang.getMaDonHang(), donHang.getTienCoolcashDung());
             }
 
             // Nếu đơn đã thanh toán trước, đánh dấu chờ hoàn tiền
@@ -342,6 +324,10 @@ public class QuanLyVanDonService {
                         giaoDichThanhToanRepository.save(gd);
                     }
                 }
+            }
+            // Hoàn lượt Voucher và suất Flash Sale khi hủy hoặc giao thất bại (US5.02 - Tiêu chí 3)
+            if (hoanKhuyenMaiService != null) {
+                hoanKhuyenMaiService.hoanVoucherVaSuatFlashSale(donHang, allItems);
             }
         }
 

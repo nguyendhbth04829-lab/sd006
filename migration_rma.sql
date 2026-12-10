@@ -128,3 +128,11 @@ BEGIN
     PRINT N'-> Đã thêm trạng thái đơn hàng DA_DOI_HANG';
 END;
 GO
+
+-- Kiểm định chất lượng theo từng món (US5.05): lưu kết quả CON_DUNG_DUOC / PHE_PHAM_HONG cho mỗi món
+IF COL_LENGTH('chi_tiet_san_pham_doi_tra', 'ket_qua_kiem_dinh') IS NULL
+BEGIN
+    ALTER TABLE chi_tiet_san_pham_doi_tra ADD ket_qua_kiem_dinh VARCHAR(30) NULL;
+    PRINT N'-> Đã thêm cột chi_tiet_san_pham_doi_tra.ket_qua_kiem_dinh';
+END;
+GO

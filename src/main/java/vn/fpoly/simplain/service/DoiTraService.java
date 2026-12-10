@@ -281,8 +281,24 @@ public class DoiTraService {
         }
     }
 
+    /** Số tệp minh chứng tối đa cho một yêu cầu đổi/trả. */
+    static final int SO_TEP_MINH_CHUNG_TOI_DA = 5;
+    /** Dung lượng tối đa mỗi tệp minh chứng (ảnh hoặc video): 50MB. */
+    static final long DUNG_LUONG_MINH_CHUNG_TOI_DA = 50L * 1024 * 1024;
+    private static final String DUOI_ANH_HOP_LE = "^\\.(jpg|jpeg|png|webp|gif)$";
+    private static final String DUOI_VIDEO_HOP_LE = "^\\.(mp4|webm|mov)$";
+
+    private static String layDuoiTep(String tenGoc) {
+        if (tenGoc == null || !tenGoc.contains(".")) {
+            return "";
+        }
+        return tenGoc.substring(tenGoc.lastIndexOf(".")).toLowerCase();
+    }
+
     /**
-     * Tải và lưu các file ảnh minh chứng từ máy của khách hàng vào thư mục uploads/rma/.
+     * Tải và lưu các tệp minh chứng (ảnh hoặc video) từ máy của khách hàng vào thư mục uploads/rma/.
+     * Ảnh: JPG, JPEG, PNG, WEBP, GIF. Video: MP4, WEBM, MOV. Mỗi tệp tối đa 50MB, tối đa 5 tệp.
+     * Kiểm tra toàn bộ tệp trước khi lưu: có tệp sai định dạng hoặc quá dung lượng thì báo lỗi rõ và không lưu tệp nào.
      */
     public List<String> luuAnhMinhChung(MultipartFile[] files) {
         List<String> duongDanList = new ArrayList<>();
@@ -290,28 +306,38 @@ public class DoiTraService {
             return duongDanList;
         }
 
+        // 1. Kiểm tra trước toàn bộ tệp
+        List<MultipartFile> tepHopLe = new ArrayList<>();
+        for (MultipartFile file : files) {
+            if (file == null || file.isEmpty()) {
+                continue;
+            }
+            String tenGoc = file.getOriginalFilename();
+            String duoiTep = layDuoiTep(tenGoc);
+            boolean laAnh = duoiTep.matches(DUOI_ANH_HOP_LE);
+            boolean laVideo = duoiTep.matches(DUOI_VIDEO_HOP_LE);
+            if (!laAnh && !laVideo) {
+                throw new IllegalArgumentException("Tệp \"" + (tenGoc != null ? tenGoc : "không tên")
+                        + "\" không đúng định dạng. Chỉ nhận ảnh JPG, PNG, WEBP, GIF hoặc video MP4, WEBM, MOV.");
+            }
+            if (file.getSize() > DUNG_LUONG_MINH_CHUNG_TOI_DA) {
+                throw new IllegalArgumentException("Tệp \"" + tenGoc + "\" vượt quá 50MB. Vui lòng chọn tệp nhỏ hơn.");
+            }
+            tepHopLe.add(file);
+        }
+        if (tepHopLe.size() > SO_TEP_MINH_CHUNG_TOI_DA) {
+            throw new IllegalArgumentException("Chỉ được đính kèm tối đa " + SO_TEP_MINH_CHUNG_TOI_DA + " tệp ảnh/video minh chứng.");
+        }
+
+        // 2. Lưu tệp
         try {
             Path thuMuc = Paths.get(THU_MUC_UPLOAD_RMA);
             if (!Files.exists(thuMuc)) {
                 Files.createDirectories(thuMuc);
             }
 
-            for (MultipartFile file : files) {
-                if (file == null || file.isEmpty()) {
-                    continue;
-                }
-
-                String tenGoc = file.getOriginalFilename();
-                String duoiTep = ".jpg";
-                if (tenGoc != null && tenGoc.contains(".")) {
-                    duoiTep = tenGoc.substring(tenGoc.lastIndexOf(".")).toLowerCase();
-                }
-
-                if (!duoiTep.matches("^\\.(jpg|jpeg|png|webp|gif)$")) {
-                    log.warn("Định dạng file không được hỗ trợ: {}", duoiTep);
-                    continue;
-                }
-
+            for (MultipartFile file : tepHopLe) {
+                String duoiTep = layDuoiTep(file.getOriginalFilename());
                 String tenFileMoi = "rma_" + System.currentTimeMillis() + "_" + UUID.randomUUID().toString().substring(0, 8) + duoiTep;
                 Path duongDanDich = thuMuc.resolve(tenFileMoi);
                 Files.copy(file.getInputStream(), duongDanDich, StandardCopyOption.REPLACE_EXISTING);
@@ -319,8 +345,8 @@ public class DoiTraService {
                 duongDanList.add("/" + THU_MUC_UPLOAD_RMA + "/" + tenFileMoi);
             }
         } catch (IOException e) {
-            log.error("Lỗi khi lưu ảnh minh chứng RMA tải lên từ máy: {}", e.getMessage(), e);
-            throw new RuntimeException("Lỗi lưu file ảnh minh chứng: " + e.getMessage(), e);
+            log.error("Lỗi khi lưu tệp minh chứng RMA tải lên từ máy: {}", e.getMessage(), e);
+            throw new RuntimeException("Lỗi lưu tệp minh chứng: " + e.getMessage(), e);
         }
 
         return duongDanList;
@@ -987,17 +1013,28 @@ public class DoiTraService {
         if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi)) {
             List<ChiTietSanPhamDoiTra> chiTiets = chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(rma.getId());
 
-            // Thẩm định chất lượng hàng lỗi (QC Inspection):
+            // Thẩm định chất lượng hàng khách gửi về THEO TỪNG MÓN (US5.06 - Tiêu chí 1):
             // "CON_DUNG_DUOC": Còn dùng được -> CỘNG TỒN KHO BÁN TIẾP.
-            // "PHE_PHAM_HONG": Hàng lỗi hỏng nát không thể tái sử dụng -> KHÔNG CỘNG TỒN KHO (Coi như trừ vứt bỏ / phế phẩm tiêu hủy).
-            boolean conDungDuoc;
-            if (req.getKetQuaKiemDinh() != null && !req.getKetQuaKiemDinh().isBlank()) {
-                conDungDuoc = "CON_DUNG_DUOC".equalsIgnoreCase(req.getKetQuaKiemDinh().trim());
-            } else {
-                conDungDuoc = Boolean.TRUE.equals(req.getNhapLaiKho());
+            // "PHE_PHAM_HONG": Hàng lỗi hỏng không thể tái sử dụng -> KHÔNG CỘNG TỒN KHO, ghi biên bản hao hụt.
+            // Kết quả lấy theo thứ tự: kết quả riêng của món (ketQuaKiemDinhTheoMon) -> kết quả chung của phiếu
+            // (ketQuaKiemDinh) -> cờ nhapLaiKho (tương thích API cũ).
+            java.util.Map<Long, String> ketQuaTheoMon = req.getKetQuaKiemDinhTheoMon() != null
+                    ? req.getKetQuaKiemDinhTheoMon() : Collections.emptyMap();
+            for (String kq : ketQuaTheoMon.values()) {
+                if (kq != null && !kq.isBlank()
+                        && !"CON_DUNG_DUOC".equalsIgnoreCase(kq.trim()) && !"PHE_PHAM_HONG".equalsIgnoreCase(kq.trim())) {
+                    throw new IllegalArgumentException("Kết quả kiểm định không hợp lệ: " + kq
+                            + ". Chỉ chấp nhận CON_DUNG_DUOC hoặc PHE_PHAM_HONG.");
+                }
             }
+            String ketQuaChung = (req.getKetQuaKiemDinh() != null && !req.getKetQuaKiemDinh().isBlank())
+                    ? req.getKetQuaKiemDinh().trim().toUpperCase()
+                    : (Boolean.TRUE.equals(req.getNhapLaiKho()) ? "CON_DUNG_DUOC" : "PHE_PHAM_HONG");
 
-            // Xử lý theo từng dòng sản phẩm để hỗ trợ đầy đủ cả DOI_HANG, TRA_HANG_HOAN_TIEN và HON_HOP
+            // Xử lý TỪNG món theo hình thức của chính món đó (hỗ trợ phiếu HON_HOP vừa đổi vừa hoàn)
+            boolean coMonHoanTien = false;
+            List<String> dongNhapKho = new ArrayList<>();
+            List<String> dongHaoHut = new ArrayList<>();
             for (ChiTietSanPhamDoiTra ct : chiTiets) {
                 boolean itemLaDoi = "DOI_HANG".equalsIgnoreCase(ct.getLoaiYeuCauItem())
                         || ((ct.getLoaiYeuCauItem() == null || ct.getLoaiYeuCauItem().isBlank()) && "DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra()))
@@ -1011,40 +1048,53 @@ public class DoiTraService {
                     }
                 }
 
-                // 2. Với mọi món khách gửi trả về (cả đổi lẫn hoàn tiền): nếu QC đạt "CON_DUNG_DUOC" thì cộng lại tồn kho SKU cũ
-                if (conDungDuoc) {
-                    Long btId = null;
-                    String sku = null;
-                    if (ct.getMaChiTietDonHangId() != null) {
-                        btId = chiTietDonHangRepository.findMaBienTheIdById(ct.getMaChiTietDonHangId());
-                        sku = chiTietDonHangRepository.findMaSkuById(ct.getMaChiTietDonHangId());
-                    }
-                    if ((btId == null || btId <= 0) && ct.getChiTietDonHang() != null) {
-                        try {
-                            btId = ct.getChiTietDonHang().getMaBienTheId();
-                            sku = ct.getChiTietDonHang().getMaSku();
-                        } catch (Exception ignored) {}
-                    }
+                String kqRieng = ct.getId() != null ? ketQuaTheoMon.get(ct.getId()) : null;
+                String ketQuaMon = (kqRieng != null && !kqRieng.isBlank()) ? kqRieng.trim().toUpperCase() : ketQuaChung;
+                boolean monConDungDuoc = "CON_DUNG_DUOC".equals(ketQuaMon);
+                ct.setKetQuaKiemDinh(ketQuaMon);
+
+                Long btId = null;
+                String sku = null;
+                if (ct.getMaChiTietDonHangId() != null) {
+                    btId = chiTietDonHangRepository.findMaBienTheIdById(ct.getMaChiTietDonHangId());
+                    sku = chiTietDonHangRepository.findMaSkuById(ct.getMaChiTietDonHangId());
+                }
+                if ((btId == null || btId <= 0) && ct.getChiTietDonHang() != null) {
+                    try {
+                        btId = ct.getChiTietDonHang().getMaBienTheId();
+                        sku = ct.getChiTietDonHang().getMaSku();
+                    } catch (Exception ignored) {}
+                }
+                String tenMon = (sku != null ? sku : ("dòng #" + ct.getMaChiTietDonHangId())) + " x" + ct.getSoLuongTra();
+
+                // Hàng khách gửi về: chỉ nhập lại kho khi món đó kiểm định còn dùng được
+                if (monConDungDuoc) {
                     if (btId != null && btId > 0) {
                         bienTheSanPhamRepository.hoanTonKhoAtomic(btId, ct.getSoLuongTra());
                         log.info("RMA QC: Hàng {} còn dùng được -> Đã cộng {} sản phẩm vào tồn kho SKU: {}",
                                 itemLaDoi ? "đổi" : "hoàn trả", ct.getSoLuongTra(), sku != null ? sku : btId);
                     }
+                    dongNhapKho.add(tenMon);
                 } else {
-                    log.warn("RMA QC: Hàng khách gửi trả bị lỗi hỏng không thể tái sử dụng -> KHÔNG cộng lại tồn kho");
+                    log.warn("RMA QC: Món {} lỗi hỏng không thể tái sử dụng -> KHÔNG cộng lại tồn kho", tenMon);
+                    dongHaoHut.add(tenMon);
                 }
             }
-
-            if (("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra()) || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))
-                    && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
+            if (!chiTiets.isEmpty()) {
+                chiTietSanPhamDoiTraRepository.saveAll(chiTiets);
+            }
+            if (coMonHoanTien && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
                 ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
             }
 
-            // Ghi nhận kết quả QC Inspection vào log ghi chú Admin
-            if (conDungDuoc) {
-                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng còn dùng được -> Đã cộng tồn kho bán tiếp]";
-            } else {
-                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng lỗi hỏng nát không thể tái sử dụng -> Đã lập biên bản phế phẩm tiêu hủy, KHÔNG cộng tồn kho]";
+            // Ghi nhận kết quả QC Inspection từng món vào log ghi chú Admin
+            if (!dongNhapKho.isEmpty()) {
+                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ")
+                        + "[QC INSPECTION: Còn dùng được -> Đã cộng tồn kho bán tiếp: " + String.join(", ", dongNhapKho) + "]";
+            }
+            if (!dongHaoHut.isEmpty()) {
+                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ")
+                        + "[QC INSPECTION: Lỗi hỏng -> Đã lập biên bản phế phẩm hao hụt, KHÔNG cộng tồn kho: " + String.join(", ", dongHaoHut) + "]";
             }
             if (req.getTinhTrangHangThucTe() != null && !req.getTinhTrangHangThucTe().isBlank()) {
                 ghiChuMoi += " | Tình trạng kiểm định: " + req.getTinhTrangHangThucTe().trim();
@@ -1058,7 +1108,9 @@ public class DoiTraService {
             entityToSave.setNguoiDuyetId(actor.getId());
         }
         if (!ghiChuMoi.isBlank()) {
-            entityToSave.setGhiChuAdmin(ghiChuMoi);
+            // Cột ghi_chu_admin là NVARCHAR(500): cắt bớt để không lỗi khi lưu. Kết quả kiểm định từng món
+            // vẫn lưu đầy đủ ở cột ket_qua_kiem_dinh và trong lịch sử trạng thái đơn hàng (NVARCHAR(MAX)).
+            entityToSave.setGhiChuAdmin(ghiChuMoi.length() > 500 ? ghiChuMoi.substring(0, 497) + "..." : ghiChuMoi);
         }
         if (rma.getHinhAnhBill() != null) {
             entityToSave.setHinhAnhBill(rma.getHinhAnhBill());
@@ -1271,6 +1323,7 @@ public class DoiTraService {
                     .phanLoaiMoi(phanLoaiMoi)
                     .hinhAnhMoiUrl(imgMoiUrl)
                     .loaiYeuCauItem(ct.getLoaiYeuCauItem() != null ? ct.getLoaiYeuCauItem() : (ct.getMaBienTheMoiId() != null ? "DOI_HANG" : "TRA_HANG_HOAN_TIEN"))
+                    .ketQuaKiemDinh(ct.getKetQuaKiemDinh())
                     .build());
         }
 
