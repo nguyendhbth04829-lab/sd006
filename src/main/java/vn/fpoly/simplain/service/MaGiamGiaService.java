@@ -197,12 +197,22 @@ public class MaGiamGiaService {
      * Ví dụ: SMPL20-7XK9, SIMPLAIN-W8P2.
      */
     public String sinhMaVoucherTuDong(String loaiGiamGia, BigDecimal giaTriGiam) {
-        String prefix = "SMPL";
+        return sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam, null);
+    }
+
+    /**
+     * Sinh mã tự động. Voucher phí vận chuyển dùng tiền tố FREESHIP để hệ thống nhận biết là mã ship
+     * (xem {@link VoucherKhachHangService#laVoucherVanChuyen}).
+     */
+    @Transactional(readOnly = true)
+    public String sinhMaVoucherTuDong(String loaiGiamGia, BigDecimal giaTriGiam, String doiTuongApDung) {
+        String goc = "VAN_CHUYEN".equalsIgnoreCase(doiTuongApDung) ? "FREESHIP" : "SMPL";
+        String prefix = goc;
         if ("PERCENT".equalsIgnoreCase(loaiGiamGia) && giaTriGiam != null && giaTriGiam.compareTo(BigDecimal.ZERO) > 0) {
-            prefix = "SMPL" + giaTriGiam.intValue();
+            prefix = goc + giaTriGiam.intValue();
         } else if ("FIXED_AMOUNT".equalsIgnoreCase(loaiGiamGia) && giaTriGiam != null && giaTriGiam.compareTo(BigDecimal.ZERO) > 0) {
             long k = giaTriGiam.divide(BigDecimal.valueOf(1000)).longValue();
-            prefix = "SMPL" + k + "K";
+            prefix = goc + k + "K";
         }
 
         String maMoi;

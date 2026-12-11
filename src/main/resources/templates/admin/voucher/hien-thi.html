@@ -190,6 +190,15 @@
 
                             <!-- Hình thức giảm -->
                             <td class="py-3.5 px-2.5">
+                                <span th:if="${idsVoucherVanChuyen != null and idsVoucherVanChuyen.contains(m.id)}"
+                                      class="mb-1 h-[20px] px-1.5 rounded bg-violet-50 text-violet-700 border border-violet-200 font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap"
+                                      title="Chỉ trừ vào phí vận chuyển, không trừ tiền hàng">
+                                    <i class="fa-solid fa-truck-fast text-[10px]" aria-hidden="true"></i>Phí ship
+                                </span>
+                                <span th:unless="${idsVoucherVanChuyen != null and idsVoucherVanChuyen.contains(m.id)}"
+                                      class="mb-1 h-[20px] px-1.5 rounded bg-neutral-100 text-neutral-600 font-semibold text-[11px] inline-flex items-center gap-1 whitespace-nowrap">
+                                    <i class="fa-solid fa-bag-shopping text-[10px]" aria-hidden="true"></i>Tiền hàng
+                                </span>
                                 <div th:if="${m.loaiGiamGia == 'PERCENT'}" class="space-y-1">
                                     <span class="h-[22px] px-2 rounded bg-sky-100 text-sky-700 font-semibold text-xs inline-flex items-center whitespace-nowrap">
                                         <span th:text="${'Giảm ' + #numbers.formatDecimal(m.giaTriGiam, 0, 'POINT', 0, 'COMMA') + '%'}">Giảm 20%</span>

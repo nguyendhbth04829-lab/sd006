@@ -84,4 +84,13 @@ public class TaoMaGiamGiaRequest {
     @Size(max = 500, message = "Mô tả / Điều khoản sử dụng không được quá 500 ký tự")
     @Schema(description = "Mô tả điều khoản, ghi chú nội bộ hoặc hướng dẫn cho khách hàng", example = "Áp dụng cho toàn bộ danh mục áo nam SIMPLAIN.")
     private String moTa;
+
+    /**
+     * Voucher áp dụng cho TIEN_HANG (giảm tiền hàng) hay VAN_CHUYEN (giảm phí ship).
+     * Không lưu thành cột riêng: hệ thống nhận biết mã ship theo mã/tên (mã chứa "SHIP"),
+     * trường này chỉ để form gợi ý và kiểm tra mã/tên khớp với lựa chọn của admin.
+     */
+    @Pattern(regexp = "^(TIEN_HANG|VAN_CHUYEN)?$", message = "Đối tượng áp dụng không hợp lệ (TIEN_HANG hoặc VAN_CHUYEN)")
+    @Schema(description = "TIEN_HANG hoặc VAN_CHUYEN (để trống thì suy ra từ mã/tên)", example = "TIEN_HANG")
+    private String doiTuongApDung;
 }

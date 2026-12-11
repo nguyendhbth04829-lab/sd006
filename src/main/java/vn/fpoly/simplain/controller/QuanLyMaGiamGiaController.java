@@ -17,6 +17,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.TaoMaGiamGiaRequest;
+import vn.fpoly.simplain.service.VoucherKhachHangService;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.MaGiamGia;
 import vn.fpoly.simplain.entity.NhanVien;
@@ -67,6 +68,10 @@ public class QuanLyMaGiamGiaController {
         Map<String, Long> thongKe = maGiamGiaService.thongKeSoLuongTheoTrangThai();
 
         model.addAttribute("trangVoucher", trangVoucher);
+        model.addAttribute("idsVoucherVanChuyen", trangVoucher.getContent().stream()
+                .filter(v -> VoucherKhachHangService.laVoucherVanChuyen(v.getMaCode(), v.getTenVoucher()))
+                .map(MaGiamGia::getId)
+                .collect(java.util.stream.Collectors.toSet()));
         model.addAttribute("thongKe", thongKe);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("loaiGiamGiaHienTai", loaiGiamGia);
@@ -96,6 +101,7 @@ public class QuanLyMaGiamGiaController {
             LocalDateTime end = now.plusDays(30).withHour(23).withMinute(59);
 
             TaoMaGiamGiaRequest defaultReq = TaoMaGiamGiaRequest.builder()
+                    .doiTuongApDung("TIEN_HANG")
                     .loaiGiamGia("PERCENT")
                     .giaTriGiam(BigDecimal.valueOf(10))
                     .giamToiDa(BigDecimal.valueOf(50000))
@@ -132,6 +138,8 @@ public class QuanLyMaGiamGiaController {
 
         NhanVien actor = layNhanVienHienTai(request, session);
 
+        kiemTraDoiTuongApDung(req, bindingResult);
+
         // Validation tùy chỉnh cho loại hình giảm giá
         if ("PERCENT".equalsIgnoreCase(req.getLoaiGiamGia())) {
             if (req.getGiaTriGiam() != null && req.getGiaTriGiam().compareTo(BigDecimal.valueOf(100)) > 0) {
@@ -147,7 +155,9 @@ public class QuanLyMaGiamGiaController {
                 bindingResult.rejectValue("giaTriGiam", "error.giaTriGiam",
                         "Số tiền giảm trực tiếp tối thiểu từ 1,000 đ!");
             }
-            if (req.getGiaTriDonToiThieu() != null && req.getGiaTriGiam() != null
+            // Mã ship giảm vào phí vận chuyển nên không so với giá trị đơn tối thiểu
+            if (!"VAN_CHUYEN".equals(req.getDoiTuongApDung())
+                    && req.getGiaTriDonToiThieu() != null && req.getGiaTriGiam() != null
                     && req.getGiaTriDonToiThieu().compareTo(BigDecimal.ZERO) > 0
                     && req.getGiaTriGiam().compareTo(req.getGiaTriDonToiThieu()) > 0) {
                 bindingResult.rejectValue("giaTriGiam", "error.giaTriGiam",
@@ -231,6 +241,8 @@ public class QuanLyMaGiamGiaController {
                     .ngayKetThuc(voucher.getNgayKetThuc())
                     .kichHoat(voucher.getKichHoat())
                     .moTa(voucher.getMoTa())
+                    .doiTuongApDung(VoucherKhachHangService.laVoucherVanChuyen(voucher.getMaCode(), voucher.getTenVoucher())
+                            ? "VAN_CHUYEN" : "TIEN_HANG")
                     .build();
 
             model.addAttribute("taoRequest", editReq);
@@ -260,6 +272,8 @@ public class QuanLyMaGiamGiaController {
             RedirectAttributes redirectAttributes) {
 
         NhanVien actor = layNhanVienHienTai(request, session);
+
+        kiemTraDoiTuongApDung(req, bindingResult);
 
         // Kiểm tra trùng mã code khi cập nhật
         if (req.getMaCode() != null && !req.getMaCode().isBlank()) {
@@ -330,15 +344,45 @@ public class QuanLyMaGiamGiaController {
     }
 
     /**
+     * Voucher ship không có cột riêng trong CSDL: hệ thống nhận biết mã ship theo mã/tên
+     * ({@link VoucherKhachHangService#laVoucherVanChuyen}). Vì vậy khi admin chọn loại voucher,
+     * mã/tên phải khớp lựa chọn đó, để mã không bị hiểu nhầm lúc khách áp dụng.
+     */
+    private void kiemTraDoiTuongApDung(TaoMaGiamGiaRequest req, BindingResult bindingResult) {
+        boolean nhanDienLaShip = VoucherKhachHangService.laVoucherVanChuyen(req.getMaCode(), req.getTenVoucher());
+        String doiTuong = req.getDoiTuongApDung();
+        if (doiTuong == null || doiTuong.isBlank()) {
+            req.setDoiTuongApDung(nhanDienLaShip ? "VAN_CHUYEN" : "TIEN_HANG");
+            return;
+        }
+        String ma = req.getMaCode() != null ? req.getMaCode().trim().toUpperCase() : "";
+        if ("VAN_CHUYEN".equals(doiTuong)) {
+            if (!ma.isEmpty() && !ma.contains("SHIP")) {
+                bindingResult.rejectValue("maCode", "error.maCode",
+                        "Voucher phí vận chuyển cần có chữ SHIP trong mã (VD: FREESHIP30K) để hệ thống nhận biết là mã ship.");
+            }
+        } else if (nhanDienLaShip) {
+            if (ma.contains("SHIP")) {
+                bindingResult.rejectValue("maCode", "error.maCode",
+                        "Mã có chữ SHIP sẽ được hiểu là voucher phí vận chuyển. Hãy đổi mã, hoặc chọn loại \"Giảm phí vận chuyển\".");
+            } else {
+                bindingResult.rejectValue("tenVoucher", "error.tenVoucher",
+                        "Tên có chữ \"vận chuyển\"/\"freeship\" sẽ được hiểu là voucher phí vận chuyển. Hãy đổi tên, hoặc chọn loại \"Giảm phí vận chuyển\".");
+            }
+        }
+    }
+
+    /**
      * REST API sinh mã Voucher ngẫu nhiên tự động (US26).
      */
     @GetMapping("/api/sinh-ma")
     @ResponseBody
     public ResponseEntity<?> apiSinhMaTuDong(
             @RequestParam(value = "loaiGiamGia", defaultValue = "PERCENT") String loaiGiamGia,
-            @RequestParam(value = "giaTriGiam", required = false) BigDecimal giaTriGiam) {
+            @RequestParam(value = "giaTriGiam", required = false) BigDecimal giaTriGiam,
+            @RequestParam(value = "doiTuongApDung", required = false) String doiTuongApDung) {
         try {
-            String maMoi = maGiamGiaService.sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam);
+            String maMoi = maGiamGiaService.sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam, doiTuongApDung);
             return ResponseEntity.ok(Map.of("success", true, "maCode", maMoi));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", ThongBaoLoiAnToan.tu(e, "Không sinh được mã tự động. Vui lòng thử lại.")));
