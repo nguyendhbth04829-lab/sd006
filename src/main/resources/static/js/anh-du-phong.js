@@ -9,14 +9,23 @@
 
     function xuLy(img) {
         if (!img || img.tagName !== 'IMG' || img.dataset.duPhong === '1') return;
+        var rawSrc = img.getAttribute('src');
+        if (!rawSrc || !rawSrc.trim()) return;
         img.dataset.duPhong = '1';
-        if (img.classList.contains('object-cover') && img.getAttribute('src') !== ANH_TAM) {
+        if (img.classList.contains('object-cover') && rawSrc !== ANH_TAM) {
             img.src = ANH_TAM;
         } else {
             img.style.visibility = 'hidden';
         }
     }
     document.addEventListener('error', function (e) { xuLy(e.target); }, true);
+    document.addEventListener('load', function (e) {
+        var img = e.target;
+        if (img && img.tagName === 'IMG' && img.naturalWidth > 0) {
+            if (img.style.visibility === 'hidden') img.style.visibility = '';
+            delete img.dataset.duPhong;
+        }
+    }, true);
     function quetAnhDaLoi() {
         document.querySelectorAll('img').forEach(function (img) {
             if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) xuLy(img);

@@ -12,6 +12,7 @@ import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -33,6 +34,7 @@ public class FlashSaleService {
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
     private final HinhAnhRepository hinhAnhRepository;
+    private final DanhMucRepository danhMucRepository;
 
     /**
      * Lấy danh sách khung giờ Flash Sale có phân trang, tìm kiếm theo từ khóa và lọc trạng thái (US29).
@@ -151,6 +153,158 @@ public class FlashSaleService {
             throw new IllegalStateException("Sản phẩm Flash Sale chỉ còn " + conLai + " suất ưu đãi, không đủ cho số lượng " + soLuong + "!");
         }
         log.info("Đã cập nhật nguyên tử số lượng đã bán Flash Sale cho biến thể ID [{}]: +{}", bienTheId, soLuong);
+    }
+
+    /**
+     * Hoàn lại suất mở bán Flash Sale (giảm soLuongDaBan) khi trả hàng về kho còn bán được.
+     */
+    @Transactional
+    public boolean hoanSuatBanFlashSale(Long bienTheId, int soLuong, BigDecimal donGia, LocalDateTime thoiDiemDat) {
+        if (bienTheId == null || soLuong <= 0) {
+            return false;
+        }
+
+        ChiTietFlashSale target = null;
+
+        if (thoiDiemDat != null) {
+            target = chonChiTietFlashSalePhuHop(
+                    chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, thoiDiemDat),
+                    donGia, true);
+        }
+
+        if (target == null) {
+            target = chonChiTietFlashSalePhuHop(
+                    chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, LocalDateTime.now()),
+                    donGia, true);
+        }
+
+        if (target == null) {
+            List<ChiTietFlashSale> allEntries = chiTietFlashSaleRepository.findByMaBienTheId(bienTheId);
+            if (!allEntries.isEmpty()) {
+                List<ChiTietFlashSale> matchedByPrice = (donGia != null)
+                        ? allEntries.stream()
+                                .filter(c -> c.getGiaFlashSale() != null && c.getGiaFlashSale().compareTo(donGia) == 0)
+                                .toList()
+                        : Collections.emptyList();
+
+                List<ChiTietFlashSale> candidates = !matchedByPrice.isEmpty() ? matchedByPrice : allEntries;
+                if (thoiDiemDat != null) {
+                    target = candidates.stream()
+                            .filter(c -> {
+                                FlashSale fs = c.getFlashSale();
+                                return fs != null && fs.getThoiGianBatDau() != null && fs.getThoiGianKetThuc() != null
+                                        && !thoiDiemDat.isBefore(fs.getThoiGianBatDau())
+                                        && !thoiDiemDat.isAfter(fs.getThoiGianKetThuc());
+                            })
+                            .max(Comparator.comparing(ChiTietFlashSale::getId))
+                            .orElse(null);
+                }
+                if (target == null) {
+                    target = candidates.stream()
+                            .filter(c -> c.getSoLuongDaBan() != null && c.getSoLuongDaBan() > 0)
+                            .max(Comparator.comparing(ChiTietFlashSale::getId))
+                            .orElse(null);
+                }
+                if (target == null && !matchedByPrice.isEmpty()) {
+                    target = matchedByPrice.stream()
+                            .max(Comparator.comparing(ChiTietFlashSale::getId))
+                            .orElse(null);
+                }
+            }
+        }
+
+        if (target == null) {
+            log.warn("Không tìm thấy chi tiết Flash Sale phù hợp để hoàn {} suất cho biến thể ID [{}]", soLuong, bienTheId);
+            return false;
+        }
+
+        int updated = chiTietFlashSaleRepository.giamSoLuongDaBanAtomic(target.getId(), soLuong);
+        if (updated > 0) {
+            log.info("Đã hoàn nguyên tử {} suất Flash Sale cho chiTietFlashSale ID [{}], biến thể ID [{}]",
+                    soLuong, target.getId(), bienTheId);
+            return true;
+        }
+        return false;
+    }
+
+    /**
+     * Hoàn lại suất mở bán Flash Sale khi hủy / giao thất bại đơn hàng, CHỈ khi đơn giá mua khớp đúng giá Flash Sale
+     * (tránh trừ nhầm lượt bán Flash Sale đối với món mua theo giá thường hoặc trong gói combo).
+     */
+    @Transactional
+    public boolean hoanSuatBanFlashSaleNeuKhopGia(Long bienTheId, int soLuong, BigDecimal donGia, LocalDateTime thoiDiemDat) {
+        if (bienTheId == null || soLuong <= 0 || donGia == null) {
+            return false;
+        }
+
+        ChiTietFlashSale target = null;
+
+        if (thoiDiemDat != null) {
+            target = chonChiTietFlashSalePhuHop(
+                    chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, thoiDiemDat),
+                    donGia, false);
+        }
+
+        if (target == null) {
+            target = chonChiTietFlashSalePhuHop(
+                    chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bienTheId, LocalDateTime.now()),
+                    donGia, false);
+        }
+
+        if (target == null) {
+            List<ChiTietFlashSale> matchedByPrice = chiTietFlashSaleRepository.findByMaBienTheId(bienTheId).stream()
+                    .filter(c -> c.getGiaFlashSale() != null && c.getGiaFlashSale().compareTo(donGia) == 0)
+                    .toList();
+            if (!matchedByPrice.isEmpty()) {
+                if (thoiDiemDat != null) {
+                    target = matchedByPrice.stream()
+                            .filter(c -> {
+                                FlashSale fs = c.getFlashSale();
+                                return fs != null && fs.getThoiGianBatDau() != null && fs.getThoiGianKetThuc() != null
+                                        && !thoiDiemDat.isBefore(fs.getThoiGianBatDau())
+                                        && !thoiDiemDat.isAfter(fs.getThoiGianKetThuc());
+                            })
+                            .sorted(Comparator.comparingInt((ChiTietFlashSale c) -> (c.getSoLuongDaBan() != null && c.getSoLuongDaBan() > 0) ? 1 : 0)
+                                    .reversed()
+                                    .thenComparing(ChiTietFlashSale::getId, Comparator.reverseOrder()))
+                            .findFirst()
+                            .orElse(null);
+                }
+                if (target == null) {
+                    target = matchedByPrice.stream()
+                            .filter(c -> c.getSoLuongDaBan() != null && c.getSoLuongDaBan() > 0)
+                            .max(Comparator.comparing(ChiTietFlashSale::getId))
+                            .orElse(null);
+                }
+            }
+        }
+
+        if (target == null) {
+            return false;
+        }
+
+        int updated = chiTietFlashSaleRepository.giamSoLuongDaBanAtomic(target.getId(), soLuong);
+        if (updated > 0) {
+            log.info("Đã hoàn nguyên tử {} suất Flash Sale (khớp giá {}) cho chiTietFlashSale ID [{}], biến thể ID [{}]",
+                    soLuong, donGia, target.getId(), bienTheId);
+            return true;
+        }
+        return false;
+    }
+
+    private ChiTietFlashSale chonChiTietFlashSalePhuHop(List<ChiTietFlashSale> ds, BigDecimal donGia, boolean fallbackFirst) {
+        if (ds == null || ds.isEmpty()) {
+            return null;
+        }
+        if (donGia != null) {
+            Optional<ChiTietFlashSale> matched = ds.stream()
+                    .filter(c -> c.getGiaFlashSale() != null && c.getGiaFlashSale().compareTo(donGia) == 0)
+                    .findFirst();
+            if (matched.isPresent()) {
+                return matched.get();
+            }
+        }
+        return fallbackFirst ? ds.get(0) : null;
     }
 
     /**
@@ -354,6 +508,180 @@ public class FlashSaleService {
                 .soLuongDaBan(0)
                 .anhDaiDienUrl(anhUrl)
                 .build();
+    }
+
+    /**
+     * Tìm kiếm và lọc biến thể SKU kiểu POS cho màn hình Thiết lập Flash Sale.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> timKiemBienTheChoFlashSale(
+            String tuKhoa,
+            Long maDanhMucId,
+            Long maMauSacId,
+            Long maKichThuocId,
+            BigDecimal giaTu,
+            BigDecimal giaDen,
+            String tonKho) {
+
+        String kwNorm = chuanHoaTimKiem(tuKhoa);
+        String tonKhoFilter = (tonKho != null) ? tonKho.trim().toUpperCase(Locale.ROOT) : "TAT_CA";
+
+        Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
+                .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
+        Map<Long, MauSac> mapMs = mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
+        Map<Long, KichThuoc> mapKt = kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
+        List<DanhMuc> tatCaDm = danhMucRepository.findAll();
+        Map<Long, DanhMuc> mapDm = tatCaDm.stream()
+                .filter(d -> d.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, d -> d, (a, b) -> a));
+
+        Set<Long> dmFilter = null;
+        if (maDanhMucId != null) {
+            dmFilter = new HashSet<>();
+            dmFilter.add(maDanhMucId);
+            boolean themMoi = true;
+            while (themMoi) {
+                themMoi = false;
+                for (DanhMuc dm : tatCaDm) {
+                    if (dm.getId() != null && dm.getMaDanhMucCha() != null
+                            && dmFilter.contains(dm.getMaDanhMucCha())
+                            && dmFilter.add(dm.getId())) {
+                        themMoi = true;
+                    }
+                }
+            }
+        }
+
+        Comparator<HinhAnh> thuTuAnh = Comparator
+                .comparing(HinhAnh::getLaAnhDaiDien, Comparator.nullsLast(Comparator.<Boolean>reverseOrder()))
+                .thenComparing(HinhAnh::getThuTu, Comparator.nullsFirst(Comparator.<Integer>naturalOrder()))
+                .thenComparing(HinhAnh::getId, Comparator.nullsFirst(Comparator.<Long>naturalOrder()));
+        Map<Long, String> mapAnhTheoBienThe = new HashMap<>();
+        Map<Long, String> mapAnhTheoSanPham = new HashMap<>();
+        hinhAnhRepository.findAll().stream().sorted(thuTuAnh)
+                .filter(h -> h.getDuongDanAnh() != null && !h.getDuongDanAnh().isBlank())
+                .forEach(h -> {
+                    if (h.getMaBienTheId() != null) {
+                        mapAnhTheoBienThe.putIfAbsent(h.getMaBienTheId(), h.getDuongDanAnh());
+                    }
+                    if (h.getMaSanPhamId() != null && h.getMaBienTheId() == null) {
+                        mapAnhTheoSanPham.putIfAbsent(h.getMaSanPhamId(), h.getDuongDanAnh());
+                    }
+                });
+
+        final Set<Long> finalDmFilter = dmFilter;
+        List<BienTheSanPham> dsLoc = bienTheRepository.findAll().stream()
+                .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getSoLuong() != null && bt.getSoLuong() > 0)
+                .filter(bt -> {
+                    SanPham sp = mapSp.get(bt.getMaSanPhamId());
+                    if (sp == null || Boolean.FALSE.equals(sp.getKichHoat())) {
+                        return false;
+                    }
+                    if (finalDmFilter != null && (sp.getMaDanhMucId() == null || !finalDmFilter.contains(sp.getMaDanhMucId()))) {
+                        return false;
+                    }
+                    if (maMauSacId != null && !Objects.equals(bt.getMaMauSacId(), maMauSacId)) {
+                        return false;
+                    }
+                    if (maKichThuocId != null && !Objects.equals(bt.getMaKichThuocId(), maKichThuocId)) {
+                        return false;
+                    }
+                    BigDecimal giaBan = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
+                    if (giaTu != null && giaBan.compareTo(giaTu) < 0) {
+                        return false;
+                    }
+                    if (giaDen != null && giaBan.compareTo(giaDen) > 0) {
+                        return false;
+                    }
+                    int sl = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                    switch (tonKhoFilter) {
+                        case "SAP_HET":
+                            if (sl <= 0 || sl > 10) return false;
+                            break;
+                        case "TU_10":
+                            if (sl < 10) return false;
+                            break;
+                        case "CON_NHIEU":
+                            if (sl < 20) return false;
+                            break;
+                        default:
+                            break;
+                    }
+                    if (!kwNorm.isEmpty()) {
+                        MauSac ms = mapMs.get(bt.getMaMauSacId());
+                        KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+                        DanhMuc dm = sp.getMaDanhMucId() != null ? mapDm.get(sp.getMaDanhMucId()) : null;
+                        String combined = String.join(" ",
+                                sp.getTenSanPham() != null ? sp.getTenSanPham() : "",
+                                sp.getMaSanPham() != null ? sp.getMaSanPham() : "",
+                                bt.getMaSku() != null ? bt.getMaSku() : "",
+                                bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "",
+                                dm != null && dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "",
+                                ms != null && ms.getTenMau() != null ? ms.getTenMau() : "",
+                                kt != null && kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : "",
+                                kt != null && kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : "");
+                        if (!chuanHoaTimKiem(combined).contains(kwNorm)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                })
+                .sorted(Comparator.comparing(BienTheSanPham::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        List<Map<String, Object>> result = new ArrayList<>(dsLoc.size());
+        for (BienTheSanPham bt : dsLoc) {
+            SanPham sp = mapSp.get(bt.getMaSanPhamId());
+            MauSac ms = mapMs.get(bt.getMaMauSacId());
+            KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+            DanhMuc dm = (sp != null && sp.getMaDanhMucId() != null) ? mapDm.get(sp.getMaDanhMucId()) : null;
+
+            String anhUrl = mapAnhTheoBienThe.get(bt.getId());
+            if ((anhUrl == null || anhUrl.isBlank()) && sp != null) {
+                anhUrl = mapAnhTheoSanPham.get(sp.getId());
+            }
+            if (anhUrl == null || anhUrl.isBlank()) {
+                anhUrl = "/images/tam/san-pham.jpg";
+            }
+
+            BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
+            BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+            if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
+                giaGoiY = giaBanGoc;
+            }
+            int ton = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("maBienTheId", bt.getId());
+            item.put("maSku", bt.getMaSku());
+            item.put("maVach", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : bt.getMaSku());
+            item.put("tenSanPham", sp != null ? sp.getTenSanPham() : "Sản phẩm #" + bt.getMaSanPhamId());
+            item.put("maSanPham", sp != null ? sp.getMaSanPham() : "");
+            item.put("tenDanhMuc", dm != null ? dm.getTenDanhMuc() : "");
+            item.put("tenMauSac", ms != null ? ms.getTenMau() : "");
+            item.put("maMauHex", ms != null ? ms.getMaMau() : "");
+            item.put("tenKichThuoc", formatTenKichThuocNganGon(kt));
+            item.put("giaBanGoc", giaBanGoc);
+            item.put("giaFlashSale", giaGoiY);
+            item.put("tonKhoHienTai", ton);
+            item.put("soLuongMoBan", Math.min(ton, 10));
+            item.put("anhDaiDienUrl", anhUrl);
+            result.add(item);
+        }
+        return result;
+    }
+
+    private String chuanHoaTimKiem(String input) {
+        if (input == null || input.isBlank()) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(input, Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd').replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT)
+                .trim();
     }
 
     // =========================================================================

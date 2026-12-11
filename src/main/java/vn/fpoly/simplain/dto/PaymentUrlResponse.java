@@ -77,6 +77,31 @@ public class PaymentUrlResponse {
     private String sandboxGatewayUrl;
 
     /**
+     * Mã BIN ngân hàng thụ hưởng (VietQR / QR Pay).
+     */
+    private String maNganHang;
+
+    /**
+     * Tên ngân hàng thụ hưởng (VD: VietinBank).
+     */
+    private String tenNganHang;
+
+    /**
+     * Số tài khoản ngân hàng thụ hưởng.
+     */
+    private String soTaiKhoan;
+
+    /**
+     * Chi nhánh ngân hàng thụ hưởng.
+     */
+    private String chiNhanh;
+
+    /**
+     * Ảnh QR dự phòng (do Admin cấu hình/tải lên).
+     */
+    private String anhQrDuPhong;
+
+    /**
      * Thời gian hết hạn thanh toán (phút).
      */
     @Builder.Default

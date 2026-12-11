@@ -66,6 +66,23 @@ public class PaymentIpnController {
     }
 
     /**
+     * Webhook IPN ShopeePay.
+     */
+    @PostMapping("/shopeepay-ipn")
+    public ResponseEntity<Map<String, Object>> tiepNhanIpnShopeePay(
+            @RequestParam(required = false) Map<String, String> queryParams,
+            @RequestBody(required = false) Map<String, String> bodyParams) {
+        Map<String, String> merged = new java.util.HashMap<>();
+        if (queryParams != null) merged.putAll(queryParams);
+        if (bodyParams != null) merged.putAll(bodyParams);
+
+        log.info("Nhận Webhook IPN từ ShopeePay: OrderId = {}, ResultCode = {}",
+                merged.get("orderId"), merged.get("resultCode"));
+        Map<String, Object> ketQua = giaoDichThanhToanService.xuLyIpnShopeePay(merged);
+        return ResponseEntity.ok(ketQua);
+    }
+
+    /**
      * Webhook biến động số dư từ SePay (xác thực Authorization: Apikey <key>).
      */
     @PostMapping("/sepay-webhook")

@@ -384,6 +384,35 @@ public class DataEncodingFixerConfig {
                             "  INSERT INTO vai_tro_quyen_han (ma_vai_tro_id, ma_quyen) " +
                             "  SELECT vt.id, q.ma_quyen FROM vai_tro vt CROSS JOIN (VALUES ('DASHBOARD'), ('SAN_PHAM'), ('BAN_HANG_POS'), ('DON_HANG'), ('DOI_TRA'), ('KHUYEN_MAI'), ('THANH_TOAN'), ('NOI_DUNG'), ('KHACH_HANG'), ('HE_THONG')) AS q(ma_quyen) " +
                             "  WHERE vt.ma_vai_tro = 'ADMIN' AND NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq WHERE vq.ma_vai_tro_id = vt.id AND vq.ma_quyen = q.ma_quyen); " +
+                            "  IF NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq JOIN vai_tro vt ON vt.id = vq.ma_vai_tro_id WHERE vt.ma_vai_tro = 'ADMIN' AND vq.ma_quyen = 'VAI_TRO') BEGIN " +
+                            "    INSERT INTO vai_tro_quyen_han (ma_vai_tro_id, ma_quyen) " +
+                            "    SELECT vt.id, q.ma_quyen FROM vai_tro vt CROSS JOIN (VALUES " +
+                            "      ('THONG_KE_DOANH_THU'), ('BIEN_THE'), ('VIDEO_SAN_PHAM'), ('DANH_MUC'), ('MAU_SAC'), " +
+                            "      ('KICH_THUOC'), ('CHAT_LIEU'), ('FORM_DANG'), ('NHAP_HANG'), ('DANH_GIA'), " +
+                            "      ('VOUCHER'), ('COMBO'), ('FLASH_SALE'), ('BANNER'), ('BO_SUU_TAP'), ('BLOG'), " +
+                            "      ('PHUONG_THUC_THANH_TOAN'), ('GIAO_DICH_THANH_TOAN'), ('NHAN_VIEN'), ('VAI_TRO')" +
+                            "    ) AS q(ma_quyen) " +
+                            "    WHERE vt.ma_vai_tro = 'ADMIN' AND NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq WHERE vq.ma_vai_tro_id = vt.id AND vq.ma_quyen = q.ma_quyen); " +
+                            "    INSERT INTO vai_tro_quyen_han (ma_vai_tro_id, ma_quyen) " +
+                            "    SELECT vt.id, q.ma_quyen FROM vai_tro vt CROSS JOIN (VALUES " +
+                            "      ('BIEN_THE'), ('VIDEO_SAN_PHAM'), ('DANH_MUC'), ('MAU_SAC'), " +
+                            "      ('KICH_THUOC'), ('CHAT_LIEU'), ('FORM_DANG'), ('NHAP_HANG')" +
+                            "    ) AS q(ma_quyen) " +
+                            "    WHERE vt.ma_vai_tro = 'NHAN_VIEN' " +
+                            "      AND EXISTS (SELECT 1 FROM vai_tro_quyen_han s WHERE s.ma_vai_tro_id = vt.id AND s.ma_quyen = 'SAN_PHAM') " +
+                            "      AND NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq WHERE vq.ma_vai_tro_id = vt.id AND vq.ma_quyen = q.ma_quyen); " +
+                            "    INSERT INTO vai_tro_quyen_han (ma_vai_tro_id, ma_quyen) " +
+                            "    SELECT vt.id, 'DANH_GIA' FROM vai_tro vt " +
+                            "    WHERE vt.ma_vai_tro = 'NHAN_VIEN' " +
+                            "      AND EXISTS (SELECT 1 FROM vai_tro_quyen_han s WHERE s.ma_vai_tro_id = vt.id AND s.ma_quyen = 'KHACH_HANG') " +
+                            "      AND NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq WHERE vq.ma_vai_tro_id = vt.id AND vq.ma_quyen = 'DANH_GIA'); " +
+                            "    INSERT INTO vai_tro_quyen_han (ma_vai_tro_id, ma_quyen) " +
+                            "    SELECT vt.id, 'THONG_KE_DOANH_THU' FROM vai_tro vt " +
+                            "    WHERE vt.ma_vai_tro = 'NHAN_VIEN' " +
+                            "      AND EXISTS (SELECT 1 FROM vai_tro_quyen_han s WHERE s.ma_vai_tro_id = vt.id AND s.ma_quyen = 'DASHBOARD') " +
+                            "      AND NOT EXISTS (SELECT 1 FROM vai_tro_quyen_han vq WHERE vq.ma_vai_tro_id = vt.id AND vq.ma_quyen = 'THONG_KE_DOANH_THU'); " +
+                            "  END; " +
+                            "  DELETE FROM vai_tro_quyen_han WHERE ma_vai_tro_id IN (SELECT id FROM vai_tro WHERE UPPER(ma_vai_tro) IN ('KHACH_HANG', 'CUSTOMER', 'USER', 'GUEST')); " +
                             "END");
                 } catch (Exception ignored) {}
             } catch (Exception ignored) {

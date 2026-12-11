@@ -194,7 +194,7 @@ public class MaGiamGiaService {
 
     /**
      * Tiện ích tự động sinh mã Voucher ngẫu nhiên chuyên nghiệp cho Admin.
-     * Ví dụ: SMPL20-7XK9, SIMPLAIN-W8P2.
+     * Ví dụ: SMPL20-7XK9, FREESHIP30K-W8P2.
      */
     public String sinhMaVoucherTuDong(String loaiGiamGia, BigDecimal giaTriGiam) {
         return sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam, null);

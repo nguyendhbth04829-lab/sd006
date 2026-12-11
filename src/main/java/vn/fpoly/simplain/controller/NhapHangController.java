@@ -42,6 +42,7 @@ public class NhapHangController {
     private final SanPhamRepository sanPhamRepository;
     private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
     private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
+    private final vn.fpoly.simplain.repository.DanhMucRepository danhMucRepository;
 
     @GetMapping({"", "/"})
     public String chuyenHuong() {
@@ -117,6 +118,27 @@ public class NhapHangController {
         model.addAttribute("sanPhamKhoiTao", sanPhamId);
         model.addAttribute("skuKhoiTao", sku);
         model.addAttribute("bienTheIdKhoiTao", bienTheKhoiTao != null ? bienTheKhoiTao.getId() : bienTheId);
+
+        List<DanhMuc> dsDmCha = danhMucRepository.findByMaDanhMucChaIsNullOrderByThuTuHienThiAsc().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .toList();
+        List<DanhMuc> dsDmAll = danhMucRepository.findAll().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .sorted(Comparator.comparingInt((DanhMuc d) -> d.getThuTuHienThi() != null ? d.getThuTuHienThi() : 999)
+                        .thenComparingLong(d -> d.getId() != null ? d.getId() : 0L))
+                .toList();
+        List<MauSac> dsMauSac = mauSacRepository.findAll().stream()
+                .filter(m -> !Boolean.FALSE.equals(m.getKichHoat()))
+                .sorted(Comparator.comparing(MauSac::getTenMau, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        List<KichThuoc> dsKichThuoc = kichThuocRepository.findAll().stream()
+                .filter(k -> !Boolean.FALSE.equals(k.getKichHoat()))
+                .sorted(Comparator.comparingLong((KichThuoc k) -> k.getId() != null ? k.getId() : 0L))
+                .toList();
+        model.addAttribute("danhSachDanhMucCha", dsDmCha);
+        model.addAttribute("danhSachDanhMuc", dsDmAll);
+        model.addAttribute("danhSachMauSac", dsMauSac);
+        model.addAttribute("danhSachKichThuoc", dsKichThuoc);
 
         if (bienTheKhoiTao != null) {
             Map<String, Object> btInfo = new HashMap<>();
@@ -231,6 +253,21 @@ public class NhapHangController {
             result.add(item);
         }
         return ResponseEntity.ok(result);
+    }
+
+    /**
+     * API tìm kiếm và lọc biến thể sản phẩm kiểu POS cho màn hình tạo phiếu nhập hàng.
+     */
+    @GetMapping("/api/tim-kiem-bien-the")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiTimKiemBienThe(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(nhapHangService.timKiemBienTheChoNhapHang(
+                q, maDanhMucId, maMauSacId, maKichThuocId, tonKho));
     }
 
     /**

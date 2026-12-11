@@ -191,6 +191,14 @@ public class PhuongThucThanhToanService {
                     throw new IllegalArgumentException("Key 1 (Mac Key) của ZaloPay không được để trống!");
                 }
             }
+            case "SHOPEEPAY" -> {
+                if (request.getShopeeClientId() == null || request.getShopeeClientId().trim().isBlank()) {
+                    throw new IllegalArgumentException("Client ID của ShopeePay không được để trống!");
+                }
+                if (request.getShopeeSecretKey() == null || request.getShopeeSecretKey().trim().isBlank()) {
+                    throw new IllegalArgumentException("Secret Key của ShopeePay không được để trống!");
+                }
+            }
             default -> {
                 if (request.getCauHinh() != null && !request.getCauHinh().isBlank()) {
                     try {

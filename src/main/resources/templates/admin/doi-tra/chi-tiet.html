@@ -248,6 +248,11 @@
                                     </div>
 
                                     <div class="flex items-center gap-2 text-xs text-slate-500 flex-wrap">
+                                        <!-- Badge Flash Sale -->
+                                        <span th:if="${item.laSanPhamFlashSale}"
+                                              class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-rose-50 text-rose-700">
+                                            Flash Sale
+                                        </span>
                                         <!-- Badge Hành động đổi hay hoàn tiền -->
                                         <span th:if="${item.loaiYeuCauItem == 'DOI_HANG' || item.maBienTheMoiId != null}"
                                               class="h-[22px] px-2 inline-flex items-center rounded text-xs font-semibold bg-[#E8EEFC] text-[#1D4ED8]">
@@ -569,6 +574,15 @@
                                 Nhân viên kho kiểm tra thực tế hàng khách hoàn trả hoặc hàng lỗi gửi về để phân loại xử lý tồn kho:
                             </p>
 
+                            <div th:if="${rmaDetail.coSanPhamFlashSale}"
+                                 class="p-3 rounded bg-rose-50 border border-rose-200 text-rose-800 text-xs space-y-1">
+                                <div class="font-semibold">Lưu ý đối soát đơn hàng Flash Sale:</div>
+                                <ul class="list-disc list-inside space-y-0.5 leading-relaxed">
+                                    <li><strong>Hàng còn bán được (CON_DUNG_DUOC):</strong> Hệ thống sẽ tự động cộng lại <b>tồn kho biến thể</b> và cộng lại <b>suất mở bán Flash Sale</b>.</li>
+                                    <li><strong>Hàng không còn bán được / Hỏng (PHE_PHAM_HONG):</strong> Hệ thống <b>không cộng lại tồn kho</b> và <b>giữ nguyên mức đã trừ Flash Sale</b>.</li>
+                                </ul>
+                            </div>
+
                             <!-- Kết quả kiểm định theo TỪNG món (US5.06) -->
                             <div class="space-y-2" id="khoiKiemDinhTheoMon">
                                 <div th:each="item : ${rmaDetail.danhSachSanPhamDoiTra}"
@@ -871,11 +885,11 @@
                 }
                 if (txtMaGd) txtMaGd.removeAttribute('required');
                 if (saoMaGd) saoMaGd.classList.add('hidden');
-                if (boxKho) boxKho.classList.remove('hidden');
+                if (boxKho) boxKho.classList.add('hidden');
                 if (boxHd) {
                     boxHd.className = 'p-3 rounded-xl bg-purple-50 border border-purple-200 text-[11px] text-purple-800 space-y-1';
                     if (txtTieuDe) txtTieuDe.textContent = 'Bước 3: Tiếp nhận vào kho & Kiểm định chất lượng';
-                    if (txtNd) txtNd.textContent = 'Xác nhận kiện hàng đã đến kho. Sau khi mở kiện kiểm tra độ mới và tem mác, nhân viên kho ghi nhận biên bản trước khi quyết định Hoàn tất hoặc Từ chối.';
+                    if (txtNd) txtNd.textContent = 'Bước này chỉ ghi nhận kiện hàng đã về kho để kiểm định. Sau khi lưu, hãy chọn [Hoàn tất Bước 4] và chọn "Còn bán được" / "Không còn bán được" để hệ thống cộng/giữ nguyên tồn kho và suất Flash Sale.';
                 }
             } else if (value === 'HOAN_THANH') {
                 if (lbl) lbl.innerHTML = '<span class="text-emerald-700 font-bold">Biên bản nghiệm thu & Ghi chú hoàn tất (Bắt buộc tối thiểu 5 ký tự): *</span>';

@@ -57,16 +57,16 @@ public class VoucherKhachHangController {
         KhachHang khachHang = layKhachHangDangNhap(request);
         Long khachHangId = (khachHang != null) ? khachHang.getId() : null;
 
-        // Danh sách voucher có thể thu thập trên sàn
+        // Danh sách voucher có thể thu thập trên sàn (chỉ hiển thị voucher còn khả dụng)
         List<VoucherKhachHangDto> dsSanCo = voucherKhachHangService.layDanhSachVoucherSanCoChoKhachHang(khachHangId);
 
-        // Danh sách voucher trong ví cá nhân (nếu đã đăng nhập)
-        List<VoucherKhachHangDto> dsViCuaToi = voucherKhachHangService.layDanhSachViVoucher(khachHangId, subTab);
-        long tongVoucherKhaDung = voucherKhachHangService.demSoVoucherKhaDung(khachHangId);
+        // Ví cá nhân: chỉ hiển thị các voucher còn khả dụng & đủ điều kiện dùng (ẩn mã đã dùng, hết hạn, hết lượt, tạm ngưng)
+        List<VoucherKhachHangDto> dsViCuaToi = voucherKhachHangService.layDanhSachViVoucher(khachHangId, "KHA_DUNG");
+        long tongVoucherKhaDung = dsViCuaToi.size();
 
         model.addAttribute("khachHangDangNhap", khachHang);
         model.addAttribute("tabHienTai", tab);
-        model.addAttribute("subTabHienTai", subTab);
+        model.addAttribute("subTabHienTai", "KHA_DUNG");
         model.addAttribute("dsSanCo", dsSanCo);
         model.addAttribute("dsViCuaToi", dsViCuaToi);
         model.addAttribute("tongVoucherKhaDung", tongVoucherKhaDung);
@@ -255,7 +255,11 @@ public class VoucherKhachHangController {
     @GetMapping("/khach-hang/api/voucher/vi-voucher")
     @ResponseBody
     @Operation(summary = "Lấy danh sách Voucher khả dụng trong ví của khách hàng (US27)")
-    public ResponseEntity<?> layDanhSachViVoucherApi(HttpServletRequest request) {
+    public ResponseEntity<?> layDanhSachViVoucherApi(
+            @RequestParam(name = "tongTienHang", required = false) BigDecimal tongTienHang,
+            @RequestParam(name = "tinhThanh", required = false) String tinhThanh,
+            @RequestParam(name = "laCod", required = false, defaultValue = "true") boolean laCod,
+            HttpServletRequest request) {
         KhachHang khachHang = layKhachHangDangNhap(request);
         if (khachHang == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
@@ -263,7 +267,14 @@ public class VoucherKhachHangController {
             );
         }
 
-        List<VoucherKhachHangDto> danhSach = voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG");
+        List<VoucherKhachHangDto> danhSach;
+        if (tongTienHang != null) {
+            PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
+            danhSach = voucherKhachHangService.layDanhSachViVoucherKhaDungChoDonHang(
+                    khachHang.getId(), tongTienHang, phiShip.isDaCoDiaChi(), phiShip.getTongPhi());
+        } else {
+            danhSach = voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG");
+        }
         return ResponseEntity.ok(danhSach);
     }
 

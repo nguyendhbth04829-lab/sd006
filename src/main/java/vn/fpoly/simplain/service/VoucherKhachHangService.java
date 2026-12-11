@@ -467,22 +467,27 @@ public class VoucherKhachHangService {
         }
 
         for (MaGiamGia m : danhSachVoucher) {
+            boolean chuaBatDau = m.getNgayBatDau() != null && now.isBefore(m.getNgayBatDau());
+            boolean hetLuotSan = m.isHetLuot() || m.isHetNganSach();
+            if (chuaBatDau || hetLuotSan) {
+                continue;
+            }
             boolean daLuu = setVoucherDaLuu.contains(m.getId());
-            boolean hetLuot = m.isHetLuot() || m.isHetNganSach();
-            // Đã dùng mã này: còn lượt (gioiHanMoiUser) thì được thu thập lại, hết lượt thì khóa nút
+            // Đã dùng hết lượt cho phép của riêng khách hàng thì không hiển thị nữa
             boolean daDungHetLuot = false;
             if (!daLuu && khachHangId != null && setVoucherDaDung.contains(m.getId())) {
                 int gioiHan = m.getGioiHanMoiUser() != null ? m.getGioiHanMoiUser() : 1;
                 daDungHetLuot = donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHangId, m.getId()) >= gioiHan;
             }
-            hetLuot = hetLuot || daDungHetLuot;
+            if (daDungHetLuot) {
+                continue;
+            }
 
             String badgeClass = daLuu
                     ? "bg-blue-50 text-blue-700 border border-blue-200"
-                    : (daDungHetLuot ? "bg-neutral-100 text-neutral-600 border border-neutral-200"
-                    : (hetLuot ? "bg-rose-50 text-rose-600 border border-rose-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"));
+                    : "bg-emerald-50 text-emerald-700 border border-emerald-200";
 
-            String label = daLuu ? "Đã lưu trong ví" : (daDungHetLuot ? "Bạn đã dùng" : (hetLuot ? "Hết lượt" : "Sẵn sàng thu thập"));
+            String label = daLuu ? "Đã lưu trong ví" : "Sẵn sàng thu thập";
 
             ketQua.add(VoucherKhachHangDto.builder()
                     .id(m.getId())
@@ -501,8 +506,8 @@ public class VoucherKhachHangService {
                     .moTa(m.getMoTa())
                     .daThuThap(daLuu)
                     .daSuDung(false)
-                    .khaDung(!hetLuot)
-                    .trangThaiHienThi(daLuu ? "DA_THU_THAP" : (daDungHetLuot ? "DA_DUNG_HET" : (hetLuot ? "HET_LUOT" : "SAN_CO")))
+                    .khaDung(true)
+                    .trangThaiHienThi(daLuu ? "DA_THU_THAP" : "SAN_CO")
                     .trangThaiLabel(label)
                     .trangThaiBadgeClass(badgeClass)
                     .dieuKienApDung(taoMoTaDieuKien(m))
@@ -552,6 +557,14 @@ public class VoucherKhachHangService {
      * - Đưa voucher trong ví khách về trạng thái chưa sử dụng.
      */
     @Transactional
+    public void hoanLuotSuDungVoucherKhiHuyDon(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
+        hoanLuotSuDungVoucher(voucherId, khachHangId, tienGiam);
+    }
+
+    /**
+     * Trả lại lượt dùng voucher khi đơn bị hủy, giao thất bại hoặc trả hàng (US5.02 / US5.03 - Tiêu chí 3).
+     */
+    @Transactional
     public void hoanLuotSuDungVoucher(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
         if (voucherId == null) return;
 
@@ -563,8 +576,8 @@ public class VoucherKhachHangService {
                 BigDecimal nsHienTai = (voucher.getNganSachDaDung() != null) ? voucher.getNganSachDaDung() : BigDecimal.ZERO;
                 voucher.setNganSachDaDung(nsHienTai.subtract(tienGiam).max(BigDecimal.ZERO));
             }
-            maGiamGiaRepository.save(voucher);
-            log.info("Hoàn lượt dùng voucher [{}]: Lượt dùng còn={}, Ngân sách đã dùng còn={}",
+            maGiamGiaRepository.saveAndFlush(voucher);
+            log.info("Hoàn lượt dùng voucher [{}] do hủy/hoàn đơn: Lượt dùng còn={}, Ngân sách đã dùng={}",
                     voucher.getMaCode(), voucher.getSoLuongDaDung(), voucher.getNganSachDaDung());
         });
 
@@ -573,10 +586,25 @@ public class VoucherKhachHangService {
                     .ifPresent(vsh -> {
                         vsh.setDaSuDung(false);
                         vsh.setNgaySuDung(null);
-                        voucherSoHuuRepository.save(vsh);
-                        log.info("Trả voucher_so_huu ID={} của khách hàng ID={} về CHƯA SỬ DỤNG", vsh.getId(), khachHangId);
+                        voucherSoHuuRepository.saveAndFlush(vsh);
+                        log.info("Đã hoàn voucher_so_huu ID={} về trạng thái CHƯA SỬ DỤNG cho khách #{}", vsh.getId(), khachHangId);
                     });
         }
+    }
+
+    /**
+     * Lấy danh sách voucher trong ví của khách đang khả dụng VÀ đủ điều kiện áp dụng cho đơn hàng hiện tại.
+     */
+    @Transactional(readOnly = true)
+    public List<VoucherKhachHangDto> layDanhSachViVoucherKhaDungChoDonHang(
+            Long khachHangId, BigDecimal tongTienHang, boolean daCoDiaChi, BigDecimal phiVanChuyen) {
+        List<VoucherKhachHangDto> khaDung = layDanhSachViVoucher(khachHangId, "KHA_DUNG");
+        if (tongTienHang == null) {
+            return khaDung;
+        }
+        return khaDung.stream()
+                .filter(dto -> kiemTraVoucherOnline(dto.getMaCode(), tongTienHang, khachHangId, daCoDiaChi, phiVanChuyen).isHopLe())
+                .toList();
     }
 
     /**
@@ -585,9 +613,7 @@ public class VoucherKhachHangService {
     @Transactional(readOnly = true)
     public long demSoVoucherKhaDung(Long khachHangId) {
         if (khachHangId == null) return 0;
-        return voucherSoHuuRepository.layDanhSachChuaSuDung(khachHangId).stream()
-                .filter(VoucherSoHuu::isKhaDung)
-                .count();
+        return layDanhSachViVoucher(khachHangId, "KHA_DUNG").size();
     }
 
     private String taoMoTaDieuKien(MaGiamGia m) {
@@ -596,14 +622,22 @@ public class VoucherKhachHangService {
 
     /** Mô tả điều kiện sinh tự động từ số liệu thật của voucher (luôn khớp với số tiền giảm thực tế). */
     public static String moTaDieuKien(MaGiamGia m) {
+        boolean laFreeship = laVoucherVanChuyen(m);
         StringBuilder sb = new StringBuilder();
         if ("PERCENT".equalsIgnoreCase(m.getLoaiGiamGia())) {
             sb.append("Giảm ").append(m.getGiaTriGiam().stripTrailingZeros().toPlainString()).append("%");
+            if (laFreeship) {
+                sb.append(" phí vận chuyển");
+            }
             if (m.getGiamToiDa() != null && m.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0) {
                 sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), " (tối đa %,d đ)", m.getGiamToiDa().longValue()));
             }
         } else {
-            sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Giảm trực tiếp %,d đ", m.getGiaTriGiam().longValue()));
+            if (laFreeship) {
+                sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Giảm %,d đ phí vận chuyển", m.getGiaTriGiam().longValue()));
+            } else {
+                sb.append(String.format(java.util.Locale.forLanguageTag("vi-VN"), "Giảm trực tiếp %,d đ", m.getGiaTriGiam().longValue()));
+            }
         }
 
         if (m.getGiaTriDonToiThieu() != null && m.getGiaTriDonToiThieu().compareTo(BigDecimal.ZERO) > 0) {
@@ -614,8 +648,14 @@ public class VoucherKhachHangService {
         return sb.toString();
     }
 
+    /** Nhận biết mã giảm phí vận chuyển của một voucher (theo mã/tên, không có cột riêng trong CSDL). */
+    public static boolean laVoucherVanChuyen(MaGiamGia voucher) {
+        if (voucher == null) return false;
+        return laVoucherVanChuyen(voucher.getMaCode(), voucher.getTenVoucher());
+    }
+
     /**
-     * Bảng ma_giam_gia chưa có cột "loại áp dụng", nên mã giảm phí vận chuyển được nhận biết theo mã/tên
+     * Bảng ma_giam_gia không có cột "loại áp dụng", nên mã giảm phí vận chuyển được nhận biết theo mã/tên
      * (vd. FREESHIP30K - "Miễn phí vận chuyển 30K").
      */
     public static boolean laVoucherVanChuyen(String maCode, String tenVoucher) {

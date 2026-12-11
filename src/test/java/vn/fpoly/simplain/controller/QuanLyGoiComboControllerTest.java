@@ -381,4 +381,40 @@ class QuanLyGoiComboControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.tonTai", is(false)));
     }
+
+    @Test
+    @DisplayName("TC16: Form Gói Combo có đầy đủ bộ lọc và giao diện chọn sản phẩm kiểu POS")
+    void testFormTaoMoiCombo_CoDuLieuLocVaGiaoDienPos() throws Exception {
+        mockMvc.perform(get("/admin/combo/tao-moi"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc", "danhSachFormDang"))
+                .andExpect(content().string(containsString("modalChonSanPhamCombo")))
+                .andExpect(content().string(containsString("inputModalSearchCombo")))
+                .andExpect(content().string(containsString("gridModalSpCombo")))
+                .andExpect(content().string(containsString("filterMauSacCombo")))
+                .andExpect(content().string(containsString("filterKichThuocCombo")))
+                .andExpect(content().string(containsString("filterFormDangCombo")))
+                .andExpect(content().string(containsString("filterMucGiaCombo")))
+                .andExpect(content().string(containsString("filterTonKhoCombo")));
+    }
+
+    @Test
+    @DisplayName("TC17: API tìm kiếm sản phẩm cho Gói Combo hỗ trợ tìm kiếm không dấu và lọc chi tiết")
+    void testApiTimKiemSanPhamChoCombo() throws Exception {
+        SanPham spTarget = danhSachSanPhamTest.stream()
+                .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
+                .findFirst()
+                .orElseThrow();
+
+        mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
+                        .param("q", spTarget.getMaSanPham()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].id", hasItem(spTarget.getId().intValue())));
+
+        mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
+                        .param("q", spTarget.getMaSanPham())
+                        .param("giaTu", "99999999"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+    }
 }

@@ -9,7 +9,7 @@
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
-        body {
+        body { 
             font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
@@ -81,7 +81,7 @@
         <!-- 3. KHỐI TÌM KIẾM VÀ BỘ LỌC (FORM CHUẨN) -->
         <div class="bg-white p-4 rounded border border-neutral-200">
             <form th:action="@{/admin/giao-dich-thanh-toan/hien-thi}" method="GET" class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-end">
-
+                
                 <!-- Tìm kiếm từ khóa -->
                 <div class="sm:col-span-5">
                     <label class="block text-xs font-bold text-slate-600 mb-2">
@@ -146,7 +146,7 @@
 
         <!-- 4. BẢNG DANH SÁCH GIAO DỊCH THANH TOÁN (TABLE CHUẨN) -->
         <div class="bg-white rounded border border-neutral-200 overflow-hidden">
-
+            
             <div class="overflow-x-auto">
                 <table class="w-full text-left text-xs text-slate-700">
                     <thead class="bg-slate-50 text-xs font-semibold text-slate-500 border-b border-slate-200">
@@ -163,10 +163,10 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100">
-
+                        
                         <!-- Lặp qua danh sách giao dịch -->
                         <tr th:each="gd, stat : ${trangGiaoDich.content}" class="hover:bg-neutral-50 transition">
-
+                            
                             <td class="py-4 px-4 text-center font-mono text-slate-400 font-bold"
                                 th:text="${stat.count + (currentPage * pageSize)}">1</td>
 
@@ -182,10 +182,12 @@
 
                             <td class="py-4 px-4">
                                 <span class="inline-flex items-center gap-2 font-semibold text-slate-800">
+                                    <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'SHOPEE') or gd.phuongThucThanhToan.loaiCong == 'SHOPEEPAY'}" class="fa-solid fa-wallet text-[#EE4D2D]"></i>
+                                    <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'QR_PAY') or gd.phuongThucThanhToan.loaiCong == 'VIETQR'}" class="fa-solid fa-qrcode text-[#005BAA]"></i>
                                     <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'VNPAY')}" class="fa-solid fa-qrcode text-neutral-500"></i>
                                     <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'MOMO')}" class="fa-solid fa-wallet text-neutral-500"></i>
-                                    <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'COD')}" class="fa-solid fa-money-bill-wave text-emerald-600"></i>
-                                    <span th:text="${gd.phuongThucThanhToan.tenPhuongThuc}">VNPay</span>
+                                    <i th:if="${#strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'COD') or #strings.contains(gd.phuongThucThanhToan.maPhuongThuc, 'TIEN_MAT')}" class="fa-solid fa-money-bill-wave text-emerald-600"></i>
+                                    <span th:text="${gd.phuongThucThanhToan.tenPhuongThuc}">QR Pay</span>
                                 </span>
                             </td>
 
@@ -271,7 +273,7 @@
     <!-- MODAL XEM CHI TIẾT BIÊN NHẬN GIAO DỊCH (BỎ PHẦN JSON THÔ) -->
     <div id="modalGiaoDich" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4">
         <div class="bg-white rounded-lg border border-slate-200 max-w-lg w-full p-6 space-y-4">
-
+            
             <div class="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div class="flex items-center gap-2">
                     <div>

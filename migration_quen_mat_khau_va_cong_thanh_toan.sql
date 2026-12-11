@@ -24,7 +24,7 @@ GO
 
 -- 2. Thêm cột loai_cong vào bảng phuong_thuc_thanh_toan nếu chưa có
 IF NOT EXISTS (
-    SELECT * FROM sys.columns
+    SELECT * FROM sys.columns 
     WHERE object_id = OBJECT_ID('phuong_thuc_thanh_toan') AND name = 'loai_cong'
 )
 BEGIN

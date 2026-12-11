@@ -107,9 +107,9 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
 
     /**
      * Đếm số đơn hàng hợp lệ mà khách hàng đã áp dụng mã giảm giá này (US27).
-     * Loại trừ đơn đã hủy / giao thất bại (đã được hoàn lượt voucher) để khách hàng có thể dùng lại voucher.
+     * Loại trừ các đơn không hoàn thành (đã hủy, giao thất bại, hàng thất lạc, đã trả hàng) để khách hàng có thể dùng lại voucher.
      */
-    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai NOT IN ('DA_HUY', 'GIAO_THAT_BAI'))")
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai NOT IN ('DA_HUY', 'GIAO_THAT_BAI', 'HANG_THAT_LAC', 'DA_TRA_HANG'))")
     long demSoDonApDungVoucherCuaKhachHang(@Param("khachHangId") Long khachHangId, @Param("maGiamGiaId") Long maGiamGiaId);
 
     /**
@@ -324,7 +324,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            "WHERE d.trangThaiDonHang.maTrangThai = 'CHO_XAC_NHAN' " +
            "AND (d.loaiDonHang IS NULL OR UPPER(d.loaiDonHang) <> 'TAI_QUAY') " +
            "AND (d.trangThaiThanhToan IS NULL OR UPPER(d.trangThaiThanhToan) <> 'DA_THANH_TOAN') " +
-           "AND (p.laTrucTuyen = true OR UPPER(COALESCE(p.loaiCong, '')) IN ('VNPAY', 'MOMO', 'ZALOPAY', 'VIETQR')) " +
+           "AND (p.laTrucTuyen = true OR UPPER(COALESCE(p.loaiCong, '')) IN ('VNPAY', 'MOMO', 'ZALOPAY', 'VIETQR', 'SHOPEEPAY', 'QR_PAY')) " +
            "AND UPPER(COALESCE(p.maPhuongThuc, '')) NOT IN ('COD', 'TIEN_MAT', 'TAI_QUAY') " +
            "AND d.ngayTao IS NOT NULL AND d.ngayTao <= :mocHetHan")
     List<Long> timIdDonThanhToanTruocQuaHan(@Param("mocHetHan") LocalDateTime mocHetHan);

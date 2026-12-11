@@ -65,6 +65,7 @@
                 <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
                 <span th:text="${thongBaoLoiDashboard}">Dữ liệu đơn hàng chưa hợp lệ!</span>
             </div>
+            <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
         <div th:if="${thongBaoTuChoiQuyen}" class="no-print bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">

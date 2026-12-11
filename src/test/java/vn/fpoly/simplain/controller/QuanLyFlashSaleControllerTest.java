@@ -436,4 +436,39 @@ class QuanLyFlashSaleControllerTest {
                 .andExpect(jsonPath("$.tonKhoHienTai", is(50)))
                 .andExpect(jsonPath("$.giaBanGoc", is(250000.0)));
     }
+
+    @Test
+    @DisplayName("TC16: Form Flash Sale có đầy đủ dữ liệu lọc và giao diện chọn biến thể kiểu POS")
+    void testFormTaoMoi_CoDuLieuLocVaGiaoDienPos() throws Exception {
+        mockMvc.perform(get("/admin/flash-sale/tao-moi"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc"))
+                .andExpect(content().string(containsString("inputModalSearchFs")))
+                .andExpect(content().string(containsString("gridModalSkuFs")))
+                .andExpect(content().string(containsString("filterMauSacFs")))
+                .andExpect(content().string(containsString("filterKichThuocFs")))
+                .andExpect(content().string(containsString("filterMucGiaFs")))
+                .andExpect(content().string(containsString("filterTonKhoFs")));
+    }
+
+    @Test
+    @DisplayName("TC17: API tìm kiếm biến thể Flash Sale kiểu POS hỗ trợ tìm không dấu và lọc đầy đủ")
+    void testApiTimKiemBienTheChoFlashSale() throws Exception {
+        // Tìm theo SKU của bienTheTest1 với màu sắc, kích thước, khoảng giá phù hợp (tồn 50 -> khớp TU_10, không khớp SAP_HET)
+        mockMvc.perform(get("/admin/flash-sale/api/tim-kiem-bien-the")
+                        .param("q", bienTheTest1.getMaSku())
+                        .param("maMauSacId", String.valueOf(bienTheTest1.getMaMauSacId()))
+                        .param("maKichThuocId", String.valueOf(bienTheTest1.getMaKichThuocId()))
+                        .param("giaTu", "200000")
+                        .param("giaDen", "300000")
+                        .param("tonKho", "TU_10"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", hasItem(bienTheTest1.getId().intValue())));
+
+        mockMvc.perform(get("/admin/flash-sale/api/tim-kiem-bien-the")
+                        .param("q", bienTheTest1.getMaSku())
+                        .param("tonKho", "SAP_HET"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", not(hasItem(bienTheTest1.getId().intValue()))));
+    }
 }

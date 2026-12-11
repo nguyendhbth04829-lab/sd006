@@ -12,8 +12,10 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.HoiVienResponse;
 import vn.fpoly.simplain.entity.DonHang;
+import vn.fpoly.simplain.entity.GiaoDichThanhToan;
 import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.repository.DonHangRepository;
+import vn.fpoly.simplain.repository.GiaoDichThanhToanRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 
@@ -35,6 +37,7 @@ public class QuanLyKhachHangController {
 
     private final KhachHangRepository khachHangRepository;
     private final DonHangRepository donHangRepository;
+    private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final PasswordEncoder passwordEncoder;
 
@@ -257,9 +260,33 @@ public class QuanLyKhachHangController {
             item.put("tongTien", dh.getTongThanhToan());
             item.put("loaiDonHang", dh.getLoaiDonHang() != null ? dh.getLoaiDonHang() : "ONLINE");
             item.put("tenTrangThai", dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getTenTrangThai() : "Đang xử lý");
+            item.put("tenPhuongThuc", dh.getPhuongThucThanhToan() != null ? dh.getPhuongThucThanhToan().getTenPhuongThuc() : "--");
+            item.put("maPhuongThuc", dh.getPhuongThucThanhToan() != null ? dh.getPhuongThucThanhToan().getMaPhuongThuc() : "");
+            item.put("loaiCong", dh.getPhuongThucThanhToan() != null ? dh.getPhuongThucThanhToan().getLoaiCong() : "");
+            item.put("trangThaiThanhToan", dh.getTrangThaiThanhToan() != null ? dh.getTrangThaiThanhToan() : "CHUA_THANH_TOAN");
+            item.put("daThanhToan", dh.isDaThanhToan());
             donHangList.add(item);
         }
         data.put("danhSachDonHang", donHangList);
+
+        // Lịch sử giao dịch thanh toán gắn với khách hàng (liên kết cổng QR Pay / ShopeePay / ...)
+        List<GiaoDichThanhToan> topGiaoDich = giaoDichThanhToanRepository.findTop10ByDonHangKhachHangIdOrderByIdDesc(kh.getId());
+        List<Map<String, Object>> giaoDichList = new ArrayList<>();
+        for (GiaoDichThanhToan gd : topGiaoDich) {
+            Map<String, Object> gdItem = new HashMap<>();
+            gdItem.put("id", gd.getId());
+            gdItem.put("maGiaoDichNoiBo", gd.getMaGiaoDichNoiBo());
+            gdItem.put("maGiaoDichCong", gd.getMaGiaoDichCong() != null ? gd.getMaGiaoDichCong() : "---");
+            gdItem.put("maDonHang", gd.getDonHang() != null ? gd.getDonHang().getMaDonHang() : "---");
+            gdItem.put("tenPhuongThuc", gd.getPhuongThucThanhToan() != null ? gd.getPhuongThucThanhToan().getTenPhuongThuc() : "--");
+            gdItem.put("maPhuongThuc", gd.getPhuongThucThanhToan() != null ? gd.getPhuongThucThanhToan().getMaPhuongThuc() : "");
+            gdItem.put("loaiCong", gd.getPhuongThucThanhToan() != null ? gd.getPhuongThucThanhToan().getLoaiCong() : "");
+            gdItem.put("soTien", gd.getSoTien());
+            gdItem.put("trangThai", gd.getTrangThai());
+            gdItem.put("ngayTao", gd.getNgayTao() != null ? gd.getNgayTao().toString() : "--");
+            giaoDichList.add(gdItem);
+        }
+        data.put("danhSachGiaoDich", giaoDichList);
 
         return ResponseEntity.ok(data);
     }

@@ -83,7 +83,22 @@ public class VaiTroService {
     }
 
     /**
-     * Thêm mới vai trò vào hệ thống.
+     * Chỉ các vai trò thuộc nhóm Nhân viên (không phải ADMIN toàn quyền cố định và không phải Khách hàng) mới được phân quyền.
+     */
+    public static boolean laVaiTroChiDuocPhanQuyenChoNhanVien(String maVaiTro) {
+        if (maVaiTro == null || maVaiTro.isBlank()) {
+            return false;
+        }
+        String ma = maVaiTro.trim().toUpperCase();
+        return !("ADMIN".equals(ma)
+                || "KHACH_HANG".equals(ma)
+                || "CUSTOMER".equals(ma)
+                || "USER".equals(ma)
+                || "GUEST".equals(ma));
+    }
+
+    /**
+     * Thêm mới vai trò nhân viên vào hệ thống.
      *
      * @param request dữ liệu vai trò
      * @return VaiTro sau khi lưu
@@ -91,6 +106,10 @@ public class VaiTroService {
     @Transactional
     public VaiTro them(VaiTroRequest request) {
         String ma = request.getMaVaiTro().trim().toUpperCase();
+
+        if (!"ADMIN".equalsIgnoreCase(ma) && !laVaiTroChiDuocPhanQuyenChoNhanVien(ma)) {
+            throw new IllegalArgumentException("Chỉ cho phép tạo và phân quyền đối với vai trò Nhân viên quản trị!");
+        }
 
         // Kiểm tra trùng mã vai trò
         if (vaiTroRepository.existsByMaVaiTro(ma)) {
@@ -136,6 +155,15 @@ public class VaiTroService {
         }
         if (laAdmin && request.getTrangThai() != null && request.getTrangThai() == 0) {
             throw new IllegalStateException("Không thể vô hiệu hóa vai trò Quản trị viên (ADMIN)!");
+        }
+        if (laAdmin && request.getDanhSachQuyen() != null && !request.getDanhSachQuyen().isEmpty()) {
+            var tatCaTrang = ChucNangHeThong.layTatCaMaQuyenTrang();
+            if (!new java.util.HashSet<>(request.getDanhSachQuyen()).containsAll(tatCaTrang)) {
+                throw new IllegalStateException("Hệ thống chỉ cho phép phân quyền cho vai trò Nhân viên. Vai trò Quản trị viên (ADMIN) luôn giữ toàn quyền cố định!");
+            }
+        }
+        if (!laAdmin && !laVaiTroChiDuocPhanQuyenChoNhanVien(ma)) {
+            throw new IllegalStateException("Chỉ cho phép phân quyền các trang quản trị cho vai trò Nhân viên!");
         }
 
         // Kiểm tra trùng mã vai trò với vai trò khác

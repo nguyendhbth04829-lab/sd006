@@ -352,8 +352,8 @@
 
         <!-- Sidebar Navigation Items -->
         <nav class="flex-grow min-h-0 overflow-y-auto sidebar-scroll pt-4 pb-6 px-3 space-y-5" aria-label="Menu quản trị">
-            <div class="space-y-0.5">
-                <a href="/admin/dashboard" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')}"
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD') or quyenSet.contains('THONG_KE_DOANH_THU')}">
+                <a th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')) ? '/admin/dashboard' : '/admin/thong-ke-doanh-thu'}"
                    th:attr="aria-current=${(menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu') ? 'page' : null}"
                    th:classappend="${menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Tổng quan</span></a>
@@ -373,43 +373,50 @@
                    th:classappend="${menuActive == 'doi-tra'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-rotate-left" aria-hidden="true"></i><span>Đổi/Trả</span></a>
             </div>
-            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}">
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM') or quyenSet.contains('BIEN_THE') or quyenSet.contains('VIDEO_SAN_PHAM') or quyenSet.contains('DANH_MUC') or quyenSet.contains('MAU_SAC') or quyenSet.contains('KICH_THUOC') or quyenSet.contains('CHAT_LIEU') or quyenSet.contains('FORM_DANG') or quyenSet.contains('NHAP_HANG')}">
                 <div class="sp-nav-group">Hàng hóa</div>
-                <a href="/admin/san-pham/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM') or quyenSet.contains('BIEN_THE') or quyenSet.contains('VIDEO_SAN_PHAM')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')) ? '/admin/san-pham/hien-thi' : (quyenSet.contains('BIEN_THE') ? '/admin/bien-the/hien-thi' : '/admin/video-san-pham/hien-thi')}"
                    th:attr="aria-current=${(menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham') ? 'page' : null}"
                    th:classappend="${menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-shirt" aria-hidden="true"></i><span>Sản phẩm</span></a>
-                <a href="/admin/danh-muc/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DANH_MUC') or quyenSet.contains('MAU_SAC') or quyenSet.contains('KICH_THUOC') or quyenSet.contains('CHAT_LIEU') or quyenSet.contains('FORM_DANG')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DANH_MUC')) ? '/admin/danh-muc/hien-thi' : (quyenSet.contains('MAU_SAC') ? '/admin/mau-sac/hien-thi' : (quyenSet.contains('KICH_THUOC') ? '/admin/kich-thuoc/hien-thi' : (quyenSet.contains('CHAT_LIEU') ? '/admin/chat-lieu/hien-thi' : '/admin/form-dang/hien-thi')))}"
                    th:attr="aria-current=${(menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang') ? 'page' : null}"
                    th:classappend="${menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-tags" aria-hidden="true"></i><span>Danh mục &amp; thuộc tính</span></a>
-                <a href="/admin/nhap-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}"
+                <a href="/admin/nhap-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NHAP_HANG')}"
                    th:attr="aria-current=${menuActive == 'nhap-hang' ? 'page' : null}"
                    th:classappend="${menuActive == 'nhap-hang'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-truck-ramp-box" aria-hidden="true"></i><span>Nhập hàng</span></a>
             </div>
-            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG') or quyenSet.contains('KHUYEN_MAI')}">
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG') or quyenSet.contains('DANH_GIA') or quyenSet.contains('VOUCHER') or quyenSet.contains('COMBO') or quyenSet.contains('FLASH_SALE')}">
                 <div class="sp-nav-group">Khách hàng</div>
-                <a href="/admin/khach-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG') or quyenSet.contains('DANH_GIA')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG')) ? '/admin/khach-hang/hien-thi' : '/admin/danh-gia/hien-thi'}"
                    th:attr="aria-current=${(menuActive == 'khach-hang' or menuActive == 'danh-gia') ? 'page' : null}"
                    th:classappend="${menuActive == 'khach-hang' or menuActive == 'danh-gia'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-user-group" aria-hidden="true"></i><span>Khách hàng</span></a>
-                <a href="/admin/voucher/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHUYEN_MAI')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VOUCHER') or quyenSet.contains('COMBO') or quyenSet.contains('FLASH_SALE')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VOUCHER')) ? '/admin/voucher/hien-thi' : (quyenSet.contains('COMBO') ? '/admin/combo/hien-thi' : '/admin/flash-sale/hien-thi')}"
                    th:attr="aria-current=${(menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale') ? 'page' : null}"
                    th:classappend="${menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-ticket" aria-hidden="true"></i><span>Khuyến mãi</span></a>
             </div>
-            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NOI_DUNG') or quyenSet.contains('THANH_TOAN') or quyenSet.contains('HE_THONG')}">
+            <div class="space-y-0.5" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BANNER') or quyenSet.contains('BO_SUU_TAP') or quyenSet.contains('BLOG') or quyenSet.contains('PHUONG_THUC_THANH_TOAN') or quyenSet.contains('GIAO_DICH_THANH_TOAN') or quyenSet.contains('NHAN_VIEN') or quyenSet.contains('VAI_TRO')}">
                 <div class="sp-nav-group">Hệ thống</div>
-                <a href="/admin/noi-dung/banner" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NOI_DUNG')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BANNER') or quyenSet.contains('BO_SUU_TAP') or quyenSet.contains('BLOG')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BANNER')) ? '/admin/noi-dung/banner' : (quyenSet.contains('BO_SUU_TAP') ? '/admin/bo-suu-tap/hien-thi' : '/admin/noi-dung/blog')}"
                    th:attr="aria-current=${(menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung') ? 'page' : null}"
                    th:classappend="${menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-image" aria-hidden="true"></i><span>Nội dung</span></a>
-                <a href="/admin/phuong-thuc-thanh-toan/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('THANH_TOAN')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('PHUONG_THUC_THANH_TOAN') or quyenSet.contains('GIAO_DICH_THANH_TOAN')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('PHUONG_THUC_THANH_TOAN')) ? '/admin/phuong-thuc-thanh-toan/hien-thi' : '/admin/giao-dich-thanh-toan/hien-thi'}"
                    th:attr="aria-current=${(menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan') ? 'page' : null}"
                    th:classappend="${menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-credit-card" aria-hidden="true"></i><span>Thanh toán</span></a>
-                <a href="/admin/nhan-vien/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('HE_THONG')}"
+                <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NHAN_VIEN') or quyenSet.contains('VAI_TRO')}"
+                   th:href="${(quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NHAN_VIEN')) ? '/admin/nhan-vien/hien-thi' : '/admin/vai-tro/hien-thi'}"
                    th:attr="aria-current=${(menuActive == 'nhan-vien' or menuActive == 'vai-tro') ? 'page' : null}"
                    th:classappend="${menuActive == 'nhan-vien' or menuActive == 'vai-tro'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-id-badge" aria-hidden="true"></i><span>Nhân sự</span></a>
@@ -603,51 +610,58 @@
     </header>
 
     <!-- Thanh tab con -->
+    <nav th:if="${menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
+        <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')}" href="/admin/dashboard" th:attr="aria-current=${menuActive == 'dashboard' ? 'page' : null}" th:classappend="${menuActive == 'dashboard'} ? 'is-active' : ''" class="sp-subtab">Dashboard Tổng quan</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('THONG_KE_DOANH_THU')}" href="/admin/thong-ke-doanh-thu" th:attr="aria-current=${menuActive == 'thong-ke-doanh-thu' ? 'page' : null}" th:classappend="${menuActive == 'thong-ke-doanh-thu'} ? 'is-active' : ''" class="sp-subtab">Thống kê doanh thu</a>
+        </div>
+    </nav>
     <nav th:if="${menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/san-pham/hien-thi" th:attr="aria-current=${(menuActive == 'san-pham' or menuActive == 'bien-the') ? 'page' : null}" th:classappend="${menuActive == 'san-pham' or menuActive == 'bien-the'} ? 'is-active' : ''" class="sp-subtab">Sản phẩm</a>
-            <a href="/admin/video-san-pham/hien-thi" th:attr="aria-current=${menuActive == 'video-san-pham' ? 'page' : null}" th:classappend="${menuActive == 'video-san-pham'} ? 'is-active' : ''" class="sp-subtab">Video sản phẩm</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}" href="/admin/san-pham/hien-thi" th:attr="aria-current=${menuActive == 'san-pham' ? 'page' : null}" th:classappend="${menuActive == 'san-pham'} ? 'is-active' : ''" class="sp-subtab">Sản phẩm</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BIEN_THE')}" href="/admin/bien-the/hien-thi" th:attr="aria-current=${menuActive == 'bien-the' ? 'page' : null}" th:classappend="${menuActive == 'bien-the'} ? 'is-active' : ''" class="sp-subtab">Biến thể SKU</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VIDEO_SAN_PHAM')}" href="/admin/video-san-pham/hien-thi" th:attr="aria-current=${menuActive == 'video-san-pham' ? 'page' : null}" th:classappend="${menuActive == 'video-san-pham'} ? 'is-active' : ''" class="sp-subtab">Video sản phẩm</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'danh-muc' or menuActive == 'mau-sac' or menuActive == 'kich-thuoc' or menuActive == 'chat-lieu' or menuActive == 'form-dang'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/danh-muc/hien-thi" th:attr="aria-current=${menuActive == 'danh-muc' ? 'page' : null}" th:classappend="${menuActive == 'danh-muc'} ? 'is-active' : ''" class="sp-subtab">Danh mục</a>
-            <a href="/admin/mau-sac/hien-thi" th:attr="aria-current=${menuActive == 'mau-sac' ? 'page' : null}" th:classappend="${menuActive == 'mau-sac'} ? 'is-active' : ''" class="sp-subtab">Màu sắc</a>
-            <a href="/admin/kich-thuoc/hien-thi" th:attr="aria-current=${menuActive == 'kich-thuoc' ? 'page' : null}" th:classappend="${menuActive == 'kich-thuoc'} ? 'is-active' : ''" class="sp-subtab">Kích thước</a>
-            <a href="/admin/chat-lieu/hien-thi" th:attr="aria-current=${menuActive == 'chat-lieu' ? 'page' : null}" th:classappend="${menuActive == 'chat-lieu'} ? 'is-active' : ''" class="sp-subtab">Chất liệu</a>
-            <a href="/admin/form-dang/hien-thi" th:attr="aria-current=${menuActive == 'form-dang' ? 'page' : null}" th:classappend="${menuActive == 'form-dang'} ? 'is-active' : ''" class="sp-subtab">Form dáng</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DANH_MUC')}" href="/admin/danh-muc/hien-thi" th:attr="aria-current=${menuActive == 'danh-muc' ? 'page' : null}" th:classappend="${menuActive == 'danh-muc'} ? 'is-active' : ''" class="sp-subtab">Danh mục</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('MAU_SAC')}" href="/admin/mau-sac/hien-thi" th:attr="aria-current=${menuActive == 'mau-sac' ? 'page' : null}" th:classappend="${menuActive == 'mau-sac'} ? 'is-active' : ''" class="sp-subtab">Màu sắc</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KICH_THUOC')}" href="/admin/kich-thuoc/hien-thi" th:attr="aria-current=${menuActive == 'kich-thuoc' ? 'page' : null}" th:classappend="${menuActive == 'kich-thuoc'} ? 'is-active' : ''" class="sp-subtab">Kích thước</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('CHAT_LIEU')}" href="/admin/chat-lieu/hien-thi" th:attr="aria-current=${menuActive == 'chat-lieu' ? 'page' : null}" th:classappend="${menuActive == 'chat-lieu'} ? 'is-active' : ''" class="sp-subtab">Chất liệu</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('FORM_DANG')}" href="/admin/form-dang/hien-thi" th:attr="aria-current=${menuActive == 'form-dang' ? 'page' : null}" th:classappend="${menuActive == 'form-dang'} ? 'is-active' : ''" class="sp-subtab">Form dáng</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'khach-hang' or menuActive == 'danh-gia'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/khach-hang/hien-thi" th:attr="aria-current=${menuActive == 'khach-hang' ? 'page' : null}" th:classappend="${menuActive == 'khach-hang'} ? 'is-active' : ''" class="sp-subtab">Khách hàng</a>
-            <a href="/admin/danh-gia/hien-thi" th:attr="aria-current=${menuActive == 'danh-gia' ? 'page' : null}" th:classappend="${menuActive == 'danh-gia'} ? 'is-active' : ''" class="sp-subtab">Đánh giá</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('KHACH_HANG')}" href="/admin/khach-hang/hien-thi" th:attr="aria-current=${menuActive == 'khach-hang' ? 'page' : null}" th:classappend="${menuActive == 'khach-hang'} ? 'is-active' : ''" class="sp-subtab">Khách hàng</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DANH_GIA')}" href="/admin/danh-gia/hien-thi" th:attr="aria-current=${menuActive == 'danh-gia' ? 'page' : null}" th:classappend="${menuActive == 'danh-gia'} ? 'is-active' : ''" class="sp-subtab">Đánh giá</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'voucher' or menuActive == 'combo' or menuActive == 'flash-sale'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/voucher/hien-thi" th:attr="aria-current=${menuActive == 'voucher' ? 'page' : null}" th:classappend="${menuActive == 'voucher'} ? 'is-active' : ''" class="sp-subtab">Voucher</a>
-            <a href="/admin/combo/hien-thi" th:attr="aria-current=${menuActive == 'combo' ? 'page' : null}" th:classappend="${menuActive == 'combo'} ? 'is-active' : ''" class="sp-subtab">Combo</a>
-            <a href="/admin/flash-sale/hien-thi" th:attr="aria-current=${menuActive == 'flash-sale' ? 'page' : null}" th:classappend="${menuActive == 'flash-sale'} ? 'is-active' : ''" class="sp-subtab">Flash sale</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VOUCHER')}" href="/admin/voucher/hien-thi" th:attr="aria-current=${menuActive == 'voucher' ? 'page' : null}" th:classappend="${menuActive == 'voucher'} ? 'is-active' : ''" class="sp-subtab">Voucher</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('COMBO')}" href="/admin/combo/hien-thi" th:attr="aria-current=${menuActive == 'combo' ? 'page' : null}" th:classappend="${menuActive == 'combo'} ? 'is-active' : ''" class="sp-subtab">Combo</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('FLASH_SALE')}" href="/admin/flash-sale/hien-thi" th:attr="aria-current=${menuActive == 'flash-sale' ? 'page' : null}" th:classappend="${menuActive == 'flash-sale'} ? 'is-active' : ''" class="sp-subtab">Flash sale</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'bo-suu-tap' or menuActive == 'banner' or menuActive == 'blog' or menuActive == 'noi-dung'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/noi-dung/banner" th:attr="aria-current=${menuActive == 'banner' ? 'page' : null}" th:classappend="${menuActive == 'banner'} ? 'is-active' : ''" class="sp-subtab">Banner</a>
-            <a href="/admin/bo-suu-tap/hien-thi" th:attr="aria-current=${menuActive == 'bo-suu-tap' ? 'page' : null}" th:classappend="${menuActive == 'bo-suu-tap'} ? 'is-active' : ''" class="sp-subtab">Bộ sưu tập</a>
-            <a href="/admin/noi-dung/blog" th:attr="aria-current=${(menuActive == 'blog' or menuActive == 'noi-dung') ? 'page' : null}" th:classappend="${menuActive == 'blog' or menuActive == 'noi-dung'} ? 'is-active' : ''" class="sp-subtab">Blog</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BANNER')}" href="/admin/noi-dung/banner" th:attr="aria-current=${menuActive == 'banner' ? 'page' : null}" th:classappend="${menuActive == 'banner'} ? 'is-active' : ''" class="sp-subtab">Banner</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BO_SUU_TAP')}" href="/admin/bo-suu-tap/hien-thi" th:attr="aria-current=${menuActive == 'bo-suu-tap' ? 'page' : null}" th:classappend="${menuActive == 'bo-suu-tap'} ? 'is-active' : ''" class="sp-subtab">Bộ sưu tập</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BLOG')}" href="/admin/noi-dung/blog" th:attr="aria-current=${(menuActive == 'blog' or menuActive == 'noi-dung') ? 'page' : null}" th:classappend="${menuActive == 'blog' or menuActive == 'noi-dung'} ? 'is-active' : ''" class="sp-subtab">Blog</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'phuong-thuc-thanh-toan' or menuActive == 'giao-dich-thanh-toan'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/phuong-thuc-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'phuong-thuc-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'phuong-thuc-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Cổng thanh toán</a>
-            <a href="/admin/giao-dich-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'giao-dich-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'giao-dich-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Lịch sử giao dịch</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('PHUONG_THUC_THANH_TOAN')}" href="/admin/phuong-thuc-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'phuong-thuc-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'phuong-thuc-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Cổng thanh toán</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('GIAO_DICH_THANH_TOAN')}" href="/admin/giao-dich-thanh-toan/hien-thi" th:attr="aria-current=${menuActive == 'giao-dich-thanh-toan' ? 'page' : null}" th:classappend="${menuActive == 'giao-dich-thanh-toan'} ? 'is-active' : ''" class="sp-subtab">Lịch sử giao dịch</a>
         </div>
     </nav>
     <nav th:if="${menuActive == 'nhan-vien' or menuActive == 'vai-tro'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a href="/admin/nhan-vien/hien-thi" th:attr="aria-current=${menuActive == 'nhan-vien' ? 'page' : null}" th:classappend="${menuActive == 'nhan-vien'} ? 'is-active' : ''" class="sp-subtab">Nhân viên</a>
-            <a href="/admin/vai-tro/hien-thi" th:attr="aria-current=${menuActive == 'vai-tro' ? 'page' : null}" th:classappend="${menuActive == 'vai-tro'} ? 'is-active' : ''" class="sp-subtab">Vai trò</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('NHAN_VIEN')}" href="/admin/nhan-vien/hien-thi" th:attr="aria-current=${menuActive == 'nhan-vien' ? 'page' : null}" th:classappend="${menuActive == 'nhan-vien'} ? 'is-active' : ''" class="sp-subtab">Nhân viên</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VAI_TRO')}" href="/admin/vai-tro/hien-thi" th:attr="aria-current=${menuActive == 'vai-tro' ? 'page' : null}" th:classappend="${menuActive == 'vai-tro'} ? 'is-active' : ''" class="sp-subtab">Vai trò</a>
         </div>
     </nav>
 

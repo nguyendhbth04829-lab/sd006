@@ -83,7 +83,7 @@ class VanDonVaKiemDinhHangLoiTest {
 
         when(donHangRepository.findById(100L)).thenReturn(Optional.of(dh));
         when(trangThaiDonHangRepository.findByMaTrangThai("HANG_THAT_LAC")).thenReturn(Optional.of(ttThatLac));
-        when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("HANG_THAT_LAC")
@@ -234,7 +234,7 @@ class VanDonVaKiemDinhHangLoiTest {
         when(donHangRepository.findById(101L)).thenReturn(Optional.of(dh));
         when(chiTietDonHangRepository.findByMaDonHangId(101L)).thenReturn(List.of(item1, item2));
         when(trangThaiDonHangRepository.findByMaTrangThai("THAT_LAC_MOT_PHAN")).thenReturn(Optional.of(ttThatLacMotPhan));
-        when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("THAT_LAC_MOT_PHAN")
@@ -289,7 +289,7 @@ class VanDonVaKiemDinhHangLoiTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> quanLyVanDonService.capNhatTrangThaiVanDon(301L, req, admin));
         assertTrue(ex.getMessage().contains("CHƯA thanh toán"));
-        verify(donHangRepository, never()).save(any(DonHang.class));
+        verify(donHangRepository, never()).saveAndFlush(any(DonHang.class));
     }
 
     @Test
@@ -314,7 +314,7 @@ class VanDonVaKiemDinhHangLoiTest {
         when(donHangRepository.findById(302L)).thenReturn(Optional.of(dhDaThanhToan));
         when(donHangRepository.findById(303L)).thenReturn(Optional.of(dhCod));
         when(trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")).thenReturn(Optional.of(ttDangXuLy));
-        when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder().maTrangThai("DANG_XU_LY").build();
         NhanVien admin = NhanVien.builder().id(1L).hoTen("Admin").build();
@@ -341,6 +341,6 @@ class VanDonVaKiemDinhHangLoiTest {
         IllegalStateException ex = assertThrows(IllegalStateException.class,
                 () -> quanLyVanDonService.xacNhanThanhToan(304L, admin));
         assertTrue(ex.getMessage().contains("cổng thanh toán tự động"));
-        verify(donHangRepository, never()).save(any(DonHang.class));
+        verify(donHangRepository, never()).saveAndFlush(any(DonHang.class));
     }
 }

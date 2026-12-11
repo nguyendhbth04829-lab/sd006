@@ -73,4 +73,10 @@ public interface ChiTietFlashSaleRepository extends JpaRepository<ChiTietFlashSa
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("UPDATE ChiTietFlashSale c SET c.soLuongDaBan = 0 WHERE c.id = :id AND c.soLuongDaBan < :soLuong")
     int datSuatFlashSaleDaBanVeKhong(@Param("id") Long id, @Param("soLuong") Integer soLuong);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE ChiTietFlashSale c " +
+           "SET c.soLuongDaBan = CASE WHEN COALESCE(c.soLuongDaBan, 0) >= :soLuong THEN COALESCE(c.soLuongDaBan, 0) - :soLuong ELSE 0 END " +
+           "WHERE c.id = :id")
+    int giamSoLuongDaBanAtomic(@Param("id") Long id, @Param("soLuong") int soLuong);
 }

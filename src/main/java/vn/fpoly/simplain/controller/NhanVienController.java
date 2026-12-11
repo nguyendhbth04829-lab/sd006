@@ -71,6 +71,9 @@ public class NhanVienController {
     @Autowired(required = false)
     private ThongKeDoanhThuService thongKeDoanhThuService;
 
+    @Autowired(required = false)
+    private vn.fpoly.simplain.service.BanHangTaiQuayService banHangTaiQuayService;
+
     @Autowired
     public NhanVienController(NhanVienService nhanVienService,
                               DashboardService dashboardService,
@@ -159,6 +162,14 @@ public class NhanVienController {
 
         try {
             XacThucNhanVienResponse xacThuc = nhanVienService.dangNhap(dangNhapRequest);
+
+            // Xóa sạch hóa đơn chờ cũ tại quầy sau khi đăng nhập thành công
+            if (banHangTaiQuayService != null) {
+                try {
+                    banHangTaiQuayService.xoaTatCaHoaDonCho();
+                } catch (Exception ignored) {
+                }
+            }
 
             // Lưu JWT token quản trị vào Cookie
             Cookie cookie = new Cookie(COOKIE_ADMIN_TOKEN, xacThuc.getToken());

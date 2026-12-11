@@ -401,23 +401,45 @@
                         </div>
                     </div>
 
-                    <!-- 3. PHƯƠNG THỨC THANH TOÁN (TIỀN MẶT / CHUYỂN KHOẢN QR) -->
+                    <!-- 3. PHƯƠNG THỨC THANH TOÁN (TIỀN MẶT / QR PAY / SHOPEEPAY) -->
                     <div class="pt-3 border-t border-neutral-200 space-y-2">
                         <label class="block text-xs font-semibold text-neutral-500">
                             Phương thức thanh toán <span class="text-red-700">*</span>
                         </label>
-                        <div class="grid grid-cols-2 gap-2" id="groupPhuongThucThanhToan">
+                        <div class="grid grid-cols-3 gap-2" id="groupPhuongThucThanhToan"
+                             th:data-qr-bank-bin="${posQrBankBin}"
+                             th:data-qr-bank-name="${posQrBankName}"
+                             th:data-qr-account="${posQrAccountNo}"
+                             th:data-qr-owner="${posQrAccountName}"
+                             th:data-qr-branch="${posQrBranch}"
+                             th:data-qr-syntax="${posQrSyntax}"
+                             th:data-qr-backup="${posQrBackupUrl}"
+                             th:data-shopee-merchant="${posShopeeMerchantName}"
+                             th:data-shopee-qr-raw="${posShopeeQrRaw}"
+                             th:data-shopee-backup="${posShopeeBackupUrl}">
                             <!-- Nút chọn Tiền mặt -->
-                            <button type="button" id="btnPtttTienMat" th:data-pttt-id="${ptttTienMatId}" onclick="chonPhuongThuc('TIEN_MAT')"
-                                    class="p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-money-bill-wave text-neutral-500 text-sm"></i>
+                            <button type="button" id="btnPtttTienMat" th:data-pttt-id="${ptttTienMatId}"
+                                    th:disabled="${ptttTienMatId == null}"
+                                    onclick="chonPhuongThuc('TIEN_MAT')"
+                                    class="p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-money-bill-wave text-emerald-600 text-sm"></i>
                                 <span>Tiền mặt</span>
                             </button>
-                            <!-- Nút chọn Chuyển khoản QR -->
-                            <button type="button" id="btnPtttChuyenKhoan" th:data-pttt-id="${ptttChuyenKhoanId}" onclick="chonPhuongThuc('CHUYEN_KHOAN')"
-                                    class="p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer">
-                                <i class="fa-solid fa-qrcode text-neutral-500 text-sm"></i>
-                                <span>Chuyển khoản QR</span>
+                            <!-- Nút chọn QR Pay (VietQR) -->
+                            <button type="button" id="btnPtttQrPay" th:data-pttt-id="${ptttQrPayId}"
+                                    th:disabled="${ptttQrPayId == null}"
+                                    onclick="chonPhuongThuc('QR_PAY')"
+                                    class="p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-qrcode text-[#005BAA] text-sm"></i>
+                                <span>QR Pay</span>
+                            </button>
+                            <!-- Nút chọn Ví ShopeePay -->
+                            <button type="button" id="btnPtttShopeePay" th:data-pttt-id="${ptttShopeePayId}"
+                                    th:disabled="${ptttShopeePayId == null}"
+                                    onclick="chonPhuongThuc('SHOPEEPAY')"
+                                    class="p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                <i class="fa-solid fa-wallet text-[#EE4D2D] text-sm"></i>
+                                <span>ShopeePay</span>
                             </button>
                         </div>
                     </div>
@@ -472,16 +494,35 @@
                         </div>
                     </div>
 
-                    <!-- Khối mã QR (khi chọn Chuyển khoản QR) -->
+                    <!-- Khối mã QR (khi chọn QR Pay hoặc ShopeePay) -->
                     <div id="boxChuyenKhoanQr" class="hidden p-3 rounded bg-neutral-50 border border-neutral-200 text-center space-y-2">
-                        <div class="text-xs font-semibold text-neutral-900 flex items-center justify-center gap-2">
+                        <div id="posQrTitle" class="text-xs font-semibold text-[#005BAA] flex items-center justify-center gap-2">
                             Quét mã VietQR để thanh toán
                         </div>
                         <div class="flex justify-center">
                             <!-- Ảnh QR Code sinh theo số tiền thanh toán -->
-                            <img loading="lazy" decoding="async" id="imgVietQr" src="" alt="VietQR" class="w-40 h-40 object-contain rounded border border-neutral-200 bg-white" />
+                            <img loading="lazy" decoding="async" id="imgVietQr" src="" alt="QR Thanh Toán"
+                                 class="w-40 h-40 object-contain rounded border border-neutral-200 bg-white" />
                         </div>
-                        <p class="text-xs text-neutral-500">Khách mở ứng dụng ngân hàng quét mã QR trên màn hình.</p>
+                        <div id="posQrInfoBox" class="text-[11px] text-neutral-700 bg-white rounded border border-neutral-200 px-2.5 py-2 text-left space-y-1">
+                            <div class="flex justify-between gap-2">
+                                <span class="text-neutral-500">Ngân hàng / Ví:</span>
+                                <span id="posQrProviderLabel" class="font-semibold text-neutral-900">VietinBank</span>
+                            </div>
+                            <div id="posQrAccountRow" class="flex justify-between gap-2">
+                                <span class="text-neutral-500">Số TK:</span>
+                                <span id="posQrAccountLabel" class="font-mono font-bold text-neutral-900">106886470388</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-neutral-500">Đơn vị nhận:</span>
+                                <span id="posQrOwnerLabel" class="font-semibold text-neutral-900">DO HUU BAO NGUYEN</span>
+                            </div>
+                            <div class="flex justify-between gap-2">
+                                <span class="text-neutral-500">Nội dung:</span>
+                                <span id="posQrContentLabel" class="font-mono font-semibold text-neutral-900">DH ...</span>
+                            </div>
+                        </div>
+                        <p id="posQrHint" class="text-xs text-neutral-500">Khách mở ứng dụng ngân hàng quét mã QR trên màn hình.</p>
                     </div>
 
                     <!-- Ghi chú hóa đơn -->
@@ -972,7 +1013,7 @@
         // State dữ liệu POS
         let danhSachHoaDonCho = [];
         let hoaDonDangChonId = null;
-        let phuongThucHienTai = 'TIEN_MAT'; // 'TIEN_MAT' hoặc 'CHUYEN_KHOAN'
+        let phuongThucHienTai = 'TIEN_MAT'; // 'TIEN_MAT', 'QR_PAY', 'SHOPEEPAY'
         let khachHangDangChon = null; // { id, hoTen, soDienThoai }
         let soDiemKhachCo = 0;
         let debounceTimer = null;
@@ -1717,8 +1758,8 @@
             const tongThanhToan = (Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos);
             document.getElementById('labelTongThanhToan').innerText = new Intl.NumberFormat('vi-VN').format(tongThanhToan) + ' đ';
 
-            // Cập nhật lại QR Code nếu đang chọn chuyển khoản
-            if (phuongThucHienTai === 'CHUYEN_KHOAN') {
+            // Cập nhật lại QR Code nếu đang chọn QR Pay hoặc ShopeePay
+            if (phuongThucHienTai === 'QR_PAY' || phuongThucHienTai === 'SHOPEEPAY') {
                 taoQrChuyenKhoan(tongThanhToan);
             }
 
@@ -1826,36 +1867,146 @@
             if (nut) nut.classList.toggle('hidden', !(Number(document.getElementById('inputTienKhachDua').value) > 0));
         }
 
-        // 13. Chọn phương thức thanh toán
+        // 13. Chọn phương thức thanh toán (Tiền mặt / QR Pay / ShopeePay)
         function chonPhuongThuc(pttt) {
             phuongThucHienTai = pttt;
             const btnTm = document.getElementById('btnPtttTienMat');
-            const btnCk = document.getElementById('btnPtttChuyenKhoan');
+            const btnQr = document.getElementById('btnPtttQrPay');
+            const btnSp = document.getElementById('btnPtttShopeePay');
             const boxTm = document.getElementById('boxTienMat');
             const boxQr = document.getElementById('boxChuyenKhoanQr');
 
+            const inactiveCls = 'p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed';
+            if (btnTm) btnTm.className = inactiveCls;
+            if (btnQr) btnQr.className = inactiveCls;
+            if (btnSp) btnSp.className = inactiveCls;
+
             if (pttt === 'TIEN_MAT') {
-                btnTm.className = 'p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
-                btnCk.className = 'p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+                if (btnTm) btnTm.className = 'p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
                 boxTm.classList.remove('hidden');
                 boxQr.classList.add('hidden');
             } else {
-                btnCk.className = 'p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
-                btnTm.className = 'p-2.5 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+                if (pttt === 'SHOPEEPAY' && btnSp) {
+                    btnSp.className = 'p-2.5 rounded border-2 border-[#EE4D2D] bg-[#FFF5F2] text-[#EE4D2D] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+                } else if (btnQr) {
+                    btnQr.className = 'p-2.5 rounded border-2 border-[#005BAA] bg-[#F0F7FF] text-[#005BAA] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+                }
                 boxTm.classList.add('hidden');
                 boxQr.classList.remove('hidden');
 
-                // Tính lại tổng tiền (đã trừ voucher, điểm Coolcash và cộng phí ship) rồi cập nhật mã VietQR
+                // Tính lại tổng tiền (đã trừ voucher, điểm Coolcash và cộng phí ship) rồi cập nhật mã QR
                 tinhToanTongTienThanhToan();
             }
+        }
+
+        function crc16CcittFalseJs(str) {
+            let crc = 0xFFFF;
+            for (let i = 0; i < str.length; i++) {
+                crc ^= (str.charCodeAt(i) & 0xFF) << 8;
+                for (let j = 0; j < 8; j++) {
+                    crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+                }
+            }
+            return crc.toString(16).toUpperCase().padStart(4, '0');
+        }
+
+        function taoChuoiEmvQrDongJs(baseEmvQr, soTien, noiDung) {
+            if (!baseEmvQr || !baseEmvQr.startsWith('000201')) return baseEmvQr || '';
+            const tags = new Map();
+            let idx = 0;
+            while (idx + 4 <= baseEmvQr.length) {
+                const tag = baseEmvQr.substring(idx, idx + 2);
+                const len = parseInt(baseEmvQr.substring(idx + 2, idx + 4), 10);
+                if (Number.isNaN(len) || len < 0 || idx + 4 + len > baseEmvQr.length) return baseEmvQr;
+                const val = baseEmvQr.substring(idx + 4, idx + 4 + len);
+                idx += 4 + len;
+                if (tag === '63' || tag === '54' || tag === '62') continue;
+                tags.set(tag, val);
+            }
+            const amountNum = Math.max(0, Math.round(Number(soTien) || 0));
+            tags.set('01', amountNum > 0 ? '12' : '11');
+            const fmtTlv = (t, v) => t + String(v.length).padStart(2, '0') + v;
+            let body = '';
+            for (const [t, v] of tags.entries()) {
+                body += fmtTlv(t, v);
+                if (t === '53' && amountNum > 0) {
+                    body += fmtTlv('54', String(amountNum));
+                }
+            }
+            if (!tags.has('53') && amountNum > 0) {
+                body += fmtTlv('54', String(amountNum));
+            }
+            const descClean = String(noiDung || '')
+                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                .replace(/[đĐ]/g, 'd')
+                .replace(/[^A-Za-z0-9 ]/g, ' ')
+                .replace(/\s+/g, ' ').trim().slice(0, 40);
+            if (descClean) {
+                body += fmtTlv('62', fmtTlv('08', descClean));
+            }
+            const beforeCrc = body + '6304';
+            return beforeCrc + crc16CcittFalseJs(beforeCrc);
         }
 
         function taoQrChuyenKhoan(soTien) {
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
             const maHdc = hdc ? hdc.maHoaDon : 'SIMPLAIN';
-            // Dùng VietQR Quick Link Demo
-            const qrUrl = `https://img.vietqr.io/image/MB-0988889999-qr_only.png?amount=${soTien}&addInfo=${encodeURIComponent('THANH TOAN ' + maHdc)}&accountName=SIMPLAIN%20STORE`;
-            document.getElementById('imgVietQr').src = qrUrl;
+            const group = document.getElementById('groupPhuongThucThanhToan');
+            const imgEl = document.getElementById('imgVietQr');
+            const titleEl = document.getElementById('posQrTitle');
+            const providerEl = document.getElementById('posQrProviderLabel');
+            const accountRow = document.getElementById('posQrAccountRow');
+            const accountEl = document.getElementById('posQrAccountLabel');
+            const ownerEl = document.getElementById('posQrOwnerLabel');
+            const contentEl = document.getElementById('posQrContentLabel');
+            const hintEl = document.getElementById('posQrHint');
+
+            if (phuongThucHienTai === 'SHOPEEPAY') {
+                const merchant = (group && group.getAttribute('data-shopee-merchant')) || 'DO HUU BAO NGUYEN';
+                const baseQr = (group && group.getAttribute('data-shopee-qr-raw')) || '';
+                const backupShopeeQr = (group && group.getAttribute('data-shopee-backup')) || '/uploads/qr-shopeepay-shop.jpg';
+                const noiDung = 'DH ' + maHdc;
+                const emvPayload = taoChuoiEmvQrDongJs(baseQr, soTien, noiDung);
+                const qrUrl = emvPayload
+                    ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(emvPayload)}`
+                    : backupShopeeQr;
+                if (imgEl) {
+                    imgEl.onerror = function() { this.onerror = null; this.src = backupShopeeQr; };
+                    imgEl.src = qrUrl;
+                }
+                if (titleEl) {
+                    titleEl.className = 'text-xs font-semibold text-[#EE4D2D] flex items-center justify-center gap-2';
+                    titleEl.innerText = 'Quét mã Ví ShopeePay tại quầy';
+                }
+                if (providerEl) providerEl.innerText = 'Ví ShopeePay';
+                if (accountRow) accountRow.classList.add('hidden');
+                if (ownerEl) ownerEl.innerText = merchant;
+                if (contentEl) contentEl.innerText = noiDung;
+                if (hintEl) hintEl.innerText = 'Khách mở app Shopee / Ví ShopeePay hoặc Ngân hàng để quét mã QR trên màn hình.';
+            } else {
+                const bankBin = (group && group.getAttribute('data-qr-bank-bin')) || '970415';
+                const bankName = (group && group.getAttribute('data-qr-bank-name')) || 'VietinBank';
+                const accountNo = (group && group.getAttribute('data-qr-account')) || '106886470388';
+                const ownerName = (group && group.getAttribute('data-qr-owner')) || 'DO HUU BAO NGUYEN';
+                const syntaxTpl = (group && group.getAttribute('data-qr-syntax')) || 'DH {maDonHang}';
+                const backupQr = (group && group.getAttribute('data-qr-backup')) || '/uploads/qr-vietinbank-shop.jpg';
+                const noiDung = syntaxTpl.replace('{maDonHang}', maHdc);
+                const qrUrl = `https://img.vietqr.io/image/${bankBin}-${accountNo}-qr_only.png?amount=${soTien}&addInfo=${encodeURIComponent(noiDung)}&accountName=${encodeURIComponent(ownerName)}`;
+                if (imgEl) {
+                    imgEl.onerror = function() { this.onerror = null; this.src = backupQr; };
+                    imgEl.src = qrUrl;
+                }
+                if (titleEl) {
+                    titleEl.className = 'text-xs font-semibold text-[#005BAA] flex items-center justify-center gap-2';
+                    titleEl.innerText = 'Quét mã QR Pay (VietQR) để thanh toán';
+                }
+                if (providerEl) providerEl.innerText = bankName;
+                if (accountRow) accountRow.classList.remove('hidden');
+                if (accountEl) accountEl.innerText = accountNo;
+                if (ownerEl) ownerEl.innerText = ownerName;
+                if (contentEl) contentEl.innerText = noiDung;
+                if (hintEl) hintEl.innerText = 'Khách mở app Ngân hàng (VietinBank / Napas 247) quét mã QR trên màn hình.';
+            }
         }
 
         let danhSachKhachHangTimDuoc = [];
@@ -2498,7 +2649,10 @@
                 return;
             }
 
-            const btnPtttEl = document.getElementById(phuongThucHienTai === 'TIEN_MAT' ? 'btnPtttTienMat' : 'btnPtttChuyenKhoan');
+            const btnId = phuongThucHienTai === 'TIEN_MAT'
+                ? 'btnPtttTienMat'
+                : (phuongThucHienTai === 'SHOPEEPAY' ? 'btnPtttShopeePay' : 'btnPtttQrPay');
+            const btnPtttEl = document.getElementById(btnId);
             const ptttIdRaw = btnPtttEl ? btnPtttEl.getAttribute('data-pttt-id') : null;
             const ptttId = ptttIdRaw ? Number(ptttIdRaw) : null;
             if (!ptttId || Number.isNaN(ptttId)) {
@@ -2591,7 +2745,9 @@
             }
 
             document.getElementById('cfPosTongThanhToan').innerText = fmt(tongThanhToan);
-            document.getElementById('cfPosPttt').innerText = (phuongThucHienTai === 'TIEN_MAT') ? 'Tiền mặt tại quầy' : 'Chuyển khoản QR';
+            document.getElementById('cfPosPttt').innerText = phuongThucHienTai === 'TIEN_MAT'
+                ? 'Tiền mặt tại quầy'
+                : (phuongThucHienTai === 'SHOPEEPAY' ? 'Ví ShopeePay' : 'QR Pay (VietQR)');
 
             const rowTm = document.getElementById('cfPosRowTienMat');
             if (phuongThucHienTai === 'TIEN_MAT') {

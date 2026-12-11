@@ -36,4 +36,5 @@ public class ChiTietSanPhamDoiTraDto {
     private String skuMoi;
     private String phanLoaiMoi; // Màu + Size
     private String hinhAnhMoiUrl;
+    private boolean laSanPhamFlashSale;
 }

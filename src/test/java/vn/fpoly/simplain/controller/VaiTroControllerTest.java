@@ -9,7 +9,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import vn.fpoly.simplain.entity.VaiTro;
+import vn.fpoly.simplain.repository.VaiTroQuyenHanRepository;
 import vn.fpoly.simplain.repository.VaiTroRepository;
+import vn.fpoly.simplain.service.VaiTroService;
+
+import java.util.List;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,6 +41,12 @@ class VaiTroControllerTest {
     @Autowired
     private VaiTroRepository vaiTroRepository;
 
+    @Autowired
+    private VaiTroQuyenHanRepository vaiTroQuyenHanRepository;
+
+    @Autowired
+    private VaiTroService vaiTroService;
+
     private final String MA_VAI_TRO_TEST = "TEST_ROLE_01";
     private final String MA_VAI_TRO_TEST_DELETE = "TEST_ROLE_FREE";
 
@@ -51,18 +61,26 @@ class VaiTroControllerTest {
     }
 
     private void donDep() {
-        vaiTroRepository.findByMaVaiTro(MA_VAI_TRO_TEST).ifPresent(vaiTroRepository::delete);
-        vaiTroRepository.findByMaVaiTro(MA_VAI_TRO_TEST_DELETE).ifPresent(vaiTroRepository::delete);
+        vaiTroRepository.findByMaVaiTro(MA_VAI_TRO_TEST).ifPresent(vt -> {
+            vaiTroQuyenHanRepository.deleteByMaVaiTroId(vt.getId());
+            vaiTroRepository.delete(vt);
+        });
+        vaiTroRepository.findByMaVaiTro(MA_VAI_TRO_TEST_DELETE).ifPresent(vt -> {
+            vaiTroQuyenHanRepository.deleteByMaVaiTroId(vt.getId());
+            vaiTroRepository.delete(vt);
+        });
     }
 
     @Test
-    @DisplayName("Hiển thị danh sách vai trò có phân trang thành công")
+    @DisplayName("Hiển thị danh sách vai trò có phân trang thành công và có nút Sửa")
     void hienThiDanhSachVaiTro_ThanhCong() throws Exception {
         mockMvc.perform(get("/admin/vai-tro/hien-thi"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/vai-tro/hien-thi"))
                 .andExpect(model().attributeExists("pageData"))
-                .andExpect(model().attributeExists("soNhanVienMap"));
+                .andExpect(model().attributeExists("soNhanVienMap"))
+                .andExpect(content().string(containsString("moModalSuaVaiTro(this)")))
+                .andExpect(content().string(containsString("<span>Sửa</span>")));
     }
 
     @Test
@@ -128,6 +146,36 @@ class VaiTroControllerTest {
 
         VaiTro updated = vaiTroRepository.findById(vt.getId()).orElseThrow();
         assertEquals("Tên Mới Đã Sửa", updated.getTenVaiTro());
+    }
+
+    @Test
+    @DisplayName("Sửa nhanh vai trò từ danh sách (giuNguyenQuyen=true) cập nhật thông tin mà không xóa mất phân quyền trang đã gán")
+    void suaNhanhVaiTro_GiuNguyenQuyenTrang() throws Exception {
+        VaiTro vt = vaiTroRepository.save(VaiTro.builder()
+                .maVaiTro(MA_VAI_TRO_TEST)
+                .tenVaiTro("Nhân viên Kho Cũ")
+                .moTa("Mô tả cũ")
+                .trangThai(1)
+                .build());
+        vaiTroService.capNhatQuyenCuaVaiTro(vt.getId(), List.of("SAN_PHAM", "NHAP_HANG"));
+
+        mockMvc.perform(post("/admin/vai-tro/sua/" + vt.getId())
+                        .param("id", String.valueOf(vt.getId()))
+                        .param("maVaiTro", MA_VAI_TRO_TEST)
+                        .param("tenVaiTro", "Nhân viên Kho Mới")
+                        .param("moTa", "Mô tả mới đã cập nhật")
+                        .param("trangThai", "1")
+                        .param("giuNguyenQuyen", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/vai-tro/hien-thi"))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        VaiTro updated = vaiTroRepository.findById(vt.getId()).orElseThrow();
+        assertEquals("Nhân viên Kho Mới", updated.getTenVaiTro());
+        assertEquals("Mô tả mới đã cập nhật", updated.getMoTa());
+        List<String> quyenSauSua = vaiTroService.layDanhSachQuyenCuaVaiTro(vt.getId());
+        assertTrue(quyenSauSua.containsAll(List.of("SAN_PHAM", "NHAP_HANG")),
+                "Sửa từ modal danh sách phải bảo toàn nguyên vẹn quyền trang đã gán");
     }
 
     @Test

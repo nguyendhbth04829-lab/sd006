@@ -68,6 +68,9 @@ application-secret.properties
 
 # --- Cong cu & file tam tren may ca nhan ---
 cloudflared.exe
+cloudflared*
+*.exe
+*.exe*
 cloudflared
 scratch/
 # Anh/video nguoi dung tai len khi chay app (bill hoan tien, RMA...): khong dua len git

@@ -53,7 +53,7 @@
                               (${hoiVien.tenHang == 'Vàng'} ? 'card-vang p-6 sm:p-7 text-white relative overflow-hidden' :
                               (${hoiVien.tenHang == 'Bạc'} ? 'card-bac p-6 sm:p-7 text-white relative overflow-hidden' :
                               'card-dong p-6 sm:p-7 text-white relative overflow-hidden'))">
-
+                    
                     <div class="relative z-10 flex flex-col justify-between h-56 sm:h-60">
                         <!-- Top Row: Logo & Tier Badge -->
                         <div class="flex items-center justify-between">
@@ -128,7 +128,7 @@
                     <div th:if="${hoiVien.chiTieuCanThemDeLenHang > 0}"
                          class="p-3 bg-amber-50 border border-amber-200 text-amber-900 text-sm flex items-center gap-2.5">
                         <span>
-                            Chi tiêu thêm <strong class="font-mono font-semibold" th:text="${#numbers.formatDecimal(hoiVien.chiTieuCanThemDeLenHang, 0, 'POINT', 0, 'COMMA')} + ' đ'">1.000.000 đ</strong>
+                            Chi tiêu thêm <strong class="font-mono font-semibold" th:text="${#numbers.formatDecimal(hoiVien.chiTieuCanThemDeLenHang, 0, 'POINT', 0, 'COMMA')} + ' đ'">1.000.000 đ</strong> 
                             để lên hạng <strong th:text="${hoiVien.tenHangTiepTheo}">Bạc</strong>.
                         </span>
                     </div>

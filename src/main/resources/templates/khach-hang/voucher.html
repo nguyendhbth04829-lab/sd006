@@ -122,23 +122,12 @@
                 </a>
             </div>
 
-            <!-- SUB-TABS TRONG VÍ CỦA TÔI -->
-            <div th:if="${tabHienTai == 'vi-cua-toi'}" class="flex items-center gap-1 text-sm">
-                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='KHA_DUNG')}"
-                   th:classappend="${subTabHienTai == 'KHA_DUNG' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
-                   class="px-3 py-1.5 border-b-2 transition">
-                    Khả dụng
-                </a>
-                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='DA_DUNG')}"
-                   th:classappend="${subTabHienTai == 'DA_DUNG' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
-                   class="px-3 py-1.5 border-b-2 transition">
-                    Đã dùng
-                </a>
-                <a th:href="@{/khach-hang/voucher(tab='vi-cua-toi', subTab='HET_HAN')}"
-                   th:classappend="${subTabHienTai == 'HET_HAN' ? 'text-neutral-900 font-semibold border-neutral-900' : 'text-neutral-700 hover:text-neutral-900 border-transparent'}"
-                   class="px-3 py-1.5 border-b-2 transition">
-                    Hết hạn
-                </a>
+            <!-- GHI CHÚ TRẠNG THÁI VÍ VOUCHER -->
+            <div th:if="${tabHienTai == 'vi-cua-toi'}" class="flex items-center gap-2 text-xs text-neutral-600">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 font-medium">
+                    <i class="fa-solid fa-circle-check text-emerald-600"></i>
+                    <span>Chỉ hiển thị các voucher khả dụng &amp; còn hiệu lực sử dụng</span>
+                </span>
             </div>
         </div>
 

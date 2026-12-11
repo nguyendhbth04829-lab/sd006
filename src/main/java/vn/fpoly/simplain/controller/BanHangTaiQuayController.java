@@ -52,14 +52,18 @@ public class BanHangTaiQuayController {
         NhanVien actor = layNhanVienHienTai(request, session);
         List<PosHoaDonChoDto> dsHoaDonCho = banHangTaiQuayService.layDanhSachHoaDonCho();
 
-        // Lấy phương thức thanh toán tại quầy: Tiền mặt, Chuyển khoản QR
+        // Lấy phương thức thanh toán tại quầy: Tiền mặt, QR Pay, ShopeePay
         List<PhuongThucThanhToan> tatCaPttt = phuongThucThanhToanRepository.findAll();
         List<PhuongThucThanhToan> dsPttt = tatCaPttt.stream()
                 .filter(p -> Boolean.TRUE.equals(p.getKichHoat()))
                 .filter(p -> "TIEN_MAT".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "QR_PAY".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "SHOPEEPAY".equalsIgnoreCase(p.getMaPhuongThuc()) ||
                              "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
                              "CHUYEN_KHOAN_QR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
                              "VIETQR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "VIETQR".equalsIgnoreCase(p.getLoaiCong()) ||
+                             "SHOPEEPAY".equalsIgnoreCase(p.getLoaiCong()) ||
                              "VNPAY_QR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
                              "MOMO_WALLET".equalsIgnoreCase(p.getMaPhuongThuc()) ||
                              "COD".equalsIgnoreCase(p.getMaPhuongThuc()))
@@ -75,29 +79,79 @@ public class BanHangTaiQuayController {
                         .findFirst()
                         .orElse(null));
 
-        Long ptttChuyenKhoanId = dsPttt.stream()
-                .filter(p -> "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                             "CHUYEN_KHOAN_QR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                             "VIETQR".equalsIgnoreCase(p.getMaPhuongThuc()))
-                .map(PhuongThucThanhToan::getId)
+        PhuongThucThanhToan ptttQrPayObj = dsPttt.stream()
+                .filter(p -> "QR_PAY".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "VIETQR".equalsIgnoreCase(p.getLoaiCong()) ||
+                             "VIETQR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "CHUYEN_KHOAN_QR".equalsIgnoreCase(p.getMaPhuongThuc()))
                 .findFirst()
-                .orElseGet(() -> dsPttt.stream()
-                        .filter(p -> "VNPAY_QR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                                     "MOMO_WALLET".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                                     Boolean.TRUE.equals(p.getLaTrucTuyen()))
-                        .map(PhuongThucThanhToan::getId)
-                        .findFirst()
-                        .orElseGet(() -> tatCaPttt.stream()
-                                .filter(p -> "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                                             "VNPAY_QR".equalsIgnoreCase(p.getMaPhuongThuc()))
-                                .map(PhuongThucThanhToan::getId)
-                                .findFirst()
-                                .orElse(null)));
+                .orElse(null);
+
+        Long ptttQrPayId = ptttQrPayObj != null ? ptttQrPayObj.getId() : null;
+
+        PhuongThucThanhToan ptttShopeeObj = dsPttt.stream()
+                .filter(p -> "SHOPEEPAY".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                             "SHOPEEPAY".equalsIgnoreCase(p.getLoaiCong()))
+                .findFirst()
+                .orElse(null);
+
+        Long ptttShopeePayId = ptttShopeeObj != null ? ptttShopeeObj.getId() : null;
+
+        Long ptttChuyenKhoanId = ptttQrPayId != null ? ptttQrPayId : ptttShopeePayId;
+
+        // Giải mã cấu hình ngân hàng QR Pay từ Admin để POS hiển thị đồng bộ theo DB
+        String posQrBankBin = "970415";
+        String posQrBankName = "VietinBank";
+        String posQrAccountNo = "106886470388";
+        String posQrAccountName = "DO HUU BAO NGUYEN";
+        String posQrBranch = "CN TP HA NOI - HOI SO";
+        String posQrSyntax = "DH {maDonHang}";
+        String posQrBackupUrl = "/uploads/qr-vietinbank-shop.jpg";
+        if (ptttQrPayObj != null && ptttQrPayObj.getCauHinh() != null && !ptttQrPayObj.getCauHinh().isBlank()) {
+            try {
+                com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(ptttQrPayObj.getCauHinh());
+                if (json.has("maNganHang") && !json.get("maNganHang").asText().isBlank()) posQrBankBin = json.get("maNganHang").asText().trim();
+                if (json.has("tenNganHang") && !json.get("tenNganHang").asText().isBlank()) posQrBankName = json.get("tenNganHang").asText().trim();
+                if (json.has("soTaiKhoan") && !json.get("soTaiKhoan").asText().isBlank()) posQrAccountNo = json.get("soTaiKhoan").asText().trim();
+                if (json.has("tenChuTaiKhoan") && !json.get("tenChuTaiKhoan").asText().isBlank()) posQrAccountName = json.get("tenChuTaiKhoan").asText().trim();
+                if (json.has("chiNhanh") && !json.get("chiNhanh").asText().isBlank()) posQrBranch = json.get("chiNhanh").asText().trim();
+                if (json.has("cuPhapChuyenKhoan") && !json.get("cuPhapChuyenKhoan").asText().isBlank()) posQrSyntax = json.get("cuPhapChuyenKhoan").asText().trim();
+                if (json.has("qrCodeUrl") && !json.get("qrCodeUrl").asText().isBlank()) posQrBackupUrl = json.get("qrCodeUrl").asText().trim();
+            } catch (Exception ignored) {
+            }
+        }
+
+        // Giải mã cấu hình ShopeePay EMVCo QR từ Admin để POS sinh mã QR quét thật
+        String posShopeeQrRaw = vn.fpoly.simplain.service.payment.ShopeePayService.SHOPEEPAY_DEFAULT_QR_RAW;
+        String posShopeeMerchantName = vn.fpoly.simplain.service.payment.ShopeePayService.SHOPEEPAY_DEFAULT_ACCOUNT_NAME;
+        String posShopeeBackupUrl = vn.fpoly.simplain.service.payment.ShopeePayService.SHOPEEPAY_DEFAULT_QR_BACKUP;
+        if (ptttShopeeObj != null && ptttShopeeObj.getCauHinh() != null && !ptttShopeeObj.getCauHinh().isBlank()) {
+            try {
+                com.fasterxml.jackson.databind.JsonNode json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(ptttShopeeObj.getCauHinh());
+                if (json.has("qr_raw") && !json.get("qr_raw").asText().isBlank()) posShopeeQrRaw = json.get("qr_raw").asText().trim();
+                if (json.has("ten_chu_vi") && !json.get("ten_chu_vi").asText().isBlank()) posShopeeMerchantName = json.get("ten_chu_vi").asText().trim();
+                if (json.has("qrCodeUrl") && !json.get("qrCodeUrl").asText().isBlank()) posShopeeBackupUrl = json.get("qrCodeUrl").asText().trim();
+            } catch (Exception ignored) {
+            }
+        }
 
         model.addAttribute("dsHoaDonCho", dsHoaDonCho);
         model.addAttribute("dsPttt", dsPttt);
         model.addAttribute("ptttTienMatId", ptttTienMatId);
+        model.addAttribute("ptttQrPayId", ptttQrPayId);
+        model.addAttribute("ptttShopeePayId", ptttShopeePayId);
         model.addAttribute("ptttChuyenKhoanId", ptttChuyenKhoanId);
+        model.addAttribute("posQrBankBin", posQrBankBin);
+        model.addAttribute("posQrBankName", posQrBankName);
+        model.addAttribute("posQrAccountNo", posQrAccountNo);
+        model.addAttribute("posQrAccountName", posQrAccountName);
+        model.addAttribute("posQrBranch", posQrBranch);
+        model.addAttribute("posQrSyntax", posQrSyntax);
+        model.addAttribute("posQrBackupUrl", posQrBackupUrl);
+        model.addAttribute("posShopeeMerchantName", posShopeeMerchantName);
+        model.addAttribute("posShopeeQrRaw", posShopeeQrRaw);
+        model.addAttribute("posShopeeBackupUrl", posShopeeBackupUrl);
         List<vn.fpoly.simplain.entity.DanhMuc> dsDmCha = danhMucRepository.findByMaDanhMucChaIsNullOrderByThuTuHienThiAsc().stream()
                 .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
                 .toList();

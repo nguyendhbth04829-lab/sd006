@@ -56,8 +56,8 @@ class HoanLuotVoucherTest {
         assertEquals(0, new BigDecimal("70000").compareTo(voucher.getNganSachDaDung()));
         assertFalse(vsh.getDaSuDung());
         assertNull(vsh.getNgaySuDung());
-        verify(maGiamGiaRepository).save(voucher);
-        verify(voucherSoHuuRepository).save(vsh);
+        verify(maGiamGiaRepository).saveAndFlush(voucher);
+        verify(voucherSoHuuRepository).saveAndFlush(vsh);
     }
 
     @Test

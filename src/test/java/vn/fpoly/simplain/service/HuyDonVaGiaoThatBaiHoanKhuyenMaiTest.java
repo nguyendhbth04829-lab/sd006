@@ -73,7 +73,7 @@ class HuyDonVaGiaoThatBaiHoanKhuyenMaiTest {
         when(donHangRepository.findById(300L)).thenReturn(Optional.of(dh));
         when(trangThaiDonHangRepository.findByMaTrangThai("GIAO_THAT_BAI")).thenReturn(Optional.of(ttThatBai));
         when(chiTietDonHangRepository.findByMaDonHangId(300L)).thenReturn(items);
-        when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("GIAO_THAT_BAI").ghiChu("Khách không nghe máy").build();

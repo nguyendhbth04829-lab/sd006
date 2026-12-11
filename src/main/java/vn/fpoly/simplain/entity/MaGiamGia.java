@@ -217,4 +217,9 @@ public class MaGiamGia {
         BigDecimal pct = daChi.divide(this.nganSach, 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100));
         return Math.min(pct.intValue(), 100);
     }
+
+    /** Voucher giảm phí vận chuyển (nhận biết theo mã/tên, không phải cột CSDL). */
+    public boolean isVoucherVanChuyen() {
+        return vn.fpoly.simplain.service.VoucherKhachHangService.laVoucherVanChuyen(maCode, tenVoucher);
+    }
 }

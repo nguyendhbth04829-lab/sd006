@@ -48,6 +48,7 @@ public class QuanLyVanDonService {
     private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
     private final VoucherKhachHangService voucherKhachHangService;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private final FlashSaleService flashSaleService;
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final HoanKhuyenMaiService hoanKhuyenMaiService;
 
@@ -198,6 +199,11 @@ public class QuanLyVanDonService {
 
         // Các món mất trong LẦN cập nhật này (món đã báo mất ở lần trước không trừ tiền thêm lần nữa)
         List<ChiTietDonHang> danhSachMatLanNay = new ArrayList<>();
+        boolean daKetThucTruocDo = "DA_HUY".equalsIgnoreCase(oldMaTrangThai)
+                || "GIAO_THAT_BAI".equalsIgnoreCase(oldMaTrangThai)
+                || "HANG_THAT_LAC".equalsIgnoreCase(oldMaTrangThai)
+                || "DA_TRA_HANG".equalsIgnoreCase(oldMaTrangThai);
+
         if (laHangBiThatLac) {
             for (ChiTietDonHang item : allItems) {
                 if (!"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem())
@@ -251,11 +257,19 @@ public class QuanLyVanDonService {
                 donHang.setTongTienHang(BigDecimal.ZERO);
                 donHang.setTongThanhToan(BigDecimal.ZERO);
 
-                // Hoàn điểm Coolcash đã dùng cho khách hàng nếu đơn mất toàn bộ hàng
-                if (donHang.getTienCoolcashDung() != null && donHang.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0
-                        && donHang.getKhachHang() != null && donHang.getKhachHang().getId() != null) {
-                    loyaltyHoiVienService.hoanDiemKhiHuyDon(
-                            donHang.getKhachHang().getId(), donHang.getId(), donHang.getMaDonHang(), donHang.getTienCoolcashDung());
+                if (!daKetThucTruocDo) {
+                    Long khIdMat = (donHang.getKhachHang() != null) ? donHang.getKhachHang().getId() : null;
+                    // Hoàn điểm Coolcash đã dùng cho khách hàng nếu đơn mất toàn bộ hàng
+                    if (khIdMat != null && donHang.getTienCoolcashDung() != null
+                            && donHang.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0) {
+                        loyaltyHoiVienService.hoanDiemKhiHuyDon(
+                                khIdMat, donHang.getId(), donHang.getMaDonHang(), donHang.getTienCoolcashDung());
+                    }
+                    // Hoàn lại lượt sử dụng Voucher & ví voucher khi đơn thất lạc toàn bộ (không hoàn thành)
+                    if (donHang.getMaGiamGiaId() != null && voucherKhachHangService != null) {
+                        voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(
+                                donHang.getMaGiamGiaId(), khIdMat, donHang.getTienGiamGia());
+                    }
                 }
             } else if (!danhSachBiMat.isEmpty()) {
                 // Chỉ một số sản phẩm bị mất -> Đơn hàng chuyển sang THAT_LAC_MOT_PHAN (các món còn lại giữ nguyên)
@@ -290,10 +304,9 @@ public class QuanLyVanDonService {
                 }
             }
         } else if (("DA_HUY".equalsIgnoreCase(maTrangThaiMoi) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThaiMoi))
-                && !"DA_HUY".equalsIgnoreCase(oldMaTrangThai) && !"HANG_THAT_LAC".equalsIgnoreCase(oldMaTrangThai)
-                && !"GIAO_THAT_BAI".equalsIgnoreCase(oldMaTrangThai)) {
-            // Hủy đơn thông thường (khách hủy, hết hàng) hoặc giao thất bại (hàng hoàn về kho): Chỉ hoàn kho cho các sản phẩm BINH_THUONG (không hoàn cho sản phẩm MAT_HANG)
-            // Hủy kèm "hàng bị thất lạc": hàng không còn để nhập lại kho
+                && !daKetThucTruocDo) {
+            // Hủy đơn thông thường (khách hủy, hết hàng) hoặc giao thất bại (hàng hoàn về kho):
+            // Hoàn kho cho TẤT CẢ sản phẩm BINH_THUONG (gồm sản phẩm lẻ & toàn bộ thành phần gói Combo, không hoàn cho sản phẩm MAT_HANG)
             boolean huyDoThatLac = Boolean.TRUE.equals(req.getHangBiThatLac());
             for (ChiTietDonHang item : allItems) {
                 if (!huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
@@ -332,7 +345,7 @@ public class QuanLyVanDonService {
         }
 
         donHang.setNgayCapNhat(LocalDateTime.now());
-        DonHang donHangSaved = donHangRepository.save(donHang);
+        DonHang donHangSaved = donHangRepository.saveAndFlush(donHang);
 
         // 5. Tiêu chí 2: Ghi log [lich_su_trang_thai_don_hang]
         NhanVien actor = nguoiThucHien;
@@ -395,12 +408,14 @@ public class QuanLyVanDonService {
                 .ngayChuyen(LocalDateTime.now())
                 .build();
 
-        lichSuTrangThaiDonHangRepository.save(logRecord);
+        lichSuTrangThaiDonHangRepository.saveAndFlush(logRecord);
 
+
+        DonHang ketQua = donHangRepository.findById(donHangSaved.getId()).orElse(donHangSaved);
         log.info("US22: Đã cập nhật trạng thái đơn hàng #{} sang [{}] kèm mã vận đơn [{}], ghi log lịch sử thành công!",
-                donHangSaved.getMaDonHang(), ttMoi.getTenTrangThai(), donHangSaved.getMaVanDon());
+                ketQua.getMaDonHang(), ttMoi.getTenTrangThai(), ketQua.getMaVanDon());
 
-        return donHangSaved;
+        return ketQua;
     }
 
     /**
@@ -496,8 +511,10 @@ public class QuanLyVanDonService {
         return Boolean.TRUE.equals(pt.getLaTrucTuyen())
                 || "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong)
                 || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong)
+                || "SHOPEEPAY".equals(loaiCong) || "QR_PAY".equals(loaiCong)
                 || maPt.contains("VNPAY") || maPt.contains("MOMO")
-                || maPt.contains("ZALO") || maPt.contains("VIETQR");
+                || maPt.contains("ZALO") || maPt.contains("VIETQR")
+                || maPt.contains("SHOPEE") || maPt.contains("QR_PAY");
     }
 
     public boolean laCongThanhToanTuDong(DonHang donHang) {
@@ -508,7 +525,8 @@ public class QuanLyVanDonService {
         String maPt = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
         String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
         return "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong) || "ZALOPAY".equals(loaiCong)
-                || maPt.contains("VNPAY") || maPt.contains("MOMO") || maPt.contains("ZALO");
+                || "SHOPEEPAY".equals(loaiCong)
+                || maPt.contains("VNPAY") || maPt.contains("MOMO") || maPt.contains("ZALO") || maPt.contains("SHOPEE");
     }
 
     public boolean daQuaHanThanhToanTruoc(DonHang donHang) {

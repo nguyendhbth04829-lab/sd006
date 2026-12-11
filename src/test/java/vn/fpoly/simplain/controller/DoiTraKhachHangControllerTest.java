@@ -619,7 +619,7 @@ class DoiTraKhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("TC16: Đơn hàng Flash Sale - Chọn đổi sang biến thể không nằm trong Flash Sale đang diễn ra bị từ chối")
+    @DisplayName("TC16: Đơn hàng Flash Sale - Chọn đổi sang sản phẩm/biến thể khác bị từ chối")
     void testDoiTra_FlashSale_DoiSangBienTheKhongFlashSale_BaoLoi() throws Exception {
         long ts = System.currentTimeMillis();
         TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
@@ -650,7 +650,7 @@ class DoiTraKhachHangControllerTest {
                 .thanhTien(new BigDecimal("99000"))
                 .build());
 
-        // bienTheMoi1 hiện không tham gia đợt Flash Sale nào đang kích hoạt -> Bị từ chối
+        // Sản phẩm Flash Sale không được phép đổi sang sản phẩm/biến thể khác -> Bị từ chối
         mockMvc.perform(post("/khach-hang/don-hang/" + dhFs.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhFs.getMaDonHang())
@@ -664,7 +664,7 @@ class DoiTraKhachHangControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
                 .andExpect(model().attributeExists("loiNghiepVu"))
-                .andExpect(model().attribute("loiNghiepVu", containsString("chỉ được đổi sang biến thể khác đang cùng diễn ra Flash Sale")));
+                .andExpect(model().attribute("loiNghiepVu", containsString("không cho phép đổi sang sản phẩm/phân loại khác")));
     }
 
     @Test

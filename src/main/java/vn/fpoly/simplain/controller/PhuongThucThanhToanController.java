@@ -340,6 +340,14 @@ public class PhuongThucThanhToanController {
             res.put("zaloKey2", dto.getZaloKey2());
             res.put("zaloEndpoint", dto.getZaloEndpoint());
 
+            res.put("shopeeClientId", dto.getShopeeClientId());
+            res.put("shopeeSecretKey", dto.getShopeeSecretKey());
+            res.put("shopeeMerchantExtId", dto.getShopeeMerchantExtId());
+            res.put("shopeeStoreExtId", dto.getShopeeStoreExtId());
+            res.put("shopeeEndpoint", dto.getShopeeEndpoint());
+            res.put("shopeeTenChuVi", dto.getShopeeTenChuVi());
+            res.put("shopeeQrRaw", dto.getShopeeQrRaw());
+
             return ResponseEntity.ok(res);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));

@@ -138,11 +138,23 @@
                         </div>
                     </div>
 
-                    <!-- Ảnh lớn hiển thị chính -->
+                    <!-- Ảnh lớn hiển thị chính (bấm để xem phóng to) -->
                     <img id="anhChinhDisplay"
                          th:src="${anhChinhHienThi}"
                          th:alt="${sanPham.tenSanPham}"
-                         class="w-full h-full object-cover transition-all duration-300 z-10 bg-white">
+                         onclick="moLightboxAnhSanPham()"
+                         title="Nhấn vào ảnh để xem phóng to"
+                         class="w-full h-full object-cover transition-all duration-300 z-10 bg-white cursor-zoom-in">
+
+                    <!-- Nút phóng to ảnh -->
+                    <button type="button"
+                            id="btnZoomAnhChinh"
+                            onclick="moLightboxAnhSanPham()"
+                            title="Xem ảnh kích thước lớn"
+                            class="absolute bottom-4 right-4 bg-white/95 hover:bg-neutral-900 text-neutral-800 hover:text-white border border-neutral-200 px-3 py-1.5 text-xs font-medium z-30 flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+                        <span>Phóng to</span>
+                    </button>
 
                     <!-- Nút Chuyển Lùi (Prev) -->
                     <button type="button"
@@ -669,8 +681,9 @@
                     <!-- Lưới hình ảnh thực tế (Tiêu chí 2: JSON ảnh) -->
                     <div th:if="${not #lists.isEmpty(dg.danhSachAnh)}" class="flex flex-wrap gap-2 pt-1">
                         <a th:each="anhUrl : ${dg.danhSachAnh}"
-                           th:href="${anhUrl}" target="_blank"
-                           class="w-16 h-16 sm:w-20 sm:h-20 overflow-hidden bg-neutral-100 hover:opacity-90 transition block cursor-pointer">
+                           th:href="${anhUrl}"
+                           onclick="event.preventDefault(); moLightboxAnhDon(this.getAttribute('href'), 'Ảnh đánh giá từ khách hàng')"
+                           class="w-16 h-16 sm:w-20 sm:h-20 overflow-hidden bg-neutral-100 hover:opacity-90 transition block cursor-zoom-in">
                             <img loading="lazy" decoding="async" th:src="${anhUrl}" alt="Ảnh đánh giá" class="w-full h-full object-cover">
                         </a>
                     </div>
@@ -1204,8 +1217,10 @@
         function hienThiVideoChinh(scrollIntoView = true) {
             const videoBox = document.getElementById('mainVideoBox');
             const mainImg = document.getElementById('anhChinhDisplay');
+            const btnZoom = document.getElementById('btnZoomAnhChinh');
             if (videoBox) videoBox.classList.remove('hidden');
             if (mainImg) mainImg.classList.add('hidden');
+            if (btnZoom) btnZoom.classList.add('hidden');
 
             const videoIdx = danhSachTatCaMedia.findIndex(m => m.type === 'video');
             if (videoIdx !== -1) {
@@ -1249,6 +1264,10 @@
             const videoBox = document.getElementById('mainVideoBox');
             if (videoBox) {
                 videoBox.classList.add('hidden');
+            }
+            const btnZoom = document.getElementById('btnZoomAnhChinh');
+            if (btnZoom) {
+                btnZoom.classList.remove('hidden');
             }
 
             // 2. Hiển thị ảnh sản phẩm với hiệu ứng mượt
@@ -1707,9 +1726,158 @@
             m.classList.remove('flex');
         }
 
-        // Bắt phím Mũi tên Trái / Phải để chuyển media thuận tiện
+        // ==========================================
+        // LIGHTBOX XEM ẢNH PHÓNG TO SẢN PHẨM
+        // ==========================================
+        let lightboxImages = [];
+        let lightboxIndex = 0;
+        let lightboxZoomed = false;
+
+        function chuanHoaUrlAnhLightbox(url) {
+            if (!url) return '';
+            try {
+                return new URL(url, window.location.origin).href;
+            } catch (e) {
+                return String(url).trim();
+            }
+        }
+
+        function moLightboxAnhSanPham() {
+            const dsAnh = (danhSachTatCaMedia || []).filter(m => m.type === 'image' && m.url);
+            const mainImg = document.getElementById('anhChinhDisplay');
+            const currentSrc = mainImg
+                ? (mainImg.getAttribute('src') || mainImg.currentSrc || mainImg.src || '').trim()
+                : '';
+
+            lightboxImages = dsAnh.map(m => ({ url: m.url, title: m.title || 'Ảnh sản phẩm' }));
+            if (lightboxImages.length === 0 && currentSrc) {
+                lightboxImages.push({ url: currentSrc, title: (mainImg && mainImg.getAttribute('alt')) || 'Ảnh sản phẩm' });
+            }
+
+            const targetNorm = chuanHoaUrlAnhLightbox(currentSrc);
+            let idx = lightboxImages.findIndex(item => item.url === currentSrc || chuanHoaUrlAnhLightbox(item.url) === targetNorm);
+            if (idx < 0 && currentSrc) {
+                lightboxImages.unshift({ url: currentSrc, title: (mainImg && mainImg.getAttribute('alt')) || 'Ảnh sản phẩm' });
+                idx = 0;
+            }
+            lightboxIndex = Math.max(0, idx);
+            lightboxZoomed = false;
+            hienThiModalLightbox();
+        }
+
+        function moLightboxAnhDon(url, caption) {
+            if (!url) return;
+            lightboxImages = [{ url: url, title: caption || 'Hình ảnh' }];
+            lightboxIndex = 0;
+            lightboxZoomed = false;
+            hienThiModalLightbox();
+        }
+
+        function hienThiModalLightbox() {
+            const modal = document.getElementById('modalLightboxAnh');
+            if (!modal || lightboxImages.length === 0) return;
+            capNhatNoiDungLightbox();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function dongLightboxAnh() {
+            const modal = document.getElementById('modalLightboxAnh');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+            lightboxZoomed = false;
+        }
+
+        function chuyenAnhLightbox(delta) {
+            if (lightboxImages.length <= 1) return;
+            lightboxIndex = (lightboxIndex + delta + lightboxImages.length) % lightboxImages.length;
+            lightboxZoomed = false;
+            capNhatNoiDungLightbox();
+        }
+
+        function chonAnhLightbox(idx) {
+            if (idx < 0 || idx >= lightboxImages.length) return;
+            lightboxIndex = idx;
+            lightboxZoomed = false;
+            capNhatNoiDungLightbox();
+        }
+
+        function toggleZoomLightbox() {
+            lightboxZoomed = !lightboxZoomed;
+            const img = document.getElementById('lightboxMainImg');
+            const btnZoom = document.getElementById('lightboxBtnZoom');
+            if (img) {
+                img.style.transform = lightboxZoomed ? 'scale(1.75)' : 'scale(1)';
+                img.className = 'max-w-full max-h-[78vh] object-contain select-none transition-transform duration-200 '
+                    + (lightboxZoomed ? 'cursor-zoom-out' : 'cursor-zoom-in');
+            }
+            if (btnZoom) {
+                btnZoom.innerHTML = lightboxZoomed
+                    ? '<i class="fa-solid fa-magnifying-glass-minus mr-1"></i> Thu nhỏ'
+                    : '<i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Phóng to';
+            }
+        }
+
+        function capNhatNoiDungLightbox() {
+            const item = lightboxImages[lightboxIndex];
+            const img = document.getElementById('lightboxMainImg');
+            const captionEl = document.getElementById('lightboxCaption');
+            const counterEl = document.getElementById('lightboxCounter');
+            const prevBtn = document.getElementById('lightboxBtnPrev');
+            const nextBtn = document.getElementById('lightboxBtnNext');
+            const thumbsWrap = document.getElementById('lightboxThumbs');
+            const btnZoom = document.getElementById('lightboxBtnZoom');
+
+            if (img && item) {
+                delete img.dataset.duPhong;
+                img.style.visibility = 'visible';
+                img.style.display = '';
+                img.src = item.url;
+                img.alt = item.title || 'Ảnh sản phẩm';
+                img.style.transform = 'scale(1)';
+                img.className = 'max-w-full max-h-[78vh] object-contain select-none transition-transform duration-200 cursor-zoom-in';
+            }
+            if (btnZoom) {
+                btnZoom.innerHTML = '<i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Phóng to';
+            }
+            if (captionEl && item) captionEl.textContent = item.title || 'Ảnh sản phẩm';
+            if (counterEl) counterEl.textContent = `${lightboxIndex + 1} / ${lightboxImages.length}`;
+            const coNhieuAnh = lightboxImages.length > 1;
+            if (prevBtn) prevBtn.classList.toggle('hidden', !coNhieuAnh);
+            if (nextBtn) nextBtn.classList.toggle('hidden', !coNhieuAnh);
+
+            if (thumbsWrap) {
+                thumbsWrap.classList.toggle('hidden', !coNhieuAnh);
+                if (coNhieuAnh) {
+                    thumbsWrap.innerHTML = lightboxImages.map((m, i) => `
+                        <button type="button" onclick="chonAnhLightbox(${i})"
+                                class="w-12 h-14 overflow-hidden border-2 shrink-0 transition cursor-pointer ${i === lightboxIndex ? 'border-white ring-2 ring-white/50' : 'border-white/25 opacity-60 hover:opacity-100'}">
+                            <img src="${m.url}" alt="${m.title || ''}" class="w-full h-full object-cover">
+                        </button>
+                    `).join('');
+                } else {
+                    thumbsWrap.innerHTML = '';
+                }
+            }
+        }
+
+        // Bắt phím Mũi tên Trái / Phải & ESC cho Lightbox và Media Gallery
         window.addEventListener('keydown', function(e) {
             if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+            const lightboxModal = document.getElementById('modalLightboxAnh');
+            if (lightboxModal && !lightboxModal.classList.contains('hidden')) {
+                if (e.key === 'Escape') {
+                    dongLightboxAnh();
+                } else if (e.key === 'ArrowLeft') {
+                    chuyenAnhLightbox(-1);
+                } else if (e.key === 'ArrowRight') {
+                    chuyenAnhLightbox(1);
+                }
+                return;
+            }
             if (e.key === 'ArrowLeft') {
                 chuyenMediaLui();
             } else if (e.key === 'ArrowRight') {
@@ -1906,6 +2074,60 @@
             }
         }
     </script>
+
+    <!-- MODAL LIGHTBOX XEM ẢNH SẢN PHẨM PHÓNG TO -->
+    <div id="modalLightboxAnh"
+         onclick="if (event.target === this) dongLightboxAnh()"
+         class="fixed inset-0 z-[9999] bg-black/90 hidden flex-col items-center justify-between p-4 sm:p-6 select-none">
+        <!-- Header Bar -->
+        <div class="w-full max-w-6xl flex items-center justify-between text-white gap-4 shrink-0" onclick="event.stopPropagation()">
+            <div class="flex items-center gap-3 min-w-0">
+                <span id="lightboxCounter" class="text-xs font-mono bg-white/15 px-2.5 py-1 rounded">1 / 1</span>
+                <span id="lightboxCaption" class="text-sm font-medium truncate">Ảnh sản phẩm</span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button"
+                        id="lightboxBtnZoom"
+                        onclick="toggleZoomLightbox()"
+                        class="px-3 py-1.5 rounded bg-white/15 hover:bg-white/25 text-white text-xs font-semibold transition cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass-plus mr-1"></i> Phóng to
+                </button>
+                <button type="button"
+                        onclick="dongLightboxAnh()"
+                        title="Đóng (ESC)"
+                        class="w-9 h-9 rounded bg-white/15 hover:bg-white/30 text-white flex items-center justify-center transition cursor-pointer">
+                    <i class="fa-solid fa-xmark text-base"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Stage ảnh chính -->
+        <div class="relative flex-grow w-full max-w-6xl flex items-center justify-center overflow-auto my-3" onclick="if (event.target === this) dongLightboxAnh()">
+            <button type="button"
+                    id="lightboxBtnPrev"
+                    onclick="event.stopPropagation(); chuyenAnhLightbox(-1)"
+                    title="Ảnh trước (Mũi tên trái)"
+                    class="absolute left-2 sm:left-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-neutral-900 flex items-center justify-center transition z-20 cursor-pointer">
+                <i class="fa-solid fa-chevron-left"></i>
+            </button>
+
+            <img id="lightboxMainImg"
+                 alt="Ảnh phóng to"
+                 onclick="event.stopPropagation(); toggleZoomLightbox()"
+                 class="max-w-full max-h-[78vh] object-contain select-none transition-transform duration-200 cursor-zoom-in">
+
+            <button type="button"
+                    id="lightboxBtnNext"
+                    onclick="event.stopPropagation(); chuyenAnhLightbox(1)"
+                    title="Ảnh tiếp theo (Mũi tên phải)"
+                    class="absolute right-2 sm:right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-white/15 hover:bg-white text-white hover:text-neutral-900 flex items-center justify-center transition z-20 cursor-pointer">
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+
+        <!-- Dải ảnh thu nhỏ -->
+        <div id="lightboxThumbs" onclick="event.stopPropagation()" class="flex items-center gap-2 overflow-x-auto max-w-full py-1 shrink-0"></div>
+    </div>
 
     <!-- Toast Notification Container & Script -->
     <div id="toastContainerStorefront" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>

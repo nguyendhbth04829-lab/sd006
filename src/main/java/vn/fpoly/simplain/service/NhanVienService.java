@@ -257,14 +257,15 @@ public class NhanVienService {
         }
         if (list.isEmpty()) {
             if ("BAN_HANG".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "SAN_PHAM", "KHUYEN_MAI");
+                return List.of("DASHBOARD", "THONG_KE_DOANH_THU", "BAN_HANG_POS", "DON_HANG",
+                        "SAN_PHAM", "BIEN_THE", "VOUCHER", "COMBO", "FLASH_SALE");
             }
             if ("CSKH".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "SAN_PHAM");
+                return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "DANH_GIA", "SAN_PHAM");
             }
-            // Vai trò NHAN_VIEN (sau migration 3 vai trò) chưa được gán quyền: quyền bán hàng cơ bản
+            // Vai trò NHAN_VIEN (sau migration 3 vai trò) chưa được gán quyền: quyền bán hàng & vận hành cơ bản
             if ("NHAN_VIEN".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG");
+                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG", "DANH_GIA");
             }
         }
         // Quyền đã lưu trong DB là nguồn chân lý (không tự thêm DOI_TRA khi Admin đã bỏ tick)

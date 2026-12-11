@@ -3,6 +3,7 @@ package vn.fpoly.simplain.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -46,6 +47,10 @@ public interface GoiComboRepository extends JpaRepository<GoiCombo, Long> {
                                   @Param("giaTu") java.math.BigDecimal giaTu,
                                   @Param("giaDen") java.math.BigDecimal giaDen,
                                   Pageable pageable);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE GoiCombo g SET g.kichHoat = false WHERE g.id IN (SELECT s.maComboId FROM SanPhamTrongCombo s WHERE s.maSanPhamId = :maSanPhamId) AND g.kichHoat = true")
+    int tatCacComboChuaSanPham(@Param("maSanPhamId") Long maSanPhamId);
 
     default Page<GoiCombo> timKiemGoiCombo(String tuKhoa, Boolean kichHoat, Pageable pageable) {
         return timKiemGoiCombo(tuKhoa, kichHoat, null, null, null, pageable);

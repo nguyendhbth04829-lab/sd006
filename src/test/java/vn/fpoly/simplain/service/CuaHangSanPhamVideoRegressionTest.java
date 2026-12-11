@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Page;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import vn.fpoly.simplain.dto.BienTheHangLoatItemRequest;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
 import vn.fpoly.simplain.entity.*;
@@ -384,9 +385,15 @@ class CuaHangSanPhamVideoRegressionTest {
                 "Khi upload video lỗi phải dọn sạch sản phẩm mới tạo để không để lại bản ghi mồ côi trong DB");
 
         // Kiểm tra trang chi tiết sản phẩm ngoài cửa hàng: ngoài Flash Sale không lộ gia_goc (giá vốn AVCO), chỉ hiển thị giá bán và hướng dẫn chọn size riêng
-        mockMvc.perform(get("/cua-hang/san-pham/" + sp.getId()))
+        MvcResult spDetailRes = mockMvc.perform(get("/cua-hang/san-pham/" + sp.getId()))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("giaGocHienThi", new BigDecimal("200000.00")))
-                .andExpect(content().string(containsString("Cao 1m70-1m75 nang 65kg mac size L")));
+                .andExpect(content().string(containsString("Cao 1m70-1m75 nang 65kg mac size L")))
+                .andExpect(content().string(containsString("id=\"lightboxMainImg\"")))
+                .andReturn();
+        String detailHtml = spDetailRes.getResponse().getContentAsString();
+        assertFalse(detailHtml.contains("id=\"lightboxMainImg\"\r\n                 src=\"\"")
+                        || detailHtml.contains("id=\"lightboxMainImg\" src=\"\""),
+                "Ảnh lightbox không được gắn src=\"\" lúc tải trang để tránh bị anh-du-phong.js ẩn mất");
     }
 }
