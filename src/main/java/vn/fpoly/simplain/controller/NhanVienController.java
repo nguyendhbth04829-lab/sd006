@@ -713,6 +713,8 @@ public class NhanVienController {
     public String xuLySuaNhanVien(@PathVariable("id") Long id,
                                   @Valid @ModelAttribute("nhanVienRequest") NhanVienRequest request,
                                   BindingResult result,
+                                  HttpServletRequest httpRequest,
+                                  HttpSession session,
                                   RedirectAttributes redirectAttributes,
                                   Model model) {
         if (result.hasErrors()) {
@@ -728,7 +730,7 @@ public class NhanVienController {
         }
 
         try {
-            nhanVienService.sua(id, request);
+            nhanVienService.sua(id, request, layTenDangNhapHienTai(httpRequest, session));
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Cập nhật thông tin nhân viên thành công!");
             return "redirect:/admin/nhan-vien/hien-thi";
         } catch (Exception e) {
