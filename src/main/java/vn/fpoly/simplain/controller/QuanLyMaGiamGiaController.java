@@ -97,6 +97,7 @@ public class QuanLyMaGiamGiaController {
 
             TaoMaGiamGiaRequest defaultReq = TaoMaGiamGiaRequest.builder()
                     .loaiGiamGia("PERCENT")
+                    .phamViApDung("DON_HANG")
                     .giaTriGiam(BigDecimal.valueOf(10))
                     .giamToiDa(BigDecimal.valueOf(50000))
                     .giaTriDonToiThieu(BigDecimal.ZERO)
@@ -221,6 +222,7 @@ public class QuanLyMaGiamGiaController {
                     .maCode(voucher.getMaCode())
                     .tenVoucher(voucher.getTenVoucher())
                     .loaiGiamGia(voucher.getLoaiGiamGia())
+                    .phamViApDung(voucher.isVoucherVanChuyen() ? "VAN_CHUYEN" : "DON_HANG")
                     .giaTriGiam(voucher.getGiaTriGiam())
                     .giamToiDa(voucher.getGiamToiDa())
                     .giaTriDonToiThieu(voucher.getGiaTriDonToiThieu())
@@ -336,9 +338,10 @@ public class QuanLyMaGiamGiaController {
     @ResponseBody
     public ResponseEntity<?> apiSinhMaTuDong(
             @RequestParam(value = "loaiGiamGia", defaultValue = "PERCENT") String loaiGiamGia,
-            @RequestParam(value = "giaTriGiam", required = false) BigDecimal giaTriGiam) {
+            @RequestParam(value = "giaTriGiam", required = false) BigDecimal giaTriGiam,
+            @RequestParam(value = "phamViApDung", required = false) String phamViApDung) {
         try {
-            String maMoi = maGiamGiaService.sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam);
+            String maMoi = maGiamGiaService.sinhMaVoucherTuDong(loaiGiamGia, giaTriGiam, phamViApDung);
             return ResponseEntity.ok(Map.of("success", true, "maCode", maMoi));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", ThongBaoLoiAnToan.tu(e, "Không sinh được mã tự động. Vui lòng thử lại.")));

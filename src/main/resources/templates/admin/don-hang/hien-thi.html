@@ -291,11 +291,22 @@
                                 </span>
 
                                 <!-- Trạng thái thanh toán (tách riêng khỏi trạng thái giao hàng) -->
-                                <div class="mt-1">
+                                <div class="mt-1 space-y-0.5"
+                                     th:with="laThanhToanTruoc=${dh.loaiDonHang != 'TAI_QUAY' and dh.phuongThucThanhToan != null and dh.phuongThucThanhToan.maPhuongThuc != 'COD' and dh.phuongThucThanhToan.maPhuongThuc != 'TIEN_MAT' and (dh.phuongThucThanhToan.laTrucTuyen == true or dh.phuongThucThanhToan.loaiCong == 'VNPAY' or dh.phuongThucThanhToan.loaiCong == 'MOMO' or dh.phuongThucThanhToan.loaiCong == 'ZALOPAY' or dh.phuongThucThanhToan.loaiCong == 'VIETQR')}">
                                     <span th:if="${dh.daThanhToan}" class="inline-flex items-center gap-1 px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-emerald-50 text-emerald-800">
                                         Đã thanh toán
                                     </span>
-                                    <span th:unless="${dh.daThanhToan}" class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-neutral-100 text-neutral-700">
+                                    <span th:if="${!dh.daThanhToan and laThanhToanTruoc and dh.trangThaiDonHang.maTrangThai == 'CHO_XAC_NHAN'}"
+                                          class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-amber-50 text-amber-800 border border-amber-200">
+                                        Chờ thanh toán online
+                                    </span>
+                                    <div th:if="${!dh.daThanhToan and laThanhToanTruoc and dh.trangThaiDonHang.maTrangThai == 'CHO_XAC_NHAN' and dh.ngayTao != null}"
+                                         class="text-[11px] text-amber-700 font-medium whitespace-nowrap"
+                                         th:text="${'Hạn: ' + #temporals.format(dh.ngayTao.plusMinutes(15), 'HH:mm') + ' (tự hủy sau 15p)'}">
+                                        Hạn: 15:45 (tự hủy sau 15p)
+                                    </div>
+                                    <span th:if="${!dh.daThanhToan and !(laThanhToanTruoc and dh.trangThaiDonHang.maTrangThai == 'CHO_XAC_NHAN')}"
+                                          class="inline-flex items-center px-2 h-[22px] rounded text-xs font-semibold whitespace-nowrap bg-neutral-100 text-neutral-700">
                                         Chưa thanh toán
                                     </span>
                                 </div>
@@ -347,6 +358,7 @@
                                             th:data-ship="${dh.phiVanChuyen}"
                                             th:data-cod="${dh.phiThuHoCod}"
                                             th:data-paid="${dh.daThanhToan}"
+                                            th:data-auto-gateway="${dh.phuongThucThanhToan != null and (dh.phuongThucThanhToan.loaiCong == 'VNPAY' or dh.phuongThucThanhToan.loaiCong == 'MOMO' or dh.phuongThucThanhToan.loaiCong == 'ZALOPAY' or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'VNPAY') or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'MOMO') or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'ZALO'))}"
                                             th:data-pay-method="${dh.phuongThucThanhToan != null ? dh.phuongThucThanhToan.tenPhuongThuc : ''}"
                                             th:data-type="${dh.loaiDonHang}"
                                             th:data-refund-bank="${dh.nganHangHoanTien != null ? dh.nganHangHoanTien : ''}"
@@ -381,6 +393,7 @@
                                             th:data-ship="${dh.phiVanChuyen}"
                                             th:data-cod="${dh.phiThuHoCod}"
                                             th:data-paid="${dh.daThanhToan}"
+                                            th:data-auto-gateway="${dh.phuongThucThanhToan != null and (dh.phuongThucThanhToan.loaiCong == 'VNPAY' or dh.phuongThucThanhToan.loaiCong == 'MOMO' or dh.phuongThucThanhToan.loaiCong == 'ZALOPAY' or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'VNPAY') or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'MOMO') or #strings.containsIgnoreCase(dh.phuongThucThanhToan.maPhuongThuc, 'ZALO'))}"
                                             th:data-pay-method="${dh.phuongThucThanhToan != null ? dh.phuongThucThanhToan.tenPhuongThuc : ''}"
                                             th:data-type="${dh.loaiDonHang}"
                                             th:data-refund-bank="${dh.nganHangHoanTien != null ? dh.nganHangHoanTien : ''}"
@@ -403,7 +416,7 @@
                                             th:data-id="${dh.id}"
                                             th:data-type="${dh.loaiDonHang}"
                                             th:data-paid="${dh.daThanhToan}"
-                                            th:data-online="${dh.phuongThucThanhToan != null and dh.phuongThucThanhToan.laTrucTuyen == true}"
+                                            th:data-online="${dh.loaiDonHang != 'TAI_QUAY' and dh.phuongThucThanhToan != null and dh.phuongThucThanhToan.maPhuongThuc != 'COD' and dh.phuongThucThanhToan.maPhuongThuc != 'TIEN_MAT' and (dh.phuongThucThanhToan.laTrucTuyen == true or dh.phuongThucThanhToan.loaiCong == 'VNPAY' or dh.phuongThucThanhToan.loaiCong == 'MOMO' or dh.phuongThucThanhToan.loaiCong == 'ZALOPAY' or dh.phuongThucThanhToan.loaiCong == 'VIETQR')}"
                                             th:data-status="${dh.trangThaiDonHang.maTrangThai}"
                                             th:data-code="${dh.maDonHang}"
                                             onclick="moModalDoiTrangThai(this)"
@@ -572,11 +585,14 @@
                 </div>
 
                 <!-- Thanh toán -->
-                <div class="flex items-center justify-between gap-2 py-2.5 border-y border-neutral-200 text-xs">
+                <div class="flex flex-wrap items-center justify-between gap-2 py-2.5 border-y border-neutral-200 text-xs">
                     <div>
                         <span class="text-neutral-500">Thanh toán:</span>
                         <span id="modalPayMethod" class="font-semibold text-neutral-900"></span>
                         <span id="modalPayBadge" class="ml-1 px-2 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">Chưa thanh toán</span>
+                        <div id="modalAutoGatewayNote" class="hidden text-[11px] text-amber-700 font-medium mt-1">
+                            Chờ cổng thanh toán tự động xác nhận (tự động hủy sau 15 phút nếu chưa thanh toán).
+                        </div>
                     </div>
                     <form id="formXacNhanThanhToan" method="POST" action="" class="hidden"
                           onsubmit="return confirm('Xác nhận cửa hàng đã nhận đủ tiền cho đơn này?');">
@@ -746,6 +762,17 @@
                     </div>
 
                     <div id="modalFormContent" class="space-y-4">
+                        <!-- Cảnh báo chặn xác nhận đơn thanh toán trước chưa thanh toán -->
+                        <div id="hopCanhBaoChuaThanhToanTruoc" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs space-y-1">
+                            <div class="font-semibold flex items-center gap-1.5">
+                                <i class="fa-solid fa-triangle-exclamation text-amber-700"></i>
+                                <span>Đơn thanh toán trước chưa thanh toán — Không thể xác nhận đơn</span>
+                            </div>
+                            <p class="text-amber-800 leading-relaxed">
+                                Khách hàng chưa hoàn tất thanh toán trực tuyến. Admin không được phép xác nhận đơn này; hệ thống sẽ tự động hủy sau 15 phút nếu khách không thanh toán.
+                            </p>
+                        </div>
+
                         <!-- Smart Action Cards: Chọn hành động trực quan thay thế Dropdown rối rắm -->
                         <div>
                             <div class="flex items-center justify-between mb-2">
@@ -940,6 +967,7 @@
 
             // Thanh toán
             const daThanhToan = btn.getAttribute('data-paid') === 'true';
+            const laAutoGateway = btn.getAttribute('data-auto-gateway') === 'true';
             document.getElementById('modalPayMethod').innerText = btn.getAttribute('data-pay-method') || '';
             const payBadge = document.getElementById('modalPayBadge');
             payBadge.innerText = daThanhToan ? 'Đã thanh toán' : 'Chưa thanh toán';
@@ -947,7 +975,11 @@
             const formTt = document.getElementById('formXacNhanThanhToan');
             formTt.action = '/admin/don-hang/xac-nhan-thanh-toan/' + id;
             const ketThuc = ['DA_HUY', 'GIAO_THAT_BAI', 'HANG_THAT_LAC', 'DA_TRA_HANG', 'DA_DOI_HANG'].includes(statusCode);
-            formTt.classList.toggle('hidden', daThanhToan || ketThuc);
+            formTt.classList.toggle('hidden', daThanhToan || ketThuc || laAutoGateway);
+            const autoNote = document.getElementById('modalAutoGatewayNote');
+            if (autoNote) {
+                autoNote.classList.toggle('hidden', daThanhToan || ketThuc || !laAutoGateway);
+            }
 
             // Trạng thái hiện tại
             const badgeEl = document.getElementById('modalStatusBadge');
@@ -1363,6 +1395,11 @@
                 lockedAlert.classList.add('hidden');
                 formContent.classList.remove('hidden');
                 btnSubmit.classList.remove('hidden');
+
+                const hopCanhBaoChuaThanhToan = document.getElementById('hopCanhBaoChuaThanhToanTruoc');
+                if (hopCanhBaoChuaThanhToan) {
+                    hopCanhBaoChuaThanhToan.classList.toggle('hidden', !(currentStatus === 'CHO_XAC_NHAN' && donOnlineChuaThanhToan));
+                }
 
                 // Render Thẻ thao tác thông minh (Smart Action Cards)
                 renderActionCards(currentStatus, preferredNextStatus);

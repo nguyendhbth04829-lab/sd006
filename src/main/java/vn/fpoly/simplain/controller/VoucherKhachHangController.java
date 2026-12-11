@@ -7,10 +7,8 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -20,6 +18,9 @@ import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.entity.VoucherSoHuu;
 import vn.fpoly.simplain.repository.KhachHangRepository;
 import vn.fpoly.simplain.service.KhachHangService;
+import vn.fpoly.simplain.service.LoyaltyHoiVienService;
+import vn.fpoly.simplain.service.PhiVanChuyenService;
+import vn.fpoly.simplain.service.SanPhamYeuThichService;
 import vn.fpoly.simplain.service.VoucherKhachHangService;
 
 import java.math.BigDecimal;
@@ -39,9 +40,9 @@ public class VoucherKhachHangController {
     private final VoucherKhachHangService voucherKhachHangService;
     private final KhachHangService khachHangService;
     private final KhachHangRepository khachHangRepository;
-
-    @Autowired(required = false)
-    private JdbcTemplate jdbcTemplate;
+    private final LoyaltyHoiVienService loyaltyHoiVienService;
+    private final SanPhamYeuThichService sanPhamYeuThichService;
+    private final PhiVanChuyenService phiVanChuyenService;
 
     /**
      * Màn hình Kho Voucher & Ví Voucher của Khách hàng (US27).
@@ -56,16 +57,16 @@ public class VoucherKhachHangController {
         KhachHang khachHang = layKhachHangDangNhap(request);
         Long khachHangId = (khachHang != null) ? khachHang.getId() : null;
 
-        // Danh sách voucher có thể thu thập trên sàn
+        // Danh sách voucher có thể thu thập trên sàn (chỉ hiển thị voucher còn khả dụng)
         List<VoucherKhachHangDto> dsSanCo = voucherKhachHangService.layDanhSachVoucherSanCoChoKhachHang(khachHangId);
 
-        // Danh sách voucher trong ví cá nhân (nếu đã đăng nhập)
-        List<VoucherKhachHangDto> dsViCuaToi = voucherKhachHangService.layDanhSachViVoucher(khachHangId, subTab);
-        long tongVoucherKhaDung = voucherKhachHangService.demSoVoucherKhaDung(khachHangId);
+        // Ví cá nhân: chỉ hiển thị các voucher còn khả dụng & đủ điều kiện dùng (ẩn mã đã dùng, hết hạn, hết lượt, tạm ngưng)
+        List<VoucherKhachHangDto> dsViCuaToi = voucherKhachHangService.layDanhSachViVoucher(khachHangId, "KHA_DUNG");
+        long tongVoucherKhaDung = dsViCuaToi.size();
 
         model.addAttribute("khachHangDangNhap", khachHang);
         model.addAttribute("tabHienTai", tab);
-        model.addAttribute("subTabHienTai", subTab);
+        model.addAttribute("subTabHienTai", "KHA_DUNG");
         model.addAttribute("dsSanCo", dsSanCo);
         model.addAttribute("dsViCuaToi", dsViCuaToi);
         model.addAttribute("tongVoucherKhaDung", tongVoucherKhaDung);
@@ -142,7 +143,7 @@ public class VoucherKhachHangController {
     @ResponseBody
     @Operation(summary = "Thu thập voucher theo mã code chữ vào ví cá nhân (US27 - Tiêu chí 1)")
     public ResponseEntity<ThuThapVoucherResponse> thuThapVoucherTheoMa(
-            @RequestParam("maCode") String maCode,
+            @RequestParam(name = "maCode", required = false) String maCode,
             HttpServletRequest request) {
 
         KhachHang khachHang = layKhachHangDangNhap(request);
@@ -203,13 +204,20 @@ public class VoucherKhachHangController {
 
         String code = bodyReq != null ? bodyReq.getMaCode() : null;
         BigDecimal tongTien = bodyReq != null ? bodyReq.getTongTienHang() : null;
-        Long khId = bodyReq != null ? bodyReq.getKhachHangId() : null;
-        if (khId == null) {
-            KhachHang khachHang = layKhachHangDangNhap(request);
-            if (khachHang != null) khId = khachHang.getId();
-        }
+        // Chống IDOR: chỉ cho phép chỉ định khachHangId khi là phiên nhân viên nội bộ (POS/Admin); khách ngoài luôn dùng chính tài khoản đang đăng nhập
+        Long khId = xacDinhKhachHangIdAnToan(request, bodyReq != null ? bodyReq.getKhachHangId() : null);
 
-        return ResponseEntity.ok(voucherKhachHangService.kiemTraVaApDungVoucher(code, tongTien, khId));
+        String tinhThanh = bodyReq != null ? bodyReq.getTinhThanh() : null;
+        boolean laCod = bodyReq == null || bodyReq.getLaCod() == null || bodyReq.getLaCod();
+        return ResponseEntity.ok(kiemTraCoPhiShip(code, tongTien, khId, tinhThanh, laCod));
+    }
+
+    /** Mã freeship chỉ trừ vào phí ship do máy chủ tự tính theo tỉnh/thành (không nhận phí ship từ trình duyệt). */
+    private ValidateVoucherResultDto kiemTraCoPhiShip(String maCode, BigDecimal tongTienHang, Long khachHangId,
+                                                      String tinhThanh, boolean laCod) {
+        PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
+        return voucherKhachHangService.kiemTraVoucherOnline(maCode, tongTienHang, khachHangId,
+                phiShip.isDaCoDiaChi(), phiShip.getTongPhi());
     }
 
     /**
@@ -222,15 +230,23 @@ public class VoucherKhachHangController {
             @RequestParam(name = "maCode", required = false) String paramMaCode,
             @RequestParam(name = "tongTienHang", required = false) BigDecimal paramTongTienHang,
             @RequestParam(name = "khachHangId", required = false) Long paramKhachHangId,
+            @RequestParam(name = "tinhThanh", required = false) String paramTinhThanh,
+            @RequestParam(name = "laCod", required = false, defaultValue = "true") boolean paramLaCod,
             HttpServletRequest request) {
 
-        Long khId = paramKhachHangId;
-        if (khId == null) {
-            KhachHang khachHang = layKhachHangDangNhap(request);
-            if (khachHang != null) khId = khachHang.getId();
-        }
+        Long khId = xacDinhKhachHangIdAnToan(request, paramKhachHangId);
 
-        return ResponseEntity.ok(voucherKhachHangService.kiemTraVaApDungVoucher(paramMaCode, paramTongTienHang, khId));
+        return ResponseEntity.ok(kiemTraCoPhiShip(paramMaCode, paramTongTienHang, khId, paramTinhThanh, paramLaCod));
+    }
+
+    private Long xacDinhKhachHangIdAnToan(HttpServletRequest request, Long requestedKhId) {
+        jakarta.servlet.http.HttpSession session = request.getSession(false);
+        boolean laNhanVien = session != null && (session.getAttribute("nhanVienHienTai") != null || session.getAttribute("nhanVienDangNhap") != null);
+        if (laNhanVien && requestedKhId != null) {
+            return requestedKhId;
+        }
+        KhachHang khachHang = layKhachHangDangNhap(request);
+        return khachHang != null ? khachHang.getId() : null;
     }
 
     /**
@@ -239,7 +255,11 @@ public class VoucherKhachHangController {
     @GetMapping("/khach-hang/api/voucher/vi-voucher")
     @ResponseBody
     @Operation(summary = "Lấy danh sách Voucher khả dụng trong ví của khách hàng (US27)")
-    public ResponseEntity<?> layDanhSachViVoucherApi(HttpServletRequest request) {
+    public ResponseEntity<?> layDanhSachViVoucherApi(
+            @RequestParam(name = "tongTienHang", required = false) BigDecimal tongTienHang,
+            @RequestParam(name = "tinhThanh", required = false) String tinhThanh,
+            @RequestParam(name = "laCod", required = false, defaultValue = "true") boolean laCod,
+            HttpServletRequest request) {
         KhachHang khachHang = layKhachHangDangNhap(request);
         if (khachHang == null) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
@@ -247,7 +267,14 @@ public class VoucherKhachHangController {
             );
         }
 
-        List<VoucherKhachHangDto> danhSach = voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG");
+        List<VoucherKhachHangDto> danhSach;
+        if (tongTienHang != null) {
+            PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
+            danhSach = voucherKhachHangService.layDanhSachViVoucherKhaDungChoDonHang(
+                    khachHang.getId(), tongTienHang, phiShip.isDaCoDiaChi(), phiShip.getTongPhi());
+        } else {
+            danhSach = voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG");
+        }
         return ResponseEntity.ok(danhSach);
     }
 
@@ -297,19 +324,9 @@ public class VoucherKhachHangController {
     }
 
     private void napThongTinBoTro(Model model, Long khachHangId) {
-        if (jdbcTemplate == null || khachHangId == null) {
-            return;
-        }
         try {
-            Long coBangYeuThich = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE LOWER(TABLE_NAME) = 'san_pham_yeu_thich'",
-                    Long.class);
-            if (coBangYeuThich != null && coBangYeuThich > 0) {
-                Long soYeuThich = jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM [san_pham_yeu_thich] WHERE [ma_khach_hang_id] = ?",
-                        Long.class, khachHangId);
-                model.addAttribute("soLuongYeuThich", soYeuThich != null ? soYeuThich : 0L);
-            }
+            model.addAttribute("soLuongYeuThich", sanPhamYeuThichService.demSoLuongYeuThich(khachHangId));
+            model.addAttribute("hoiVien", loyaltyHoiVienService.layThongTinHoiVien(khachHangId));
         } catch (Exception ignored) {
         }
     }

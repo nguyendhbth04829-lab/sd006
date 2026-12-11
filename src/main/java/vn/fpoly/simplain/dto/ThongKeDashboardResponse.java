@@ -69,6 +69,7 @@ public class ThongKeDashboardResponse {
     // --- 6. Dữ liệu Biểu đồ 2: Tỷ trọng Trạng thái đơn hàng ---
     private List<String> nhanTrangThaiDonHang;
     private List<Long> duLieuSoDonTheoTrangThai;
+    private List<String> chiTietTrangThaiKhac;
 
     // --- 7. Dữ liệu Biểu đồ 3: Cơ cấu Người dùng hệ thống ---
     private List<String> nhanCoCauNguoiDung;

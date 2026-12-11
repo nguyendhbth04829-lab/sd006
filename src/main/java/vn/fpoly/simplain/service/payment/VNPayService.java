@@ -134,11 +134,9 @@ public class VNPayService {
         String secureHash = CryptoUtils.hmacSHA512(hashSecret, hashData.toString());
         String paymentUrl = payUrl + "?" + query.toString() + "&vnp_SecureHash=" + secureHash;
 
-        // 3. Tạo link mã QR VietQR / VNPay QR quét chuyển khoản tức thì
-        String qrCodeUrl = "https://img.vietqr.io/image/970407-19036789999-compact2.png"
-                + "?amount=" + soTien.longValue()
-                + "&addInfo=TT%20DH%20" + donHang.getMaDonHang()
-                + "&accountName=SIMPLAIN%20STORE";
+        // 3. Tạo mã QR thuần từ đường dẫn thanh toán VNPay (tránh gắn nhầm logo VietQR ngân hàng)
+        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+                + URLEncoder.encode(paymentUrl, StandardCharsets.UTF_8);
 
         log.info("Generate VNPay URL thành công cho đơn [{}], TxnRef: {}", donHang.getMaDonHang(), maGiaoDichNoiBo);
 

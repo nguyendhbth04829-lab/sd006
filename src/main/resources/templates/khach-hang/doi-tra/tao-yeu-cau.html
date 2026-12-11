@@ -147,7 +147,7 @@
                     <div th:each="item, stat : ${donHangInfo.danhSachItem}" 
                          class="border rounded p-4 transition"
                          th:id="${'container-item-' + stat.index}"
-                         th:classappend="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index] != null && taoYeuCauRequest.items[stat.index].selected == true} ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-white'">
+                         th:classappend="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? 'border-blue-500 bg-blue-50/30' : 'border-slate-200 bg-white'">
                         
                         <input type="hidden" th:field="*{items[__${stat.index}__].chiTietDonHangId}" />
 
@@ -198,11 +198,12 @@
                                                 Đổi/Trả trọn bộ gói
                                             </span>
                                             <span th:if="${item.loaiHang == 'FLASH_SALE'}"
-                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700"> Flash Sale
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-rose-50 text-rose-700">
+                                                Flash Sale
                                             </span>
-                                            <span th:if="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
-                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
-                                                Chỉ hỗ trợ hoàn tiền
+                                            <span th:if="${item.loaiHang == 'FLASH_SALE'}"
+                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800">
+                                                Chỉ trả hàng &amp; hoàn tiền (Không đổi)
                                             </span>
                                             <span th:if="${item.loaiHang == 'LE'}"
                                                   class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
@@ -242,7 +243,7 @@
                                 <!-- KHU VỰC CẤU HÌNH ĐỔI TRẢ (HIỆN KHI ĐƯỢC TICK) -->
                                 <div th:id="${'config-item-' + stat.index}" 
                                      class="pt-3 mt-3 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-3 transition-all"
-                                     th:style="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index] != null && taoYeuCauRequest.items[stat.index].selected == true} ? '' : 'display: none;'">
+                                     th:style="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].selected} ? '' : 'display: none;'">
                                     
                                     <!-- Lựa chọn hình thức đổi/trả riêng cho từng sản phẩm (Hỗn hợp linh hoạt) -->
                                     <div class="sm:col-span-2 p-3 rounded bg-neutral-50">
@@ -255,16 +256,17 @@
                                             <span th:if="${item.loaiHang == 'COMBO'}" class="text-xs text-neutral-600">Đổi hoặc hoàn tiền áp dụng cho cả gói combo</span>
                                         </div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                            <label class="label-action-doi flex items-center gap-2 p-3 rounded border cursor-pointer transition select-none bg-white border-neutral-300 hover:border-neutral-900">
+                                            <label class="label-action-doi flex items-center gap-2 p-3 rounded border transition select-none border-neutral-300"
+                                                   th:classappend="${item.loaiHang == 'FLASH_SALE'} ? 'bg-neutral-100 opacity-50 cursor-not-allowed' : 'bg-white cursor-pointer hover:border-neutral-900'">
                                                 <input type="radio"
                                                        th:name="${'items[' + stat.index + '].loaiYeuCauItem'}"
                                                        th:id="${'radio-action-doi-' + stat.index}"
                                                        value="DOI_HANG"
                                                        th:data-index="${stat.index}"
-                                                       th:disabled="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
-                                                       th:checked="${taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'DOI_HANG' || (item.loaiHang != 'FLASH_SALE' || item.coBienTheFlashSaleKhaDung)}"
+                                                       th:disabled="${item.loaiHang == 'FLASH_SALE'}"
+                                                       th:checked="${item.loaiHang != 'FLASH_SALE' && (taoYeuCauRequest.items == null || stat.index >= taoYeuCauRequest.items.size() || taoYeuCauRequest.items[stat.index].loaiYeuCauItem == null || taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'DOI_HANG')}"
                                                        onchange="onItemHanhDongChange(this)"
-                                                       class="w-4 h-4 text-blue-600 focus:ring-blue-500 radio-item-action" />
+                                                       class="w-4 h-4 text-blue-600 focus:ring-blue-500 radio-item-action disabled:cursor-not-allowed" />
                                                 <span class="text-sm font-medium text-neutral-900 flex items-center gap-1">
                                                     Đổi sang màu hoặc size mới
                                                 </span>
@@ -275,7 +277,7 @@
                                                        th:id="${'radio-action-hoan-' + stat.index}"
                                                        value="TRA_HANG_HOAN_TIEN"
                                                        th:data-index="${stat.index}"
-                                                       th:checked="${(item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung) || (taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'TRA_HANG_HOAN_TIEN')}"
+                                                       th:checked="${item.loaiHang == 'FLASH_SALE' || (taoYeuCauRequest.items != null && stat.index < taoYeuCauRequest.items.size() && taoYeuCauRequest.items[stat.index].loaiYeuCauItem == 'TRA_HANG_HOAN_TIEN')}"
                                                        onchange="onItemHanhDongChange(this)"
                                                        class="w-4 h-4 text-blue-600 focus:ring-blue-500 radio-item-action" />
                                                 <span class="text-sm font-medium text-neutral-900 flex items-center gap-1">
@@ -283,9 +285,9 @@
                                                 </span>
                                             </label>
                                         </div>
-                                        <div th:if="${item.loaiHang == 'FLASH_SALE' && !item.coBienTheFlashSaleKhaDung}"
+                                        <div th:if="${item.loaiHang == 'FLASH_SALE'}"
                                              class="text-xs text-amber-800 mt-2 flex items-center gap-1">
-                                            Sản phẩm Flash Sale không còn biến thể Flash Sale để đổi. Hệ thống cố định hình thức hoàn tiền.
+                                            Sản phẩm Flash Sale không cho phép đổi sang sản phẩm/phân loại khác. Hệ thống chỉ áp dụng Trả hàng &amp; Hoàn tiền.
                                         </div>
                                     </div>
 
@@ -324,29 +326,26 @@
                                         </label>
                                         <div th:if="${#lists.isEmpty(item.danhSachBienTheDoi)}" class="p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs space-y-1">
                                             <div class="font-semibold flex items-center gap-1.5">
-                                                <span th:if="${item.loaiHang == 'FLASH_SALE'}">Không có biến thể Flash Sale khả dụng để đổi!</span>
+                                                <span th:if="${item.loaiHang == 'FLASH_SALE'}">Sản phẩm Flash Sale không hỗ trợ đổi hàng!</span>
                                                 <span th:unless="${item.loaiHang == 'FLASH_SALE'}">Kho hàng đã hết các phân loại khác của sản phẩm này!</span>
                                             </div>
                                             <p th:if="${item.loaiHang == 'FLASH_SALE'}" class="text-xs text-amber-800">
-                                                Sản phẩm được mua trong chương trình <strong>Flash Sale</strong> chỉ hỗ trợ đổi sang các biến thể khác đang cùng diễn ra Flash Sale. Hiện không có biến thể Flash Sale nào để đổi, bạn vui lòng chọn hình thức <strong>"Trả hàng & Hoàn tiền"</strong> để nhận lại tiền nhanh chóng!
+                                                Sản phẩm được mua trong chương trình <strong>Flash Sale</strong> không cho phép đổi sang sản phẩm/phân loại khác. Bạn chỉ có thể chọn hình thức <strong>"Trả hàng &amp; Hoàn tiền"</strong> để nhận lại tiền!
                                             </p>
                                             <p th:unless="${item.loaiHang == 'FLASH_SALE'}" class="text-xs text-amber-800">
-                                                Bạn vui lòng chọn hình thức <strong>"Trả hàng & Hoàn tiền"</strong> để được xử lý hoàn tiền nhanh nhất!
+                                                Bạn vui lòng chọn hình thức <strong>"Trả hàng &amp; Hoàn tiền"</strong> để được xử lý hoàn tiền nhanh nhất!
                                             </p>
                                         </div>
-                                        <select th:if="${!#lists.isEmpty(item.danhSachBienTheDoi)}"
+                                        <select th:if="${!#lists.isEmpty(item.danhSachBienTheDoi) && item.loaiHang != 'FLASH_SALE'}"
                                                 th:field="*{items[__${stat.index}__].maBienTheMoiId}"
                                                 class="w-full text-sm rounded border border-neutral-400 bg-white px-3 focus:ring-1 focus:ring-neutral-900 focus:border-neutral-900 h-11 select-sku-moi">
                                             <option value="">Chọn SKU mới muốn đổi sang</option>
                                             <option th:each="btMoi : ${item.danhSachBienTheDoi}"
                                                     th:value="${btMoi.id}"
-                                                    th:text="${btMoi.maSku + ' - Phân loại: ' + btMoi.tenMau + ' / Size ' + btMoi.tenKichThuoc + (item.loaiHang == 'FLASH_SALE' ? ' [Đang Flash Sale]' : '') + ' (Còn ' + btMoi.soLuongTon + ' cái)'}">
+                                                    th:text="${btMoi.maSku + ' - Phân loại: ' + btMoi.tenMau + ' / Size ' + btMoi.tenKichThuoc + ' (Còn ' + btMoi.soLuongTon + ' cái)'}">
                                                 SKU-Moi (Đen / XL)
                                             </option>
                                         </select>
-                                        <div th:if="${item.loaiHang == 'FLASH_SALE' && !#lists.isEmpty(item.danhSachBienTheDoi)}" class="text-xs text-neutral-600 mt-1 flex items-center gap-1">
-                                            Lưu ý Flash Sale: Hệ thống chỉ hiển thị các biến thể đang nằm trong chương trình Flash Sale đang kích hoạt.
-                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -369,7 +368,7 @@
                 <!-- Input hidden lưu loại đổi trả tự động đồng bộ theo lựa chọn từng sản phẩm -->
                 <input type="hidden" th:field="*{loaiDoiTra}" id="inputLoaiDoiTra" value="DOI_HANG" />
 
-                <!-- Cảnh báo nếu chọn Flash Sale không có biến thể để đổi -->
+                <!-- Cảnh báo nếu đơn có sản phẩm Flash Sale -->
                 <div id="canh-bao-flash-sale-khong-doi-duoc" style="display: none;"
                      class="p-4 rounded bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-start gap-3">
                     <div class="space-y-1">
@@ -377,7 +376,7 @@
                             Quy định đổi trả cho sản phẩm Flash Sale
                         </h4>
                         <p class="msg-fs text-xs text-amber-800 leading-relaxed">
-                            Sản phẩm mua trong đợt Flash Sale chỉ được đổi sang biến thể khác đang cùng áp dụng Flash Sale. Do hiện tại không có biến thể Flash Sale khả dụng, sản phẩm này được cố định hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!
+                            Sản phẩm mua trong đợt Flash Sale không cho phép đổi sang sản phẩm/phân loại khác và chỉ áp dụng hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!
                         </p>
                     </div>
                 </div>
@@ -957,8 +956,21 @@
             const index = checkbox.getAttribute('data-index');
             const container = document.getElementById('container-item-' + index);
             const configBox = document.getElementById('config-item-' + index);
+            const radioDoi = document.getElementById('radio-action-doi-' + index);
             const radioHoan = document.getElementById('radio-action-hoan-' + index);
-            const laHoanTienItem = radioHoan && radioHoan.checked;
+            const isFlashSale = checkbox.getAttribute('data-loai-hang') === 'FLASH_SALE';
+
+            if (isFlashSale) {
+                if (radioDoi) {
+                    radioDoi.checked = false;
+                    radioDoi.disabled = true;
+                }
+                if (radioHoan) {
+                    radioHoan.checked = true;
+                }
+            }
+
+            const laHoanTienItem = isFlashSale || (radioHoan && radioHoan.checked);
 
             if (checkbox.checked) {
                 if (container) {
@@ -1021,8 +1033,7 @@
             const checkedBoxes = document.querySelectorAll('input[type="checkbox"][data-price]:checked');
             checkedBoxes.forEach(cb => {
                 const loaiHang = cb.getAttribute('data-loai-hang');
-                const hasFsVariant = cb.getAttribute('data-has-fs-variant') === 'true';
-                if (loaiHang === 'FLASH_SALE' && !hasFsVariant) {
+                if (loaiHang === 'FLASH_SALE') {
                     coFlashSaleKhongDoiDuoc = true;
                     const idx = cb.getAttribute('data-index');
                     const c = document.getElementById('container-item-' + idx);
@@ -1038,7 +1049,7 @@
                     canhBaoFs.style.display = '';
                     const msgEl = canhBaoFs.querySelector('.msg-fs');
                     if (msgEl) {
-                        msgEl.innerHTML = 'Sản phẩm <strong>"' + (tenSpFs || 'Flash Sale') + '"</strong> được mua trong chương trình Flash Sale và hiện <strong>không có biến thể Flash Sale khả dụng để đổi</strong>. Sản phẩm này được cố định hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!';
+                        msgEl.innerHTML = 'Sản phẩm <strong>"' + (tenSpFs || 'Flash Sale') + '"</strong> thuộc chương trình Flash Sale nên <strong>không cho phép đổi sang sản phẩm/phân loại khác</strong>. Sản phẩm này chỉ áp dụng hình thức <strong>Trả hàng &amp; Hoàn tiền</strong>!';
                     }
                 }
             } else {
@@ -1506,10 +1517,9 @@
                             } else {
                                 // Món này là ĐỔI HÀNG -> Kiểm tra ràng buộc Flash Sale & SKU mới
                                 const loaiHang = chk.getAttribute('data-loai-hang');
-                                const hasFsVariant = chk.getAttribute('data-has-fs-variant') === 'true';
-                                if (loaiHang === 'FLASH_SALE' && !hasFsVariant) {
+                                if (loaiHang === 'FLASH_SALE') {
                                     e.preventDefault();
-                                    alert('Sản phẩm Flash Sale không có biến thể Flash Sale khả dụng để đổi. Vui lòng chuyển sang "Trả hàng & Nhận hoàn tiền" cho sản phẩm này!');
+                                    alert('Sản phẩm Flash Sale không cho phép đổi sang sản phẩm/phân loại khác. Vui lòng chuyển sang "Trả hàng & Nhận hoàn tiền" cho sản phẩm này!');
                                     if (rHoan) {
                                         rHoan.checked = true;
                                         onItemHanhDongChange(rHoan);

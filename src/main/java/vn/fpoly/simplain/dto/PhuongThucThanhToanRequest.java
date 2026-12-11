@@ -91,6 +91,15 @@ public class PhuongThucThanhToanRequest {
     private String zaloKey2;
     private String zaloEndpoint;
 
+    // --- CẤU HÌNH CHI TIẾT DÀNH CHO SHOPEEPAY ---
+    private String shopeeClientId;
+    private String shopeeSecretKey;
+    private String shopeeMerchantExtId;
+    private String shopeeStoreExtId;
+    private String shopeeEndpoint;
+    private String shopeeTenChuVi;
+    private String shopeeQrRaw;
+
     /**
      * Đóng gói các trường cấu hình chuyên dụng thành chuỗi JSON chuẩn để lưu trữ vào cột cau_hinh.
      */
@@ -148,6 +157,22 @@ public class PhuongThucThanhToanRequest {
                 configMap.put("endpoint", zaloEndpoint != null && !zaloEndpoint.isBlank()
                         ? zaloEndpoint.trim()
                         : "https://sb-openapi.zalopay.vn/v2/create");
+            }
+            case "SHOPEEPAY" -> {
+                configMap.put("client_id", shopeeClientId != null ? shopeeClientId.trim() : "");
+                configMap.put("secret_key", shopeeSecretKey != null ? shopeeSecretKey.trim() : "");
+                configMap.put("merchant_ext_id", shopeeMerchantExtId != null ? shopeeMerchantExtId.trim() : "");
+                configMap.put("store_ext_id", shopeeStoreExtId != null ? shopeeStoreExtId.trim() : "");
+                configMap.put("endpoint", shopeeEndpoint != null && !shopeeEndpoint.isBlank()
+                        ? shopeeEndpoint.trim()
+                        : "https://api.uat.wallet.airpay.vn/v3/merchant-host/qr/create");
+                configMap.put("ten_chu_vi", shopeeTenChuVi != null && !shopeeTenChuVi.isBlank()
+                        ? shopeeTenChuVi.trim().toUpperCase()
+                        : "DO HUU BAO NGUYEN");
+                configMap.put("qr_raw", shopeeQrRaw != null ? shopeeQrRaw.trim() : "");
+                configMap.put("qrCodeUrl", qrCodeUrl != null && !qrCodeUrl.isBlank()
+                        ? qrCodeUrl.trim()
+                        : "/uploads/qr-shopeepay-shop.jpg");
             }
             default -> {
                 if (cauHinh != null && !cauHinh.isBlank()) {
@@ -256,8 +281,34 @@ public class PhuongThucThanhToanRequest {
             if (node.has("key2")) this.zaloKey2 = node.get("key2").asText();
             else if (node.has("zaloKey2")) this.zaloKey2 = node.get("zaloKey2").asText();
 
-            if (node.has("endpoint")) this.zaloEndpoint = node.get("endpoint").asText();
-            else if (node.has("zaloEndpoint")) this.zaloEndpoint = node.get("zaloEndpoint").asText();
+            if ("ZALOPAY".equalsIgnoreCase(this.loaiCong)) {
+                if (node.has("endpoint")) this.zaloEndpoint = node.get("endpoint").asText();
+                else if (node.has("zaloEndpoint")) this.zaloEndpoint = node.get("zaloEndpoint").asText();
+            }
+
+            // Đọc cấu hình ShopeePay
+            if ("SHOPEEPAY".equalsIgnoreCase(this.loaiCong)) {
+                if (node.has("client_id")) this.shopeeClientId = node.get("client_id").asText();
+                else if (node.has("clientId")) this.shopeeClientId = node.get("clientId").asText();
+
+                if (node.has("secret_key")) this.shopeeSecretKey = node.get("secret_key").asText();
+                else if (node.has("secretKey")) this.shopeeSecretKey = node.get("secretKey").asText();
+
+                if (node.has("merchant_ext_id")) this.shopeeMerchantExtId = node.get("merchant_ext_id").asText();
+                else if (node.has("merchantExtId")) this.shopeeMerchantExtId = node.get("merchantExtId").asText();
+
+                if (node.has("store_ext_id")) this.shopeeStoreExtId = node.get("store_ext_id").asText();
+                else if (node.has("storeExtId")) this.shopeeStoreExtId = node.get("storeExtId").asText();
+
+                if (node.has("endpoint")) this.shopeeEndpoint = node.get("endpoint").asText();
+                else if (node.has("shopeeEndpoint")) this.shopeeEndpoint = node.get("shopeeEndpoint").asText();
+
+                if (node.has("ten_chu_vi")) this.shopeeTenChuVi = node.get("ten_chu_vi").asText();
+                else if (node.has("shopeeTenChuVi")) this.shopeeTenChuVi = node.get("shopeeTenChuVi").asText();
+
+                if (node.has("qr_raw")) this.shopeeQrRaw = node.get("qr_raw").asText();
+                else if (node.has("shopeeQrRaw")) this.shopeeQrRaw = node.get("shopeeQrRaw").asText();
+            }
 
         } catch (Exception e) {
             log.warn("Không thể giải mã chuỗi JSON cấu hình: {}", e.getMessage());

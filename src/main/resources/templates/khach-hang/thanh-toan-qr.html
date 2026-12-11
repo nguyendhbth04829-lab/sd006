@@ -19,11 +19,13 @@
     </style>
 </head>
 <body class="min-h-screen flex flex-col justify-between"
-      th:with="gatewayCode=${(paymentInfo.loaiCong != null ? paymentInfo.loaiCong : (paymentInfo.maPhuongThuc != null ? paymentInfo.maPhuongThuc : '')).toUpperCase()},
+      th:with="gatewayCode=${((paymentInfo.loaiCong != null ? paymentInfo.loaiCong : '') + ' ' + (paymentInfo.maPhuongThuc != null ? paymentInfo.maPhuongThuc : '')).toUpperCase()},
                isVnpay=${#strings.contains(gatewayCode, 'VNPAY')},
                isMomo=${!isVnpay and #strings.contains(gatewayCode, 'MOMO')},
                isZalo=${!isVnpay and !isMomo and #strings.contains(gatewayCode, 'ZALO')},
-               brandAccent=${isVnpay ? '#005BAA' : (isMomo ? '#A50064' : (isZalo ? '#0068FF' : '#171717'))}">
+               isShopee=${!isVnpay and !isMomo and !isZalo and #strings.contains(gatewayCode, 'SHOPEE')},
+               isQrPay=${!isVnpay and !isMomo and !isZalo and !isShopee},
+               brandAccent=${isVnpay ? '#005BAA' : (isMomo ? '#A50064' : (isZalo ? '#0068FF' : (isShopee ? '#EE4D2D' : '#005BAA')))}">
 
     <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
 
@@ -44,7 +46,7 @@
                 <li class="hidden sm:block flex-1 h-px bg-neutral-200"></li>
                 <li class="flex items-center gap-2 font-semibold text-neutral-900">
                     <span class="w-5 h-5 rounded-full text-white flex items-center justify-center text-[11px]" th:style="'background-color:' + ${brandAccent}">3</span>
-                    <span>Thanh toán (<span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : 'VietQR'))}">VNPay</span>)</span>
+                    <span>Thanh toán (<span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : (isShopee ? 'ShopeePay' : 'QR Pay')))}">QR Pay</span>)</span>
                 </li>
                 <li class="hidden sm:block flex-1 h-px bg-neutral-200"></li>
                 <li class="flex items-center gap-2 text-neutral-400">
@@ -99,9 +101,23 @@
                                  th:style="'background: linear-gradient(90deg, transparent, ' + ${brandAccent} + ', transparent)'"></div>
 
                             <img loading="eager" decoding="async" th:src="${paymentInfo.qrCodeUrl}"
+                                 th:data-backup-qr="${paymentInfo.anhQrDuPhong}"
                                  alt="Mã QR Thanh Toán"
-                                 onerror="this.onerror=null;this.src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(this.alt || 'SIMPLAIN');"
+                                 onerror="this.onerror=null;var b=this.getAttribute('data-backup-qr');this.src=(b && b.trim()) ? b : ('https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(this.alt || 'SIMPLAIN'));"
                                  class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto bg-white">
+                        </div>
+
+                        <!-- Nhãn chuẩn VietinBank / VietQR / Napas 247 cho QR Pay hoặc ShopeePay -->
+                        <div th:if="${isQrPay}" class="inline-flex flex-wrap items-center justify-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#F0F7FF] border border-[#BFD9F8] text-[#005BAA]">
+                            <span th:text="${paymentInfo.tenNganHang != null ? paymentInfo.tenNganHang : 'VietinBank'}">VietinBank</span>
+                            <span class="text-neutral-300">&bull;</span>
+                            <span class="text-[#D9261C]">VietQR</span>
+                            <span class="text-neutral-300">&bull;</span>
+                            <span>Napas 247</span>
+                        </div>
+                        <div th:if="${isShopee}" class="inline-flex items-center gap-2 text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FFF1ED] border border-[#FBCFC3] text-[#EE4D2D]">
+                            <i class="fa-solid fa-bag-shopping"></i>
+                            <span>ShopeePay Scan &amp; Pay &bull; Quét bằng App Shopee hoặc Ví ShopeePay</span>
                         </div>
 
                         <!-- Đếm ngược + Progress Bar -->
@@ -126,15 +142,15 @@
                         </div>
                     </div>
 
-                    <!-- Hướng dẫn 3 bước theo đúng từng cổng -->
+                    <!-- Hướng dẫn 3 bước theo đúng từng cổng (kiểu napthe.vn) -->
                     <div class="bg-neutral-50 border border-neutral-200 rounded-lg p-4 space-y-3">
                         <div class="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                            Hướng dẫn thanh toán nhanh qua <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : 'Ngân hàng'))}">VNPay</span>
+                            Hướng dẫn thanh toán nhanh qua <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : (isShopee ? 'ShopeePay' : 'QR Pay (VietQR)')))}">QR Pay</span>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-neutral-700">
                             <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
                                 <div class="font-semibold text-neutral-900">1. Mở ứng dụng</div>
-                                <p th:text="${isVnpay ? 'Mở app Ngân hàng hoặc ví VNPAY trên điện thoại.' : (isMomo ? 'Mở ứng dụng Ví MoMo trên điện thoại của bạn.' : (isZalo ? 'Mở ứng dụng ZaloPay hoặc mục Thanh toán trên Zalo.' : 'Mở ứng dụng Mobile Banking hỗ trợ VietQR.'))}">Mở ứng dụng</p>
+                                <p th:text="${isVnpay ? 'Mở app Ngân hàng hoặc ví VNPAY trên điện thoại.' : (isMomo ? 'Mở ứng dụng Ví MoMo trên điện thoại của bạn.' : (isZalo ? 'Mở ứng dụng ZaloPay hoặc mục Thanh toán trên Zalo.' : (isShopee ? 'Mở app Shopee (mục Ví ShopeePay -> Quét mã) hoặc Ví ShopeePay.' : 'Mở ứng dụng Ngân hàng (VietinBank iPay, VCB, MB...) hỗ trợ VietQR.')))}">Mở ứng dụng</p>
                             </div>
                             <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
                                 <div class="font-semibold text-neutral-900">2. Quét mã QR</div>
@@ -142,20 +158,20 @@
                             </div>
                             <div class="bg-white border border-neutral-200 rounded p-3 space-y-1">
                                 <div class="font-semibold text-neutral-900">3. Xác nhận</div>
-                                <p>Kiểm tra đúng số tiền và xác nhận. Trang tự chuyển khi hoàn tất.</p>
+                                <p th:text="${isShopee ? 'Chọn voucher ưu đãi (nếu có), nhập mật khẩu ví / FaceID để hoàn tất.' : 'Kiểm tra đúng số tiền, nội dung CK và xác nhận thanh toán.'}">Kiểm tra đúng số tiền và xác nhận.</p>
                             </div>
                         </div>
                     </div>
 
                     <!-- Các nút hành động -->
                     <div class="space-y-3 pt-1">
-                        <!-- Khi dùng cổng Sandbox nội bộ (mặc định khi demo): mở thẳng giao diện cổng VNPay/MoMo/ZaloPay chuyên nghiệp -->
+                        <!-- Khi dùng cổng Sandbox nội bộ: mở thẳng giao diện cổng QR Pay / ShopeePay / ... -->
                         <a th:if="${dungCongSandboxChinh}"
                            th:href="${paymentInfo.sandboxGatewayUrl}"
                            class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
                            th:style="'background-color:' + ${brandAccent}">
                             <i class="fa-solid fa-shield-halved"></i>
-                            <span>Thanh toán qua cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : paymentInfo.tenPhuongThuc))}">VNPay</span></span>
+                            <span>Thanh toán qua cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : (isShopee ? 'ShopeePay' : 'QR Pay (Sandbox)')))}">QR Pay</span></span>
                         </a>
 
                         <!-- Khi cấu hình cổng Production thật -->
@@ -164,7 +180,7 @@
                            class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
                            th:style="'background-color:' + ${brandAccent}">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
-                            <span>Mở cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : paymentInfo.tenPhuongThuc))}">VNPay</span> để thanh toán</span>
+                            <span>Mở cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : (isShopee ? 'ShopeePay' : paymentInfo.tenPhuongThuc)))}">QR Pay</span> để thanh toán</span>
                         </a>
 
                         <a th:if="${dungCongSandboxChinh and paymentInfo.paymentUrl != null and #strings.startsWith(paymentInfo.paymentUrl, 'http')}"
@@ -237,6 +253,21 @@
                                 </button>
                             </dd>
                         </div>
+                        <div th:if="${paymentInfo.tenNganHang != null}" class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+                            <dt class="text-neutral-500">Ngân hàng</dt>
+                            <dd class="font-semibold text-[#005BAA]" th:text="${paymentInfo.tenNganHang + (paymentInfo.chiNhanh != null and !#strings.isEmpty(paymentInfo.chiNhanh) ? ' • ' + paymentInfo.chiNhanh : '')}">VietinBank</dd>
+                        </div>
+                        <div th:if="${paymentInfo.soTaiKhoan != null}" class="flex items-center justify-between gap-2">
+                            <dt class="text-neutral-500">Số tài khoản</dt>
+                            <dd class="flex items-center gap-2">
+                                <span class="font-mono font-bold text-neutral-900" th:text="${paymentInfo.soTaiKhoan}">106886470388</span>
+                                <button type="button" th:data-copy="${paymentInfo.soTaiKhoan}"
+                                        onclick="saoChep(this.getAttribute('data-copy'), 'số tài khoản')"
+                                        class="text-xs text-neutral-500 hover:text-neutral-900 px-1.5 py-0.5 border border-neutral-200 rounded cursor-pointer" title="Sao chép">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </dd>
+                        </div>
                         <div class="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
                             <dt class="text-neutral-500">Đơn vị thụ hưởng</dt>
                             <dd class="font-semibold text-neutral-900" th:text="${paymentInfo.tenDonViThuHuong != null ? paymentInfo.tenDonViThuHuong : 'SIMPLAIN STORE'}">SIMPLAIN STORE</dd>
@@ -248,12 +279,12 @@
                     </dl>
                 </div>
 
-                <!-- Đổi nhanh sang cổng thanh toán trực tuyến khác (VNPay / MoMo / ZaloPay) -->
+                <!-- Đổi nhanh sang cổng thanh toán trực tuyến khác (QR Pay / ShopeePay / ...) -->
                 <div th:if="${dsCongTrucTuyen != null and dsCongTrucTuyen.size() > 1}"
                      class="bg-white border border-neutral-200 rounded-xl p-6 space-y-3.5">
                     <div>
                         <h3 class="text-sm font-semibold text-neutral-900">Đổi cổng thanh toán khác</h3>
-                        <p class="text-xs text-neutral-500 mt-0.5">Chuyển nhanh giữa VNPay, MoMo hoặc ZaloPay cho đơn này</p>
+                        <p class="text-xs text-neutral-500 mt-0.5">Chuyển nhanh giữa các cổng thanh toán trực tuyến đang bật cho đơn này</p>
                     </div>
 
                     <div class="space-y-2">
@@ -284,7 +315,7 @@
                     <i class="fa-solid fa-shield-halved text-emerald-600 text-base mt-0.5"></i>
                     <div>
                         <div class="font-semibold text-neutral-900">Xác thực chữ ký số đa lớp</div>
-                        <p class="mt-0.5 leading-relaxed">Mọi giao dịch VNPay (HMAC-SHA512), MoMo và ZaloPay (HMAC-SHA256) đều được đối chiếu chữ ký và số tiền tự động trước khi xác nhận đơn.</p>
+                        <p class="mt-0.5 leading-relaxed">Mọi giao dịch QR Pay (VietQR / HMAC-SHA256) và ShopeePay (HMAC-SHA256) đều được đối chiếu chữ ký và số tiền tự động trước khi xác nhận đơn.</p>
                     </div>
                 </div>
             </aside>

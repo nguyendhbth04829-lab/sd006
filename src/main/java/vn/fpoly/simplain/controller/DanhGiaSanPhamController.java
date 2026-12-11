@@ -115,25 +115,20 @@ public class DanhGiaSanPhamController {
 
         try {
             ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
-            if (danhGiaSanPhamService.daTungDanhGiaSanPham(thongTin.getId(), sanPhamId)) {
-                res.put("duDieuKien", false);
-                res.put("coQuyen", false);
-                res.put("daDanhGia", true);
-                res.put("chuaDangNhap", false);
-                res.put("canDangNhap", false);
-                res.put("thongBao", "Bạn đã gửi đánh giá cho sản phẩm này rồi!");
-                res.put("danhSachChiTiet", Collections.emptyList());
-                return ResponseEntity.ok(res);
-            }
-
             List<ChiTietDonHang> dsDuDieuKien = danhGiaSanPhamService.layDanhSachChiTietDonHangDuDieuKien(thongTin.getId(), sanPhamId);
 
             if (dsDuDieuKien.isEmpty()) {
+                boolean daDanhGia = danhGiaSanPhamService.daTungDanhGiaSanPham(thongTin.getId(), sanPhamId);
                 res.put("duDieuKien", false);
                 res.put("coQuyen", false);
+                if (daDanhGia) {
+                    res.put("daDanhGia", true);
+                }
                 res.put("chuaDangNhap", false);
                 res.put("canDangNhap", false);
-                res.put("thongBao", "Bạn chỉ có thể đánh giá sản phẩm sau khi đã mua và đơn hàng được giao thành công (HOAN_THANH)!");
+                res.put("thongBao", daDanhGia
+                        ? "Bạn đã gửi đánh giá cho tất cả đơn hàng đã mua sản phẩm này rồi!"
+                        : "Bạn chỉ có thể đánh giá sản phẩm sau khi đã mua và đơn hàng được giao thành công (HOAN_THANH)!");
                 res.put("danhSachChiTiet", Collections.emptyList());
             } else {
                 res.put("duDieuKien", true);

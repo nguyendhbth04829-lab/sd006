@@ -28,8 +28,7 @@ import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
- * Service xử lý xác thực Nhân viên CMS, kiểm tra phân quyền (RBAC), cập nhật hồ sơ cá nhân
- * và quản lý danh sách nhân viên (thêm/sửa/lọc/khóa/xóa, bảo vệ Admin gốc - US1.07).
+ * Service xử lý các nghiệp vụ Xác thực Nhân viên CMS (US02) và Quản lý danh sách Nhân sự CRUD (US04).
  */
 @Service
 public class NhanVienService {
@@ -56,12 +55,32 @@ public class NhanVienService {
         this.vaiTroQuyenHanRepository = vaiTroQuyenHanRepository;
     }
 
+    public NhanVienService(NhanVienRepository nhanVienRepository,
+                           VaiTroRepository vaiTroRepository,
+                           PasswordEncoder passwordEncoder,
+                           JwtUtil jwtUtil,
+                           JdbcTemplate jdbcTemplate) {
+        this(nhanVienRepository, vaiTroRepository, passwordEncoder, jwtUtil, jdbcTemplate, null);
+    }
+
+    // =========================================================================
+    // PHẦN 1: NGHIỆP VỤ XÁC THỰC VÀ TOKEN NHÂN VIÊN CMS (US02)
+    // =========================================================================
+
     /**
      * Nghiệp vụ đăng nhập vào hệ thống quản trị CMS dành cho Nhân viên.
+     *
+     * <p>Tiêu chí chấp nhận (Acceptance Criteria):
+     * 1. Check phân quyền (Role-based).
+     * 2. Từ chối đăng nhập nếu trạng thái nhân viên bị khóa.
+     *
+     * @param request dữ liệu đăng nhập của nhân viên
+     * @return kết quả xác thực kèm JWT Token và vai trò
      */
     public XacThucNhanVienResponse dangNhap(DangNhapNhanVienRequest request) {
         String input = request.getTenDangNhap().trim();
 
+        // 1. Kiểm tra tài khoản nhân viên có tồn tại trong hệ thống không (hỗ trợ cả username, mã nhân viên và email)
         Optional<NhanVien> nhanVienOpt = nhanVienRepository.findByTenDangNhap(input);
         if (nhanVienOpt.isEmpty()) {
             nhanVienOpt = nhanVienRepository.findByTenDangNhapIgnoreCase(input);
@@ -79,10 +98,12 @@ public class NhanVienService {
 
         NhanVien nhanVien = nhanVienOpt.get();
 
+        // 2. Tiêu chí cốt lõi 2 (US02 & US04): Từ chối đăng nhập nếu trạng thái nhân viên bị khóa
         if (nhanVien.getTrangThai() != null && nhanVien.getTrangThai() == 0) {
             throw new IllegalStateException("Tài khoản nhân viên đang bị khóa hoặc ngừng hoạt động. Vui lòng liên hệ Quản trị viên!");
         }
 
+        // 3. Tiêu chí cốt lõi 1: Check phân quyền (Role-based)
         VaiTro vaiTro = nhanVien.getVaiTro();
         if (vaiTro == null) {
             throw new IllegalStateException("Tài khoản nhân viên chưa được gán vai trò hợp lệ trong hệ thống");
@@ -91,27 +112,35 @@ public class NhanVienService {
             throw new IllegalStateException("Vai trò [" + vaiTro.getTenVaiTro() + "] của nhân viên đã bị vô hiệu hóa");
         }
 
+        // 4. So khớp mật khẩu (Hỗ trợ cả BCrypt mã hóa và chuỗi băm sẵn)
         String matKhauHash = nhanVien.getMatKhauHash();
         if (!khopMatKhau(request.getMatKhau(), matKhauHash)) {
             throw new IllegalArgumentException("Tên đăng nhập hoặc mật khẩu không chính xác");
         }
+        // Dữ liệu mẫu cũ lưu mật khẩu dạng chữ thường: đăng nhập đúng thì băm lại bằng BCrypt
+        // (mật khẩu người dùng gõ vẫn giữ nguyên, chỉ cách lưu trong DB an toàn hơn).
         if (!laBCrypt(matKhauHash)) {
             nhanVien.setMatKhauHash(passwordEncoder.encode(request.getMatKhau()));
             nhanVienRepository.save(nhanVien);
         }
 
+        // 5. Cấp phát JWT Token chứa định danh và Role của nhân viên
         String token = jwtUtil.generateToken(nhanVien);
         return taoResponseXacThuc(nhanVien, token, "Đăng nhập CMS thành công với quyền [" + vaiTro.getTenVaiTro() + "]!");
     }
 
     /**
      * Xác minh Token của nhân viên và lấy thông tin hồ sơ quyền hạn hiện tại từ CSDL.
+     *
+     * @param rawToken chuỗi token hoặc Bearer token
+     * @return hồ sơ quyền hạn nhân viên
      */
     public XacThucNhanVienResponse layThongTinNhanVienTuToken(String rawToken) {
         String token = chuanHoaToken(rawToken);
         if (!jwtUtil.validateToken(token)) {
             throw new IllegalArgumentException("JWT Token quản trị không hợp lệ hoặc đã hết hạn");
         }
+        // Token của khách hàng không được dùng để vào khu quản trị
         if (!"NHAN_VIEN".equals(jwtUtil.extractUserType(token))) {
             throw new IllegalArgumentException("Token không phải của nhân sự CMS");
         }
@@ -124,7 +153,7 @@ public class NhanVienService {
     }
 
     /**
-     * Tải lại thông tin nhân viên và quyền hạn mới nhất từ CSDL theo ID.
+     * Tải lại thông tin nhân viên và quyền hạn mới nhất từ CSDL theo ID (dùng để kiểm tra khóa tài khoản / thu hồi quyền realtime).
      */
     @Transactional(readOnly = true)
     public XacThucNhanVienResponse layThongTinNhanVienHoatDongTheoId(Long id, String existingToken) {
@@ -173,8 +202,20 @@ public class NhanVienService {
                 .build();
     }
 
+    private boolean kiemTraMatKhau(String rawPassword, String matKhauHash) {
+        if (rawPassword == null || matKhauHash == null) {
+            return false;
+        }
+        if (matKhauHash.startsWith("$2a$") || matKhauHash.startsWith("$2b$") || matKhauHash.startsWith("$2y$")) {
+            return passwordEncoder.matches(rawPassword, matKhauHash);
+        }
+        return rawPassword.equals(matKhauHash);
+    }
+
     /**
-     * Đọc lại nhân viên của phiên đăng nhập từ DB để phát hiện khóa tài khoản / vô hiệu hóa vai trò / đổi quyền realtime.
+     * Đọc lại nhân viên của phiên đăng nhập từ DB (mỗi request vào khu quản trị):
+     * tài khoản bị khóa / vai trò bị vô hiệu hóa thì phiên mất hiệu lực ngay, đổi quyền có tác dụng ngay.
+     * Trả về null nếu không còn hợp lệ.
      */
     @Transactional(readOnly = true)
     public XacThucNhanVienResponse taiLaiPhienNhanVien(XacThucNhanVienResponse phienCu) {
@@ -183,7 +224,20 @@ public class NhanVienService {
         if (nv == null || (nv.getTrangThai() != null && nv.getTrangThai() == 0)) return null;
         VaiTro vt = nv.getVaiTro();
         if (vt == null || (vt.getTrangThai() != null && vt.getTrangThai() == 0)) return null;
-        return taoResponseXacThuc(nv, phienCu.getToken(), null);
+        return XacThucNhanVienResponse.builder()
+                .token(phienCu.getToken())
+                .loaiToken(phienCu.getLoaiToken())
+                .id(nv.getId())
+                .maNhanVien(nv.getMaNhanVien())
+                .hoTen(nv.getHoTen())
+                .tenDangNhap(nv.getTenDangNhap())
+                .maVaiTro(vt.getMaVaiTro())
+                .tenVaiTro(vt.getTenVaiTro())
+                .email(nv.getEmail())
+                .soDienThoai(nv.getSoDienThoai())
+                .trangThai(nv.getTrangThai())
+                .danhSachQuyen(layDanhSachQuyenTheoVaiTro(vt))
+                .build();
     }
 
     /**
@@ -203,15 +257,18 @@ public class NhanVienService {
         }
         if (list.isEmpty()) {
             if ("BAN_HANG".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "SAN_PHAM", "KHUYEN_MAI");
+                return List.of("DASHBOARD", "THONG_KE_DOANH_THU", "BAN_HANG_POS", "DON_HANG",
+                        "SAN_PHAM", "BIEN_THE", "VOUCHER", "COMBO", "FLASH_SALE");
             }
             if ("CSKH".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "SAN_PHAM");
+                return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "DANH_GIA", "SAN_PHAM");
             }
+            // Vai trò NHAN_VIEN (sau migration 3 vai trò) chưa được gán quyền: quyền bán hàng & vận hành cơ bản
             if ("NHAN_VIEN".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG");
+                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG", "DANH_GIA");
             }
         }
+        // Quyền đã lưu trong DB là nguồn chân lý (không tự thêm DOI_TRA khi Admin đã bỏ tick)
         return list;
     }
 
@@ -227,77 +284,6 @@ public class NhanVienService {
             token = token.substring(7).trim();
         }
         return token;
-    }
-
-    /**
-     * Cập nhật thông tin hồ sơ cá nhân của nhân sự (Họ tên, SĐT, Email, Đổi mật khẩu).
-     */
-    @Transactional
-    public XacThucNhanVienResponse capNhatHoSoCaNhan(Long nhanVienId, CapNhatHoSoNhanVienRequest request) {
-        if (nhanVienId == null) {
-            throw new IllegalArgumentException("Không xác định được danh tính nhân sự hiện tại");
-        }
-        NhanVien nhanVien = nhanVienRepository.findById(nhanVienId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin nhân sự với ID: " + nhanVienId));
-
-        if (nhanVien.getTrangThai() != null && nhanVien.getTrangThai() == 0) {
-            throw new IllegalStateException("Tài khoản nhân viên hiện đang bị khóa");
-        }
-        VaiTro vaiTroCheck = nhanVien.getVaiTro();
-        if (vaiTroCheck == null || (vaiTroCheck.getTrangThai() != null && vaiTroCheck.getTrangThai() == 0)) {
-            throw new IllegalStateException("Vai trò của nhân viên đã bị vô hiệu hóa");
-        }
-
-        if (request.getHoTen() == null || request.getHoTen().trim().isBlank()) {
-            throw new IllegalArgumentException("Họ và tên không được để trống");
-        }
-
-        String email = (request.getEmail() != null && !request.getEmail().trim().isEmpty()) ? request.getEmail().trim() : null;
-        if (email != null && nhanVienRepository.existsByEmailAndIdNot(email, nhanVienId)) {
-            throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi nhân viên khác");
-        }
-
-        String sdt = (request.getSoDienThoai() != null && !request.getSoDienThoai().trim().isEmpty())
-                ? request.getSoDienThoai().replaceAll("[\\s.-]", "").trim()
-                : null;
-        if (sdt != null && nhanVienRepository.existsBySoDienThoaiAndIdNot(sdt, nhanVienId)) {
-            throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi nhân viên khác");
-        }
-
-        if (request.getMatKhauMoi() != null && !request.getMatKhauMoi().trim().isEmpty()) {
-            String passMoi = request.getMatKhauMoi().trim();
-            if (passMoi.length() < 6) {
-                throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự");
-            }
-            if (request.getXacNhanMatKhau() == null || !passMoi.equals(request.getXacNhanMatKhau().trim())) {
-                throw new IllegalArgumentException("Mật khẩu mới và xác nhận mật khẩu không trùng khớp");
-            }
-            if (request.getMatKhauHienTai() == null || request.getMatKhauHienTai().isEmpty()
-                    || !khopMatKhau(request.getMatKhauHienTai(), nhanVien.getMatKhauHash())) {
-                throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác");
-            }
-            nhanVien.setMatKhauHash(passwordEncoder.encode(passMoi));
-        }
-
-        nhanVien.setHoTen(request.getHoTen().trim());
-        nhanVien.setEmail(email);
-        nhanVien.setSoDienThoai(sdt);
-        nhanVien = nhanVienRepository.save(nhanVien);
-
-        String newToken = jwtUtil.generateToken(nhanVien);
-        return taoResponseXacThuc(nhanVien, newToken, "Cập nhật thông tin cá nhân thành công!");
-    }
-
-    private static boolean laBCrypt(String hash) {
-        return hash != null && (hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$"));
-    }
-
-    private boolean khopMatKhau(String matKhauNhap, String matKhauHash) {
-        if (matKhauNhap == null || matKhauHash == null) return false;
-        if (laBCrypt(matKhauHash)) return passwordEncoder.matches(matKhauNhap, matKhauHash);
-        return java.security.MessageDigest.isEqual(
-                matKhauNhap.getBytes(java.nio.charset.StandardCharsets.UTF_8),
-                matKhauHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     // =========================================================================
@@ -533,6 +519,101 @@ public class NhanVienService {
         }
 
         nhanVienRepository.delete(nhanVien);
+    }
+
+    /**
+     * Cập nhật thông tin hồ sơ cá nhân của nhân sự (Họ tên, SĐT, Email, Đổi mật khẩu).
+     * Áp dụng chung cho tất cả các vai trò (ADMIN, CSKH, BAN_HANG, v.v.).
+     */
+    @Transactional
+    public XacThucNhanVienResponse capNhatHoSoCaNhan(Long nhanVienId, CapNhatHoSoNhanVienRequest request) {
+        if (nhanVienId == null) {
+            throw new IllegalArgumentException("Không xác định được danh tính nhân sự hiện tại");
+        }
+        NhanVien nhanVien = nhanVienRepository.findById(nhanVienId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy thông tin nhân sự với ID: " + nhanVienId));
+
+        if (nhanVien.getTrangThai() != null && nhanVien.getTrangThai() == 0) {
+            throw new IllegalStateException("Tài khoản nhân viên hiện đang bị khóa");
+        }
+        VaiTro vaiTroCheck = nhanVien.getVaiTro();
+        if (vaiTroCheck == null || (vaiTroCheck.getTrangThai() != null && vaiTroCheck.getTrangThai() == 0)) {
+            throw new IllegalStateException("Vai trò của nhân viên đã bị vô hiệu hóa");
+        }
+
+        if (request.getHoTen() == null || request.getHoTen().trim().isBlank()) {
+            throw new IllegalArgumentException("Họ và tên không được để trống");
+        }
+
+        // 1. Kiểm tra trùng lặp email (ngoại trừ ID chính mình)
+        String email = (request.getEmail() != null && !request.getEmail().trim().isEmpty()) ? request.getEmail().trim() : null;
+        if (email != null && nhanVienRepository.existsByEmailAndIdNot(email, nhanVienId)) {
+            throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 2. Kiểm tra trùng lặp số điện thoại (ngoại trừ ID chính mình)
+        String sdt = (request.getSoDienThoai() != null && !request.getSoDienThoai().trim().isEmpty())
+                ? request.getSoDienThoai().replaceAll("[\\s.-]", "").trim()
+                : null;
+        if (sdt != null && nhanVienRepository.existsBySoDienThoaiAndIdNot(sdt, nhanVienId)) {
+            throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi nhân viên khác");
+        }
+
+        // 3. Đổi mật khẩu nếu có nhập mật khẩu mới (bắt buộc xác thực mật khẩu hiện tại)
+        if (request.getMatKhauMoi() != null && !request.getMatKhauMoi().trim().isEmpty()) {
+            String passMoi = request.getMatKhauMoi().trim();
+            if (passMoi.length() < 6) {
+                throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự");
+            }
+            if (request.getXacNhanMatKhau() == null || !passMoi.equals(request.getXacNhanMatKhau().trim())) {
+                throw new IllegalArgumentException("Mật khẩu mới và xác nhận mật khẩu không trùng khớp");
+            }
+            // Bắt buộc nhập đúng mật khẩu hiện tại trước khi đổi (chống chiếm phiên rồi đổi mật khẩu)
+            if (request.getMatKhauHienTai() == null || request.getMatKhauHienTai().isEmpty()
+                    || !khopMatKhau(request.getMatKhauHienTai(), nhanVien.getMatKhauHash())) {
+                throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác");
+            }
+            nhanVien.setMatKhauHash(passwordEncoder.encode(passMoi));
+        }
+
+        nhanVien.setHoTen(request.getHoTen().trim());
+        nhanVien.setEmail(email);
+        nhanVien.setSoDienThoai(sdt);
+        nhanVien = nhanVienRepository.save(nhanVien);
+
+        // Tạo JWT Token mới phản ánh thông tin cập nhật
+        String newToken = jwtUtil.generateToken(nhanVien);
+        VaiTro vaiTro = nhanVien.getVaiTro();
+        List<String> danhSachQuyen = vaiTro != null ? layDanhSachQuyenTheoVaiTro(vaiTro) : List.of();
+
+        return XacThucNhanVienResponse.builder()
+                .token(newToken)
+                .loaiToken("Bearer")
+                .id(nhanVien.getId())
+                .maNhanVien(nhanVien.getMaNhanVien())
+                .hoTen(nhanVien.getHoTen())
+                .tenDangNhap(nhanVien.getTenDangNhap())
+                .maVaiTro(vaiTro != null ? vaiTro.getMaVaiTro() : "ADMIN")
+                .tenVaiTro(vaiTro != null ? vaiTro.getTenVaiTro() : "Quản trị viên")
+                .email(nhanVien.getEmail())
+                .soDienThoai(nhanVien.getSoDienThoai())
+                .trangThai(nhanVien.getTrangThai())
+                .danhSachQuyen(danhSachQuyen)
+                .thongBao("Cập nhật thông tin cá nhân thành công!")
+                .build();
+    }
+
+    private static boolean laBCrypt(String hash) {
+        return hash != null && (hash.startsWith("$2a$") || hash.startsWith("$2b$") || hash.startsWith("$2y$"));
+    }
+
+    /** So khớp mật khẩu: BCrypt, hoặc chuỗi thường với dữ liệu mẫu cũ chưa băm. */
+    private boolean khopMatKhau(String matKhauNhap, String matKhauHash) {
+        if (matKhauNhap == null || matKhauHash == null) return false;
+        if (laBCrypt(matKhauHash)) return passwordEncoder.matches(matKhauNhap, matKhauHash);
+        return java.security.MessageDigest.isEqual(
+                matKhauNhap.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                matKhauHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
     }
 
     /**

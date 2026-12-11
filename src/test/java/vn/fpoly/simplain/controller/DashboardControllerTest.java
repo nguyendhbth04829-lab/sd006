@@ -21,6 +21,7 @@ import java.time.LocalDate;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -128,6 +129,7 @@ class DashboardControllerTest {
                 .andExpect(content().string(containsString("bieuDoDoanhThuVaDonHang")))
                 .andExpect(content().string(containsString("bieuDoTrangThaiDonHang")))
                 .andExpect(content().string(containsString("bieuDoCoCauNguoiDung")))
+                .andExpect(content().string(not(containsString("Tạo đơn kiểm thử"))))
                 .andReturn();
 
         Map<String, Object> modelMap = result.getModelAndView().getModel();

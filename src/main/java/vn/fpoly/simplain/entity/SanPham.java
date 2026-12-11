@@ -205,6 +205,12 @@ public class SanPham {
     private Long soBienTheSapHet;
 
     /**
+     * Số lượng gói Combo đã được tự động đóng khi sản phẩm chuyển sang ngừng kinh doanh.
+     */
+    @Transient
+    private Integer soComboDaDongTuDong;
+
+    /**
      * Getter tương thích cho client/API sử dụng tên bienTheSanPhams
      */
     @JsonProperty("bienTheSanPhams")

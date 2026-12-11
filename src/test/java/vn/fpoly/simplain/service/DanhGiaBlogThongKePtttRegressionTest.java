@@ -39,6 +39,8 @@ class DanhGiaBlogThongKePtttRegressionTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private DanhGiaSanPhamService danhGiaSanPhamService;
     @Autowired private BaiVietBlogService baiVietBlogService;
+    @Autowired private ThongKeDoanhThuService thongKeDoanhThuService;
+    @Autowired private DashboardService dashboardService;
     @Autowired private PhuongThucThanhToanService phuongThucThanhToanService;
     @Autowired private PasswordEncoder passwordEncoder;
 
@@ -212,6 +214,58 @@ class DanhGiaBlogThongKePtttRegressionTest {
         KhachHang saved = khachHangRepository.findByEmail(emailMoi).orElseThrow();
         assertNotNull(saved.getMatKhauHash(), "Khách hàng Online phải được khởi tạo matKhauHash");
         assertFalse(saved.isTaiQuay(), "Khách hàng Online không được bị biến thành Khách tại quầy");
+    }
+
+    @Test
+    @DisplayName("4. Báo cáo Doanh thu lọc theo kênh POS đồng bộ PTTT/Top SP (<=100%) & Dashboard AOV chỉ chia đơn tính doanh thu")
+    void kiemTraThongKeTheoKenhVaDashboardAov() {
+        PhuongThucThanhToan ptttCod = phuongThucThanhToanRepository.findAll().get(0);
+        LocalDate homNay = LocalDate.now();
+        LocalDateTime now = LocalDateTime.now();
+
+        // Đơn POS hoàn thành: 200k
+        DonHang dhPos = donHangRepository.saveAndFlush(DonHang.builder()
+                .maDonHang("DH-G8-POS-" + suffix).khachHang(khTest).trangThaiDonHang(ttHoanThanh)
+                .phuongThucThanhToan(ptttCod).loaiDonHang("TAI_QUAY")
+                .tenNguoiNhan("A").soDienThoaiNhan("0901234567").diaChiGiaoHang("Tai quay")
+                .tongTienHang(new BigDecimal("200000")).tongThanhToan(new BigDecimal("200000"))
+                .ngayTao(now).build());
+        chiTietDonHangRepository.saveAndFlush(ChiTietDonHang.builder()
+                .maDonHangId(dhPos.getId()).maBienTheId(bt1.getId()).tenSanPham("SP POS Only " + suffix).maSku(bt1.getMaSku())
+                .soLuong(1).donGia(new BigDecimal("200000")).thanhTien(new BigDecimal("200000")).build());
+
+        // Đơn ONLINE hoàn thành: 800k
+        DonHang dhOnline = donHangRepository.saveAndFlush(DonHang.builder()
+                .maDonHang("DH-G8-ONL-" + suffix).khachHang(khTest).trangThaiDonHang(ttHoanThanh)
+                .phuongThucThanhToan(ptttCod).loaiDonHang("ONLINE")
+                .tenNguoiNhan("B").soDienThoaiNhan("0901234568").diaChiGiaoHang("Ha Noi")
+                .tongTienHang(new BigDecimal("800000")).tongThanhToan(new BigDecimal("800000"))
+                .ngayTao(now).build());
+        chiTietDonHangRepository.saveAndFlush(ChiTietDonHang.builder()
+                .maDonHangId(dhOnline.getId()).maBienTheId(bt2.getId()).tenSanPham("SP Online Only " + suffix).maSku(bt2.getMaSku())
+                .soLuong(2).donGia(new BigDecimal("400000")).thanhTien(new BigDecimal("800000")).build());
+
+        // Đơn đang chờ xác nhận (không tính doanh thu)
+        donHangRepository.saveAndFlush(DonHang.builder()
+                .maDonHang("DH-G8-CHO-" + suffix).khachHang(khTest).trangThaiDonHang(ttChoXacNhan)
+                .phuongThucThanhToan(ptttCod).loaiDonHang("ONLINE")
+                .tenNguoiNhan("C").soDienThoaiNhan("0901234569").diaChiGiaoHang("Ha Noi")
+                .tongTienHang(new BigDecimal("500000")).tongThanhToan(new BigDecimal("500000"))
+                .ngayTao(now).build());
+
+        BaoCaoDoanhThuResponse bcPos = thongKeDoanhThuService.taoBaoCaoDoanhThu("HOM_NAY", null, null, "POS");
+        assertTrue(bcPos.getTopSanPham().stream().noneMatch(t -> ("SP Online Only " + suffix).equals(t.getTenSanPham())),
+                "Top sản phẩm khi lọc kênh POS không được lẫn sản phẩm chỉ bán ở kênh ONLINE");
+        for (TopSanPhamDoanhThuDto top : bcPos.getTopSanPham()) {
+            assertTrue(top.getTyLeDongGop() <= 100.0, "Tỷ trọng sản phẩm không được vượt quá 100%: " + top.getTyLeDongGop());
+        }
+
+        // Dashboard AOV hôm nay phải đúng = doanhThuTrongNgay / soDonTinhDoanhThuHomNay (không chia cho đơn CHO_XAC_NHAN)
+        ThongKeDashboardResponse dash = dashboardService.layThongKeDashboard(homNay, 7);
+        long soDonTinhDt = donHangRepository.demDonTinhDoanhThuTrongKhoang(homNay.atStartOfDay(), homNay.atTime(23, 59, 59, 999_999_999));
+        BigDecimal expectedAov = dash.getDoanhThuTrongNgay().divide(BigDecimal.valueOf(soDonTinhDt), 0, java.math.RoundingMode.HALF_UP);
+        assertEquals(0, expectedAov.compareTo(dash.getGiaTriDonTrungBinhHomNay()),
+                "AOV trên Dashboard phải chia cho đúng số đơn tính doanh thu");
     }
 
     @Test

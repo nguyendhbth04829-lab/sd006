@@ -53,11 +53,10 @@ public class KhachHangService {
     @Transactional
     public XacThucResponse dangKy(DangKyRequest request, MultipartFile anhFile) {
         // 1. Kiểm tra xác nhận mật khẩu
-        if (request.getXacNhanMatKhau() == null || request.getXacNhanMatKhau().isBlank()) {
-            throw new IllegalArgumentException("Vui lòng nhập lại mật khẩu");
-        }
-        if (request.getMatKhau() == null || !request.getMatKhau().equals(request.getXacNhanMatKhau())) {
-            throw new IllegalArgumentException("Mật khẩu xác nhận không trùng khớp");
+        if (request.getXacNhanMatKhau() != null && !request.getXacNhanMatKhau().isBlank()) {
+            if (!request.getMatKhau().equals(request.getXacNhanMatKhau())) {
+                throw new IllegalArgumentException("Mật khẩu xác nhận không trùng khớp");
+            }
         }
 
         // 2. Kiểm tra trùng lặp email
@@ -196,6 +195,9 @@ public class KhachHangService {
         if (khachHang == null) {
             throw new IllegalArgumentException("Không tìm thấy khách hàng tương ứng với token");
         }
+        if (khachHang.getTrangThai() != null && khachHang.getTrangThai() == 0) {
+            throw new IllegalStateException("Tài khoản đã bị tạm khóa, vui lòng liên hệ quản trị viên");
+        }
 
         return ThongTinKhachHangResponse.builder()
                 .id(khachHang.getId())
@@ -212,22 +214,25 @@ public class KhachHangService {
     }
 
     /**
-     * Nghiệp vụ Cập nhật thông tin cá nhân khách hàng (US3.01).
+     * Nghiệp vụ Cập nhật thông tin cá nhân khách hàng (US12 - Tiêu chí 1).
      * Cập nhật: Tên, SĐT, Email, Giới tính, Ngày sinh và Ảnh đại diện (nếu có).
      */
     @Transactional
     public XacThucResponse capNhatThongTin(Long khachHangId, CapNhatThongTinRequest request, MultipartFile anhFile) {
         KhachHang khachHang = layTheoId(khachHangId);
 
+        // 1. Kiểm tra họ và tên
         if (request.getHoTen() == null || request.getHoTen().isBlank()) {
             throw new IllegalArgumentException("Họ và tên không được để trống!");
         }
 
+        // 2. Kiểm tra trùng lặp email với tài khoản khác
         String email = request.getEmail().trim().toLowerCase();
         if (khachHangRepository.existsByEmailAndIdNot(email, khachHangId)) {
             throw new IllegalArgumentException("Email '" + email + "' đã được sử dụng bởi tài khoản khác!");
         }
 
+        // 3. Kiểm tra định dạng và trùng lặp số điện thoại với tài khoản khác
         String sdtRaw = request.getSoDienThoai().trim();
         String sdt = sdtRaw.replaceAll("[^0-9]", "");
         if (sdt.startsWith("84") && sdt.length() >= 10) {
@@ -243,10 +248,12 @@ public class KhachHangService {
             throw new IllegalArgumentException("Số điện thoại '" + sdt + "' đã được sử dụng bởi tài khoản khác trong hệ thống!");
         }
 
+        // 4. Kiểm tra tính hợp lệ của ngày sinh
         if (request.getNgaySinh() != null && request.getNgaySinh().isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Ngày sinh không hợp lệ (không thể lớn hơn ngày hiện tại)!");
         }
 
+        // 5. Lưu ảnh đại diện mới nếu khách hàng tải lên
         if (anhFile != null && !anhFile.isEmpty()) {
             String anhMoi = luuAnhDaiDien(anhFile);
             if (anhMoi != null) {
@@ -254,6 +261,7 @@ public class KhachHangService {
             }
         }
 
+        // 6. Cập nhật các trường thông tin
         khachHang.setHoTen(request.getHoTen().trim());
         khachHang.setEmail(email);
         khachHang.setSoDienThoai(sdt);
@@ -261,6 +269,8 @@ public class KhachHangService {
         khachHang.setNgaySinh(request.getNgaySinh());
 
         KhachHang daCapNhat = khachHangRepository.save(khachHang);
+
+        // 7. Cấp lại JWT Token mới phản ánh thông tin cập nhật
         String tokenMoi = jwtUtil.generateToken(daCapNhat);
 
         return XacThucResponse.builder()
@@ -277,12 +287,13 @@ public class KhachHangService {
     }
 
     /**
-     * Nghiệp vụ Đổi mật khẩu tài khoản khách hàng (US3.01).
+     * Nghiệp vụ Đổi mật khẩu tài khoản khách hàng (US12 - Tiêu chí 2).
      */
     @Transactional
     public XacThucResponse doiMatKhau(Long khachHangId, DoiMatKhauRequest request) {
         KhachHang khachHang = layTheoId(khachHangId);
 
+        // 1. Kiểm tra mật khẩu hiện tại
         if (request.getMatKhauHienTai() == null || request.getMatKhauHienTai().isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập mật khẩu hiện tại!");
         }
@@ -290,6 +301,7 @@ public class KhachHangService {
             throw new IllegalArgumentException("Mật khẩu hiện tại không chính xác!");
         }
 
+        // 2. Kiểm tra mật khẩu mới
         if (request.getMatKhauMoi() == null || request.getMatKhauMoi().isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập mật khẩu mới!");
         }
@@ -297,16 +309,21 @@ public class KhachHangService {
             throw new IllegalArgumentException("Mật khẩu mới phải có ít nhất 6 ký tự!");
         }
 
+        // 3. Kiểm tra xác nhận mật khẩu mới
         if (!request.getMatKhauMoi().equals(request.getXacNhanMatKhauMoi())) {
             throw new IllegalArgumentException("Xác nhận mật khẩu mới không trùng khớp!");
         }
 
+        // 4. Kiểm tra mật khẩu mới không được trùng mật khẩu cũ
         if (passwordEncoder.matches(request.getMatKhauMoi(), khachHang.getMatKhauHash())) {
             throw new IllegalArgumentException("Mật khẩu mới không được trùng với mật khẩu hiện tại!");
         }
 
+        // 5. Mã hóa mật khẩu mới bằng BCrypt và lưu vào database
         khachHang.setMatKhauHash(passwordEncoder.encode(request.getMatKhauMoi()));
         KhachHang daCapNhat = khachHangRepository.save(khachHang);
+
+        // 6. Cấp JWT Token mới
         String tokenMoi = jwtUtil.generateToken(daCapNhat);
 
         return XacThucResponse.builder()

@@ -139,10 +139,8 @@ public class MoMoService {
             }
         }
         if (qrCodeUrl == null || qrCodeUrl.isBlank()) {
-            qrCodeUrl = "https://img.vietqr.io/image/970422-0901234567-compact2.png"
-                    + "?amount=" + amount
-                    + "&addInfo=MOMO%20DH%20" + donHang.getMaDonHang()
-                    + "&accountName=SIMPLAIN%20MOMO";
+            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+                    + URLEncoderWrapper("MOMO|DH=" + donHang.getMaDonHang() + "|AMOUNT=" + amount);
         }
 
         log.info("Generate MoMo URL thành công cho đơn [{}], OrderId: {}, PaymentUrl: {}",

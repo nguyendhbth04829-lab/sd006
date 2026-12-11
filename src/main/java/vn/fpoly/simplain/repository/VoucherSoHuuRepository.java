@@ -1,6 +1,7 @@
 package vn.fpoly.simplain.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -80,4 +81,16 @@ public interface VoucherSoHuuRepository extends JpaRepository<VoucherSoHuu, Long
      * Lấy bản ghi voucher đã sử dụng gần nhất để hoàn lại vào ví khi hủy đơn.
      */
     Optional<VoucherSoHuu> findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungTrueOrderByNgaySuDungDesc(Long maKhachHangId, Long maGiamGiaId);
+
+    /**
+     * Kiểm tra voucher đã từng được sử dụng trong ví khách hàng hay chưa.
+     */
+    boolean existsByMaGiamGiaIdAndDaSuDungTrue(Long maGiamGiaId);
+
+    /**
+     * Xóa tất cả bản ghi khách hàng đã lưu voucher vào ví (chưa dùng) trước khi xóa chương trình voucher.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM VoucherSoHuu v WHERE v.maGiamGiaId = :maGiamGiaId")
+    void xoaTheoMaGiamGiaId(@Param("maGiamGiaId") Long maGiamGiaId);
 }

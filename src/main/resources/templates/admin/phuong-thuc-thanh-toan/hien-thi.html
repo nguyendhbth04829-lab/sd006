@@ -9,13 +9,13 @@
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
-        body {
+        body { 
             font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
         }
         .error { color: #ef4444; font-size: 0.72rem; font-weight: 600; margin-top: 0.25rem; display: block; }
-
+        
         .pulse-dot {
             width: 6px;
             height: 6px;
@@ -275,9 +275,14 @@
                                     <td class="py-2.5 px-3 font-mono">Return: /thanh-toan/zalopay-return<br>Callback: /api/payment/zalopay-ipn</td>
                                 </tr>
                                 <tr>
-                                    <td class="py-2.5 px-3 font-semibold text-emerald-700">VIETQR</td>
-                                    <td class="py-2.5 px-3 font-mono">maNganHang, soTaiKhoan, tenChuTaiKhoan, cuPhapChuyenKhoan</td>
-                                    <td class="py-2.5 px-3">Tạo ảnh VietQR động theo tổng tiền &amp; nội dung <code class="font-mono">DH {maDonHang}</code></td>
+                                    <td class="py-2.5 px-3 font-semibold text-emerald-700">VIETQR (QR Pay)</td>
+                                    <td class="py-2.5 px-3 font-mono">maNganHang, soTaiKhoan, tenChuTaiKhoan, chiNhanh, cuPhapChuyenKhoan</td>
+                                    <td class="py-2.5 px-3 font-mono">Return: /thanh-toan/qrpay-return<br>Tạo ảnh VietQR động theo <code class="font-mono">DH {maDonHang}</code></td>
+                                </tr>
+                                <tr>
+                                    <td class="py-2.5 px-3 font-semibold text-[#EE4D2D]">SHOPEEPAY</td>
+                                    <td class="py-2.5 px-3 font-mono">client_id, secret_key, merchant_ext_id, store_ext_id, endpoint</td>
+                                    <td class="py-2.5 px-3 font-mono">Return: /thanh-toan/shopeepay-return<br>IPN: /api/payment/shopeepay-ipn</td>
                                 </tr>
                                 <tr>
                                     <td class="py-2.5 px-3 font-semibold text-amber-700">COD</td>
@@ -287,7 +292,11 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded border border-slate-200">
+                            <span class="font-mono truncate">ShopeePay IPN: /api/payment/shopeepay-ipn</span>
+                            <button type="button" onclick="copyFullUrl('/api/payment/shopeepay-ipn', this)" class="text-blue-600 font-semibold ml-2 cursor-pointer">Copy URL</button>
+                        </div>
                         <div class="flex items-center justify-between bg-slate-50 px-3 py-2 rounded border border-slate-200">
                             <span class="font-mono truncate">VNPay IPN: /api/payment/vnpay-ipn</span>
                             <button type="button" onclick="copyFullUrl('/api/payment/vnpay-ipn', this)" class="text-blue-600 font-semibold ml-2 cursor-pointer">Copy URL</button>
@@ -349,9 +358,10 @@
                     <select name="loaiCong"
                             class="w-full px-4 h-9 rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
                         <option value="">-- Tất cả loại cổng --</option>
+                        <option value="VIETQR" th:selected="${loaiCong == 'VIETQR'}">QR Pay / Chuyển khoản VietQR</option>
+                        <option value="SHOPEEPAY" th:selected="${loaiCong == 'SHOPEEPAY'}">Ví ShopeePay</option>
                         <option value="VNPAY" th:selected="${loaiCong == 'VNPAY'}">Cổng VNPay (QR / Thẻ ATM)</option>
                         <option value="MOMO" th:selected="${loaiCong == 'MOMO'}">Ví điện tử MoMo</option>
-                        <option value="VIETQR" th:selected="${loaiCong == 'VIETQR'}">Chuyển khoản VietQR</option>
                         <option value="COD" th:selected="${loaiCong == 'COD'}">Tiền mặt khi nhận (COD)</option>
                         <option value="ZALOPAY" th:selected="${loaiCong == 'ZALOPAY'}">Ví ZaloPay</option>
                         <option value="KHAC" th:selected="${loaiCong == 'KHAC'}">Cổng khác / Tùy chỉnh</option>
@@ -504,7 +514,10 @@
                                         <i class="fa-solid fa-mobile-screen-button text-xs"></i> Ví MoMo
                                     </span>
                                     <span th:if="${pt.loaiCong == 'VIETQR'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        <i class="fa-solid fa-building-columns text-xs"></i> VietQR
+                                        <i class="fa-solid fa-building-columns text-xs"></i> QR Pay / VietQR
+                                    </span>
+                                    <span th:if="${pt.loaiCong == 'SHOPEEPAY'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-orange-50 text-[#EE4D2D] border border-orange-200">
+                                        <i class="fa-solid fa-wallet text-xs"></i> ShopeePay
                                     </span>
                                     <span th:if="${pt.loaiCong == 'COD'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                                         <i class="fa-solid fa-hand-holding-dollar text-xs"></i> COD Ship
@@ -512,7 +525,7 @@
                                     <span th:if="${pt.loaiCong == 'ZALOPAY'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
                                         <i class="fa-solid fa-bolt text-xs"></i> ZaloPay
                                     </span>
-                                    <span th:if="${pt.loaiCong != 'VNPAY' and pt.loaiCong != 'MOMO' and pt.loaiCong != 'VIETQR' and pt.loaiCong != 'COD' and pt.loaiCong != 'ZALOPAY'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                                    <span th:if="${pt.loaiCong != 'VNPAY' and pt.loaiCong != 'MOMO' and pt.loaiCong != 'VIETQR' and pt.loaiCong != 'SHOPEEPAY' and pt.loaiCong != 'COD' and pt.loaiCong != 'ZALOPAY'}" class="inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
                                         <i class="fa-solid fa-puzzle-piece text-xs"></i> Tùy chỉnh
                                     </span>
 
@@ -630,11 +643,19 @@
                             </div>
                         </div>
 
-                        <!-- Preset VIETQR -->
+                        <!-- Preset VIETQR / QR Pay -->
                         <div class="preset-card p-3 rounded flex items-center gap-3" id="presetThemVietqr" onclick="chonPresetThem('VIETQR')">
                             <div class="overflow-hidden">
-                                <div class="font-semibold text-slate-900 truncate">VietQR 24/7</div>
+                                <div class="font-semibold text-slate-900 truncate">QR Pay / VietQR</div>
                                 <div class="text-xs text-slate-500 truncate">Chuyển khoản QR</div>
+                            </div>
+                        </div>
+
+                        <!-- Preset SHOPEEPAY -->
+                        <div class="preset-card p-3 rounded flex items-center gap-3" id="presetThemShopeepay" onclick="chonPresetThem('SHOPEEPAY')">
+                            <div class="overflow-hidden">
+                                <div class="font-semibold text-[#EE4D2D] truncate">ShopeePay</div>
+                                <div class="text-xs text-slate-500 truncate">Ví điện tử Shopee</div>
                             </div>
                         </div>
 
@@ -667,7 +688,7 @@
                 <!-- 2. THÔNG TIN CƠ BẢN -->
                 <div class="p-4 rounded bg-slate-50 border border-neutral-200 space-y-4">
                     <div class="text-xs font-semibold text-slate-600">Thông tin chung của phương thức</div>
-
+                    
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div>
                             <label class="block text-xs font-bold text-slate-700 mb-1">Mã phương thức <span class="text-rose-500">*</span></label>
@@ -865,11 +886,17 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Tên chủ tài khoản (In hoa không dấu) <span class="text-rose-500">*</span></label>
-                                <input type="text" th:field="*{tenChuTaiKhoan}" id="themTenChuTaiKhoan" placeholder="VD: SIMPLAIN STORE"
+                                <input type="text" th:field="*{tenChuTaiKhoan}" id="themTenChuTaiKhoan" placeholder="VD: DO HUU BAO NGUYEN"
                                        class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-bold focus:bg-white outline-none focus:border-blue-600">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Chi nhánh ngân hàng</label>
+                                <input type="text" th:field="*{chiNhanh}" id="themChiNhanh" placeholder="VD: CN TP HA NOI - HOI SO"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm focus:bg-white outline-none focus:border-blue-600">
                             </div>
 
                             <div>
@@ -976,6 +1003,73 @@
                             <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-cyan-200">
                                 <span class="font-mono text-xs text-slate-600 truncate">Callback IPN: /api/payment/zalopay-ipn</span>
                                 <button type="button" onclick="copyText('/api/payment/zalopay-ipn', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB SHOPEEPAY -->
+                    <div id="sectionThemShopeepay" class="space-y-3 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Client ID <span class="text-rose-500">*</span></label>
+                                <input type="text" th:field="*{shopeeClientId}" id="themShopeeClientId" placeholder="VD: SPPAY_SIMPLAIN_CLIENT"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono font-bold focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Secret Key <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <input type="password" th:field="*{shopeeSecretKey}" id="themShopeeSecretKey" placeholder="SPPAY_SECRET_KEY_2026"
+                                           class="w-full px-4 h-9 pr-10 rounded border border-slate-300 bg-white text-sm font-mono font-bold focus:bg-white outline-none">
+                                    <button type="button" onclick="toggleHienThiMatKhau('themShopeeSecretKey', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                                        <i class="fa-solid fa-eye text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Merchant Ext ID</label>
+                                <input type="text" th:field="*{shopeeMerchantExtId}" id="themShopeeMerchantExtId" placeholder="SIMPLAIN_MERCHANT_01"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Store Ext ID</label>
+                                <input type="text" th:field="*{shopeeStoreExtId}" id="themShopeeStoreExtId" placeholder="SIMPLAIN_STORE_01"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">API Endpoint</label>
+                            <input type="text" th:field="*{shopeeEndpoint}" id="themShopeeEndpoint" placeholder="https://api.uat.wallet.airpay.vn/v3/merchant-host/qr/create"
+                                   class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Tên chủ Ví ShopeePay</label>
+                                <input type="text" th:field="*{shopeeTenChuVi}" id="themShopeeTenChuVi" placeholder="DO HUU BAO NGUYEN"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-bold focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Chuỗi QR EMVCo nhận tiền ShopeePay</label>
+                                <input type="text" th:field="*{shopeeQrRaw}" id="themShopeeQrRaw" placeholder="00020101021138..."
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-xs font-mono focus:bg-white outline-none">
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-orange-50/60 rounded border border-orange-200 text-xs text-slate-700 space-y-2">
+                            <div class="font-semibold text-[#EE4D2D] flex items-center gap-1">
+                                <i class="fa-solid fa-circle-info"></i> Cấu hình Return &amp; IPN Webhook ShopeePay:
+                            </div>
+                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-orange-200">
+                                <span class="font-mono text-xs text-slate-600 truncate">Return URL: /thanh-toan/shopeepay-return</span>
+                                <button type="button" onclick="copyText('/thanh-toan/shopeepay-return', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2 cursor-pointer">Copy</button>
+                            </div>
+                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-orange-200">
+                                <span class="font-mono text-xs text-slate-600 truncate">IPN URL: /api/payment/shopeepay-ipn</span>
+                                <button type="button" onclick="copyText('/api/payment/shopeepay-ipn', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2 cursor-pointer">Copy</button>
                             </div>
                         </div>
                     </div>
@@ -1250,11 +1344,17 @@
                             </div>
                         </div>
 
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label class="block text-xs font-bold text-slate-700 mb-1">Tên chủ tài khoản <span class="text-rose-500">*</span></label>
-                                <input type="text" id="editTenChuTaiKhoan" name="tenChuTaiKhoan" placeholder="VD: SIMPLAIN STORE"
+                                <input type="text" id="editTenChuTaiKhoan" name="tenChuTaiKhoan" placeholder="VD: DO HUU BAO NGUYEN"
                                        class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-bold focus:bg-white outline-none">
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Chi nhánh ngân hàng</label>
+                                <input type="text" id="editChiNhanh" name="chiNhanh" placeholder="VD: CN TP HA NOI - HOI SO"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm focus:bg-white outline-none">
                             </div>
 
                             <div>
@@ -1359,6 +1459,73 @@
                             <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-cyan-200">
                                 <span class="font-mono text-xs text-slate-600 truncate">Callback IPN: /api/payment/zalopay-ipn</span>
                                 <button type="button" onclick="copyText('/api/payment/zalopay-ipn', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2">Copy</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB SHOPEEPAY -->
+                    <div id="sectionSuaShopeepay" class="space-y-3 hidden">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Client ID <span class="text-rose-500">*</span></label>
+                                <input type="text" id="editShopeeClientId" name="shopeeClientId" placeholder="SPPAY_SIMPLAIN_CLIENT"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono font-bold focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Secret Key <span class="text-rose-500">*</span></label>
+                                <div class="relative">
+                                    <input type="password" id="editShopeeSecretKey" name="shopeeSecretKey" placeholder="SPPAY_SECRET_KEY_2026"
+                                           class="w-full px-4 h-9 pr-10 rounded border border-slate-300 bg-white text-sm font-mono font-bold focus:bg-white outline-none">
+                                    <button type="button" onclick="toggleHienThiMatKhau('editShopeeSecretKey', this)" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1 cursor-pointer">
+                                        <i class="fa-solid fa-eye text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Merchant Ext ID</label>
+                                <input type="text" id="editShopeeMerchantExtId" name="shopeeMerchantExtId" placeholder="SIMPLAIN_MERCHANT_01"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Store Ext ID</label>
+                                <input type="text" id="editShopeeStoreExtId" name="shopeeStoreExtId" placeholder="SIMPLAIN_STORE_01"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">API Endpoint</label>
+                            <input type="text" id="editShopeeEndpoint" name="shopeeEndpoint" placeholder="https://api.uat.wallet.airpay.vn/v3/merchant-host/qr/create"
+                                   class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-mono focus:bg-white outline-none">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Tên chủ Ví ShopeePay</label>
+                                <input type="text" id="editShopeeTenChuVi" name="shopeeTenChuVi" placeholder="DO HUU BAO NGUYEN"
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-sm font-bold focus:bg-white outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-slate-700 mb-1">Chuỗi QR EMVCo nhận tiền ShopeePay</label>
+                                <input type="text" id="editShopeeQrRaw" name="shopeeQrRaw" placeholder="00020101021138..."
+                                       class="w-full px-4 h-9 rounded border border-slate-300 bg-white text-xs font-mono focus:bg-white outline-none">
+                            </div>
+                        </div>
+
+                        <div class="p-3 bg-orange-50/60 rounded border border-orange-200 text-xs text-slate-700 space-y-2">
+                            <div class="font-semibold text-[#EE4D2D] flex items-center gap-1">
+                                <i class="fa-solid fa-circle-info"></i> Cấu hình Return &amp; IPN Webhook ShopeePay:
+                            </div>
+                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-orange-200">
+                                <span class="font-mono text-xs text-slate-600 truncate">Return URL: /thanh-toan/shopeepay-return</span>
+                                <button type="button" onclick="copyText('/thanh-toan/shopeepay-return', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2 cursor-pointer">Copy</button>
+                            </div>
+                            <div class="flex items-center justify-between bg-white px-3 py-2 rounded border border-orange-200">
+                                <span class="font-mono text-xs text-slate-600 truncate">IPN URL: /api/payment/shopeepay-ipn</span>
+                                <button type="button" onclick="copyText('/api/payment/shopeepay-ipn', this)" class="text-blue-600 hover:text-blue-700 font-semibold ml-2 cursor-pointer">Copy</button>
                             </div>
                         </div>
                     </div>
@@ -1505,7 +1672,7 @@
             document.getElementById('themLoaiCong').value = preset;
 
             // Xóa active class từ tất cả các preset
-            const presets = ['Vnpay', 'Momo', 'Vietqr', 'Cod', 'Zalopay', 'Khac'];
+            const presets = ['Vnpay', 'Momo', 'Vietqr', 'Shopeepay', 'Cod', 'Zalopay', 'Khac'];
             presets.forEach(p => {
                 const el = document.getElementById('presetThem' + p);
                 if (el) el.classList.remove('active');
@@ -1547,15 +1714,44 @@
                     document.getElementById('themMomoEndpoint').value = 'https://test-payment.momo.vn/v2/gateway/api/create';
                 }
             } else if (preset === 'VIETQR') {
-                if (labelTitle) labelTitle.innerText = '3. Thông số tài khoản thụ hưởng VietQR 24/7';
-                document.getElementById('themMaPhuongThuc').value = 'VIETQR';
-                document.getElementById('themTenPhuongThuc').value = 'Chuyển khoản ngân hàng qua mã VietQR (Tự động xác nhận)';
+                if (labelTitle) labelTitle.innerText = '3. Thông số tài khoản thụ hưởng QR Pay / VietQR 24/7';
+                document.getElementById('themMaPhuongThuc').value = 'QR_PAY';
+                document.getElementById('themTenPhuongThuc').value = 'QR Pay - Chuyển khoản VietQR (VietinBank)';
                 document.getElementById('themLaTrucTuyen').value = 'true';
-                document.getElementById('themMoTa').value = 'Mã QR thanh toán chuyển khoản hiển thị ngay lập tức với số tiền và nội dung chuẩn.';
-                document.getElementById('themBieuTuong').value = 'fa-solid fa-building-columns text-emerald-600';
-                document.getElementById('previewThemIcon').className = 'fa-solid fa-building-columns text-emerald-600 text-xl';
+                document.getElementById('themMoTa').value = 'Quét mã VietQR qua ứng dụng Ngân hàng (VietinBank / Napas 247) để thanh toán tự động nhanh chóng.';
+                document.getElementById('themBieuTuong').value = 'fa-solid fa-qrcode text-[#005BAA]';
+                document.getElementById('previewThemIcon').className = 'fa-solid fa-qrcode text-[#005BAA] text-xl';
                 if (!document.getElementById('themCuPhapChuyenKhoan').value) {
                     document.getElementById('themCuPhapChuyenKhoan').value = 'DH {maDonHang}';
+                }
+            } else if (preset === 'SHOPEEPAY') {
+                if (labelTitle) labelTitle.innerText = '3. Thông số kỹ thuật kết nối Ví ShopeePay';
+                document.getElementById('themMaPhuongThuc').value = 'SHOPEEPAY';
+                document.getElementById('themTenPhuongThuc').value = 'Ví ShopeePay (Quét mã QR / Ứng dụng Shopee)';
+                document.getElementById('themLaTrucTuyen').value = 'true';
+                document.getElementById('themMoTa').value = 'Quét mã QR bằng ứng dụng Shopee hoặc Ví ShopeePay để thanh toán tức thì và áp mã ưu đãi.';
+                document.getElementById('themBieuTuong').value = 'fa-solid fa-wallet text-[#EE4D2D]';
+                document.getElementById('previewThemIcon').className = 'fa-solid fa-wallet text-[#EE4D2D] text-xl';
+                if (!document.getElementById('themShopeeClientId').value) {
+                    document.getElementById('themShopeeClientId').value = 'SPPAY_SIMPLAIN_CLIENT';
+                }
+                if (!document.getElementById('themShopeeSecretKey').value) {
+                    document.getElementById('themShopeeSecretKey').value = 'SPPAY_SECRET_KEY_2026';
+                }
+                if (!document.getElementById('themShopeeMerchantExtId').value) {
+                    document.getElementById('themShopeeMerchantExtId').value = 'SIMPLAIN_MERCHANT_01';
+                }
+                if (!document.getElementById('themShopeeStoreExtId').value) {
+                    document.getElementById('themShopeeStoreExtId').value = 'SIMPLAIN_STORE_01';
+                }
+                if (!document.getElementById('themShopeeEndpoint').value) {
+                    document.getElementById('themShopeeEndpoint').value = 'https://api.uat.wallet.airpay.vn/v3/merchant-host/qr/create';
+                }
+                if (document.getElementById('themShopeeTenChuVi') && !document.getElementById('themShopeeTenChuVi').value) {
+                    document.getElementById('themShopeeTenChuVi').value = 'DO HUU BAO NGUYEN';
+                }
+                if (document.getElementById('themShopeeQrRaw') && !document.getElementById('themShopeeQrRaw').value) {
+                    document.getElementById('themShopeeQrRaw').value = '00020101021138630010A000000727013300069704360119SPAY1262459285565400208QRIBFTTA53037045802VN6304AA81';
                 }
             } else if (preset === 'COD') {
                 if (labelTitle) labelTitle.innerText = '3. Chính sách thu tiền khi nhận hàng (Ship COD)';
@@ -1613,7 +1809,7 @@
                 badgeLoai.innerText = preset;
             }
 
-            const presets = ['Vnpay', 'Momo', 'Vietqr', 'Cod', 'Zalopay', 'Khac'];
+            const presets = ['Vnpay', 'Momo', 'Vietqr', 'Shopeepay', 'Cod', 'Zalopay', 'Khac'];
             presets.forEach(p => {
                 const sec = document.getElementById('sectionSua' + p);
                 if (sec) sec.classList.add('hidden');
@@ -1724,9 +1920,35 @@
                 document.getElementById('editTenNganHang').value = data.tenNganHang || '';
                 document.getElementById('editSoTaiKhoan').value = data.soTaiKhoan || '';
                 document.getElementById('editTenChuTaiKhoan').value = data.tenChuTaiKhoan || '';
+                if (document.getElementById('editChiNhanh')) {
+                    document.getElementById('editChiNhanh').value = data.chiNhanh || '';
+                }
                 document.getElementById('editCuPhapChuyenKhoan').value = data.cuPhapChuyenKhoan || 'DH {maDonHang}';
                 if (document.getElementById('editQrCodeUrl')) {
                     document.getElementById('editQrCodeUrl').value = data.qrCodeUrl || '';
+                }
+
+                // Nạp chi tiết ShopeePay
+                if (document.getElementById('editShopeeClientId')) {
+                    document.getElementById('editShopeeClientId').value = data.shopeeClientId || '';
+                }
+                if (document.getElementById('editShopeeSecretKey')) {
+                    document.getElementById('editShopeeSecretKey').value = data.shopeeSecretKey || '';
+                }
+                if (document.getElementById('editShopeeMerchantExtId')) {
+                    document.getElementById('editShopeeMerchantExtId').value = data.shopeeMerchantExtId || '';
+                }
+                if (document.getElementById('editShopeeStoreExtId')) {
+                    document.getElementById('editShopeeStoreExtId').value = data.shopeeStoreExtId || '';
+                }
+                if (document.getElementById('editShopeeEndpoint')) {
+                    document.getElementById('editShopeeEndpoint').value = data.shopeeEndpoint || 'https://api.uat.wallet.airpay.vn/v3/merchant-host/qr/create';
+                }
+                if (document.getElementById('editShopeeTenChuVi')) {
+                    document.getElementById('editShopeeTenChuVi').value = data.shopeeTenChuVi || 'DO HUU BAO NGUYEN';
+                }
+                if (document.getElementById('editShopeeQrRaw')) {
+                    document.getElementById('editShopeeQrRaw').value = data.shopeeQrRaw || '';
                 }
 
                 // Nạp chi tiết COD
@@ -1748,13 +1970,13 @@
                 const img = document.getElementById('previewSuaImg');
                 const icon = document.getElementById('previewSuaIcon');
                 const isImage = data.bieuTuong && (
-                    data.bieuTuong.startsWith('/uploads/') ||
-                    data.bieuTuong.startsWith('http://') ||
-                    data.bieuTuong.startsWith('https://') ||
-                    data.bieuTuong.includes('.png') ||
-                    data.bieuTuong.includes('.jpg') ||
-                    data.bieuTuong.includes('.webp') ||
-                    data.bieuTuong.includes('.jpeg') ||
+                    data.bieuTuong.startsWith('/uploads/') || 
+                    data.bieuTuong.startsWith('http://') || 
+                    data.bieuTuong.startsWith('https://') || 
+                    data.bieuTuong.includes('.png') || 
+                    data.bieuTuong.includes('.jpg') || 
+                    data.bieuTuong.includes('.webp') || 
+                    data.bieuTuong.includes('.jpeg') || 
                     data.bieuTuong.includes('.svg')
                 );
                 if (isImage) {

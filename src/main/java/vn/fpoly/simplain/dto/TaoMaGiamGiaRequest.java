@@ -39,6 +39,9 @@ public class TaoMaGiamGiaRequest {
     @Schema(description = "Hình thức: PERCENT (% phần trăm) hoặc FIXED_AMOUNT (Tiền mặt)", example = "PERCENT")
     private String loaiGiamGia;
 
+    @Schema(description = "Phạm vi áp dụng: DON_HANG (trừ tiền đơn hàng) hoặc VAN_CHUYEN (freeship trừ phí vận chuyển)", example = "DON_HANG")
+    private String phamViApDung;
+
     @NotNull(message = "Giá trị giảm không được để trống")
     @DecimalMin(value = "0.01", message = "Giá trị giảm phải lớn hơn 0")
     @Schema(description = "Giá trị chiết khấu (% từ 1-100 hoặc số tiền mặt)", example = "20")

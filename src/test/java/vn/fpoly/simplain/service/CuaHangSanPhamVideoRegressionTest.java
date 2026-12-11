@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.domain.Page;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import vn.fpoly.simplain.dto.BienTheHangLoatItemRequest;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
 import vn.fpoly.simplain.entity.*;
@@ -201,8 +202,26 @@ class CuaHangSanPhamVideoRegressionTest {
     }
 
     @Test
-    @DisplayName("3. Lọc Storefront theo danh mục cha cấp 1 bao gồm cả sản phẩm ở danh mục cháu cấp 3")
+    @DisplayName("3. Cây danh mục không rò rỉ danh mục cha đã tắt, xử lý đúng cấp 3 và lọc Storefront bao gồm danh mục cháu")
     void kiemTraCayDanhMucVaLocDaCap() {
+        // Danh mục cha đang TẮT nhưng có con đang BẬT
+        DanhMuc dmChaTat = danhMucRepository.save(DanhMuc.builder()
+                .tenDanhMuc("Cha Tat " + suffix)
+                .duongDanSlug("cha-tat-" + suffix.toLowerCase())
+                .thuTuHienThi(901)
+                .kichHoat(false)
+                .build());
+        createdDmIds.add(dmChaTat.getId());
+
+        DanhMuc dmConCuaChaTat = danhMucRepository.save(DanhMuc.builder()
+                .tenDanhMuc("Con Cua Cha Tat " + suffix)
+                .duongDanSlug("con-cha-tat-" + suffix.toLowerCase())
+                .maDanhMucCha(dmChaTat.getId())
+                .thuTuHienThi(902)
+                .kichHoat(true)
+                .build());
+        createdDmIds.add(dmConCuaChaTat.getId());
+
         // Hệ thống 3 cấp: dmRoot (Cấp 1) -> dmCap2 -> dmCap3
         DanhMuc dmCap2 = danhMucRepository.save(DanhMuc.builder()
                 .tenDanhMuc("Cap 2 " + suffix)
@@ -227,6 +246,18 @@ class CuaHangSanPhamVideoRegressionTest {
                 .maSanPhamId(spCap3.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
                 .maSku("SKU-LV3-" + suffix).maVachBarcode("BC-LV3-" + suffix)
                 .giaBan(new BigDecimal("299000")).giaGoc(new BigDecimal("350000")).soLuong(10).kichHoat(true).build());
+
+        List<DanhMuc> cayActive = danhMucService.layCayDanhMuc(null, true);
+        assertFalse(cayActive.stream().anyMatch(d -> dmChaTat.getId().equals(d.getId())),
+                "Danh mục cha đã tắt không được xuất hiện trên cây Storefront (kichHoat=true)");
+        assertFalse(cayActive.stream().anyMatch(d -> Long.valueOf(-1L).equals(d.getId())
+                        && d.getDanhMucConList() != null
+                        && d.getDanhMucConList().stream().anyMatch(c -> dmCap3.getId().equals(c.getId()))),
+                "Danh mục cấp 3 không được rơi vào nhóm mồ côi id=-1");
+
+        DanhMuc gocTrongCay = cayActive.stream().filter(d -> dmRoot.getId().equals(d.getId())).findFirst().orElseThrow();
+        assertTrue(gocTrongCay.getDanhMucConList().stream().anyMatch(c -> dmCap3.getId().equals(c.getId())),
+                "Danh mục cấp 3 phải nằm dưới đúng danh mục gốc");
 
         // Lọc sản phẩm theo danh mục gốc cấp 1 phải trả về cả sản phẩm ở danh mục cấp 3
         Page<SanPham> page = sanPhamService.timKiemVaLocStorefront(
@@ -353,10 +384,16 @@ class CuaHangSanPhamVideoRegressionTest {
         assertTrue(sanPhamRepository.findByMaSanPhamIgnoreCase(maSpLoi).isEmpty(),
                 "Khi upload video lỗi phải dọn sạch sản phẩm mới tạo để không để lại bản ghi mồ côi trong DB");
 
-        // Kiểm tra trang chi tiết sản phẩm ngoài cửa hàng: hiển thị đúng giaGocHienThi ngoài Flash Sale và hướng dẫn chọn size riêng
-        mockMvc.perform(get("/cua-hang/san-pham/" + sp.getId()))
+        // Kiểm tra trang chi tiết sản phẩm ngoài cửa hàng: ngoài Flash Sale không lộ gia_goc (giá vốn AVCO), chỉ hiển thị giá bán và hướng dẫn chọn size riêng
+        MvcResult spDetailRes = mockMvc.perform(get("/cua-hang/san-pham/" + sp.getId()))
                 .andExpect(status().isOk())
-                .andExpect(model().attribute("giaGocHienThi", new BigDecimal("320000.00")))
-                .andExpect(content().string(containsString("Cao 1m70-1m75 nang 65kg mac size L")));
+                .andExpect(model().attribute("giaGocHienThi", new BigDecimal("200000.00")))
+                .andExpect(content().string(containsString("Cao 1m70-1m75 nang 65kg mac size L")))
+                .andExpect(content().string(containsString("id=\"lightboxMainImg\"")))
+                .andReturn();
+        String detailHtml = spDetailRes.getResponse().getContentAsString();
+        assertFalse(detailHtml.contains("id=\"lightboxMainImg\"\r\n                 src=\"\"")
+                        || detailHtml.contains("id=\"lightboxMainImg\" src=\"\""),
+                "Ảnh lightbox không được gắn src=\"\" lúc tải trang để tránh bị anh-du-phong.js ẩn mất");
     }
 }

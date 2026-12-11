@@ -114,19 +114,32 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         if (laYeuCauAjax(request)) {
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"trangThai\":403,\"thanhCong\":false,\"thongBao\":\"Tài khoản của bạn không có quyền truy cập chức năng [" + quyenYeuCau + "]\"}");
+            ChucNangHeThong cnYeuCau = ChucNangHeThong.timTheoMa(quyenYeuCau);
+            String tenMaQuyenBaoLoi = (cnYeuCau != null && cnYeuCau.getMaQuyenNhomCha() != null)
+                    ? cnYeuCau.getMaQuyenNhomCha() + "] (" + quyenYeuCau + ")"
+                    : quyenYeuCau + "]";
+            response.getWriter().write("{\"trangThai\":403,\"thanhCong\":false,\"thongBao\":\"Tài khoản của bạn không có quyền truy cập chức năng [" + tenMaQuyenBaoLoi + "\"}");
             return false;
         }
 
-        // Bị chặn ngay tại Dashboard thì không chuyển hướng về Dashboard nữa (tránh vòng lặp chuyển hướng)
+        // Bị chặn ngay tại Dashboard: chuyển sang trang hợp lệ đầu tiên mà nhân viên có quyền (tránh lặp) hoặc trả 403
         if (ChucNangHeThong.DASHBOARD.getMaQuyen().equals(quyenYeuCau)) {
+            String trangHopLe = ChucNangHeThong.timTrangDauTienDuocPhep(quyenSet);
+            if (trangHopLe != null && !trangHopLe.equals("/admin/dashboard")) {
+                String tuChoi = request.getParameter("tuChoiQuyen");
+                String suffix = (tuChoi != null && !tuChoi.isBlank())
+                        ? "?tuChoiQuyen=" + URLEncoder.encode(tuChoi, StandardCharsets.UTF_8)
+                        : "";
+                response.sendRedirect(trangHopLe + suffix);
+                return false;
+            }
             response.sendError(HttpServletResponse.SC_FORBIDDEN,
                     "Tài khoản của bạn chưa được cấp quyền truy cập chức năng nào. Vui lòng liên hệ Quản trị viên.");
             return false;
         }
 
         // Chuyển hướng về Dashboard với thông báo cảnh báo
-        String thongBao = URLEncoder.encode("Tài khoản quyền [" + nhanVien.getTenVaiTro() + "] không có quyền truy cập module này!", StandardCharsets.UTF_8);
+        String thongBao = URLEncoder.encode("Tài khoản quyền [" + nhanVien.getTenVaiTro() + "] không có quyền truy cập trang này!", StandardCharsets.UTF_8);
         response.sendRedirect("/admin/dashboard?tuChoiQuyen=" + thongBao);
         return false;
     }
@@ -149,16 +162,11 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/api/don-hang")) {
             return ChucNangHeThong.DON_HANG.getMaQuyen();
         }
-        if (uri.startsWith("/admin/san-pham")
-                || uri.startsWith("/admin/danh-muc")
-                || uri.startsWith("/admin/bien-the")
-                || uri.startsWith("/admin/mau-sac")
-                || uri.startsWith("/admin/kich-thuoc")
-                || uri.startsWith("/admin/chat-lieu")
-                || uri.startsWith("/admin/form-dang")
-                || uri.startsWith("/admin/video-san-pham")
-                || uri.startsWith("/admin/nhap-hang")) {
-            return ChucNangHeThong.SAN_PHAM.getMaQuyen();
+        if (uri.startsWith("/admin/dashboard")) {
+            return ChucNangHeThong.DASHBOARD.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/thong-ke-doanh-thu")) {
+            return ChucNangHeThong.THONG_KE_DOANH_THU.getMaQuyen();
         }
         if (uri.startsWith("/admin/ban-hang-tai-quay") || uri.startsWith("/admin/pos")) {
             return ChucNangHeThong.BAN_HANG_POS.getMaQuyen();
@@ -169,24 +177,68 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/admin/doi-tra")) {
             return ChucNangHeThong.DOI_TRA.getMaQuyen();
         }
-        if (uri.startsWith("/admin/voucher") || uri.startsWith("/admin/combo") || uri.startsWith("/admin/flash-sale")) {
-            return ChucNangHeThong.KHUYEN_MAI.getMaQuyen();
+        if (uri.startsWith("/admin/san-pham")) {
+            return ChucNangHeThong.SAN_PHAM.getMaQuyen();
         }
-        if (uri.startsWith("/admin/phuong-thuc-thanh-toan") || uri.startsWith("/admin/giao-dich-thanh-toan")) {
-            return ChucNangHeThong.THANH_TOAN.getMaQuyen();
+        if (uri.startsWith("/admin/bien-the")) {
+            return ChucNangHeThong.BIEN_THE.getMaQuyen();
         }
-        // Đồng bộ với menu: Bộ sưu tập nằm trong nhóm Nội dung, Đánh giá nằm trong nhóm Khách hàng
-        if (uri.startsWith("/admin/noi-dung") || uri.startsWith("/admin/bo-suu-tap")) {
-            return ChucNangHeThong.NOI_DUNG.getMaQuyen();
+        if (uri.startsWith("/admin/video-san-pham")) {
+            return ChucNangHeThong.VIDEO_SAN_PHAM.getMaQuyen();
         }
-        if (uri.startsWith("/admin/khach-hang") || uri.startsWith("/admin/danh-gia")) {
+        if (uri.startsWith("/admin/danh-muc")) {
+            return ChucNangHeThong.DANH_MUC.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/mau-sac")) {
+            return ChucNangHeThong.MAU_SAC.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/kich-thuoc")) {
+            return ChucNangHeThong.KICH_THUOC.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/chat-lieu")) {
+            return ChucNangHeThong.CHAT_LIEU.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/form-dang")) {
+            return ChucNangHeThong.FORM_DANG.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/nhap-hang")) {
+            return ChucNangHeThong.NHAP_HANG.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/khach-hang")) {
             return ChucNangHeThong.KHACH_HANG.getMaQuyen();
         }
-        if (uri.startsWith("/admin/nhan-vien") || uri.startsWith("/admin/vai-tro")) {
-            return ChucNangHeThong.HE_THONG.getMaQuyen();
+        if (uri.startsWith("/admin/danh-gia")) {
+            return ChucNangHeThong.DANH_GIA.getMaQuyen();
         }
-        if (uri.startsWith("/admin/dashboard") || uri.startsWith("/admin/thong-ke-doanh-thu")) {
-            return ChucNangHeThong.DASHBOARD.getMaQuyen();
+        if (uri.startsWith("/admin/voucher")) {
+            return ChucNangHeThong.VOUCHER.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/combo")) {
+            return ChucNangHeThong.COMBO.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/flash-sale")) {
+            return ChucNangHeThong.FLASH_SALE.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/noi-dung/banner")) {
+            return ChucNangHeThong.BANNER.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/bo-suu-tap")) {
+            return ChucNangHeThong.BO_SUU_TAP.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/noi-dung")) {
+            return ChucNangHeThong.BLOG.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/phuong-thuc-thanh-toan")) {
+            return ChucNangHeThong.PHUONG_THUC_THANH_TOAN.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/giao-dich-thanh-toan")) {
+            return ChucNangHeThong.GIAO_DICH_THANH_TOAN.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/nhan-vien")) {
+            return ChucNangHeThong.NHAN_VIEN.getMaQuyen();
+        }
+        if (uri.startsWith("/admin/vai-tro")) {
+            return ChucNangHeThong.VAI_TRO.getMaQuyen();
         }
         return null;
     }
@@ -264,7 +316,7 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
                 set.add(cn.getMaQuyen());
             }
         } else if (nhanVien.getDanhSachQuyen() != null) {
-            set.addAll(nhanVien.getDanhSachQuyen());
+            set.addAll(ChucNangHeThong.moRongQuyenHieuLuc(nhanVien.getDanhSachQuyen()));
         }
         return set;
     }

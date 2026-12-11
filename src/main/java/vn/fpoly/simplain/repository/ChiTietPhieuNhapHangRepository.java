@@ -21,4 +21,10 @@ public interface ChiTietPhieuNhapHangRepository extends JpaRepository<ChiTietPhi
            "WHERE ct.maBienTheId = :bienTheId AND p.trangThai = 'DA_NHAP' " +
            "ORDER BY p.ngayNhap DESC, ct.id DESC")
     List<BigDecimal> timLichSuGiaNhapHoanTat(@Param("bienTheId") Long bienTheId);
+
+    @Query("SELECT ct.maBienTheId, ct.giaNhap FROM ChiTietPhieuNhapHang ct " +
+           "JOIN PhieuNhapHang p ON p.id = ct.maPhieuNhapId " +
+           "WHERE p.trangThai = 'DA_NHAP' " +
+           "ORDER BY p.ngayNhap DESC, ct.id DESC")
+    List<Object[]> timTatCaLichSuGiaNhapHoanTat();
 }

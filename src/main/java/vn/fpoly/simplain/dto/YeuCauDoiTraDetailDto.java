@@ -42,4 +42,12 @@ public class YeuCauDoiTraDetailDto {
         }
         return new ArrayList<>();
     }
+
+    /**
+     * Kiểm tra xem phiếu RMA có chứa sản phẩm mua từ Flash Sale hay không
+     */
+    public boolean isCoSanPhamFlashSale() {
+        return danhSachSanPhamDoiTra != null
+                && danhSachSanPhamDoiTra.stream().anyMatch(ChiTietSanPhamDoiTraDto::isLaSanPhamFlashSale);
+    }
 }

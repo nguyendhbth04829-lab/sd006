@@ -97,9 +97,18 @@ public class ThanhToanController {
         }
 
         // 2. Lấy danh sách cổng thanh toán đang BẬT kích hoạt (loại trừ Tiền mặt tại quầy TIEN_MAT)
+        // Sắp xếp nổi bật kiểu napthe.vn: QR Pay -> ShopeePay -> Cổng trực tuyến khác -> COD
         List<PhuongThucThanhToan> dsPhuongThuc = phuongThucThanhToanService.layDanhSachDangKichHoat()
                 .stream()
                 .filter(pt -> !"TIEN_MAT".equalsIgnoreCase(pt.getMaPhuongThuc()) && !"TAI_QUAY".equalsIgnoreCase(pt.getMaPhuongThuc()))
+                .sorted(java.util.Comparator.comparingInt((PhuongThucThanhToan pt) -> {
+                    String ma = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().toUpperCase() : "";
+                    String loai = pt.getLoaiCong() != null ? pt.getLoaiCong().toUpperCase() : "";
+                    if ("QR_PAY".equals(ma) || "VIETQR".equals(loai)) return 1;
+                    if (ma.contains("SHOPEE") || "SHOPEEPAY".equals(loai)) return 2;
+                    if (Boolean.TRUE.equals(pt.getLaTrucTuyen())) return 3;
+                    return 4;
+                }).thenComparingLong(pt -> pt.getId() != null ? pt.getId() : 0L))
                 .toList();
 
         // 3. Thông tin địa chỉ & Hội viên (Nếu đã đăng nhập)
@@ -320,12 +329,15 @@ public class ThanhToanController {
         try {
             DonHang donHangMoi = donHangService.taoDonHangTuGioHang(khachHangId, cartIdVangLai, request);
 
-            // Kiểm tra nếu là cổng thanh toán trực tuyến (VNPay / MoMo / ZaloPay) thì chuyển sang màn hình QR / Thanh toán trực tuyến (US20)
+            // Kiểm tra nếu là cổng thanh toán trực tuyến (QR Pay / ShopeePay / VNPay / MoMo / ZaloPay) thì chuyển sang màn hình QR / Thanh toán trực tuyến (US20)
             PhuongThucThanhToan pttt = donHangMoi.getPhuongThucThanhToan();
+            String maPt = pttt != null && pttt.getMaPhuongThuc() != null ? pttt.getMaPhuongThuc().toUpperCase() : "";
+            String loaiCong = pttt != null && pttt.getLoaiCong() != null ? pttt.getLoaiCong().toUpperCase() : "";
             boolean laTrucTuyen = pttt != null && (Boolean.TRUE.equals(pttt.getLaTrucTuyen())
-                    || (pttt.getMaPhuongThuc() != null && (pttt.getMaPhuongThuc().toUpperCase().contains("VNPAY")
-                    || pttt.getMaPhuongThuc().toUpperCase().contains("MOMO")
-                    || pttt.getMaPhuongThuc().toUpperCase().contains("ZALO"))));
+                    || maPt.contains("VNPAY") || maPt.contains("MOMO")
+                    || maPt.contains("ZALO") || maPt.contains("SHOPEE")
+                    || maPt.contains("QR_PAY") || maPt.contains("VIETQR")
+                    || "VIETQR".equals(loaiCong) || "SHOPEEPAY".equals(loaiCong));
 
             if (laTrucTuyen) {
                 return "redirect:/thanh-toan/qr/" + donHangMoi.getMaDonHang();
@@ -381,7 +393,9 @@ public class ThanhToanController {
                     && paymentInfo.getSandboxGatewayUrl() != null
                     && (laUrlNoiBo || laVnpayDemo || "VNPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
                     || "MOMO".equalsIgnoreCase(paymentInfo.getLoaiCong())
-                    || "ZALOPAY".equalsIgnoreCase(paymentInfo.getLoaiCong()));
+                    || "ZALOPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
+                    || "SHOPEEPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
+                    || "VIETQR".equalsIgnoreCase(paymentInfo.getLoaiCong()));
 
             model.addAttribute("donHang", donHang);
             model.addAttribute("paymentInfo", paymentInfo);
@@ -644,6 +658,130 @@ public class ThanhToanController {
     }
 
     /**
+     * Màn hình Gateway Ví ShopeePay Sandbox (kiểu napthe.vn).
+     */
+    @GetMapping("/shopeepay-gateway")
+    public String hienThiShopeePayGateway(
+            @RequestParam(name = "orderId", required = false) String orderId,
+            @RequestParam(name = "amount", required = false) Long amount,
+            @RequestParam(name = "maDonHang", required = false) String maDonHang,
+            @RequestParam(name = "returnUrl", required = false) String returnUrl,
+            HttpServletRequest request,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        DonHang donHang = kiemTraVaLayDonChoCongSandbox(maDonHang, request, redirectAttributes);
+        if (donHang == null) {
+            return "redirect:/gio-hang";
+        }
+        PaymentUrlResponse paymentInfo = giaoDichThanhToanService.taoUrlThanhToanVaQr(donHang, request);
+        long soTienThat = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan().longValue() : 0L;
+        model.addAttribute("orderId", orderId != null && !orderId.isBlank() ? orderId : paymentInfo.getMaGiaoDichNoiBo());
+        model.addAttribute("amount", soTienThat);
+        model.addAttribute("maDonHang", donHang.getMaDonHang());
+        model.addAttribute("qrCodeUrl", paymentInfo.getQrCodeUrl());
+        model.addAttribute("paymentInfo", paymentInfo);
+        model.addAttribute("returnUrl", returnUrl != null ? returnUrl : "/");
+        model.addAttribute("soGiayConLai", quanLyVanDonService.tinhSoGiayConLaiThanhToan(donHang));
+        return "khach-hang/shopeepay-gateway";
+    }
+
+    /**
+     * Tiếp nhận Return URL từ Ví ShopeePay: Bắt buộc xác thực chữ ký HMAC-SHA256 & số tiền.
+     */
+    @GetMapping("/shopeepay-return")
+    public String xuLyReturnShopeePay(
+            @RequestParam Map<String, String> allParams,
+            RedirectAttributes redirectAttributes) {
+
+        String orderId = allParams.get("orderId");
+        String resultCode = allParams.get("resultCode");
+        String message = allParams.getOrDefault("message", "Thanh toán qua Ví ShopeePay không thành công!");
+        String maDonHang = giaoDichThanhToanService.timMaDonHangTuMaGiaoDich(orderId);
+        if (maDonHang == null || maDonHang.isBlank()) {
+            maDonHang = giaoDichThanhToanService.timMaDonHangTuMaGiaoDich(allParams.get("maDonHang"));
+        }
+
+        log.info("Khách hàng quay lại từ ShopeePay: OrderId = {}, ResultCode = {}, maDonHang = {}", orderId, resultCode, maDonHang);
+
+        boolean thanhCong = giaoDichThanhToanService.xuLyReturnShopeePay(allParams);
+        if (maDonHang == null || maDonHang.isBlank()) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Không tìm thấy đơn hàng tương ứng với giao dịch ShopeePay!");
+            return "redirect:/gio-hang";
+        }
+
+        if (thanhCong) {
+            return "redirect:/thanh-toan/thanh-cong/" + maDonHang;
+        } else {
+            String lyDo = "0".equals(resultCode)
+                    ? "Xác thực chữ ký hoặc số tiền giao dịch ShopeePay không hợp lệ!"
+                    : message;
+            redirectAttributes.addFlashAttribute("thongBaoLoi", lyDo);
+            return "redirect:/thanh-toan/that-bai/" + maDonHang + "?lyDo=" + java.net.URLEncoder.encode(lyDo, java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
+     * Màn hình Gateway QR Pay / VietQR Sandbox nội bộ (hiển thị VietQR thật + xác nhận Sandbox trên localhost).
+     */
+    @GetMapping("/qrpay-gateway")
+    public String hienThiQrPayGateway(
+            @RequestParam(name = "txnRef", required = false) String txnRef,
+            @RequestParam(name = "amount", required = false) Long amount,
+            @RequestParam(name = "maDonHang", required = false) String maDonHang,
+            HttpServletRequest request,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+
+        DonHang donHang = kiemTraVaLayDonChoCongSandbox(maDonHang, request, redirectAttributes);
+        if (donHang == null) {
+            return "redirect:/gio-hang";
+        }
+        PaymentUrlResponse paymentInfo = giaoDichThanhToanService.taoUrlThanhToanVaQr(donHang, request);
+        long soTienThat = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan().longValue() : 0L;
+        model.addAttribute("txnRef", txnRef != null && !txnRef.isBlank() ? txnRef : paymentInfo.getMaGiaoDichNoiBo());
+        model.addAttribute("amount", soTienThat);
+        model.addAttribute("maDonHang", donHang.getMaDonHang());
+        model.addAttribute("donHang", donHang);
+        model.addAttribute("paymentInfo", paymentInfo);
+        model.addAttribute("soGiayConLai", quanLyVanDonService.tinhSoGiayConLaiThanhToan(donHang));
+        return "khach-hang/qrpay-gateway";
+    }
+
+    /**
+     * Tiếp nhận Return URL từ cổng QR Pay Sandbox: Xác thực HMAC-SHA256 & số tiền.
+     */
+    @GetMapping("/qrpay-return")
+    public String xuLyReturnQrPay(
+            @RequestParam Map<String, String> allParams,
+            RedirectAttributes redirectAttributes) {
+
+        String txnRef = allParams.get("txnRef");
+        String resultCode = allParams.get("resultCode");
+        String message = allParams.getOrDefault("message", "Thanh toán QR Pay chưa hoàn tất!");
+        String maDonHang = giaoDichThanhToanService.timMaDonHangTuMaGiaoDich(txnRef);
+        if (maDonHang == null || maDonHang.isBlank()) {
+            maDonHang = giaoDichThanhToanService.timMaDonHangTuMaGiaoDich(allParams.get("maDonHang"));
+        }
+
+        boolean thanhCong = giaoDichThanhToanService.xuLyReturnQrPay(allParams);
+        if (maDonHang == null || maDonHang.isBlank()) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Không tìm thấy đơn hàng tương ứng với giao dịch QR Pay!");
+            return "redirect:/gio-hang";
+        }
+
+        if (thanhCong) {
+            return "redirect:/thanh-toan/thanh-cong/" + maDonHang;
+        } else {
+            String lyDo = "0".equals(resultCode)
+                    ? "Xác thực chữ ký hoặc số tiền giao dịch QR Pay không hợp lệ!"
+                    : message;
+            redirectAttributes.addFlashAttribute("thongBaoLoi", lyDo);
+            return "redirect:/thanh-toan/that-bai/" + maDonHang + "?lyDo=" + java.net.URLEncoder.encode(lyDo, java.nio.charset.StandardCharsets.UTF_8);
+        }
+    }
+
+    /**
      * Trang thông báo Thanh toán thất bại hoặc Người dùng hủy giao dịch (US20).
      */
     @GetMapping("/that-bai/{maDonHang}")
@@ -858,6 +996,16 @@ public class ThanhToanController {
     // ==========================================
 
     private Long layKhachHangIdTuCookie(HttpServletRequest request) {
+        String token = layTokenTuCookie(request);
+        if (token != null) {
+            try {
+                ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+                return thongTin != null ? thongTin.getId() : null;
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
         try {
             jakarta.servlet.http.HttpSession session = request.getSession(false);
             if (session != null) {
@@ -876,17 +1024,7 @@ public class ThanhToanController {
             }
         } catch (Exception ignored) {
         }
-
-        String token = layTokenTuCookie(request);
-        if (token == null) {
-            return null;
-        }
-        try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
-            return thongTin != null ? thongTin.getId() : null;
-        } catch (Exception e) {
-            return null;
-        }
+        return null;
     }
 
     private Long layCartIdVangLaiTuCookie(HttpServletRequest request) {

@@ -81,16 +81,18 @@ public class ThongKeDoanhThuController {
         writer.println("Khoảng thời gian," + baoCao.getTuNgay() + " đến " + baoCao.getDenNgay());
         writer.println("Kênh bán hàng," + ("ONLINE".equals(baoCao.getKenhBan()) ? "Online Website" : ("POS".equals(baoCao.getKenhBan()) ? "Tại quầy POS" : "Toàn bộ các kênh")));
         writer.println("Tổng doanh thu thực nhận (VNĐ)," + baoCao.getTongDoanhThu());
+        writer.println("Tổng giá vốn (VNĐ)," + baoCao.getTongGiaVon());
+        writer.println("Lợi nhuận gộp (VNĐ)," + baoCao.getLoiNhuanGop());
         writer.println("Tổng số đơn hàng," + baoCao.getTongDonHang());
         writer.println("Số đơn hoàn thành," + baoCao.getSoDonHoanThanh());
         writer.println("Số đơn hủy," + baoCao.getSoDonHuy());
         writer.println("Giá trị đơn trung bình (AOV)," + baoCao.getGiaTriTrungBinhDon());
         writer.println();
 
-        writer.println("Ngày,Số đơn phát sinh,Số đơn hoàn thành,Số đơn hủy,Doanh thu Online (VNĐ),Doanh thu POS (VNĐ),Tổng doanh thu ngày (VNĐ),Tiền giảm giá (Voucher+Điểm)");
+        writer.println("Ngày,Số đơn phát sinh,Số đơn hoàn thành,Số đơn hủy,Doanh thu Online (VNĐ),Doanh thu POS (VNĐ),Tổng doanh thu ngày (VNĐ),Tiền giảm giá (Voucher+Điểm),Giá vốn (VNĐ),Lợi nhuận gộp (VNĐ)");
 
         for (ChiTietNgayDoanhThuDto ct : baoCao.getChiTietCacNgay()) {
-            writer.printf("\"%s\",%d,%d,%d,%s,%s,%s,%s\n",
+            writer.printf("\"%s\",%d,%d,%d,%s,%s,%s,%s,%s,%s\n",
                     ct.getNgay(),
                     ct.getSoDon(),
                     ct.getSoDonHoanThanh(),
@@ -98,7 +100,9 @@ public class ThongKeDoanhThuController {
                     ct.getDoanhThuOnline(),
                     ct.getDoanhThuPos(),
                     ct.getTongDoanhThu(),
-                    ct.getTienGiamGia()
+                    ct.getTienGiamGia(),
+                    ct.getGiaVon() != null ? ct.getGiaVon() : java.math.BigDecimal.ZERO,
+                    ct.getLoiNhuanGop() != null ? ct.getLoiNhuanGop() : java.math.BigDecimal.ZERO
             );
         }
 

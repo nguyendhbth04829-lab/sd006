@@ -63,6 +63,8 @@ public class DonHangService {
     private final KichThuocRepository kichThuocRepository;
     private final VoucherKhachHangService voucherKhachHangService;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
+    private final FlashSaleService flashSaleService;
+    private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
     private final PhiVanChuyenService phiVanChuyenService;
 
@@ -963,24 +965,19 @@ public class DonHangService {
 
         DonHang dhSaved = donHangRepository.saveAndFlush(dh);
 
-        // 1. Hoàn trả tồn kho thật nguyên tử (Atomic inventory restock) & suất Flash Sale nếu có
+        // 1. Hoàn trả tồn kho thật nguyên tử (Atomic inventory restock, gồm cả sản phẩm lẻ và toàn bộ thành phần gói Combo) & suất Flash Sale nếu có
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dhSaved.getId());
         LocalDateTime thoiDiemDat = dhSaved.getNgayTao() != null ? dhSaved.getNgayTao() : LocalDateTime.now();
+        List<ChiTietDonHang> dsFlashSaleCanHoan = new ArrayList<>();
         for (ChiTietDonHang item : items) {
             if (item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                 bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                 log.info("US23: Đã hoàn trả {} cái vào tồn kho cho biến thể #{}", item.getSoLuong(), item.getMaBienTheId());
 
-                if (chiTietFlashSaleRepository != null && item.getDonGia() != null) {
-                    List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(item.getMaBienTheId(), thoiDiemDat);
-                    if (!dsFs.isEmpty()) {
-                        ChiTietFlashSale ctFs = dsFs.get(0);
-                        if (ctFs.getGiaFlashSale() != null && ctFs.getGiaFlashSale().compareTo(item.getDonGia()) == 0) {
-                            int daBan = ctFs.getSoLuongDaBan() != null ? ctFs.getSoLuongDaBan() : 0;
-                            ctFs.setSoLuongDaBan(Math.max(0, daBan - item.getSoLuong()));
-                            chiTietFlashSaleRepository.save(ctFs);
-                        }
-                    }
+                boolean laMonCombo = item.getMaComboId() != null
+                        || (item.getNhomComboToken() != null && !item.getNhomComboToken().isBlank());
+                if (!laMonCombo && item.getDonGia() != null) {
+                    dsFlashSaleCanHoan.add(item);
                 }
             }
         }
@@ -998,6 +995,17 @@ public class DonHangService {
             voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(dhSaved.getMaGiamGiaId(), targetKhId, dhSaved.getTienGiamGia());
         }
 
+        // 2.6. Đồng bộ hủy các giao dịch thanh toán đang chờ nếu khách chưa thanh toán
+        if (!dhSaved.isDaThanhToan() && giaoDichThanhToanRepository != null) {
+            List<GiaoDichThanhToan> dsGiaoDich = giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(dhSaved.getId());
+            for (GiaoDichThanhToan gd : dsGiaoDich) {
+                if (GiaoDichThanhToanService.TRANG_THAI_CHO.equalsIgnoreCase(gd.getTrangThai())) {
+                    gd.setTrangThai(GiaoDichThanhToanService.TRANG_THAI_DA_HUY);
+                    giaoDichThanhToanRepository.save(gd);
+                }
+            }
+        }
+
         // 3. Ghi log lịch sử trạng thái
         String note = "Khách hàng hủy đơn: " + req.getLyDoHuy().trim();
         if (req.getGhiChuChiTiet() != null && !req.getGhiChuChiTiet().isBlank()) {
@@ -1011,9 +1019,28 @@ public class DonHangService {
                 .ghiChu(note)
                 .ngayChuyen(LocalDateTime.now())
                 .build();
-        lichSuTrangThaiDonHangRepository.save(logRecord);
+        lichSuTrangThaiDonHangRepository.saveAndFlush(logRecord);
 
-        log.info("US23: Khách hàng đã hủy đơn hàng #{} thành công. Lý do: {}", dhSaved.getMaDonHang(), note);
-        return dhSaved;
+        // 4. Hoàn suất Flash Sale (chạy sau khi đã lưu log vì giamSoLuongDaBanAtomic có clearAutomatically = true)
+        for (ChiTietDonHang fsItem : dsFlashSaleCanHoan) {
+            if (flashSaleService != null) {
+                flashSaleService.hoanSuatBanFlashSaleNeuKhopGia(
+                        fsItem.getMaBienTheId(), fsItem.getSoLuong(), fsItem.getDonGia(), thoiDiemDat);
+            } else if (chiTietFlashSaleRepository != null) {
+                List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(fsItem.getMaBienTheId(), thoiDiemDat);
+                if (!dsFs.isEmpty()) {
+                    ChiTietFlashSale ctFs = dsFs.get(0);
+                    if (ctFs.getGiaFlashSale() != null && ctFs.getGiaFlashSale().compareTo(fsItem.getDonGia()) == 0) {
+                        int daBan = ctFs.getSoLuongDaBan() != null ? ctFs.getSoLuongDaBan() : 0;
+                        ctFs.setSoLuongDaBan(Math.max(0, daBan - fsItem.getSoLuong()));
+                        chiTietFlashSaleRepository.save(ctFs);
+                    }
+                }
+            }
+        }
+
+        DonHang ketQua = donHangRepository.findById(dhSaved.getId()).orElse(dhSaved);
+        log.info("US23: Khách hàng đã hủy đơn hàng #{} thành công. Lý do: {}", ketQua.getMaDonHang(), note);
+        return ketQua;
     }
 }

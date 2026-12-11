@@ -7,6 +7,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.entity.MaGiamGia;
 import vn.fpoly.simplain.entity.VoucherSoHuu;
+import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
 import vn.fpoly.simplain.repository.MaGiamGiaRepository;
 import vn.fpoly.simplain.repository.VoucherSoHuuRepository;
@@ -27,15 +28,16 @@ class ThuThapVoucherTrungTest {
     private static final long KH = 2L, VC = 14L;
     private MaGiamGiaRepository maGiamGiaRepository;
     private VoucherSoHuuRepository voucherSoHuuRepository;
+    private DonHangRepository donHangRepository;
     private VoucherKhachHangService service;
 
     @BeforeEach
     void setUp() {
         maGiamGiaRepository = mock(MaGiamGiaRepository.class);
         voucherSoHuuRepository = mock(VoucherSoHuuRepository.class);
+        donHangRepository = mock(DonHangRepository.class);
         KhachHangRepository khachHangRepository = mock(KhachHangRepository.class);
-        service = spy(new VoucherKhachHangService(maGiamGiaRepository, voucherSoHuuRepository, khachHangRepository));
-        doReturn(0L).when(service).demSoDonApDungVoucherCuaKhachHang(KH, VC);
+        service = new VoucherKhachHangService(maGiamGiaRepository, voucherSoHuuRepository, khachHangRepository, donHangRepository);
 
         KhachHang kh = new KhachHang();
         kh.setId(KH);
@@ -63,7 +65,7 @@ class ThuThapVoucherTrungTest {
         VoucherSoHuu cu = VoucherSoHuu.builder().id(40L).maKhachHangId(KH).maGiamGiaId(VC)
                 .daSuDung(true).ngaySuDung(LocalDateTime.now().minusDays(3)).build();
         when(voucherSoHuuRepository.findFirstByMaKhachHangIdAndMaGiamGiaId(KH, VC)).thenReturn(Optional.of(cu));
-        doReturn(1L).when(service).demSoDonApDungVoucherCuaKhachHang(KH, VC);
+        when(donHangRepository.demSoDonApDungVoucherCuaKhachHang(KH, VC)).thenReturn(1L);
 
         VoucherSoHuu kq = service.luuVoucherVaoVi(KH, VC);
         assertEquals(40L, kq.getId(), "dùng lại đúng dòng cũ");
@@ -74,7 +76,7 @@ class ThuThapVoucherTrungTest {
     @Test
     @DisplayName("Đã dùng hết lượt: báo hết lượt, không ghi CSDL")
     void daDungHetLuot() {
-        doReturn(3L).when(service).demSoDonApDungVoucherCuaKhachHang(KH, VC);
+        when(donHangRepository.demSoDonApDungVoucherCuaKhachHang(KH, VC)).thenReturn(3L);
         IllegalArgumentException e = assertThrows(IllegalArgumentException.class, () -> service.luuVoucherVaoVi(KH, VC));
         assertTrue(e.getMessage().contains("dùng hết lượt"));
         verify(voucherSoHuuRepository, never()).saveAndFlush(any());

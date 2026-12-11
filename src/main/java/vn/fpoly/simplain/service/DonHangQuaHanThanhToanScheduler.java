@@ -2,46 +2,56 @@ package vn.fpoly.simplain.service;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.annotation.Configuration;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+import vn.fpoly.simplain.repository.DonHangRepository;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Định kỳ quét và tự động hủy các đơn thanh toán trực tuyến quá
- * {@link QuanLyVanDonService#THOI_HAN_THANH_TOAN_TRUOC_PHUT} phút chưa trả tiền
- * (hoàn tồn kho, suất Flash Sale, voucher, Coolcash; hủy giao dịch cổng thanh toán đang chờ).
+ * Tác vụ định kỳ tự động hủy các đơn hàng thanh toán trước quá hạn 15 phút mà khách chưa thanh toán.
  */
 @Slf4j
-@Configuration
-@EnableScheduling
+@Component
 @RequiredArgsConstructor
 public class DonHangQuaHanThanhToanScheduler {
 
+    private final DonHangRepository donHangRepository;
     private final QuanLyVanDonService quanLyVanDonService;
 
     /**
-     * Chạy mỗi phút một lần. Lỗi ở một đơn không làm dừng việc hủy các đơn còn lại.
+     * Quét và tự động hủy các đơn thanh toán trước quá 15 phút chưa thanh toán.
      *
-     * @return số đơn vừa bị hủy
+     * @return số lượng đơn hàng đã được hủy thành công trong lượt quét
      */
-    @Scheduled(initialDelay = 60_000, fixedDelay = 60_000)
     public int quetVaHuyDonQuaHan() {
-        List<Long> ids = quanLyVanDonService.layIdDonQuaHanThanhToan();
+        LocalDateTime mocHetHan = LocalDateTime.now().minusMinutes(QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT);
+        List<Long> ids = donHangRepository.timIdDonThanhToanTruocQuaHan(mocHetHan);
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
         int soDonDaHuy = 0;
-        for (Long id : ids) {
+        for (Long donHangId : ids) {
             try {
-                if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
+                if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(donHangId)) {
                     soDonDaHuy++;
                 }
             } catch (Exception e) {
-                log.warn("Không tự hủy được đơn quá hạn thanh toán ID={}: {}", id, e.getMessage());
+                log.warn("Không thể tự động hủy đơn quá hạn ID {}: {}", donHangId, e.getMessage());
             }
         }
         if (soDonDaHuy > 0) {
-            log.info("Đã tự động hủy {} đơn quá hạn thanh toán trực tuyến", soDonDaHuy);
+            log.info("Scheduler: Đã tự động hủy {} đơn thanh toán trước quá hạn 15 phút.", soDonDaHuy);
         }
         return soDonDaHuy;
+    }
+
+    @Scheduled(
+            fixedDelayString = "${simplain.don-hang.kiem-tra-qua-han-ms:60000}",
+            initialDelayString = "${simplain.don-hang.khoi-tao-qua-han-ms:30000}"
+    )
+    public void chayLichTuDongHuyDonQuaHan() {
+        quetVaHuyDonQuaHan();
     }
 }

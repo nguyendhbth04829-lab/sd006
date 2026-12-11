@@ -65,6 +65,9 @@
                     </div>
                     <p class="text-xs text-neutral-500 mt-0.5">
                         Ngày tạo: <span class="font-mono font-semibold" th:text="${#temporals.format(phieu.ngayNhap, 'dd/MM/yyyy HH:mm')}">01/01/2026</span>
+                        <span th:if="${phieu.tenNhanVien != null}" class="ml-2">
+                            • Người lập: <span class="font-semibold text-neutral-700" th:text="${phieu.tenNhanVien}">Admin</span>
+                        </span>
                     </p>
                 </div>
             </div>

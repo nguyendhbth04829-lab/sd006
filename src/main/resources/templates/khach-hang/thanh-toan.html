@@ -249,7 +249,7 @@
                         <div class="pb-4 border-b border-neutral-200 flex flex-wrap items-center justify-between gap-2">
                             <div>
                                 <h2 class="text-lg font-semibold text-neutral-900">Phương thức thanh toán</h2>
-                                <p class="text-sm text-neutral-500">Hỗ trợ thanh toán nhanh qua VNPay, MoMo, ZaloPay hoặc tiền mặt (COD)</p>
+                                <p class="text-sm text-neutral-500">Hỗ trợ thanh toán nhanh qua QR Pay (VietinBank), Ví ShopeePay hoặc tiền mặt (COD)</p>
                             </div>
                             <span class="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded">
                                 <i class="fa-solid fa-lock text-[11px]"></i> Bảo mật HMAC &amp; SSL
@@ -261,10 +261,13 @@
                                  th:with="ptCode=${((pt.maPhuongThuc != null ? pt.maPhuongThuc : '') + ' ' + (pt.loaiCong != null ? pt.loaiCong : '')).toUpperCase()},
                                           laVnpay=${#strings.contains(ptCode, 'VNPAY')},
                                           laMomo=${#strings.contains(ptCode, 'MOMO')},
-                                          laZalo=${#strings.contains(ptCode, 'ZALO')}"
+                                          laZalo=${#strings.contains(ptCode, 'ZALO')},
+                                          laShopee=${#strings.contains(ptCode, 'SHOPEE')},
+                                          laQrPay=${!laVnpay and !laMomo and !laZalo and !laShopee and (#strings.contains(ptCode, 'QR_PAY') or #strings.contains(ptCode, 'VIETQR') or #strings.contains(ptCode, 'CHUYEN_KHOAN'))}"
                                  th:data-id="${pt.id}"
                                  th:data-la-truc-tuyen="${pt.laTrucTuyen}"
                                  th:data-ma="${pt.maPhuongThuc}"
+                                 th:data-loai="${pt.loaiCong}"
                                  th:id="${'card_pttt_' + pt.id}"
                                  onclick="chonPhuongThuc(this.getAttribute('data-id'))"
                                  class="p-4 border rounded-lg transition cursor-pointer flex flex-col gap-2 pttt-card hover:border-neutral-900"
@@ -287,6 +290,12 @@
                                             <span class="text-sm font-medium text-neutral-900" th:text="${pt.tenPhuongThuc}">
                                                 Thanh toán khi nhận hàng (COD)
                                             </span>
+                                            <span th:if="${laQrPay}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EAF3FF] text-[#005BAA]">
+                                                QR Pay &bull; VietQR 24/7 &bull; Khuyên dùng
+                                            </span>
+                                            <span th:if="${laShopee}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#FFF1ED] text-[#EE4D2D]">
+                                                Ví ShopeePay &bull; Quét mã nhanh &bull; HOT
+                                            </span>
                                             <span th:if="${laVnpay}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#EAF3FF] text-[#005BAA]">
                                                 VNPAY-QR &bull; ATM &bull; Visa/Master
                                             </span>
@@ -296,7 +305,7 @@
                                             <span th:if="${!laVnpay and !laMomo and laZalo}" class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#E8F1FF] text-[#0068FF]">
                                                 ZaloPay &bull; App Zalo
                                             </span>
-                                            <span th:if="${!laVnpay and !laMomo and !laZalo and pt.laTrucTuyen}" class="text-[11px] font-medium px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
+                                            <span th:if="${!laVnpay and !laMomo and !laZalo and !laShopee and !laQrPay and pt.laTrucTuyen}" class="text-[11px] font-medium px-2 py-0.5 rounded bg-neutral-100 text-neutral-600">
                                                 Trực tuyến
                                             </span>
                                             <span th:unless="${pt.laTrucTuyen}" class="text-[11px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">
@@ -454,6 +463,7 @@
                             <div class="flex items-center justify-between text-neutral-600">
                                 <span>Tạm tính</span>
                                 <span class="price font-semibold text-neutral-900" id="hienThiTienHang"
+                                      th:data-tong-tien-hang="${chiPhi.tongTienHang}"
                                       th:text="${#numbers.formatDecimal(chiPhi.tongTienHang, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                     0 đ
                                 </span>
@@ -786,9 +796,14 @@
                 if (btnDatHang) {
                     const labelSpan = btnDatHang.querySelector('span');
                     const maPt = (currentCard.getAttribute('data-ma') || '').toUpperCase();
+                    const loaiCong = (currentCard.getAttribute('data-loai') || '').toUpperCase();
                     const laOnline = currentCard.getAttribute('data-la-truc-tuyen') === 'true';
                     if (labelSpan) {
-                        if (maPt.includes('VNPAY')) {
+                        if (maPt.includes('SHOPEE') || loaiCong === 'SHOPEEPAY') {
+                            labelSpan.textContent = 'Tiếp tục thanh toán qua ShopeePay';
+                        } else if (maPt.includes('QR_PAY') || loaiCong === 'VIETQR' || maPt.includes('VIETQR')) {
+                            labelSpan.textContent = 'Tiếp tục thanh toán qua QR Pay';
+                        } else if (maPt.includes('VNPAY')) {
                             labelSpan.textContent = 'Tiếp tục thanh toán qua VNPay';
                         } else if (maPt.includes('MOMO')) {
                             labelSpan.textContent = 'Tiếp tục thanh toán qua MoMo';
@@ -926,7 +941,11 @@
             .then(res => res.json())
             .then(data => {
                 // Cập nhật số tiền hiển thị
-                document.getElementById('hienThiTienHang').innerText = dinhDangTien(data.tongTienHang);
+                const elTienHang = document.getElementById('hienThiTienHang');
+                if (elTienHang) {
+                    elTienHang.innerText = dinhDangTien(data.tongTienHang);
+                    elTienHang.dataset.tongTienHang = data.tongTienHang != null ? data.tongTienHang : 0;
+                }
                 document.getElementById('hienThiTienVoucher').innerText = '- ' + dinhDangTien(data.tienGiamGia);
                 // Mã freeship chỉ trừ vào phí vận chuyển, không trừ vào tiền hàng
                 const nhanVoucher = document.getElementById('nhanTienVoucher');
@@ -1045,7 +1064,21 @@
                 }
             }
 
-            fetch('/khach-hang/api/voucher/vi-voucher')
+            const elTienHang = document.getElementById('hienThiTienHang');
+            const tongTienHang = elTienHang && elTienHang.dataset && elTienHang.dataset.tongTienHang ? elTienHang.dataset.tongTienHang : '';
+            const elTinhShip = document.getElementById('selectTinhCheckout');
+            const tinhThanh = elTinhShip && elTinhShip.value ? elTinhShip.value : '';
+            const ptttRadio = document.querySelector('input[name="phuongThucThanhToanId"]:checked');
+            const ptttCard = ptttRadio ? ptttRadio.closest('.pttt-card') : null;
+            const laCod = ptttCard
+                ? (ptttCard.getAttribute('data-ma') === 'COD' || ptttCard.getAttribute('data-la-truc-tuyen') === 'false')
+                : true;
+            const qs = new URLSearchParams();
+            if (tongTienHang !== '') qs.append('tongTienHang', tongTienHang);
+            if (tinhThanh !== '') qs.append('tinhThanh', tinhThanh);
+            qs.append('laCod', String(laCod));
+
+            fetch('/khach-hang/api/voucher/vi-voucher?' + qs.toString())
                 .then(res => {
                     if (res.status === 401) {
                         container.innerHTML = `

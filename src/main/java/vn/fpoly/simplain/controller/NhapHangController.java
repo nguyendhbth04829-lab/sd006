@@ -1,5 +1,7 @@
 package vn.fpoly.simplain.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -10,7 +12,9 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
 import vn.fpoly.simplain.repository.SanPhamRepository;
 import vn.fpoly.simplain.service.BienTheSanPhamService;
@@ -38,6 +42,7 @@ public class NhapHangController {
     private final SanPhamRepository sanPhamRepository;
     private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
     private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
+    private final vn.fpoly.simplain.repository.DanhMucRepository danhMucRepository;
 
     @GetMapping({"", "/"})
     public String chuyenHuong() {
@@ -94,17 +99,8 @@ public class NhapHangController {
             }
         }
 
-        if (bienTheKhoiTao != null) {
-            if (sanPhamId == null) {
-                sanPhamId = bienTheKhoiTao.getMaSanPhamId();
-            }
-            if (nccId == null && !listNhaCungCap.isEmpty()) {
-                nccId = listNhaCungCap.stream()
-                        .filter(n -> Boolean.TRUE.equals(n.getChinhHang()))
-                        .map(NhaCungCap::getId)
-                        .findFirst()
-                        .orElse(listNhaCungCap.get(0).getId());
-            }
+        if (bienTheKhoiTao != null && sanPhamId == null) {
+            sanPhamId = bienTheKhoiTao.getMaSanPhamId();
         }
 
         if (nccId != null) {
@@ -122,6 +118,27 @@ public class NhapHangController {
         model.addAttribute("sanPhamKhoiTao", sanPhamId);
         model.addAttribute("skuKhoiTao", sku);
         model.addAttribute("bienTheIdKhoiTao", bienTheKhoiTao != null ? bienTheKhoiTao.getId() : bienTheId);
+
+        List<DanhMuc> dsDmCha = danhMucRepository.findByMaDanhMucChaIsNullOrderByThuTuHienThiAsc().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .toList();
+        List<DanhMuc> dsDmAll = danhMucRepository.findAll().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .sorted(Comparator.comparingInt((DanhMuc d) -> d.getThuTuHienThi() != null ? d.getThuTuHienThi() : 999)
+                        .thenComparingLong(d -> d.getId() != null ? d.getId() : 0L))
+                .toList();
+        List<MauSac> dsMauSac = mauSacRepository.findAll().stream()
+                .filter(m -> !Boolean.FALSE.equals(m.getKichHoat()))
+                .sorted(Comparator.comparing(MauSac::getTenMau, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        List<KichThuoc> dsKichThuoc = kichThuocRepository.findAll().stream()
+                .filter(k -> !Boolean.FALSE.equals(k.getKichHoat()))
+                .sorted(Comparator.comparingLong((KichThuoc k) -> k.getId() != null ? k.getId() : 0L))
+                .toList();
+        model.addAttribute("danhSachDanhMucCha", dsDmCha);
+        model.addAttribute("danhSachDanhMuc", dsDmAll);
+        model.addAttribute("danhSachMauSac", dsMauSac);
+        model.addAttribute("danhSachKichThuoc", dsKichThuoc);
 
         if (bienTheKhoiTao != null) {
             Map<String, Object> btInfo = new HashMap<>();
@@ -239,6 +256,21 @@ public class NhapHangController {
     }
 
     /**
+     * API tìm kiếm và lọc biến thể sản phẩm kiểu POS cho màn hình tạo phiếu nhập hàng.
+     */
+    @GetMapping("/api/tim-kiem-bien-the")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiTimKiemBienThe(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(nhapHangService.timKiemBienTheChoNhapHang(
+                q, maDanhMucId, maMauSacId, maKichThuocId, tonKho));
+    }
+
+    /**
      * Xử lý Lưu Phiếu Nhập Hàng.
      */
     @PostMapping("/luu-phieu")
@@ -249,6 +281,7 @@ public class NhapHangController {
                                @RequestParam("soLuongs") List<Integer> soLuongs,
                                @RequestParam("giaNhaps") List<BigDecimal> giaNhaps,
                                @RequestParam(value = "maVachs", required = false) List<String> maVachs,
+                               HttpServletRequest request,
                                RedirectAttributes redirectAttributes) {
         try {
             if (bienTheIds == null || bienTheIds.isEmpty()) {
@@ -262,8 +295,10 @@ public class NhapHangController {
                 return "redirect:/admin/nhap-hang/tao-phieu";
             }
 
+            Long maNhanVienId = layMaNhanVienDangNhap(request);
             PhieuNhapHang phieu = PhieuNhapHang.builder()
                     .maNhaCungCapId(maNhaCungCapId)
+                    .maNhanVienId(maNhanVienId)
                     .ghiChu(ghiChu)
                     .build();
 
@@ -374,9 +409,9 @@ public class NhapHangController {
     }
 
     /**
-     * Chuyển đổi trạng thái Hợp tác / Ngưng hợp tác với Nhà cung cấp (GET redirect).
+     * Chuyển đổi trạng thái Hợp tác / Ngưng hợp tác với Nhà cung cấp (POST).
      */
-    @GetMapping("/nha-cung-cap/doi-trang-thai")
+    @PostMapping("/nha-cung-cap/doi-trang-thai")
     public String doiTrangThaiNhaCungCap(@RequestParam Long id, RedirectAttributes redirectAttributes) {
         try {
             NhaCungCap ncc = nhapHangService.doiTrangThaiNhaCungCap(id);
@@ -410,5 +445,23 @@ public class NhapHangController {
             resp.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
+    }
+
+    private Long layMaNhanVienDangNhap(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        Object reqAttr = request.getAttribute(PhanQuyenAdminInterceptor.ATTR_NHAN_VIEN_HIEN_TAI);
+        if (reqAttr instanceof XacThucNhanVienResponse nv && nv.getId() != null) {
+            return nv.getId();
+        }
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            Object sessAttr = session.getAttribute("nhanVienHienTai");
+            if (sessAttr instanceof XacThucNhanVienResponse nv && nv.getId() != null) {
+                return nv.getId();
+            }
+        }
+        return null;
     }
 }

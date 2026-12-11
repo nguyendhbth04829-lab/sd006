@@ -248,6 +248,10 @@ class CuaHangControllerTest {
     @Test
     @DisplayName("1. Hiển thị Grid sản phẩm trên Storefront (/cua-hang) & ẩn sản phẩm ngừng kinh doanh (US10)")
     void testHienThiGridSanPhamStorefront() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/trang-chu"));
+
         mockMvc.perform(get("/cua-hang").param("size", "50").param("sapXep", "moi-nhat"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/cua-hang"))
@@ -341,7 +345,28 @@ class CuaHangControllerTest {
     }
 
     @Test
-    @DisplayName("5. Cửa hàng ẩn sản phẩm chưa có biến thể và vẫn hiển thị sản phẩm có biến thể hết hàng (US2.13)")
+    @DisplayName("5. Hiển thị mục Voucher hot và Hạng người dùng lên trang chủ Storefront")
+    void testHienThiVoucherVaHangNguoiDungTrangChu() throws Exception {
+        mockMvc.perform(get("/cua-hang"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/cua-hang"))
+                .andExpect(model().attributeExists("dsVoucherHot"))
+                .andExpect(content().string(containsString("Mã giảm giá")))
+                .andExpect(content().string(containsString("Hội viên Simplain Club")));
+    }
+
+    @Test
+    @DisplayName("6. Test xem chi tiết bộ sưu tập")
+    void testXemChiTietBoSuuTap() throws Exception {
+        mockMvc.perform(get("/bo-suu-tap/de-men"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/bo-suu-tap-chi-tiet"))
+                .andExpect(model().attributeExists("boSuuTap"))
+                .andExpect(model().attributeExists("danhSachSanPham"));
+    }
+
+    @Test
+    @DisplayName("7. Trang chủ ẩn sản phẩm chưa có biến thể và sản phẩm đã hết sạch tồn kho")
     void testTrangChuAnSanPhamHetSachHoacChuaCoBienThe() throws Exception {
         // Sản phẩm không có biến thể (mới nhất theo ID tăng dần)
         sanPhamRepository.save(SanPham.builder()
@@ -382,6 +407,13 @@ class CuaHangControllerTest {
                 .giaGoc(new BigDecimal("250000"))
                 .kichHoat(true)
                 .build());
+
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/trang-chu"))
+                .andExpect(content().string(containsString("Áo Polo US10 Coolmax Kháng Khuẩn")))
+                .andExpect(content().string(not(containsString("Sản Phẩm Chưa Có Biến Thể Trang Chủ"))))
+                .andExpect(content().string(not(containsString("Sản Phẩm Hết Sạch Biến Thể Trang Chủ"))));
 
         // Trang Cửa hàng ẩn sản phẩm chưa có biến thể, nhưng vẫn hiển thị sản phẩm có biến thể (kể cả tạm hết hàng với nhãn Hết hàng)
         mockMvc.perform(get("/cua-hang").param("size", "50").param("sapXep", "moi-nhat"))

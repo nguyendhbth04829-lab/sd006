@@ -79,9 +79,6 @@ class ChuyenDoiTrangThaiDoiTraTest {
     private LoyaltyHoiVienService loyaltyHoiVienService;
 
     @Autowired
-    private vn.fpoly.simplain.repository.DanhMucRepository danhMucRepository;
-
-    @Autowired
     private HoSoHoiVienRepository hoSoHoiVienRepository;
 
     @Autowired
@@ -561,11 +558,8 @@ class ChuyenDoiTrangThaiDoiTraTest {
     @DisplayName("12. Chặn tráo đổi sang sản phẩm khác đắt tiền hơn & chặn gửi trùng chiTietDonHangId")
     void testChanTraoSanPhamKhacVaTrungDongRma() {
         long ts = System.nanoTime();
-        Long danhMucId = danhMucRepository.save(vn.fpoly.simplain.entity.DanhMuc.builder()
-                .tenDanhMuc("Danh Mục Test RMA " + ts).duongDanSlug("dm-test-rma-" + ts)
-                .kichHoat(true).build()).getId();
         SanPham spDat = sanPhamRepository.save(SanPham.builder()
-                .maDanhMucId(danhMucId)
+                .maDanhMucId(1L)
                 .maSanPham("SP-DAT-RMA-" + ts).tenSanPham("Áo Khoác Đắt Tiền").duongDanSlug("ao-khoac-dat-rma-" + ts)
                 .chatLieu("Da thật").formDang("Regular Fit").moTaChiTiet("Mô tả chi tiết áo khoác đắt tiền test chống tráo RMA")
                 .giaCoBan(new BigDecimal("1500000")).kichHoat(true).build());

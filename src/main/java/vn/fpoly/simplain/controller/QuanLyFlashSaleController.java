@@ -18,16 +18,25 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.ChiTietFlashSaleFormItem;
 import vn.fpoly.simplain.dto.TaoFlashSaleRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
+import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.FlashSale;
+import vn.fpoly.simplain.entity.KichThuoc;
+import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.NhanVien;
+import vn.fpoly.simplain.repository.DanhMucRepository;
+import vn.fpoly.simplain.repository.KichThuocRepository;
+import vn.fpoly.simplain.repository.MauSacRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.service.FlashSaleService;
 import vn.fpoly.simplain.service.NhanVienService;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
@@ -46,6 +55,9 @@ public class QuanLyFlashSaleController {
     private final FlashSaleService flashSaleService;
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienService nhanVienService;
+    private final DanhMucRepository danhMucRepository;
+    private final MauSacRepository mauSacRepository;
+    private final KichThuocRepository kichThuocRepository;
 
     /**
      * Màn hình danh sách các đợt Flash Sale (US29).
@@ -102,6 +114,7 @@ public class QuanLyFlashSaleController {
         }
 
         model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+        napDuLieuBoLocPicker(model);
         model.addAttribute("isEditMode", false);
         model.addAttribute("menuActive", "flash-sale");
         model.addAttribute("nhanVienDangNhap", actor);
@@ -125,6 +138,7 @@ public class QuanLyFlashSaleController {
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", false);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -140,6 +154,7 @@ public class QuanLyFlashSaleController {
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi tạo Flash Sale: {}", e.getMessage());
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", false);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -148,6 +163,7 @@ public class QuanLyFlashSaleController {
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi tạo Flash Sale: ", e);
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", false);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -203,6 +219,7 @@ public class QuanLyFlashSaleController {
 
             model.addAttribute("flashSaleGoc", fs);
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", true);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -232,6 +249,7 @@ public class QuanLyFlashSaleController {
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", true);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -247,6 +265,7 @@ public class QuanLyFlashSaleController {
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi cập nhật Flash Sale ID {}: {}", id, e.getMessage());
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", true);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -255,6 +274,7 @@ public class QuanLyFlashSaleController {
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi cập nhật Flash Sale: ", e);
             model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+            napDuLieuBoLocPicker(model);
             model.addAttribute("isEditMode", true);
             model.addAttribute("menuActive", "flash-sale");
             model.addAttribute("nhanVienDangNhap", actor);
@@ -306,6 +326,46 @@ public class QuanLyFlashSaleController {
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
         }
+    }
+
+    /**
+     * API tìm kiếm & lọc biến thể SKU kiểu POS cho màn hình Thiết lập Flash Sale.
+     */
+    @GetMapping("/api/tim-kiem-bien-the")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiTimKiemBienThe(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "giaTu", required = false) BigDecimal giaTu,
+            @RequestParam(name = "giaDen", required = false) BigDecimal giaDen,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(flashSaleService.timKiemBienTheChoFlashSale(
+                q, maDanhMucId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKho));
+    }
+
+    private void napDuLieuBoLocPicker(Model model) {
+        List<DanhMuc> dsDmCha = danhMucRepository.findByMaDanhMucChaIsNullOrderByThuTuHienThiAsc().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .toList();
+        List<DanhMuc> dsDmAll = danhMucRepository.findAll().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .sorted(Comparator.comparingInt((DanhMuc d) -> d.getThuTuHienThi() != null ? d.getThuTuHienThi() : 999)
+                        .thenComparingLong(d -> d.getId() != null ? d.getId() : 0L))
+                .toList();
+        List<MauSac> dsMauSac = mauSacRepository.findAll().stream()
+                .filter(m -> !Boolean.FALSE.equals(m.getKichHoat()))
+                .sorted(Comparator.comparing(MauSac::getTenMau, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        List<KichThuoc> dsKichThuoc = kichThuocRepository.findAll().stream()
+                .filter(k -> !Boolean.FALSE.equals(k.getKichHoat()))
+                .sorted(Comparator.comparingLong((KichThuoc k) -> k.getId() != null ? k.getId() : 0L))
+                .toList();
+        model.addAttribute("danhSachDanhMucCha", dsDmCha);
+        model.addAttribute("danhSachDanhMuc", dsDmAll);
+        model.addAttribute("danhSachMauSac", dsMauSac);
+        model.addAttribute("danhSachKichThuoc", dsKichThuoc);
     }
 
     // =========================================================================

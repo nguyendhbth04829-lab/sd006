@@ -7,7 +7,7 @@
         Tạo chương trình Mã giảm giá | SIMPLAIN CMS
     </title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -144,34 +144,81 @@
                     </div>
                 </div>
 
-                <!-- CARD 2: HÌNH THỨC & MỨC ĐỘ GIẢM GIÁ (TIÊU CHÍ 1) -->
-                <div class="bg-white rounded border border-neutral-200 p-6 space-y-4">
+                <!-- CARD 2: LOẠI VOUCHER (TRỪ TIỀN ĐƠN HÀNG VS FREESHIP) & GIÁ TRỊ GIẢM -->
+                <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <div class="flex items-center gap-3">
-                            <h2 class="font-semibold text-base text-neutral-900">Hình thức và giá trị giảm</h2>
+                            <h2 class="font-semibold text-base text-neutral-900">Phạm vi trừ tiền &amp; giá trị giảm</h2>
                         </div>
-                        
                     </div>
 
-                    <!-- Chọn Loại giảm giá (Button Radio dạng Card to rõ) -->
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <label id="cardLoaiPercent" onclick="chonLoaiGiamGia('PERCENT')"
-                               class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10">
-                            <input type="radio" th:field="*{loaiGiamGia}" value="PERCENT" id="radioPercent" class="sr-only" onchange="thayDoiLoaiHinh()" />
-                            <div>
-                                <strong class="font-semibold text-slate-900 block text-sm">Giảm theo phần trăm (%)</strong>
-                                <span class="text-xs text-slate-500">Chiết khấu theo tỷ lệ %, kèm hạn mức giảm tối đa</span>
-                            </div>
+                    <!-- Bước 1: Phân loại rõ ràng Voucher Trừ Tiền Đơn Hàng vs Voucher Freeship -->
+                    <div class="space-y-2.5">
+                        <label class="block text-xs font-semibold text-neutral-600 uppercase tracking-wide">
+                            1. Chọn loại voucher (Trừ tiền hàng hay Trừ phí vận chuyển): <span class="text-red-600">*</span>
                         </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <label id="cardPhamViDonHang" onclick="chonPhamViApDung('DON_HANG')"
+                                   class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10">
+                                <input type="radio" th:field="*{phamViApDung}" value="DON_HANG" id="radioPhamViDonHang" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                                <div class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid fa-tags text-sm"></i>
+                                </div>
+                                <div>
+                                    <strong class="font-semibold text-slate-900 block text-sm">Voucher trừ tiền đơn hàng</strong>
+                                    <span class="text-xs text-slate-500 block mt-0.5 leading-relaxed">
+                                        Trừ trực tiếp vào tổng tiền sản phẩm (theo % hoặc VNĐ cố định). Áp dụng cả đơn Online và tại quầy.
+                                    </span>
+                                </div>
+                            </label>
 
-                        <label id="cardLoaiFixed" onclick="chonLoaiGiamGia('FIXED_AMOUNT')"
-                               class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300">
-                            <input type="radio" th:field="*{loaiGiamGia}" value="FIXED_AMOUNT" id="radioFixed" class="sr-only" onchange="thayDoiLoaiHinh()" />
-                            <div>
-                                <strong class="font-semibold text-slate-900 block text-sm">Giảm tiền cố định</strong>
-                                <span class="text-xs text-slate-500">Khấu trừ trực tiếp số tiền (VD: 30k, 50k, 100k)</span>
+                            <label id="cardPhamViVanChuyen" onclick="chonPhamViApDung('VAN_CHUYEN')"
+                                   class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-slate-200 hover:border-slate-300">
+                                <input type="radio" th:field="*{phamViApDung}" value="VAN_CHUYEN" id="radioPhamViVanChuyen" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                                    <i class="fa-solid fa-truck-fast text-sm"></i>
+                                </div>
+                                <div>
+                                    <strong class="font-semibold text-slate-900 block text-sm">Voucher Freeship (Trừ phí vận chuyển)</strong>
+                                    <span class="text-xs text-slate-500 block mt-0.5 leading-relaxed">
+                                        Chỉ trừ vào phí vận chuyển (tối đa bằng phí ship thực tế, KHÔNG trừ vào tiền hàng). Chỉ áp dụng đơn có giao hàng.
+                                    </span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div id="boxGiaiThichPhamVi" class="p-3 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-900 text-xs flex items-start gap-2.5">
+                            <i id="iconGiaiThichPhamVi" class="fa-solid fa-circle-info text-blue-600 mt-0.5 shrink-0"></i>
+                            <div id="textGiaiThichPhamVi">
+                                <strong>Voucher trừ tiền đơn hàng:</strong> Số tiền giảm sẽ được trừ trực tiếp vào tổng tiền hàng của khách (không trừ phí vận chuyển).
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Bước 2: Chọn Hình thức tính mức giảm (% hoặc VNĐ cố định) -->
+                    <div class="space-y-2.5 pt-2 border-t border-neutral-100">
+                        <label class="block text-xs font-semibold text-neutral-600 uppercase tracking-wide">
+                            2. Chọn cách tính mức giảm: <span class="text-red-600">*</span>
                         </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                            <label id="cardLoaiPercent" onclick="chonLoaiGiamGia('PERCENT')"
+                                   class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10">
+                                <input type="radio" th:field="*{loaiGiamGia}" value="PERCENT" id="radioPercent" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                                <div>
+                                    <strong class="font-semibold text-slate-900 block text-sm">Giảm theo phần trăm (%)</strong>
+                                    <span id="descLoaiPercent" class="text-xs text-slate-500">Chiết khấu theo tỷ lệ %, kèm hạn mức giảm tối đa</span>
+                                </div>
+                            </label>
+
+                            <label id="cardLoaiFixed" onclick="chonLoaiGiamGia('FIXED_AMOUNT')"
+                                   class="border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300">
+                                <input type="radio" th:field="*{loaiGiamGia}" value="FIXED_AMOUNT" id="radioFixed" class="sr-only" onchange="thayDoiLoaiHinh()" />
+                                <div>
+                                    <strong class="font-semibold text-slate-900 block text-sm">Giảm tiền cố định</strong>
+                                    <span id="descLoaiFixed" class="text-xs text-slate-500">Khấu trừ trực tiếp số tiền (VD: 30k, 50k, 100k)</span>
+                                </div>
+                            </label>
+                        </div>
                     </div>
                     <span th:if="${#fields.hasErrors('loaiGiamGia')}" th:errors="*{loaiGiamGia}" class="text-xs text-red-600 font-semibold block">Lỗi loại</span>
 
@@ -363,10 +410,14 @@
                     <div class="voucher-ticket rounded p-4 text-neutral-900 relative overflow-hidden bg-white">
                         <div class="flex items-start justify-between gap-3 pb-3 border-b border-dashed border-slate-200">
                             <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                                <div id="previewAvatarBox" class="w-10 h-10 rounded bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs shrink-0">
                                     SMPL
                                 </div>
                                 <div class="min-w-0">
+                                    <span id="previewBadgePhamVi" class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mb-1">
+                                        <i class="fa-solid fa-tags text-[9px]"></i>
+                                        <span>TRỪ TIỀN ĐƠN HÀNG</span>
+                                    </span>
                                     <h4 id="previewTenVoucher" class="font-semibold text-xs text-slate-900 line-clamp-1 leading-snug">
                                         Tên chương trình ưu đãi
                                     </h4>
@@ -441,6 +492,23 @@
     <script th:inline="javascript">
         /*<![CDATA[*/
 
+        function laFreeshipDangChon() {
+            const radShip = document.getElementById('radioPhamViVanChuyen');
+            return !!(radShip && radShip.checked);
+        }
+
+        function chonPhamViApDung(phamVi) {
+            const radDon = document.getElementById('radioPhamViDonHang');
+            const radShip = document.getElementById('radioPhamViVanChuyen');
+            if (phamVi === 'VAN_CHUYEN') {
+                if (radShip) radShip.checked = true;
+            } else {
+                if (radDon) radDon.checked = true;
+            }
+            thayDoiLoaiHinh();
+            capNhatLivePreview();
+        }
+
         function chonLoaiGiamGia(loai) {
             const radPercent = document.getElementById('radioPercent');
             const radFixed = document.getElementById('radioFixed');
@@ -454,6 +522,35 @@
         }
 
         function thayDoiLoaiHinh() {
+            const cardDonHang = document.getElementById('cardPhamViDonHang');
+            const cardVanChuyen = document.getElementById('cardPhamViVanChuyen');
+            const boxGiaiThich = document.getElementById('boxGiaiThichPhamVi');
+            const iconGiaiThich = document.getElementById('iconGiaiThichPhamVi');
+            const textGiaiThich = document.getElementById('textGiaiThichPhamVi');
+            const descPercent = document.getElementById('descLoaiPercent');
+            const descFixed = document.getElementById('descLoaiFixed');
+
+            const isFreeship = laFreeshipDangChon();
+            if (cardDonHang && cardVanChuyen) {
+                if (isFreeship) {
+                    cardVanChuyen.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-emerald-500 ring-2 ring-emerald-500/15';
+                    cardDonHang.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-slate-200 hover:border-slate-300';
+                    if (boxGiaiThich) boxGiaiThich.className = 'p-3 rounded-xl border border-emerald-200 bg-emerald-50/70 text-emerald-900 text-xs flex items-start gap-2.5';
+                    if (iconGiaiThich) iconGiaiThich.className = 'fa-solid fa-truck-fast text-emerald-600 mt-0.5 shrink-0';
+                    if (textGiaiThich) textGiaiThich.innerHTML = '<strong>Voucher Freeship (Trừ phí vận chuyển):</strong> Chỉ khấu trừ vào tiền ship khi đơn có địa chỉ giao hàng (không trừ vào giá sản phẩm). Nếu phí ship nhỏ hơn mức giảm, chỉ giảm tối đa bằng phí ship thực tế.';
+                    if (descPercent) descPercent.textContent = 'Giảm % trên phí vận chuyển (VD: giảm 50% ship tối đa 20K)';
+                    if (descFixed) descFixed.textContent = 'Hỗ trợ tiền ship cố định (VD: Freeship 20K, 30K, 50K)';
+                } else {
+                    cardDonHang.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10';
+                    cardVanChuyen.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-start gap-3 bg-white border-slate-200 hover:border-slate-300';
+                    if (boxGiaiThich) boxGiaiThich.className = 'p-3 rounded-xl border border-blue-200 bg-blue-50/70 text-blue-900 text-xs flex items-start gap-2.5';
+                    if (iconGiaiThich) iconGiaiThich.className = 'fa-solid fa-circle-info text-blue-600 mt-0.5 shrink-0';
+                    if (textGiaiThich) textGiaiThich.innerHTML = '<strong>Voucher trừ tiền đơn hàng:</strong> Số tiền giảm sẽ được trừ trực tiếp vào tổng tiền hàng của khách (không trừ phí vận chuyển).';
+                    if (descPercent) descPercent.textContent = 'Chiết khấu theo tỷ lệ %, kèm hạn mức giảm tối đa';
+                    if (descFixed) descFixed.textContent = 'Khấu trừ trực tiếp số tiền (VD: 30k, 50k, 100k)';
+                }
+            }
+
             const radPercent = document.getElementById('radioPercent');
             const cardPercent = document.getElementById('cardLoaiPercent');
             const cardFixed = document.getElementById('cardLoaiFixed');
@@ -467,14 +564,13 @@
             const isPercent = radPercent && radPercent.checked;
 
             if (isPercent) {
-                // UI thẻ
                 cardPercent.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-blue-500 ring-2 ring-blue-500/10';
                 cardFixed.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300';
 
-                lblGiaTri.innerHTML = 'Tỷ lệ giảm (%): <span class="text-rose-600">*</span>';
+                lblGiaTri.innerHTML = (isFreeship ? 'Tỷ lệ giảm phí ship (%): ' : 'Tỷ lệ giảm đơn hàng (%): ') + '<span class="text-rose-600">*</span>';
                 donVi.textContent = '%';
-                hint.textContent = 'Tỷ lệ chiết khấu từ 1% đến 100%';
-                if (txtGiaTri) txtGiaTri.placeholder = 'VD: 20';
+                hint.textContent = isFreeship ? 'Tỷ lệ giảm trên phí vận chuyển từ 1% đến 100%' : 'Tỷ lệ chiết khấu trên tiền hàng từ 1% đến 100%';
+                if (txtGiaTri) txtGiaTri.placeholder = isFreeship ? 'VD: 50' : 'VD: 20';
 
                 boxGiamToiDa.classList.remove('hidden');
                 if (txtGiamToiDa) txtGiamToiDa.setAttribute('required', 'required');
@@ -482,10 +578,10 @@
                 cardFixed.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-emerald-500 ring-2 ring-emerald-500/10';
                 cardPercent.className = 'border-2 rounded-2xl p-4 cursor-pointer transition flex items-center gap-3 bg-white border-slate-200 hover:border-slate-300';
 
-                lblGiaTri.innerHTML = 'Số tiền giảm (VNĐ): <span class="text-rose-600">*</span>';
+                lblGiaTri.innerHTML = (isFreeship ? 'Mức giảm phí vận chuyển tối đa (VNĐ): ' : 'Số tiền trừ đơn hàng (VNĐ): ') + '<span class="text-rose-600">*</span>';
                 donVi.textContent = 'đ';
-                hint.textContent = 'Số tiền giảm trực tiếp từ 1,000 đ trở lên';
-                if (txtGiaTri) txtGiaTri.placeholder = 'VD: 50000';
+                hint.textContent = isFreeship ? 'Số tiền hỗ trợ phí vận chuyển (từ 1,000 đ trở lên)' : 'Số tiền trừ trực tiếp vào đơn hàng từ 1,000 đ trở lên';
+                if (txtGiaTri) txtGiaTri.placeholder = isFreeship ? 'VD: 30000' : 'VD: 50000';
 
                 boxGiamToiDa.classList.add('hidden');
                 if (txtGiamToiDa) txtGiamToiDa.removeAttribute('required');
@@ -496,9 +592,10 @@
         function tuDongSinhMaVoucher() {
             const radPercent = document.getElementById('radioPercent');
             const loai = (radPercent && radPercent.checked) ? 'PERCENT' : 'FIXED_AMOUNT';
+            const phamVi = laFreeshipDangChon() ? 'VAN_CHUYEN' : 'DON_HANG';
             const val = document.getElementById('txtGiaTriGiam').value || '10';
 
-            fetch(`/admin/voucher/api/sinh-ma?loaiGiamGia=${loai}&giaTriGiam=${val}`)
+            fetch(`/admin/voucher/api/sinh-ma?loaiGiamGia=${loai}&giaTriGiam=${val}&phamViApDung=${phamVi}`)
                 .then(res => res.json())
                 .then(data => {
                     if (data && data.success && data.maCode) {
@@ -511,9 +608,9 @@
                     }
                 })
                 .catch(() => {
-                    // Fallback
                     const rnd = Math.floor(1000 + Math.random() * 9000);
-                    const code = (loai === 'PERCENT') ? `SMPL${val || '20'}-${rnd}` : `SMPL-${rnd}`;
+                    const prefix = phamVi === 'VAN_CHUYEN' ? 'FREESHIP' : 'SMPL';
+                    const code = (loai === 'PERCENT') ? `${prefix}${val || '20'}-${rnd}` : `${prefix}-${rnd}`;
                     const txt = document.getElementById('txtMaCode');
                     if (txt) {
                         txt.value = code;
@@ -582,12 +679,20 @@
         // Tên gợi ý sinh từ số liệu thật để tên voucher luôn khớp mức giảm
         function taoTenGoiY() {
             const isPercent = document.getElementById('radioPercent') && document.getElementById('radioPercent').checked;
+            const isFreeship = laFreeshipDangChon();
             const val = parseFloat(document.getElementById('txtGiaTriGiam').value || '0');
             const max = parseFloat((document.getElementById('txtGiamToiDa') || {}).value || '0');
             const min = parseFloat((document.getElementById('txtGiaTriDonToiThieu') || {}).value || '0');
             const k = n => (n >= 1000 && n % 1000 === 0) ? (n / 1000) + 'K' : new Intl.NumberFormat('vi-VN').format(n) + 'đ';
             if (!val) return '';
-            let ten = isPercent ? `Giảm ${val}%` + (max > 0 ? ` tối đa ${k(max)}` : '') : `Giảm ${k(val)}`;
+            let ten;
+            if (isFreeship) {
+                ten = isPercent
+                    ? `Freeship giảm ${val}% phí vận chuyển` + (max > 0 ? ` tối đa ${k(max)}` : '')
+                    : `Freeship giảm ${k(val)} phí vận chuyển`;
+            } else {
+                ten = isPercent ? `Giảm ${val}%` + (max > 0 ? ` tối đa ${k(max)}` : '') : `Giảm ${k(val)}`;
+            }
             ten += min > 0 ? ` cho đơn từ ${k(min)}` : ' cho mọi đơn hàng';
             return ten;
         }
@@ -651,19 +756,39 @@
             const ten = (txtTen && txtTen.value.trim()) ? txtTen.value.trim() : 'Ưu đãi mua sắm SIMPLAIN STORE';
             document.getElementById('previewTenVoucher').textContent = ten;
 
-            // 3. Mức giảm
+            // 3. Mức giảm & Phạm vi áp dụng
             const isPercent = radPercent && radPercent.checked;
+            const isFreeship = laFreeshipDangChon();
             const val = txtGiaTri && txtGiaTri.value ? parseFloat(txtGiaTri.value) : 0;
             const elMucGiam = document.getElementById('previewMucGiam');
             const rowMax = document.getElementById('previewRowGiamToiDa');
+            const badgePhamVi = document.getElementById('previewBadgePhamVi');
+            const avatarBox = document.getElementById('previewAvatarBox');
 
+            if (badgePhamVi) {
+                if (isFreeship) {
+                    badgePhamVi.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-1';
+                    badgePhamVi.innerHTML = '<i class="fa-solid fa-truck-fast text-[9px]"></i><span>FREESHIP • PHÍ VẬN CHUYỂN</span>';
+                } else {
+                    badgePhamVi.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200 mb-1';
+                    badgePhamVi.innerHTML = '<i class="fa-solid fa-tags text-[9px]"></i><span>TRỪ TIỀN ĐƠN HÀNG</span>';
+                }
+            }
+            if (avatarBox) {
+                avatarBox.textContent = isFreeship ? 'SHIP' : 'SMPL';
+                avatarBox.className = isFreeship
+                    ? 'w-10 h-10 rounded bg-emerald-700 text-white flex items-center justify-center font-semibold text-xs shrink-0'
+                    : 'w-10 h-10 rounded bg-neutral-900 text-white flex items-center justify-center font-semibold text-xs shrink-0';
+            }
+
+            const duoiGiam = isFreeship ? ' phí vận chuyển' : ' tiền hàng';
             if (isPercent) {
-                elMucGiam.textContent = `Giảm ${val}%`;
+                elMucGiam.textContent = `Giảm ${val}%${duoiGiam}`;
                 if (rowMax) rowMax.classList.remove('hidden');
                 const maxVal = txtGiamMax && txtGiamMax.value ? parseFloat(txtGiamMax.value) : 0;
                 document.getElementById('previewGiamToiDa').textContent = maxVal > 0 ? (new Intl.NumberFormat('vi-VN').format(maxVal) + ' đ') : 'Không giới hạn';
             } else {
-                elMucGiam.textContent = `Giảm ${new Intl.NumberFormat('vi-VN').format(val)} đ`;
+                elMucGiam.textContent = `Giảm ${new Intl.NumberFormat('vi-VN').format(val)} đ${duoiGiam}`;
                 if (rowMax) rowMax.classList.add('hidden');
             }
 

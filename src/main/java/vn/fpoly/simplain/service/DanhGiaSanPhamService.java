@@ -104,10 +104,11 @@ public class DanhGiaSanPhamService {
             throw new IllegalArgumentException("Sản phẩm trong đơn hàng này đã được bạn gửi đánh giá trước đó rồi!");
         }
 
-        // Chặn đánh giá lặp nhiều lần cho cùng 1 sản phẩm (kể cả khi mua 2 biến thể khác nhau của cùng sản phẩm)
+        // Chặn đánh giá lặp nhiều lần cho cùng 1 sản phẩm trong cùng 1 đơn hàng (kể cả khi mua 2 biến thể khác nhau)
         Long sanPhamIdThucTe = (bt != null && bt.getMaSanPhamId() != null) ? bt.getMaSanPhamId() : maSanPhamId;
-        if (sanPhamIdThucTe != null && danhGiaSanPhamRepository.existsByMaKhachHangIdAndMaSanPhamId(maKhachHangId, sanPhamIdThucTe)) {
-            throw new IllegalArgumentException("Bạn đã gửi đánh giá cho sản phẩm này trước đó rồi!");
+        if (dh.getId() != null && sanPhamIdThucTe != null
+                && danhGiaSanPhamRepository.daDanhGiaSanPhamTrongDon(dh.getId(), sanPhamIdThucTe)) {
+            throw new IllegalArgumentException("Bạn đã gửi đánh giá cho sản phẩm này trong đơn hàng này rồi!");
         }
     }
 
@@ -123,20 +124,30 @@ public class DanhGiaSanPhamService {
     }
 
     /**
-     * Lấy danh sách chi tiết đơn hàng đủ điều kiện đánh giá của khách hàng đối với một sản phẩm cụ thể.
+     * Lấy danh sách chi tiết đơn hàng đủ điều kiện đánh giá của khách hàng đối với một sản phẩm cụ thể
+     * (mỗi đơn hàng hoàn thành chưa đánh giá sản phẩm này xuất hiện tối đa 1 dòng).
      */
     @Transactional(readOnly = true)
     public List<ChiTietDonHang> layDanhSachChiTietDonHangDuDieuKien(Long khachHangId, Long sanPhamId) {
         if (khachHangId == null || sanPhamId == null) {
             return Collections.emptyList();
         }
-        if (danhGiaSanPhamRepository.existsByMaKhachHangIdAndMaSanPhamId(khachHangId, sanPhamId)) {
-            return Collections.emptyList();
-        }
         List<ChiTietDonHang> dsHoanThanh = chiTietDonHangRepository.findChiTietDonHangHoanThanhTheoSanPham(khachHangId, sanPhamId);
-        return dsHoanThanh.stream()
-                .filter(ct -> !danhGiaSanPhamRepository.existsByMaChiTietDonHangId(ct.getId()))
-                .collect(Collectors.toList());
+        Set<Long> donHangDaThem = new HashSet<>();
+        List<ChiTietDonHang> ketQua = new ArrayList<>();
+        for (ChiTietDonHang ct : dsHoanThanh) {
+            if (danhGiaSanPhamRepository.existsByMaChiTietDonHangId(ct.getId())) {
+                continue;
+            }
+            Long donId = ct.getMaDonHangId();
+            if (donId != null) {
+                if (danhGiaSanPhamRepository.daDanhGiaSanPhamTrongDon(donId, sanPhamId) || !donHangDaThem.add(donId)) {
+                    continue;
+                }
+            }
+            ketQua.add(ct);
+        }
+        return ketQua;
     }
 
     /**

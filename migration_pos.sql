@@ -31,7 +31,7 @@ BEGIN
     ALTER TABLE don_hang ADD ma_nhan_vien_id BIGINT NULL;
     IF NOT EXISTS (SELECT * FROM sys.foreign_keys WHERE name = 'FK_don_hang_nhan_vien')
     BEGIN
-        ALTER TABLE don_hang ADD CONSTRAINT FK_don_hang_nhan_vien
+        ALTER TABLE don_hang ADD CONSTRAINT FK_don_hang_nhan_vien 
         FOREIGN KEY (ma_nhan_vien_id) REFERENCES nhan_vien(id);
     END;
     PRINT N'-> Đã thêm cột ma_nhan_vien_id và khóa ngoại vào bảng don_hang';
@@ -91,9 +91,9 @@ END;
 SET QUOTED_IDENTIFIER ON;
 SET ANSI_NULLS ON;
 DECLARE @ConstraintName NVARCHAR(200);
-SELECT @ConstraintName = tc.CONSTRAINT_NAME
-FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc
-JOIN INFORMATION_SCHEMA.CONSTRAINT_COLUMN_USAGE ccu ON tc.CONSTRAINT_NAME = ccu.CONSTRAINT_NAME
+SELECT @ConstraintName = tc.CONSTRAINT_NAME 
+FROM INFORMATION_SCHEMA.TABLE_CONSTRAINTS tc 
+JOIN INFORMATION_SCHEMA.CONSTRAINT_COLUMN_USAGE ccu ON tc.CONSTRAINT_NAME = ccu.CONSTRAINT_NAME 
 WHERE tc.TABLE_NAME = 'khach_hang' AND ccu.COLUMN_NAME = 'email' AND tc.CONSTRAINT_TYPE = 'UNIQUE';
 
 IF @ConstraintName IS NOT NULL

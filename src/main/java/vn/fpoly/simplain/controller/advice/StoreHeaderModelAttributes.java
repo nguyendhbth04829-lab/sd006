@@ -62,14 +62,13 @@ public class StoreHeaderModelAttributes {
         String token = layTokenTuCookie(request);
         if (token == null || token.isBlank()) return null;
 
-        HttpSession session = request.getSession(false);
-        if (session != null) {
-            Object daLuu = session.getAttribute("khachHangHienTai");
-            if (daLuu != null) return daLuu;
-        }
         try {
             return khachHangService.layThongTinTuToken(token);
         } catch (Exception e) {
+            HttpSession session = request.getSession(false);
+            if (session != null) {
+                session.removeAttribute("khachHangHienTai");
+            }
             return null;
         }
     }

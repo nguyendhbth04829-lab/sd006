@@ -12,9 +12,11 @@ import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Dịch vụ Quản lý Nhập hàng từ Nhà Cung Cấp.
@@ -34,6 +36,8 @@ public class NhapHangService {
     private final HinhAnhRepository hinhAnhRepository;
     private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
     private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
+    private final NhanVienRepository nhanVienRepository;
+    private final DanhMucRepository danhMucRepository;
 
     // =========================================================================
     // 1. QUẢN LÝ NHÀ CUNG CẤP HÀNG HÓA
@@ -113,13 +117,30 @@ public class NhapHangService {
 
     @Transactional
     public NhaCungCap luuNhaCungCap(NhaCungCap ncc) {
-        if (ncc.getTenNhaCungCap() == null || ncc.getTenNhaCungCap().trim().isBlank()) {
-            throw new IllegalArgumentException("Tên nhà cung cấp không được để trống!");
+        if (ncc.getTenNhaCungCap() == null || ncc.getTenNhaCungCap().trim().length() < 2) {
+            throw new IllegalArgumentException("Tên nhà cung cấp phải có từ 2 ký tự trở lên!");
         }
         ncc.setTenNhaCungCap(ncc.getTenNhaCungCap().trim());
 
         if (ncc.getMaNhaCungCap() != null) {
             ncc.setMaNhaCungCap(ncc.getMaNhaCungCap().trim().toUpperCase());
+            if (!ncc.getMaNhaCungCap().isEmpty() && ncc.getMaNhaCungCap().length() < 2) {
+                throw new IllegalArgumentException("Mã nhà cung cấp phải có từ 2 đến 50 ký tự!");
+            }
+        }
+        if (ncc.getSoDienThoai() != null) {
+            String sdt = ncc.getSoDienThoai().trim();
+            ncc.setSoDienThoai(sdt.isEmpty() ? null : sdt);
+            if (ncc.getSoDienThoai() != null && !ncc.getSoDienThoai().matches("^0[0-9]{9,10}$")) {
+                throw new IllegalArgumentException("Số điện thoại nhà cung cấp không hợp lệ (cần 10-11 chữ số, bắt đầu bằng số 0)!");
+            }
+        }
+        if (ncc.getEmail() != null) {
+            String email = ncc.getEmail().trim();
+            ncc.setEmail(email.isEmpty() ? null : email);
+            if (ncc.getEmail() != null && !ncc.getEmail().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                throw new IllegalArgumentException("Email nhà cung cấp không hợp lệ!");
+            }
         }
         if (ncc.getMaSoThue() != null) {
             ncc.setMaSoThue(ncc.getMaSoThue().trim());
@@ -226,6 +247,196 @@ public class NhapHangService {
     // =========================================================================
 
     /**
+     * Tìm kiếm toàn bộ biến thể đang kinh doanh phục vụ màn hình chọn nhanh kiểu POS khi lập phiếu nhập kho.
+     * Hỗ trợ tìm kiếm không dấu theo tên SP, mã SP, SKU, barcode, màu sắc, size, danh mục
+     * và lọc theo Danh mục (gồm cả danh mục con nhiều cấp), Màu sắc, Kích thước, Tình trạng tồn kho.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> timKiemBienTheChoNhapHang(
+            String tuKhoa,
+            Long maDanhMucId,
+            Long maMauSacId,
+            Long maKichThuocId,
+            String tonKho) {
+
+        String kwNorm = chuanHoaTimKiem(tuKhoa);
+        String tonKhoFilter = (tonKho != null) ? tonKho.trim().toUpperCase(Locale.ROOT) : "TAT_CA";
+
+        Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
+                .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
+        Map<Long, MauSac> mapMs = mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
+        Map<Long, KichThuoc> mapKt = kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
+        List<DanhMuc> tatCaDm = danhMucRepository.findAll();
+        Map<Long, DanhMuc> mapDm = tatCaDm.stream()
+                .filter(d -> d.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, d -> d, (a, b) -> a));
+
+        // Tập ID danh mục cần lọc (gồm danh mục đang chọn và toàn bộ danh mục con nhiều cấp)
+        Set<Long> dmFilter = null;
+        if (maDanhMucId != null) {
+            dmFilter = new HashSet<>();
+            dmFilter.add(maDanhMucId);
+            boolean themMoi = true;
+            while (themMoi) {
+                themMoi = false;
+                for (DanhMuc dm : tatCaDm) {
+                    if (dm.getId() != null && dm.getMaDanhMucCha() != null
+                            && dmFilter.contains(dm.getMaDanhMucCha())
+                            && dmFilter.add(dm.getId())) {
+                        themMoi = true;
+                    }
+                }
+            }
+        }
+
+        // Nạp ảnh đại diện theo biến thể -> sản phẩm trong 1 truy vấn
+        List<HinhAnh> tatCaAnh = hinhAnhRepository.findAll();
+        tatCaAnh.sort((a, b) -> {
+            int ddCmp = Boolean.compare(Boolean.TRUE.equals(b.getLaAnhDaiDien()), Boolean.TRUE.equals(a.getLaAnhDaiDien()));
+            if (ddCmp != 0) return ddCmp;
+            int ttA = a.getThuTu() != null ? a.getThuTu() : Integer.MAX_VALUE;
+            int ttB = b.getThuTu() != null ? b.getThuTu() : Integer.MAX_VALUE;
+            int ttCmp = Integer.compare(ttA, ttB);
+            if (ttCmp != 0) return ttCmp;
+            return Long.compare(a.getId() != null ? a.getId() : 0L, b.getId() != null ? b.getId() : 0L);
+        });
+        Map<Long, String> mapAnhTheoBienThe = new HashMap<>();
+        Map<Long, String> mapAnhTheoSanPham = new HashMap<>();
+        for (HinhAnh ha : tatCaAnh) {
+            if (ha.getDuongDanAnh() == null || ha.getDuongDanAnh().isBlank()) continue;
+            if (ha.getMaBienTheId() != null) {
+                mapAnhTheoBienThe.putIfAbsent(ha.getMaBienTheId(), ha.getDuongDanAnh());
+            }
+            if (ha.getMaSanPhamId() != null) {
+                mapAnhTheoSanPham.putIfAbsent(ha.getMaSanPhamId(), ha.getDuongDanAnh());
+            }
+        }
+
+        // Nạp lịch sử giá nhập gần nhất theo biến thể trong 1 truy vấn
+        Map<Long, BigDecimal> mapGiaNhapGanNhat = new HashMap<>();
+        for (Object[] row : chiTietPhieuNhapHangRepository.timTatCaLichSuGiaNhapHoanTat()) {
+            if (row != null && row.length >= 2 && row[0] instanceof Long btId && row[1] instanceof BigDecimal gia) {
+                if (gia.compareTo(BigDecimal.ZERO) >= 0) {
+                    mapGiaNhapGanNhat.putIfAbsent(btId, gia);
+                }
+            }
+        }
+
+        final Set<Long> finalDmFilter = dmFilter;
+        List<BienTheSanPham> dsLoc = bienTheSanPhamRepository
+                .findAll(Sort.by(Sort.Direction.DESC, "id"))
+                .stream()
+                .filter(bt -> !Boolean.FALSE.equals(bt.getKichHoat()))
+                .filter(bt -> {
+                    SanPham sp = mapSp.get(bt.getMaSanPhamId());
+                    if (sp == null || Boolean.FALSE.equals(sp.getKichHoat())) {
+                        return false;
+                    }
+                    if (finalDmFilter != null && (sp.getMaDanhMucId() == null || !finalDmFilter.contains(sp.getMaDanhMucId()))) {
+                        return false;
+                    }
+                    if (maMauSacId != null && !maMauSacId.equals(bt.getMaMauSacId())) {
+                        return false;
+                    }
+                    if (maKichThuocId != null && !maKichThuocId.equals(bt.getMaKichThuocId())) {
+                        return false;
+                    }
+                    int sl = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                    if ("HET_HANG".equals(tonKhoFilter) && sl > 0) {
+                        return false;
+                    }
+                    if ("SAP_HET".equals(tonKhoFilter) && sl > 10) {
+                        return false;
+                    }
+                    if ("CON_HANG".equals(tonKhoFilter) && sl <= 0) {
+                        return false;
+                    }
+                    if (kwNorm.isEmpty()) {
+                        return true;
+                    }
+                    MauSac ms = mapMs.get(bt.getMaMauSacId());
+                    KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+                    DanhMuc dm = sp.getMaDanhMucId() != null ? mapDm.get(sp.getMaDanhMucId()) : null;
+                    String combined = String.join(" ",
+                            sp.getTenSanPham() != null ? sp.getTenSanPham() : "",
+                            sp.getMaSanPham() != null ? sp.getMaSanPham() : "",
+                            bt.getMaSku() != null ? bt.getMaSku() : "",
+                            bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "",
+                            ms != null && ms.getTenMau() != null ? ms.getTenMau() : "",
+                            kt != null && kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : "",
+                            kt != null && kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : "",
+                            dm != null && dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "");
+                    return chuanHoaTimKiem(combined).contains(kwNorm);
+                })
+                .sorted((a, b) -> {
+                    int slA = a.getSoLuong() != null ? a.getSoLuong() : 0;
+                    int slB = b.getSoLuong() != null ? b.getSoLuong() : 0;
+                    int slCmp = Integer.compare(slA, slB);
+                    if (slCmp != 0) return slCmp;
+                    SanPham spA = mapSp.get(a.getMaSanPhamId());
+                    SanPham spB = mapSp.get(b.getMaSanPhamId());
+                    String tenA = (spA != null && spA.getTenSanPham() != null) ? spA.getTenSanPham() : "";
+                    String tenB = (spB != null && spB.getTenSanPham() != null) ? spB.getTenSanPham() : "";
+                    int tenCmp = tenA.compareToIgnoreCase(tenB);
+                    if (tenCmp != 0) return tenCmp;
+                    return Long.compare(b.getId() != null ? b.getId() : 0L, a.getId() != null ? a.getId() : 0L);
+                })
+                .toList();
+
+        List<Map<String, Object>> result = new ArrayList<>(dsLoc.size());
+        for (BienTheSanPham bt : dsLoc) {
+            SanPham sp = mapSp.get(bt.getMaSanPhamId());
+            MauSac ms = mapMs.get(bt.getMaMauSacId());
+            KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+            DanhMuc dm = (sp != null && sp.getMaDanhMucId() != null) ? mapDm.get(sp.getMaDanhMucId()) : null;
+
+            String anhUrl = mapAnhTheoBienThe.get(bt.getId());
+            if (anhUrl == null || anhUrl.isBlank()) {
+                if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
+                    anhUrl = bt.getAnhDaiDienUrl();
+                } else if (bt.getMaSanPhamId() != null) {
+                    anhUrl = mapAnhTheoSanPham.get(bt.getMaSanPhamId());
+                }
+            }
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("bienTheId", bt.getId());
+            item.put("maSanPhamId", bt.getMaSanPhamId());
+            item.put("maSanPham", sp != null ? sp.getMaSanPham() : "");
+            item.put("tenSanPham", sp != null ? sp.getTenSanPham() : "Sản phẩm");
+            item.put("maDanhMucId", sp != null ? sp.getMaDanhMucId() : null);
+            item.put("tenDanhMuc", dm != null ? dm.getTenDanhMuc() : "");
+            item.put("maSku", bt.getMaSku());
+            item.put("maVach", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
+            item.put("maMauSacId", bt.getMaMauSacId());
+            item.put("tenMauSac", ms != null ? ms.getTenMau() : "Màu #" + bt.getMaMauSacId());
+            item.put("maMauHex", ms != null && ms.getMaMau() != null ? ms.getMaMau() : "#161615");
+            item.put("maKichThuocId", bt.getMaKichThuocId());
+            item.put("maKichThuoc", kt != null ? kt.getMaKichThuoc() : "Size #" + bt.getMaKichThuocId());
+            item.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : "");
+            item.put("tonKhoHienTai", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+            item.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO);
+            item.put("giaNhapGoiY", tinhGiaNhapGoiYTuGia(bt, mapGiaNhapGanNhat.get(bt.getId())));
+            item.put("anhUrl", anhUrl != null ? anhUrl : "");
+            result.add(item);
+        }
+        return result;
+    }
+
+    private String chuanHoaTimKiem(String s) {
+        if (s == null || s.isBlank()) {
+            return "";
+        }
+        String nfd = Normalizer.normalize(s.trim(), Normalizer.Form.NFD);
+        return nfd.replaceAll("\\p{M}+", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'd')
+                .toLowerCase(Locale.ROOT);
+    }
+
+    /**
      * Quét hoặc tìm kiếm biến thể sản phẩm bằng Mã vạch Barcode hoặc SKU.
      */
     @Transactional(readOnly = true)
@@ -259,6 +470,9 @@ public class NhapHangService {
                     p.setNhaCungCapChinhHang(ncc.getChinhHang());
                 });
             }
+            if (p.getMaNhanVienId() != null) {
+                nhanVienRepository.findById(p.getMaNhanVienId()).ifPresent(nv -> p.setTenNhanVien(nv.getHoTen()));
+            }
         });
         return page;
     }
@@ -273,6 +487,9 @@ public class NhapHangService {
                     p.setTenNhaCungCap(ncc.getTenNhaCungCap());
                     p.setNhaCungCapChinhHang(ncc.getChinhHang());
                 });
+            }
+            if (p.getMaNhanVienId() != null) {
+                nhanVienRepository.findById(p.getMaNhanVienId()).ifPresent(nv -> p.setTenNhanVien(nv.getHoTen()));
             }
             List<ChiTietPhieuNhapHang> chiTietList = chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(p.getId());
             for (ChiTietPhieuNhapHang ct : chiTietList) {
@@ -341,8 +558,15 @@ public class NhapHangService {
 
         int tongSoLuong = 0;
         BigDecimal tongTien = BigDecimal.ZERO;
+        Set<Long> seenBienTheIds = new HashSet<>();
 
         for (ChiTietPhieuNhapHang ct : chiTietList) {
+            if (ct.getMaBienTheId() == null || !bienTheSanPhamRepository.existsById(ct.getMaBienTheId())) {
+                throw new IllegalArgumentException("Biến thể sản phẩm không tồn tại trên hệ thống!");
+            }
+            if (!seenBienTheIds.add(ct.getMaBienTheId())) {
+                throw new IllegalArgumentException("Biến thể SKU bị trùng lặp trong cùng phiếu nhập! Vui lòng gộp số lượng vào một dòng.");
+            }
             if (ct.getSoLuongNhap() == null || ct.getSoLuongNhap() <= 0) {
                 throw new IllegalArgumentException("Số lượng nhập của từng mặt hàng phải lớn hơn 0!");
             }
@@ -409,14 +633,22 @@ public class NhapHangService {
      */
     @Transactional(readOnly = true)
     public BigDecimal tinhGiaNhapGoiY(BienTheSanPham bt) {
+        BigDecimal giaLichSu = null;
+        if (bt != null && bt.getId() != null) {
+            List<BigDecimal> lichSu = chiTietPhieuNhapHangRepository.timLichSuGiaNhapHoanTat(bt.getId());
+            if (!lichSu.isEmpty() && lichSu.get(0) != null && lichSu.get(0).compareTo(BigDecimal.ZERO) >= 0) {
+                giaLichSu = lichSu.get(0);
+            }
+        }
+        return tinhGiaNhapGoiYTuGia(bt, giaLichSu);
+    }
+
+    private BigDecimal tinhGiaNhapGoiYTuGia(BienTheSanPham bt, BigDecimal giaNhapLichSu) {
         if (bt == null) {
             return BigDecimal.valueOf(100000);
         }
-        if (bt.getId() != null) {
-            List<BigDecimal> lichSu = chiTietPhieuNhapHangRepository.timLichSuGiaNhapHoanTat(bt.getId());
-            if (!lichSu.isEmpty() && lichSu.get(0) != null && lichSu.get(0).compareTo(BigDecimal.ZERO) >= 0) {
-                return lichSu.get(0);
-            }
+        if (giaNhapLichSu != null && giaNhapLichSu.compareTo(BigDecimal.ZERO) >= 0) {
+            return giaNhapLichSu;
         }
         BigDecimal giaBan = bt.getGiaBan();
         BigDecimal giaGoc = bt.getGiaGoc();

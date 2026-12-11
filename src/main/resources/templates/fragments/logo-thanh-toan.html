@@ -34,14 +34,34 @@
             <span class="mt-0.5 px-1.5 py-[1px] rounded bg-[#03CA77] text-white font-extrabold text-[9px] tracking-wide leading-none">Pay</span>
         </div>
 
+        <!-- ShopeePay -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and #strings.contains(code, 'SHOPEE')}"
+             class="w-full h-full rounded-lg bg-[#EE4D2D] flex flex-col items-center justify-center shadow-inner select-none px-1">
+            <svg viewBox="0 0 64 26" class="w-11 h-5" aria-label="ShopeePay">
+                <path d="M9 9.5C9 7.5 10.6 6 12.5 6C14.4 6 16 7.5 16 9.5M7 9.5H18L17.2 19.5C17.1 20.3 16.4 21 15.6 21H9.4C8.6 21 7.9 20.3 7.8 19.5L7 9.5Z"
+                      fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/>
+                <text x="12.5" y="17.2" text-anchor="middle" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="8" fill="#FFFFFF">S</text>
+                <text x="22" y="17.5" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="10.5" fill="#FFFFFF">Pay</text>
+            </svg>
+        </div>
+
+        <!-- QR Pay / VietQR -->
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'SHOPEE') and (#strings.contains(code, 'QR_PAY') or #strings.contains(code, 'VIETQR') or #strings.contains(code, 'CHUYEN_KHOAN'))}"
+             class="w-full h-full rounded-lg bg-[#F0F7FF] border border-[#BFD9F8] flex flex-col items-center justify-center px-1 select-none">
+            <svg viewBox="0 0 64 24" class="w-11 h-5" aria-label="QR Pay">
+                <text x="5" y="16.5" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="12" fill="#D9261C">QR</text>
+                <text x="25" y="16.5" font-family="Be Vietnam Pro, Arial, sans-serif" font-weight="800" font-size="12" fill="#005BAA">PAY</text>
+            </svg>
+        </div>
+
         <!-- COD / Tiền mặt -->
-        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and (#strings.contains(code, 'COD') or #strings.contains(code, 'TIEN_MAT'))}"
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'SHOPEE') and !#strings.contains(code, 'QR_PAY') and !#strings.contains(code, 'VIETQR') and !#strings.contains(code, 'CHUYEN_KHOAN') and (#strings.contains(code, 'COD') or #strings.contains(code, 'TIEN_MAT'))}"
              class="w-full h-full rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center">
             <i class="fa-solid fa-money-bill-wave text-lg"></i>
         </div>
 
         <!-- Khác: ưu tiên ảnh upload nếu có -->
-        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'COD') and !#strings.contains(code, 'TIEN_MAT')}"
+        <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'SHOPEE') and !#strings.contains(code, 'QR_PAY') and !#strings.contains(code, 'VIETQR') and !#strings.contains(code, 'CHUYEN_KHOAN') and !#strings.contains(code, 'COD') and !#strings.contains(code, 'TIEN_MAT')}"
              class="w-full h-full rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden">
             <img loading="lazy" decoding="async"
                  th:if="${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"

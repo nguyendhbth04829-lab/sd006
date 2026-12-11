@@ -14,32 +14,22 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import vn.fpoly.simplain.entity.KhachHang;
-import vn.fpoly.simplain.entity.NhanVien;
-import vn.fpoly.simplain.entity.QuenMatKhauOtp;
-import vn.fpoly.simplain.entity.VaiTro;
-import vn.fpoly.simplain.entity.VaiTroQuyenHan;
-import vn.fpoly.simplain.repository.KhachHangRepository;
-import vn.fpoly.simplain.repository.NhanVienRepository;
-import vn.fpoly.simplain.repository.QuenMatKhauOtpRepository;
-import vn.fpoly.simplain.repository.VaiTroQuyenHanRepository;
-import vn.fpoly.simplain.repository.VaiTroRepository;
+import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.repository.*;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
-import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.*;
 import static org.junit.jupiter.api.Assertions.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-/**
- * Kiểm thử hồi quy bảo mật, đăng nhập, phân quyền RBAC và OTP Quên mật khẩu (US1.01 - US1.05).
- */
 @SpringBootTest
 @AutoConfigureMockMvc
 @TestPropertySource(properties = "simplain.admin.yeu-cau-dang-nhap=true")
-@DisplayName("Hồi quy Bảo mật, Đăng nhập & Phân quyền (Mod 1)")
+@DisplayName("Hồi quy Nhóm 9: Bảo mật, Đăng nhập & Phân quyền")
 class BaoMatDangNhapPhanQuyenRegressionTest {
 
     @Autowired
@@ -58,20 +48,27 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
     private KhachHangRepository khachHangRepository;
 
     @Autowired
+    private DonHangRepository donHangRepository;
+
+    @Autowired
+    private TrangThaiDonHangRepository trangThaiDonHangRepository;
+
+    @Autowired
     private QuenMatKhauOtpRepository quenMatKhauOtpRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    private static final String TEST_ROLE_CODE = "SEC_MOD1_ROLE_TEST";
-    private static final String TEST_NV_USERNAME = "sec_mod1_nv_test";
-    private static final String TEST_NV_EMAIL = "sec.mod1.nv@simplain.vn";
-    private static final String TEST_KH_EMAIL = "sec.mod1.kh." + (System.currentTimeMillis() % 100000) + "@gmail.com";
+    private static final String TEST_ROLE_CODE = "SEC9_ROLE_TEST";
+    private static final String TEST_NV_USERNAME = "sec9_nv_test";
+    private static final String TEST_KH_EMAIL = "sec9.khachhang." + (System.currentTimeMillis() % 100000) + "@gmail.com";
     private static final String TEST_KH_SDT = "097" + String.format("%07d", System.currentTimeMillis() % 10000000L);
+    private static final String TEST_MA_DON = "DH-SEC9-" + (System.currentTimeMillis() % 100000);
 
     private VaiTro vaiTroTest;
     private NhanVien nhanVienTest;
     private KhachHang khachHangTest;
+    private DonHang donHangTest;
 
     @BeforeEach
     void setUp() {
@@ -79,7 +76,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
 
         vaiTroTest = vaiTroRepository.save(VaiTro.builder()
                 .maVaiTro(TEST_ROLE_CODE)
-                .tenVaiTro("Vai trò Test Mod 1")
+                .tenVaiTro("Vai trò Test Bảo Mật 9")
                 .trangThai(1)
                 .build());
 
@@ -87,12 +84,16 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 .maVaiTroId(vaiTroTest.getId())
                 .maQuyen("DASHBOARD")
                 .build());
+        vaiTroQuyenHanRepository.save(VaiTroQuyenHan.builder()
+                .maVaiTroId(vaiTroTest.getId())
+                .maQuyen("SAN_PHAM")
+                .build());
 
         nhanVienTest = nhanVienRepository.save(NhanVien.builder()
-                .maNhanVien("NV_SEC_M1")
+                .maNhanVien("NV_SEC9_01")
                 .hoTen("Nhân Viên Bảo Mật")
                 .tenDangNhap(TEST_NV_USERNAME)
-                .email(TEST_NV_EMAIL)
+                .email("sec9.nv@simplain.vn")
                 .matKhauHash(passwordEncoder.encode("OldPass@123"))
                 .vaiTro(vaiTroTest)
                 .trangThai(1)
@@ -100,12 +101,31 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 .build());
 
         khachHangTest = khachHangRepository.save(KhachHang.builder()
-                .maKhachHang("KH_SEC_" + (System.currentTimeMillis() % 100000))
+                .maKhachHang("KH_SEC9_" + (System.currentTimeMillis() % 100000))
                 .hoTen("Khách Hàng Bảo Mật")
                 .email(TEST_KH_EMAIL)
                 .soDienThoai(TEST_KH_SDT)
                 .matKhauHash(passwordEncoder.encode("KhachPass@123"))
                 .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        TrangThaiDonHang ttChoXacNhan = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
+                .orElseGet(() -> trangThaiDonHangRepository.save(TrangThaiDonHang.builder()
+                        .maTrangThai("CHO_XAC_NHAN")
+                        .tenTrangThai("Chờ xác nhận")
+                        .build()));
+
+        donHangTest = donHangRepository.save(DonHang.builder()
+                .maDonHang(TEST_MA_DON)
+                .khachHang(khachHangTest)
+                .trangThaiDonHang(ttChoXacNhan)
+                .loaiDonHang("ONLINE")
+                .tenNguoiNhan(khachHangTest.getHoTen())
+                .soDienThoaiNhan(TEST_KH_SDT)
+                .diaChiGiaoHang("Hà Nội")
+                .tongTienHang(new BigDecimal("300000"))
+                .tongThanhToan(new BigDecimal("300000"))
                 .ngayTao(LocalDateTime.now())
                 .build());
     }
@@ -116,16 +136,12 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
     }
 
     private void donDep() {
-        for (String mail : new String[]{TEST_KH_EMAIL, TEST_NV_EMAIL}) {
-            try {
-                quenMatKhauOtpRepository.deleteAll(quenMatKhauOtpRepository.findByEmailAndDaSuDungFalse(mail));
-                quenMatKhauOtpRepository.findTopByEmailAndLoaiNguoiDungAndDaSuDungFalseOrderByThoiGianTaoDesc(mail, "KHACH_HANG")
-                        .ifPresent(quenMatKhauOtpRepository::delete);
-                quenMatKhauOtpRepository.findTopByEmailAndLoaiNguoiDungAndDaSuDungFalseOrderByThoiGianTaoDesc(mail, "NHAN_VIEN")
-                        .ifPresent(quenMatKhauOtpRepository::delete);
-            } catch (Exception ignored) {
-            }
-        }
+        try {
+            quenMatKhauOtpRepository.deleteAll(quenMatKhauOtpRepository.findByEmailAndDaSuDungFalse(TEST_KH_EMAIL));
+            quenMatKhauOtpRepository.findTopByEmailAndLoaiNguoiDungAndDaSuDungFalseOrderByThoiGianTaoDesc(TEST_KH_EMAIL, "KHACH_HANG")
+                    .ifPresent(quenMatKhauOtpRepository::delete);
+        } catch (Exception ignored) {}
+        donHangRepository.findByMaDonHang(TEST_MA_DON).ifPresent(donHangRepository::delete);
         khachHangRepository.findByEmail(TEST_KH_EMAIL).ifPresent(khachHangRepository::delete);
         khachHangRepository.findBySoDienThoai(TEST_KH_SDT).ifPresent(khachHangRepository::delete);
         nhanVienRepository.findByTenDangNhap(TEST_NV_USERNAME).ifPresent(nhanVienRepository::delete);
@@ -144,7 +160,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
     }
 
     @Test
-    @DisplayName("1. Chặn người lạ gọi POST /admin/api/tai-khoan/cap-nhat & bắt buộc đúng mật khẩu cũ (US1.05)")
+    @DisplayName("1. Chặn người lạ gọi POST /admin/api/tai-khoan/cap-nhat & bắt buộc đúng mật khẩu cũ khi đổi mật khẩu")
     void chanChiemQuyenAdmin_VaYeuCauMatKhauCu() throws Exception {
         String attackerBody = """
                 {
@@ -154,6 +170,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 }
                 """;
 
+        // Người lạ chưa đăng nhập bị chặn 401 và không được cấp cookie
         mockMvc.perform(post("/admin/api/tai-khoan/cap-nhat")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(attackerBody))
@@ -161,10 +178,12 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 .andExpect(cookie().doesNotExist(NhanVienController.COOKIE_ADMIN_TOKEN))
                 .andExpect(jsonPath("$.thanhCong").value(false));
 
+        // Đăng nhập nhân viên test thành công
         MvcResult loginRes = dangNhapAdmin(TEST_NV_USERNAME, "OldPass@123");
         Cookie nvCookie = loginRes.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
         assertNotNull(nvCookie);
 
+        // Thiếu hoặc sai mật khẩu hiện tại -> bị từ chối 400
         String wrongOldPassBody = """
                 {
                     "hoTen": "Nhân Viên Bảo Mật",
@@ -181,6 +200,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 .andExpect(jsonPath("$.thanhCong").value(false))
                 .andExpect(jsonPath("$.thongBao", containsString("Mật khẩu hiện tại")));
 
+        // Đúng mật khẩu hiện tại -> đổi thành công 200
         String validChangeBody = """
                 {
                     "hoTen": "Nhân Viên Đã Đổi Tên",
@@ -201,8 +221,49 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
     }
 
     @Test
-    @DisplayName("2. Nhập sai OTP quá 5 lần khóa mã OTP (US1.03) & Quên mật khẩu Nhân viên CMS qua OTP (US1.05)")
-    void otpNhapSaiQua5Lan_VaQuenMatKhauNhanVien() throws Exception {
+    @DisplayName("2. Bảo vệ /api/don-hang/** khỏi người lạ / thiếu quyền & không lộ matKhauHash")
+    void baoVeApiDonHang_VaAnMatKhauHash() throws Exception {
+        // Người lạ gọi các endpoint /api/don-hang/** đều bị 401
+        mockMvc.perform(post("/api/don-hang/tao-moi")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(put("/api/don-hang/" + donHangTest.getId() + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"maTrangThaiMoi\":\"DANG_XU_LY\"}"))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/don-hang/" + TEST_MA_DON))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post("/api/don-hang/" + donHangTest.getId() + "/hoan-thanh-va-tich-diem"))
+                .andExpect(status().isUnauthorized());
+
+        // Nhân viên không có quyền DON_HANG bị 403
+        MvcResult nvLogin = dangNhapAdmin(TEST_NV_USERNAME, "OldPass@123");
+        Cookie nvCookie = nvLogin.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
+        assertNotNull(nvCookie);
+
+        mockMvc.perform(get("/api/don-hang/" + TEST_MA_DON).cookie(nvCookie))
+                .andExpect(status().isForbidden());
+
+        // Admin đăng nhập gọi GET /api/don-hang/{maDonHang} thành công và JSON không chứa matKhauHash
+        MvcResult adminLogin = dangNhapAdmin("superadmin", "hashed_pass_123");
+        Cookie adminCookie = adminLogin.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
+        assertNotNull(adminCookie);
+
+        String body = mockMvc.perform(get("/api/don-hang/" + TEST_MA_DON).cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.donHang.khachHang.matKhauHash").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        assertFalse(body.contains("matKhauHash"));
+    }
+
+    @Test
+    @DisplayName("3. Nhập sai OTP quá 5 lần không bị rollback và khóa vĩnh viễn mã OTP")
+    void otpNhapSaiQua5Lan_KhongRollbackVaBiKhoa() throws Exception {
         mockMvc.perform(post("/khach-hang/quen-mat-khau/gui-otp")
                         .param("email", TEST_KH_EMAIL))
                 .andExpect(status().is3xxRedirection());
@@ -212,6 +273,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                 .orElseThrow();
         String saiOtp = "000000".equals(otp.getMaOtp()) ? "111111" : "000000";
 
+        // 5 lần nhập sai liên tiếp
         for (int lan = 1; lan <= 5; lan++) {
             mockMvc.perform(post("/khach-hang/quen-mat-khau/dat-lai")
                             .param("email", TEST_KH_EMAIL)
@@ -226,6 +288,7 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
         assertEquals(5, otpSau5Lan.getSoLanSai());
         assertTrue(Boolean.TRUE.equals(otpSau5Lan.getDaSuDung()));
 
+        // Lần 6 dù nhập ĐÚNG OTP vẫn không thể đặt lại mật khẩu
         mockMvc.perform(post("/khach-hang/quen-mat-khau/dat-lai")
                         .param("email", TEST_KH_EMAIL)
                         .param("maOtp", otp.getMaOtp())
@@ -236,64 +299,40 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
 
         KhachHang kh = khachHangRepository.findById(khachHangTest.getId()).orElseThrow();
         assertTrue(passwordEncoder.matches("KhachPass@123", kh.getMatKhauHash()));
-
-        // Quên mật khẩu CMS cho Nhân viên
-        mockMvc.perform(post("/admin/quen-mat-khau/gui-otp")
-                        .param("email", TEST_NV_EMAIL))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("/admin/quen-mat-khau?buoc=2&email=*"));
-
-        QuenMatKhauOtp otpNv = quenMatKhauOtpRepository
-                .findTopByEmailAndLoaiNguoiDungAndDaSuDungFalseOrderByThoiGianTaoDesc(TEST_NV_EMAIL, "NHAN_VIEN")
-                .orElseThrow();
-
-        mockMvc.perform(post("/admin/quen-mat-khau/dat-lai")
-                        .param("email", TEST_NV_EMAIL)
-                        .param("maOtp", otpNv.getMaOtp())
-                        .param("matKhauMoi", "ResetCms@999")
-                        .param("xacNhanMatKhauMoi", "ResetCms@999"))
-                .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrl("/admin/dang-nhap"));
-
-        NhanVien nvSauReset = nhanVienRepository.findById(nhanVienTest.getId()).orElseThrow();
-        assertTrue(passwordEncoder.matches("ResetCms@999", nvSauReset.getMatKhauHash()));
     }
 
     @Test
-    @DisplayName("3. Chặn URL không có quyền, khóa tài khoản/vai trò có hiệu lực ngay & bảo vệ redirect (US1.02, US1.04)")
-    void chanUrlKhongCoQuyen_KhoaTaiKhoanVaRedirectAnToan() throws Exception {
+    @DisplayName("4. Khóa tài khoản / gỡ quyền trong DB có hiệu lực ngay với phiên đang đăng nhập; Redirect & Vai trò ADMIN")
+    void khoaTaiKhoan_ThuHoiQuyen_RedirectVaBaoVeAdminRole() throws Exception {
+        // 4a. Nhân viên đang có cả session lẫn cookie hợp lệ -> truy cập được Sản phẩm
         MvcResult loginRes = dangNhapAdmin(TEST_NV_USERNAME, "OldPass@123");
         Cookie nvCookie = loginRes.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
         MockHttpSession nvSession = (MockHttpSession) loginRes.getRequest().getSession(false);
         assertNotNull(nvCookie);
         assertNotNull(nvSession);
 
-        // Nhân viên chỉ có quyền DASHBOARD -> truy cập URL yêu cầu SAN_PHAM phải bị chặn và điều hướng về dashboard
+        mockMvc.perform(get("/admin/san-pham/hien-thi").cookie(nvCookie).session(nvSession))
+                .andExpect(status().isOk());
+
+        // Gỡ quyền SAN_PHAM trong DB khi nhân viên vẫn giữ cookie/session cũ -> bị chặn ngay ở request tiếp theo
+        List<VaiTroQuyenHan> quyenList = vaiTroQuyenHanRepository.findByMaVaiTroId(vaiTroTest.getId());
+        for (VaiTroQuyenHan q : quyenList) {
+            if ("SAN_PHAM".equals(q.getMaQuyen())) {
+                vaiTroQuyenHanRepository.delete(q);
+            }
+        }
         mockMvc.perform(get("/admin/san-pham/hien-thi").cookie(nvCookie).session(nvSession))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/admin/dashboard?tuChoiQuyen=*"));
 
-        // Khóa vai trò trong DB khi nhân viên vẫn giữ session & cookie -> bị đá về /admin/dang-nhap
-        vaiTroTest.setTrangThai(0);
-        vaiTroRepository.save(vaiTroTest);
-        mockMvc.perform(get("/admin/san-pham/hien-thi").cookie(nvCookie).session(nvSession))
+        // Khóa tài khoản nhân viên trong DB -> request tiếp theo với session + cookie cũ bị đá về /admin/dang-nhap
+        nhanVienTest.setTrangThai(0);
+        nhanVienRepository.save(nhanVienTest);
+        mockMvc.perform(get("/admin/dashboard").cookie(nvCookie).session(nvSession))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/dang-nhap"));
 
-        // Mở lại vai trò nhưng khóa tài khoản nhân viên -> request API quản trị trả 401 ngay lập tức
-        vaiTroTest.setTrangThai(1);
-        vaiTroRepository.save(vaiTroTest);
-        nhanVienTest.setTrangThai(0);
-        nhanVienRepository.save(nhanVienTest);
-        mockMvc.perform(post("/admin/api/tai-khoan/cap-nhat")
-                        .cookie(nvCookie)
-                        .session(nvSession)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"hoTen\":\"Blocked\"}"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.thanhCong").value(false));
-
-        // Khách đăng nhập với ?redirect=/thanh-toan quay đúng về /thanh-toan, chặn open redirect ngoài
+        // 4b. Khách đăng nhập với ?redirect=/thanh-toan quay đúng về /thanh-toan, chặn open redirect, hiển thị flash message
         mockMvc.perform(get("/khach-hang/dang-nhap?redirect=/thanh-toan")
                         .flashAttr("thongBaoThanhCong", "Đặt lại mật khẩu thành công!"))
                 .andExpect(status().isOk())
@@ -313,5 +352,30 @@ class BaoMatDangNhapPhanQuyenRegressionTest {
                         .param("redirect", "https://evil.example.com"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/khach-hang/thong-tin"));
+
+        // 4c. Bỏ tích toàn bộ checkbox quyền trên /admin/vai-tro/sua/{id} sẽ gỡ sạch quyền cũ
+        MvcResult adminLogin = dangNhapAdmin("superadmin", "hashed_pass_123");
+        Cookie adminCookie = adminLogin.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
+        assertNotNull(adminCookie);
+
+        mockMvc.perform(post("/admin/vai-tro/sua/" + vaiTroTest.getId())
+                        .cookie(adminCookie)
+                        .param("id", String.valueOf(vaiTroTest.getId()))
+                        .param("maVaiTro", TEST_ROLE_CODE)
+                        .param("tenVaiTro", "Vai trò Đã Gỡ Hết Quyền")
+                        .param("trangThai", "1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/vai-tro/hien-thi"));
+
+        assertTrue(vaiTroQuyenHanRepository.findByMaVaiTroId(vaiTroTest.getId()).isEmpty());
+
+        // Cố tình tắt hoạt động vai trò ADMIN phải bị chặn
+        VaiTro roleAdmin = vaiTroRepository.findByMaVaiTro("ADMIN").orElseThrow();
+        mockMvc.perform(get("/admin/vai-tro/doi-trang-thai/" + roleAdmin.getId()).cookie(adminCookie))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("thongBaoLoi", containsString("ADMIN")));
+
+        VaiTro roleAdminSau = vaiTroRepository.findById(roleAdmin.getId()).orElseThrow();
+        assertEquals(1, roleAdminSau.getTrangThai());
     }
 }

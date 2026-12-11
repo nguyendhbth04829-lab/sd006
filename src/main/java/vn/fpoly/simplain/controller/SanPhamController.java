@@ -302,8 +302,11 @@ public class SanPhamController {
 
         try {
             SanPham updated = sanPhamService.sua(sanPham.getId(), sanPham);
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Cập nhật sản phẩm [" + updated.getMaSanPham() + " - " + updated.getTenSanPham() + "] thành công!");
+            String msg = "Cập nhật sản phẩm [" + updated.getMaSanPham() + " - " + updated.getTenSanPham() + "] thành công!";
+            if (updated.getSoComboDaDongTuDong() != null && updated.getSoComboDaDongTuDong() > 0) {
+                msg += " (Đã tự động đóng " + updated.getSoComboDaDongTuDong() + " gói combo chứa sản phẩm này)";
+            }
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", msg);
             return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
@@ -336,8 +339,11 @@ public class SanPhamController {
         try {
             SanPham sp = sanPhamService.doiTrangThai(id);
             String trangThaiText = Boolean.TRUE.equals(sp.getKichHoat()) ? "ĐANG MỞ BÁN" : "NGỪNG KINH DOANH";
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã chuyển trạng thái sản phẩm [" + sp.getTenSanPham() + "] sang: " + trangThaiText);
+            String msg = "Đã chuyển trạng thái sản phẩm [" + sp.getTenSanPham() + "] sang: " + trangThaiText;
+            if (sp.getSoComboDaDongTuDong() != null && sp.getSoComboDaDongTuDong() > 0) {
+                msg += " (Đã tự động đóng " + sp.getSoComboDaDongTuDong() + " gói combo chứa sản phẩm này)";
+            }
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", msg);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -393,20 +399,27 @@ public class SanPhamController {
 
         boolean batHoatDong = "KICH_HOAT".equalsIgnoreCase(hanhDong);
         int soLuong = 0;
+        int tongComboDong = 0;
         for (Long id : ids) {
             try {
                 SanPham sp = sanPhamService.layTheoId(id);
                 if (sp != null && !Boolean.valueOf(batHoatDong).equals(sp.getKichHoat())) {
-                    sanPhamService.doiTrangThai(id);
+                    SanPham updated = sanPhamService.doiTrangThai(id);
                     soLuong++;
+                    if (updated.getSoComboDaDongTuDong() != null) {
+                        tongComboDong += updated.getSoComboDaDongTuDong();
+                    }
                 }
             } catch (Exception ignored) {
             }
         }
 
         String trangThaiMoi = batHoatDong ? "ĐANG MỞ BÁN" : "NGỪNG KINH DOANH";
-        redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                "Đã chuyển trạng thái " + soLuong + " sản phẩm đã chọn sang: " + trangThaiMoi + " thành công!");
+        String msg = "Đã chuyển trạng thái " + soLuong + " sản phẩm đã chọn sang: " + trangThaiMoi + " thành công!";
+        if (tongComboDong > 0) {
+            msg += " (Đã tự động đóng " + tongComboDong + " gói combo chứa sản phẩm ngừng kinh doanh)";
+        }
+        redirectAttributes.addFlashAttribute("thongBaoThanhCong", msg);
         return "redirect:/admin/san-pham/hien-thi";
     }
 

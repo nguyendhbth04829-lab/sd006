@@ -35,7 +35,6 @@
 
                 <!-- Form Đăng ký -->
                 <form th:object="${dangKyRequest}" th:action="@{/khach-hang/dang-ky}" method="post" enctype="multipart/form-data" class="space-y-4">
-                    <input type="hidden" name="redirect" th:if="${redirectUrl != null}" th:value="${redirectUrl}">
 
                     <!-- Mục Tải lên ảnh đại diện từ máy tính -->
                     <div class="flex flex-col items-center justify-center pb-2">
@@ -171,8 +170,7 @@
                 <!-- Chuyển sang đăng nhập -->
                 <p class="text-center text-sm text-neutral-600 mt-6">
                     Bạn đã có tài khoản?
-                    <a th:href="${redirectUrl != null} ? @{/khach-hang/dang-nhap(redirect=${redirectUrl})} : @{/khach-hang/dang-nhap}"
-                       class="text-neutral-900 font-semibold underline ml-1">Đăng nhập ngay</a>
+                    <a href="/khach-hang/dang-nhap" class="text-neutral-900 font-semibold underline ml-1">Đăng nhập ngay</a>
                 </p>
 
             </div>

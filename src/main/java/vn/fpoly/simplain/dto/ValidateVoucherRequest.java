@@ -28,4 +28,10 @@ public class ValidateVoucherRequest {
 
     @Schema(description = "ID khách hàng (nếu đã đăng nhập)", example = "1")
     private Long khachHangId;
+
+    @Schema(description = "Tỉnh/Thành nhận hàng, dùng để tính phí ship cho mã freeship", example = "Hà Nội")
+    private String tinhThanh;
+
+    @Schema(description = "Thanh toán khi nhận hàng (COD) hay không, ảnh hưởng phí ship", example = "true")
+    private Boolean laCod;
 }

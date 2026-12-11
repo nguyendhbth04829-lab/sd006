@@ -52,6 +52,8 @@ public class DoiTraService {
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
+    private final FlashSaleService flashSaleService;
+    private final VoucherKhachHangService voucherKhachHangService;
 
     private static final List<String> TRANG_THAI_DANG_XU_LY = List.of("CHO_XU_LY", "DA_TIEP_NHAN", "DANG_XU_LY");
 
@@ -132,19 +134,18 @@ public class DoiTraService {
                 BigDecimal tongGiaGoi = mapGiaCombo.getOrDefault(token, ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO);
                 // Phân bổ đều giá trị hoàn tiền cho từng món con trong gói combo
                 giaTriHoanTien = tongGiaGoi.divide(BigDecimal.valueOf(soMonTrongCombo), 0, RoundingMode.HALF_UP);
-            } else if ((ct.getNhomComboToken() == null || ct.getNhomComboToken().isBlank()) &&
-                    ((ct.getTenSanPham() != null && ct.getTenSanPham().toLowerCase().contains("flash sale"))
-                            || (bt != null && bt.getGiaBan() != null && ct.getDonGia() != null
-                            && ct.getDonGia().compareTo(bt.getGiaBan()) < 0
-                            && chiTietFlashSaleRepository != null && ct.getMaBienTheId() != null
-                            && chiTietFlashSaleRepository.findByMaBienTheId(ct.getMaBienTheId()).stream()
-                            .anyMatch(fs -> fs.getGiaFlashSale() != null && fs.getGiaFlashSale().compareTo(ct.getDonGia()) == 0)))) {
+            } else if (laChiTietFlashSale(ct, bt, dh.getNgayTao())) {
                 loaiHang = "FLASH_SALE";
             }
 
             // Tìm danh sách các biến thể khả dụng của cùng sản phẩm để khách chọn đổi (soLuong > 0 và kichHoat == true)
             List<BienTheDoiTraDto> dsBienTheKhaDung = new ArrayList<>();
-            if (spId != null) {
+            boolean coBienTheFlashSaleKhaDung = true;
+            if ("FLASH_SALE".equals(loaiHang)) {
+                // Sản phẩm Flash Sale không cho phép đổi sang sản phẩm/phân loại khác, chỉ hỗ trợ Trả hàng & Hoàn tiền
+                dsBienTheKhaDung = Collections.emptyList();
+                coBienTheFlashSaleKhaDung = false;
+            } else if (spId != null) {
                 List<BienTheSanPham> tatCaBienThe = bienTheSanPhamRepository.findByMaSanPhamIdOrderByIdDesc(spId);
                 for (BienTheSanPham b : tatCaBienThe) {
                     if (Boolean.TRUE.equals(b.getKichHoat()) && b.getSoLuong() != null && b.getSoLuong() > 0) {
@@ -161,24 +162,6 @@ public class DoiTraService {
                                 .build());
                     }
                 }
-            }
-
-            boolean coBienTheFlashSaleKhaDung = true;
-            // Nếu là sản phẩm Flash Sale: chỉ cho phép đổi sang biến thể khác đang cùng áp dụng Flash Sale!
-            if ("FLASH_SALE".equals(loaiHang)) {
-                List<ChiTietFlashSale> dsActiveFs = (chiTietFlashSaleRepository != null)
-                        ? chiTietFlashSaleRepository.timTatCaChiTietFlashSaleDangApDung(LocalDateTime.now())
-                        : Collections.emptyList();
-                Set<Long> activeFsBienTheIds = dsActiveFs.stream()
-                        .map(ChiTietFlashSale::getMaBienTheId)
-                        .collect(Collectors.toSet());
-
-                // Chỉ giữ lại các biến thể đang Flash Sale và khác biến thể đã mua (để đổi sang phân loại khác)
-                dsBienTheKhaDung = dsBienTheKhaDung.stream()
-                        .filter(b -> activeFsBienTheIds.contains(b.getId()) && !Objects.equals(b.getId(), ct.getMaBienTheId()))
-                        .toList();
-
-                coBienTheFlashSaleKhaDung = !dsBienTheKhaDung.isEmpty();
             }
 
             boolean isMatHang = "MAT_HANG".equalsIgnoreCase(ct.getTrangThaiItem());
@@ -381,7 +364,7 @@ public class DoiTraService {
         // Mỗi dòng đơn hàng chỉ được xuất hiện 1 lần (chặn gửi trùng để nhân tiền hoàn / cộng kho)
         long soDongKhacNhau = selectedItems.stream().map(ChiTietDoiTraItemRequest::getChiTietDonHangId).distinct().count();
         if (soDongKhacNhau != selectedItems.size()) {
-            throw new IllegalArgumentException("Không được chọn trùng lặp: mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần trong một yêu cầu.");
+            throw new IllegalArgumentException("Mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần trong một yêu cầu.");
         }
 
         Map<Long, ChiTietDonHang> mapChiTiet = new HashMap<>();
@@ -513,16 +496,14 @@ public class DoiTraService {
             if (btCu == null && ct.getMaBienTheId() != null) {
                 btCu = bienTheSanPhamRepository.findById(ct.getMaBienTheId()).orElse(null);
             }
-            boolean laMonFlashSale = (ct.getNhomComboToken() == null || ct.getNhomComboToken().isBlank()) &&
-                    ((ct.getTenSanPham() != null && ct.getTenSanPham().toLowerCase().contains("flash sale"))
-                            || (btCu != null && btCu.getGiaBan() != null && ct.getDonGia() != null
-                            && ct.getDonGia().compareTo(btCu.getGiaBan()) < 0
-                            && chiTietFlashSaleRepository != null && ct.getMaBienTheId() != null
-                            && chiTietFlashSaleRepository.findByMaBienTheId(ct.getMaBienTheId()).stream()
-                            .anyMatch(fs -> fs.getGiaFlashSale() != null && fs.getGiaFlashSale().compareTo(ct.getDonGia()) == 0)));
+            boolean laMonFlashSale = laChiTietFlashSale(ct, btCu, dh.getNgayTao());
 
-            // Nếu là ĐỔI HÀNG: Phải chọn SKU mới và kiểm tra tồn kho
+            // Nếu là ĐỔI HÀNG: Chặn tuyệt đối với sản phẩm Flash Sale, phải chọn SKU mới và kiểm tra tồn kho
             if (itemLaDoi) {
+                if (laMonFlashSale) {
+                    throw new IllegalArgumentException("Sản phẩm '" + ct.getTenSanPham()
+                            + "' thuộc chương trình Flash Sale nên không cho phép đổi sang sản phẩm/phân loại khác. Vui lòng chỉ chọn hình thức 'Trả hàng & Hoàn tiền'!");
+                }
                 if (itemReq.getMaBienTheMoiId() == null) {
                     throw new IllegalArgumentException("Vui lòng chọn SKU mới (màu/size) muốn đổi cho sản phẩm: " + ct.getTenSanPham());
                 }
@@ -545,16 +526,6 @@ public class DoiTraService {
                 if (btMoi.getSoLuong() == null || btMoi.getSoLuong() < itemReq.getSoLuongTra()) {
                     throw new IllegalArgumentException("Biến thể mới được chọn (SKU: " + btMoi.getMaSku() +
                             ") không đủ số lượng tồn kho (còn: " + (btMoi.getSoLuong() != null ? btMoi.getSoLuong() : 0) + ").");
-                }
-
-                // Tiêu chí Flash Sale: Sản phẩm mua Flash Sale chỉ cho phép đổi sang biến thể khác ĐANG TRONG FLASH SALE
-                if (laMonFlashSale) {
-                    List<ChiTietFlashSale> fsDangApDung = (chiTietFlashSaleRepository != null)
-                            ? chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(itemReq.getMaBienTheMoiId(), LocalDateTime.now())
-                            : Collections.emptyList();
-                    if (fsDangApDung.isEmpty()) {
-                        throw new IllegalArgumentException("Sản phẩm '" + ct.getTenSanPham() + "' được mua trong chương trình Flash Sale. Theo chính sách, sản phẩm chỉ được đổi sang biến thể khác đang cùng diễn ra Flash Sale. Hiện không có biến thể Flash Sale khả dụng để đổi, vui lòng chọn hình thức 'Trả hàng & Hoàn tiền'!");
-                    }
                 }
             }
 
@@ -997,6 +968,23 @@ public class DoiTraService {
                 conDungDuoc = Boolean.TRUE.equals(req.getNhapLaiKho());
             }
 
+            // Preload trước khi chạy các query @Modifying(clearAutomatically = true) làm detach entity trong persistence context
+            LocalDateTime ngayTaoDonHang = (rma.getMaDonHangId() != null)
+                    ? donHangRepository.findById(rma.getMaDonHangId()).map(DonHang::getNgayTao).orElse(null)
+                    : null;
+            List<Long> ctdhIds = chiTiets.stream()
+                    .map(ChiTietSanPhamDoiTra::getMaChiTietDonHangId)
+                    .filter(Objects::nonNull)
+                    .distinct()
+                    .toList();
+            Map<Long, ChiTietDonHang> mapChiTietDonHang = ctdhIds.isEmpty()
+                    ? Collections.emptyMap()
+                    : chiTietDonHangRepository.findAllById(ctdhIds).stream()
+                            .collect(Collectors.toMap(ChiTietDonHang::getId, item -> item, (a, b) -> a));
+
+            int tongSoLuongHoanFlashSale = 0;
+            boolean coMonFlashSaleTrongRma = false;
+
             // Xử lý theo từng dòng sản phẩm để hỗ trợ đầy đủ cả DOI_HANG, TRA_HANG_HOAN_TIEN và HON_HOP
             for (ChiTietSanPhamDoiTra ct : chiTiets) {
                 boolean itemLaDoi = "DOI_HANG".equalsIgnoreCase(ct.getLoaiYeuCauItem())
@@ -1011,27 +999,51 @@ public class DoiTraService {
                     }
                 }
 
-                // 2. Với mọi món khách gửi trả về (cả đổi lẫn hoàn tiền): nếu QC đạt "CON_DUNG_DUOC" thì cộng lại tồn kho SKU cũ
+                ChiTietDonHang ctdh = ct.getMaChiTietDonHangId() != null
+                        ? mapChiTietDonHang.get(ct.getMaChiTietDonHangId())
+                        : null;
+                Long btId = ctdh != null ? ctdh.getMaBienTheId() : null;
+                String sku = ctdh != null ? ctdh.getMaSku() : null;
+                if ((btId == null || btId <= 0) && ct.getMaChiTietDonHangId() != null) {
+                    btId = chiTietDonHangRepository.findMaBienTheIdById(ct.getMaChiTietDonHangId());
+                    sku = chiTietDonHangRepository.findMaSkuById(ct.getMaChiTietDonHangId());
+                }
+                if ((btId == null || btId <= 0) && ct.getChiTietDonHang() != null) {
+                    try {
+                        btId = ct.getChiTietDonHang().getMaBienTheId();
+                        sku = ct.getChiTietDonHang().getMaSku();
+                    } catch (Exception ignored) {}
+                }
+
+                BienTheSanPham btCu = (btId != null && btId > 0)
+                        ? bienTheSanPhamRepository.findById(btId).orElse(null)
+                        : null;
+                boolean laMonFlashSale = laChiTietFlashSale(ctdh, btCu, ngayTaoDonHang);
+                if (laMonFlashSale) {
+                    coMonFlashSaleTrongRma = true;
+                }
+
+                // 2. Với mọi món khách gửi trả về:
+                // - CON_DUNG_DUOC: cộng lại tồn kho biến thể và nếu là Flash Sale thì cộng lại suất Flash Sale
+                // - PHE_PHAM_HONG: giữ nguyên mức đã trừ tồn kho & suất Flash Sale khi đặt hàng (không cộng lại)
                 if (conDungDuoc) {
-                    Long btId = null;
-                    String sku = null;
-                    if (ct.getMaChiTietDonHangId() != null) {
-                        btId = chiTietDonHangRepository.findMaBienTheIdById(ct.getMaChiTietDonHangId());
-                        sku = chiTietDonHangRepository.findMaSkuById(ct.getMaChiTietDonHangId());
-                    }
-                    if ((btId == null || btId <= 0) && ct.getChiTietDonHang() != null) {
-                        try {
-                            btId = ct.getChiTietDonHang().getMaBienTheId();
-                            sku = ct.getChiTietDonHang().getMaSku();
-                        } catch (Exception ignored) {}
-                    }
                     if (btId != null && btId > 0) {
                         bienTheSanPhamRepository.hoanTonKhoAtomic(btId, ct.getSoLuongTra());
                         log.info("RMA QC: Hàng {} còn dùng được -> Đã cộng {} sản phẩm vào tồn kho SKU: {}",
                                 itemLaDoi ? "đổi" : "hoàn trả", ct.getSoLuongTra(), sku != null ? sku : btId);
+
+                        if (laMonFlashSale && flashSaleService != null) {
+                            BigDecimal donGiaCt = ctdh != null ? ctdh.getDonGia() : null;
+                            boolean daHoanFs = flashSaleService.hoanSuatBanFlashSale(
+                                    btId, ct.getSoLuongTra(), donGiaCt, ngayTaoDonHang);
+                            if (daHoanFs) {
+                                tongSoLuongHoanFlashSale += ct.getSoLuongTra();
+                            }
+                        }
                     }
                 } else {
-                    log.warn("RMA QC: Hàng khách gửi trả bị lỗi hỏng không thể tái sử dụng -> KHÔNG cộng lại tồn kho");
+                    log.warn("RMA QC: Hàng khách gửi trả bị lỗi hỏng không thể tái sử dụng -> KHÔNG cộng lại tồn kho{}",
+                            laMonFlashSale ? " và giữ nguyên mức đã trừ Flash Sale" : "");
                 }
             }
 
@@ -1042,9 +1054,20 @@ public class DoiTraService {
 
             // Ghi nhận kết quả QC Inspection vào log ghi chú Admin
             if (conDungDuoc) {
-                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng còn dùng được -> Đã cộng tồn kho bán tiếp]";
+                if (tongSoLuongHoanFlashSale > 0) {
+                    ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ")
+                            + "[QC INSPECTION: Hàng còn bán được -> Đã cộng tồn kho bán tiếp & cộng lại "
+                            + tongSoLuongHoanFlashSale + " suất Flash Sale]";
+                } else {
+                    ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng còn dùng được -> Đã cộng tồn kho bán tiếp]";
+                }
             } else {
-                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng lỗi hỏng nát không thể tái sử dụng -> Đã lập biên bản phế phẩm tiêu hủy, KHÔNG cộng tồn kho]";
+                if (coMonFlashSaleTrongRma) {
+                    ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ")
+                            + "[QC INSPECTION: Hàng Flash Sale không còn bán được -> Giữ nguyên mức đã trừ tồn kho & suất Flash Sale, không cộng lại kho]";
+                } else {
+                    ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "[QC INSPECTION: Hàng lỗi hỏng nát không thể tái sử dụng -> Đã lập biên bản phế phẩm tiêu hủy, KHÔNG cộng tồn kho]";
+                }
             }
             if (req.getTinhTrangHangThucTe() != null && !req.getTinhTrangHangThucTe().isBlank()) {
                 ghiChuMoi += " | Tình trạng kiểm định: " + req.getTinhTrangHangThucTe().trim();
@@ -1092,14 +1115,28 @@ public class DoiTraService {
                 } else if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi)) {
                     // Hoàn tất RMA -> Chuyển sang DA_TRA_HANG hoặc DA_DOI_HANG & thu hồi điểm thưởng nếu có hoàn tiền
                     if ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())) {
+                        String oldOrderStatus = (dh.getTrangThaiDonHang() != null && dh.getTrangThaiDonHang().getMaTrangThai() != null)
+                                ? dh.getTrangThaiDonHang().getMaTrangThai()
+                                : "";
+                        boolean daKetThucTruocDo = "DA_TRA_HANG".equalsIgnoreCase(oldOrderStatus)
+                                || "DA_HUY".equalsIgnoreCase(oldOrderStatus)
+                                || "GIAO_THAT_BAI".equalsIgnoreCase(oldOrderStatus)
+                                || "HANG_THAT_LAC".equalsIgnoreCase(oldOrderStatus);
                         ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DA_TRA_HANG")
                                 .orElse(dh.getTrangThaiDonHang());
                         if (rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
                             loyaltyHoiVienService.thuHoiDiemKhiTraHang(dh.getId(), rma.getSoTienHoan());
                         }
-                        moTaLog = String.format("CSKH [%s] đã hoàn tất Trả hàng & Hoàn tiền qua RMA [#%s]. Đơn hàng chuyển sang trạng thái [Đã trả hàng (Hoàn tiền)]. Số tiền hoàn: %s đ. Ghi chú: %s",
+                        boolean daHoanVoucher = false;
+                        if (!daKetThucTruocDo && dh.getMaGiamGiaId() != null && voucherKhachHangService != null) {
+                            Long khId = dh.getKhachHang() != null ? dh.getKhachHang().getId() : null;
+                            voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(dh.getMaGiamGiaId(), khId, dh.getTienGiamGia());
+                            daHoanVoucher = true;
+                        }
+                        moTaLog = String.format("CSKH [%s] đã hoàn tất Trả hàng & Hoàn tiền qua RMA [#%s]. Đơn hàng chuyển sang trạng thái [Đã trả hàng (Hoàn tiền)]. Số tiền hoàn: %s đ.%s Ghi chú: %s",
                                 tenActor, rma.getMaYeuCauRma(),
                                 rma.getSoTienHoan() != null ? rma.getSoTienHoan().toString() : "0",
+                                daHoanVoucher ? " Đã hoàn lại lượt dùng Voucher cho khách hàng." : "",
                                 ghiChuMoi.isBlank() ? "Không có" : ghiChuMoi);
                     } else if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())) {
                         ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DA_DOI_HANG").orElse(null);
@@ -1211,12 +1248,18 @@ public class DoiTraService {
 
         for (ChiTietSanPhamDoiTra ct : chiTiets) {
             Long ctdhId = ct.getMaChiTietDonHangId();
+            ChiTietDonHang ctdh = ctdhId != null ? chiTietDonHangRepository.findById(ctdhId).orElse(null) : null;
             String tenSp = null;
             String skuCu = "";
             BigDecimal donGia = BigDecimal.ZERO;
             Long btCuId = null;
 
-            if (ctdhId != null) {
+            if (ctdh != null) {
+                tenSp = ctdh.getTenSanPham();
+                skuCu = ctdh.getMaSku();
+                donGia = ctdh.getDonGia();
+                btCuId = ctdh.getMaBienTheId();
+            } else if (ctdhId != null) {
                 tenSp = chiTietDonHangRepository.findTenSanPhamById(ctdhId);
                 skuCu = chiTietDonHangRepository.findMaSkuById(ctdhId);
                 donGia = chiTietDonHangRepository.findDonGiaById(ctdhId);
@@ -1255,6 +1298,8 @@ public class DoiTraService {
                 }
             }
 
+            boolean laSanPhamFlashSale = laChiTietFlashSale(ctdh, btCu, dh != null ? dh.getNgayTao() : null);
+
             danhSachItems.add(ChiTietSanPhamDoiTraDto.builder()
                     .id(ct.getId())
                     .chiTietDonHangId(ct.getMaChiTietDonHangId())
@@ -1270,6 +1315,7 @@ public class DoiTraService {
                     .skuMoi(skuMoi)
                     .phanLoaiMoi(phanLoaiMoi)
                     .hinhAnhMoiUrl(imgMoiUrl)
+                    .laSanPhamFlashSale(laSanPhamFlashSale)
                     .loaiYeuCauItem(ct.getLoaiYeuCauItem() != null ? ct.getLoaiYeuCauItem() : (ct.getMaBienTheMoiId() != null ? "DOI_HANG" : "TRA_HANG_HOAN_TIEN"))
                     .build());
         }
@@ -1283,6 +1329,30 @@ public class DoiTraService {
                 .tongTienUocTinh(rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0 ? rma.getSoTienHoan() : tongTien)
                 .danhSachSanPhamDoiTra(danhSachItems)
                 .build();
+    }
+
+    /**
+     * Xác định một dòng chi tiết đơn hàng có phải sản phẩm mua từ chương trình Flash Sale hay không.
+     */
+    private boolean laChiTietFlashSale(ChiTietDonHang ct, BienTheSanPham bt, LocalDateTime thoiDiemDat) {
+        if (ct == null || (ct.getNhomComboToken() != null && !ct.getNhomComboToken().isBlank())) {
+            return false;
+        }
+        if (ct.getTenSanPham() != null && ct.getTenSanPham().toLowerCase().contains("flash sale")) {
+            return true;
+        }
+        if (ct.getMaBienTheId() != null && ct.getDonGia() != null && chiTietFlashSaleRepository != null) {
+            if (thoiDiemDat != null && chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(ct.getMaBienTheId(), thoiDiemDat)
+                    .stream().anyMatch(fs -> fs.getGiaFlashSale() != null && fs.getGiaFlashSale().compareTo(ct.getDonGia()) == 0)) {
+                return true;
+            }
+            if (bt != null && bt.getGiaBan() != null && ct.getDonGia().compareTo(bt.getGiaBan()) < 0
+                    && chiTietFlashSaleRepository.findByMaBienTheId(ct.getMaBienTheId()).stream()
+                    .anyMatch(fs -> fs.getGiaFlashSale() != null && fs.getGiaFlashSale().compareTo(ct.getDonGia()) == 0)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private DonHang kiemTraVaLayDonHangCuaKhachHang(String maDonHang, Long khachHangId, String soDienThoai) {

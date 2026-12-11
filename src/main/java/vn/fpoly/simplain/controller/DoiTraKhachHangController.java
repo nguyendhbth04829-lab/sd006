@@ -128,15 +128,25 @@ public class DoiTraKhachHangController {
                 }
 
                 List<ChiTietDoiTraItemRequest> itemRequests = new ArrayList<>();
+                boolean tatCaLaFlashSale = !donHangInfo.getDanhSachItem().isEmpty();
                 for (ItemDoiTraFormDto itemDto : donHangInfo.getDanhSachItem()) {
+                    boolean isFlashSale = "FLASH_SALE".equals(itemDto.getLoaiHang());
+                    if (!isFlashSale) {
+                        tatCaLaFlashSale = false;
+                    }
                     ChiTietDoiTraItemRequest itemReq = ChiTietDoiTraItemRequest.builder()
                             .selected(false)
                             .chiTietDonHangId(itemDto.getChiTietDonHangId())
                             .soLuongTra(1)
                             .tinhTrangSanPham("")
-                            .maBienTheMoiId(itemDto.getDanhSachBienTheDoi().isEmpty() ? null : itemDto.getDanhSachBienTheDoi().get(0).getId())
+                            .loaiYeuCauItem(isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG")
+                            .maBienTheMoiId(isFlashSale || itemDto.getDanhSachBienTheDoi().isEmpty()
+                                    ? null : itemDto.getDanhSachBienTheDoi().get(0).getId())
                             .build();
                     itemRequests.add(itemReq);
+                }
+                if (tatCaLaFlashSale) {
+                    formReq.setLoaiDoiTra("TRA_HANG_HOAN_TIEN");
                 }
                 formReq.setItems(itemRequests);
                 model.addAttribute("taoYeuCauRequest", formReq);

@@ -17,17 +17,25 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.dto.TaoGoiComboRequest;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
+import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.GoiCombo;
+import vn.fpoly.simplain.entity.KichThuoc;
+import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.entity.SanPham;
+import vn.fpoly.simplain.repository.DanhMucRepository;
+import vn.fpoly.simplain.repository.KichThuocRepository;
+import vn.fpoly.simplain.repository.MauSacRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.service.GoiComboService;
 import vn.fpoly.simplain.service.NhanVienService;
 
 import java.math.BigDecimal;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Controller Quản trị thiết lập Gói Combo kích cầu dành cho Admin (US28 - Mod 6 / Bán hàng - Khoa).
@@ -45,6 +53,9 @@ public class QuanLyGoiComboController {
     private final GoiComboService goiComboService;
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienService nhanVienService;
+    private final DanhMucRepository danhMucRepository;
+    private final MauSacRepository mauSacRepository;
+    private final KichThuocRepository kichThuocRepository;
 
     /**
      * Màn hình danh sách Gói Combo kích cầu (US28).
@@ -106,6 +117,7 @@ public class QuanLyGoiComboController {
 
         List<SanPham> dsSanPham = goiComboService.layTatCaSanPhamKhaDungChoCombo();
         model.addAttribute("danhSachTatCaSanPham", dsSanPham);
+        napDuLieuBoLocPicker(model, dsSanPham);
         model.addAttribute("isEditMode", false);
         model.addAttribute("nhanVienDangNhap", actor);
 
@@ -128,7 +140,9 @@ public class QuanLyGoiComboController {
 
         // 1. Kiểm tra lỗi Annotation Validate
         if (bindingResult.hasErrors()) {
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", false);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", "Dữ liệu nhập vào chưa hợp lệ. Vui lòng kiểm tra lại các trường báo đỏ!");
@@ -145,14 +159,18 @@ public class QuanLyGoiComboController {
             return "redirect:/admin/combo/hien-thi";
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi tạo combo: {}", e.getMessage());
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", false);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/combo/tao-moi";
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi tạo combo: ", e);
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", false);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", "Có lỗi hệ thống xảy ra khi lưu gói combo. Vui lòng thử lại!");
@@ -192,7 +210,9 @@ public class QuanLyGoiComboController {
             }
 
             model.addAttribute("comboGoc", combo);
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", true);
             model.addAttribute("nhanVienDangNhap", actor);
 
@@ -220,7 +240,9 @@ public class QuanLyGoiComboController {
         req.setId(id);
 
         if (bindingResult.hasErrors()) {
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", true);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật chưa hợp lệ. Vui lòng kiểm tra lại các trường báo đỏ!");
@@ -234,14 +256,18 @@ public class QuanLyGoiComboController {
             return "redirect:/admin/combo/hien-thi";
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi cập nhật combo ID {}: {}", id, e.getMessage());
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", true);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/combo/tao-moi";
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi cập nhật combo: ", e);
-            model.addAttribute("danhSachTatCaSanPham", goiComboService.layTatCaSanPhamKhaDungChoCombo());
+            List<SanPham> dsSp = goiComboService.layTatCaSanPhamKhaDungChoCombo();
+            model.addAttribute("danhSachTatCaSanPham", dsSp);
+            napDuLieuBoLocPicker(model, dsSp);
             model.addAttribute("isEditMode", true);
             model.addAttribute("nhanVienDangNhap", actor);
             model.addAttribute("thongBaoLoi", "Có lỗi hệ thống xảy ra khi cập nhật gói combo. Vui lòng thử lại!");
@@ -314,6 +340,57 @@ public class QuanLyGoiComboController {
             @RequestParam(name = "excludeId", required = false) Long excludeId) {
         boolean tonTai = goiComboService.kiemTraMaComboTonTai(maCombo, excludeId);
         return ResponseEntity.ok(Collections.singletonMap("tonTai", tonTai));
+    }
+
+    /**
+     * API tìm kiếm & lọc sản phẩm kiểu POS cho màn hình Thiết lập Gói Combo.
+     */
+    @GetMapping("/api/tim-kiem-san-pham")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiTimKiemSanPham(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "formDang", required = false) String formDang,
+            @RequestParam(name = "giaTu", required = false) BigDecimal giaTu,
+            @RequestParam(name = "giaDen", required = false) BigDecimal giaDen,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(goiComboService.timKiemSanPhamChoCombo(
+                q, maDanhMucId, maMauSacId, maKichThuocId, formDang, giaTu, giaDen, tonKho));
+    }
+
+    private void napDuLieuBoLocPicker(Model model, List<SanPham> dsSanPham) {
+        List<DanhMuc> dsDmCha = danhMucRepository.findByMaDanhMucChaIsNullOrderByThuTuHienThiAsc().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .toList();
+        List<DanhMuc> dsDmAll = danhMucRepository.findAll().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .sorted(Comparator.comparingInt((DanhMuc d) -> d.getThuTuHienThi() != null ? d.getThuTuHienThi() : 999)
+                        .thenComparingLong(d -> d.getId() != null ? d.getId() : 0L))
+                .toList();
+        List<MauSac> dsMauSac = mauSacRepository.findAll().stream()
+                .filter(m -> !Boolean.FALSE.equals(m.getKichHoat()))
+                .sorted(Comparator.comparing(MauSac::getTenMau, Comparator.nullsLast(String::compareToIgnoreCase)))
+                .toList();
+        List<KichThuoc> dsKichThuoc = kichThuocRepository.findAll().stream()
+                .filter(k -> !Boolean.FALSE.equals(k.getKichHoat()))
+                .sorted(Comparator.comparingLong((KichThuoc k) -> k.getId() != null ? k.getId() : 0L))
+                .toList();
+        List<String> dsFormDang = (dsSanPham != null ? dsSanPham : Collections.<SanPham>emptyList()).stream()
+                .map(SanPham::getFormDang)
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .distinct()
+                .sorted(String::compareToIgnoreCase)
+                .toList();
+
+        model.addAttribute("danhSachDanhMucCha", dsDmCha);
+        model.addAttribute("danhSachDanhMuc", dsDmAll);
+        model.addAttribute("danhSachMauSac", dsMauSac);
+        model.addAttribute("danhSachKichThuoc", dsKichThuoc);
+        model.addAttribute("danhSachFormDang", dsFormDang);
     }
 
     // =========================================================================

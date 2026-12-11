@@ -50,6 +50,9 @@ public class SanPhamService {
     private final FormDangRepository formDangRepository;
     private final JdbcTemplate jdbcTemplate;
 
+    @Autowired(required = false)
+    private GoiComboRepository goiComboRepository;
+
     @Autowired
     public SanPhamService(SanPhamRepository sanPhamRepository,
                           DanhMucRepository danhMucRepository,
@@ -643,18 +646,45 @@ public class SanPhamService {
         hienTai.setNoiBat(duLieuMoi.getNoiBat());
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
 
-        return sanPhamRepository.save(hienTai);
+        SanPham saved = sanPhamRepository.save(hienTai);
+        if (Boolean.FALSE.equals(saved.getKichHoat())) {
+            int soCombo = dongCacComboChuaSanPham(saved.getId());
+            saved.setSoComboDaDongTuDong(soCombo);
+        }
+        return saved;
     }
 
     /**
      * Đổi nhanh trạng thái Kinh doanh (Đang mở bán / Ngừng kinh doanh) của sản phẩm.
+     * Khi ngừng kinh doanh, tự động đóng mọi gói Combo đang hoạt động có chứa sản phẩm này.
      */
     @Transactional
     public SanPham doiTrangThai(Long id) {
         SanPham sp = layTheoId(id);
         boolean trangThaiMoi = (sp.getKichHoat() == null || !sp.getKichHoat());
         sp.setKichHoat(trangThaiMoi);
-        return sanPhamRepository.save(sp);
+        SanPham saved = sanPhamRepository.save(sp);
+        if (!trangThaiMoi) {
+            int soCombo = dongCacComboChuaSanPham(saved.getId());
+            saved.setSoComboDaDongTuDong(soCombo);
+        }
+        return saved;
+    }
+
+    /**
+     * Tự động đóng (tắt kích hoạt) mọi gói Combo đang chứa sản phẩm vừa ngừng kinh doanh.
+     */
+    @Transactional
+    public int dongCacComboChuaSanPham(Long sanPhamId) {
+        if (sanPhamId == null) {
+            return 0;
+        }
+        if (goiComboRepository != null) {
+            return goiComboRepository.tatCacComboChuaSanPham(sanPhamId);
+        }
+        return jdbcTemplate.update(
+                "UPDATE goi_combo SET kich_hoat = 0 WHERE kich_hoat = 1 AND id IN (SELECT ma_combo_id FROM san_pham_trong_combo WHERE ma_san_pham_id = ?)",
+                sanPhamId);
     }
 
     /**

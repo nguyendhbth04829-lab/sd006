@@ -7,9 +7,14 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.TaoGoiComboRequest;
+import vn.fpoly.simplain.entity.BienTheSanPham;
+import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.GoiCombo;
+import vn.fpoly.simplain.entity.KichThuoc;
+import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.entity.SanPhamTrongCombo;
+import vn.fpoly.simplain.repository.DanhMucRepository;
 import vn.fpoly.simplain.repository.GoiComboRepository;
 import vn.fpoly.simplain.repository.SanPhamRepository;
 import vn.fpoly.simplain.repository.SanPhamTrongComboRepository;
@@ -33,6 +38,7 @@ public class GoiComboService {
     private final SanPhamTrongComboRepository sanPhamTrongComboRepository;
     private final SanPhamRepository sanPhamRepository;
     private final SanPhamService sanPhamService;
+    private final DanhMucRepository danhMucRepository;
 
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
 
@@ -144,6 +150,19 @@ public class GoiComboService {
         GoiCombo combo = goiComboRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy Gói Combo ID: " + id));
         boolean trangThaiMoi = (combo.getKichHoat() == null) || !combo.getKichHoat();
+        if (trangThaiMoi) {
+            List<SanPham> dsSp = sanPhamTrongComboRepository.layDanhSachSanPhamTheoComboId(id);
+            List<String> dsNgungBan = dsSp.stream()
+                    .filter(sp -> !Boolean.TRUE.equals(sp.getKichHoat()))
+                    .map(SanPham::getTenSanPham)
+                    .toList();
+            if (!dsNgungBan.isEmpty()) {
+                throw new IllegalArgumentException(
+                        "Không thể mở lại gói Combo [" + combo.getTenCombo() + "] vì đang chứa sản phẩm ngừng kinh doanh: "
+                                + String.join(", ", dsNgungBan)
+                                + ". Vui lòng mở bán lại sản phẩm hoặc chỉnh sửa danh sách sản phẩm trong combo trước!");
+            }
+        }
         combo.setKichHoat(trangThaiMoi);
         goiComboRepository.saveAndFlush(combo);
         return trangThaiMoi;
@@ -165,9 +184,164 @@ public class GoiComboService {
      */
     @Transactional(readOnly = true)
     public List<SanPham> layTatCaSanPhamKhaDungChoCombo() {
-        List<SanPham> dsSanPham = sanPhamRepository.findAll();
+        List<SanPham> dsSanPham = sanPhamRepository.findAll().stream()
+                .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
+                .toList();
         sanPhamService.lamGiauThongTinHienThi(dsSanPham);
         return dsSanPham;
+    }
+
+    /**
+     * Tìm kiếm và lọc sản phẩm kiểu POS cho màn hình Thiết lập Gói Combo.
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> timKiemSanPhamChoCombo(
+            String tuKhoa,
+            Long maDanhMucId,
+            Long maMauSacId,
+            Long maKichThuocId,
+            String formDang,
+            BigDecimal giaTu,
+            BigDecimal giaDen,
+            String tonKho) {
+
+        String kwNorm = chuanHoaTimKiem(tuKhoa);
+        String formDangFilter = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
+        String tonKhoFilter = (tonKho != null) ? tonKho.trim().toUpperCase(Locale.ROOT) : "TAT_CA";
+
+        List<SanPham> dsSanPham = layTatCaSanPhamKhaDungChoCombo();
+
+        Set<Long> dmFilter = null;
+        if (maDanhMucId != null) {
+            List<DanhMuc> tatCaDm = danhMucRepository.findAll();
+            dmFilter = new HashSet<>();
+            dmFilter.add(maDanhMucId);
+            boolean themMoi = true;
+            while (themMoi) {
+                themMoi = false;
+                for (DanhMuc dm : tatCaDm) {
+                    if (dm.getId() != null && dm.getMaDanhMucCha() != null
+                            && dmFilter.contains(dm.getMaDanhMucCha())
+                            && dmFilter.add(dm.getId())) {
+                        themMoi = true;
+                    }
+                }
+            }
+        }
+
+        final Set<Long> finalDmFilter = dmFilter;
+        List<SanPham> dsLoc = dsSanPham.stream()
+                .filter(sp -> {
+                    if (finalDmFilter != null && (sp.getMaDanhMucId() == null || !finalDmFilter.contains(sp.getMaDanhMucId()))) {
+                        return false;
+                    }
+                    if (formDangFilter != null) {
+                        String fd = sp.getFormDang() != null ? sp.getFormDang().trim() : "";
+                        if (!fd.equalsIgnoreCase(formDangFilter)) {
+                            return false;
+                        }
+                    }
+                    List<BienTheSanPham> dsBt = sp.getDanhSachBienThe() != null ? sp.getDanhSachBienThe() : Collections.emptyList();
+                    if (maMauSacId != null && dsBt.stream().noneMatch(bt -> Objects.equals(bt.getMaMauSacId(), maMauSacId))) {
+                        return false;
+                    }
+                    if (maKichThuocId != null && dsBt.stream().noneMatch(bt -> Objects.equals(bt.getMaKichThuocId(), maKichThuocId))) {
+                        return false;
+                    }
+                    BigDecimal gia = sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO;
+                    if (giaTu != null && gia.compareTo(giaTu) < 0) {
+                        return false;
+                    }
+                    if (giaDen != null && gia.compareTo(giaDen) > 0) {
+                        return false;
+                    }
+                    int tongTon = sp.getTongTonKho();
+                    switch (tonKhoFilter) {
+                        case "CON_HANG":
+                            if (tongTon <= 0) return false;
+                            break;
+                        case "SAP_HET":
+                            if (tongTon <= 0 || tongTon > 10) return false;
+                            break;
+                        case "HET_HANG":
+                            if (tongTon != 0) return false;
+                            break;
+                        default:
+                            break;
+                    }
+                    if (!kwNorm.isEmpty()) {
+                        StringBuilder sb = new StringBuilder();
+                        if (sp.getMaSanPham() != null) sb.append(sp.getMaSanPham()).append(' ');
+                        if (sp.getTenSanPham() != null) sb.append(sp.getTenSanPham()).append(' ');
+                        if (sp.getTenDanhMuc() != null) sb.append(sp.getTenDanhMuc()).append(' ');
+                        if (sp.getFormDang() != null) sb.append(sp.getFormDang()).append(' ');
+                        if (sp.getChatLieu() != null) sb.append(sp.getChatLieu()).append(' ');
+                        for (BienTheSanPham bt : dsBt) {
+                            if (bt.getMaSku() != null) sb.append(bt.getMaSku()).append(' ');
+                            if (bt.getMaVachBarcode() != null) sb.append(bt.getMaVachBarcode()).append(' ');
+                            if (bt.getTenMauSac() != null) sb.append(bt.getTenMauSac()).append(' ');
+                            if (bt.getMaKichThuoc() != null) sb.append(bt.getMaKichThuoc()).append(' ');
+                        }
+                        if (!chuanHoaTimKiem(sb.toString()).contains(kwNorm)) {
+                            return false;
+                        }
+                    }
+                    return true;
+                })
+                .sorted(Comparator.comparing(SanPham::getId, Comparator.nullsLast(Comparator.reverseOrder())))
+                .toList();
+
+        List<Map<String, Object>> result = new ArrayList<>(dsLoc.size());
+        for (SanPham sp : dsLoc) {
+            List<Map<String, String>> dsMau = new ArrayList<>();
+            if (sp.getDanhSachMauSac() != null) {
+                for (MauSac ms : sp.getDanhSachMauSac()) {
+                    if (dsMau.size() >= 6) break;
+                    Map<String, String> m = new LinkedHashMap<>();
+                    m.put("tenMau", ms.getTenMau() != null ? ms.getTenMau() : "");
+                    m.put("maMauHex", ms.getMaMau() != null ? ms.getMaMau() : "#000000");
+                    dsMau.add(m);
+                }
+            }
+            List<String> dsSize = new ArrayList<>();
+            if (sp.getDanhSachKichThuoc() != null) {
+                for (KichThuoc kt : sp.getDanhSachKichThuoc()) {
+                    String s = (kt.getMaKichThuoc() != null && !kt.getMaKichThuoc().isBlank())
+                            ? kt.getMaKichThuoc().trim()
+                            : (kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : "");
+                    if (!s.isBlank() && !dsSize.contains(s)) {
+                        dsSize.add(s);
+                    }
+                }
+            }
+
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("id", sp.getId());
+            item.put("maSanPham", sp.getMaSanPham());
+            item.put("tenSanPham", sp.getTenSanPham());
+            item.put("tenDanhMuc", sp.getTenDanhMuc() != null ? sp.getTenDanhMuc() : "Mặc định");
+            item.put("formDang", sp.getFormDang() != null && !sp.getFormDang().isBlank() ? sp.getFormDang() : "Regular Fit");
+            item.put("chatLieu", sp.getChatLieu() != null ? sp.getChatLieu() : "");
+            item.put("giaCoBan", sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
+            item.put("tongTonKho", sp.getTongTonKho());
+            item.put("anhDaiDienUrl", sp.getAnhDaiDienUrl() != null ? sp.getAnhDaiDienUrl() : "/images/tam/san-pham.jpg");
+            item.put("danhSachMau", dsMau);
+            item.put("danhSachSize", dsSize);
+            item.put("soBienThe", sp.getSoBienThe());
+            result.add(item);
+        }
+        return result;
+    }
+
+    private String chuanHoaTimKiem(String input) {
+        if (input == null || input.isBlank()) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(input, Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd').replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT)
+                .trim();
     }
 
     /**
@@ -308,10 +482,12 @@ public class GoiComboService {
                     + " sản phẩm để khách hàng lựa chọn (Hiện bạn mới chọn " + req.getDanhSachSanPhamIds().size() + " sản phẩm)!");
         }
 
-        // Kiểm tra sự tồn tại của từng sản phẩm
+        // Kiểm tra sự tồn tại và trạng thái đang mở bán của từng sản phẩm
         for (Long spId : req.getDanhSachSanPhamIds()) {
-            if (!sanPhamRepository.existsById(spId)) {
-                throw new IllegalArgumentException("Sản phẩm có ID [" + spId + "] không tồn tại trên hệ thống!");
+            SanPham sp = sanPhamRepository.findById(spId)
+                    .orElseThrow(() -> new IllegalArgumentException("Sản phẩm có ID [" + spId + "] không tồn tại trên hệ thống!"));
+            if (!Boolean.TRUE.equals(sp.getKichHoat())) {
+                throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] đang tạm ẩn/ngừng kinh doanh, không thể đưa vào gói Combo!");
             }
         }
     }

@@ -12,6 +12,7 @@ import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -47,6 +48,9 @@ class VanDonVaKiemDinhHangLoiTest {
 
     @Mock
     private ChiTietSanPhamDoiTraRepository chiTietSanPhamDoiTraRepository;
+
+    @Mock
+    private GiaoDichThanhToanRepository giaoDichThanhToanRepository;
 
     @InjectMocks
     private QuanLyVanDonService quanLyVanDonService;
@@ -254,5 +258,89 @@ class VanDonVaKiemDinhHangLoiTest {
 
         // Tuyệt đối không hoàn kho cho món bị mất
         verify(bienTheSanPhamRepository, never()).hoanTonKhoAtomic(anyLong(), anyInt());
+    }
+
+    @Test
+    @DisplayName("Chặn Admin xác nhận đơn thanh toán trước khi khách chưa thanh toán")
+    void testChanAdminXacNhanDonThanhToanTruocChuaThanhToan() {
+        TrangThaiDonHang ttCho = TrangThaiDonHang.builder().id(1L).maTrangThai("CHO_XAC_NHAN").tenTrangThai("Chờ xác nhận").build();
+        TrangThaiDonHang ttDangXuLy = TrangThaiDonHang.builder().id(2L).maTrangThai("DANG_XU_LY").tenTrangThai("Đã xác nhận").build();
+        PhuongThucThanhToan ptttVnpay = PhuongThucThanhToan.builder()
+                .id(2L).maPhuongThuc("VNPAY").tenPhuongThuc("VNPay QR").loaiCong("VNPAY").laTrucTuyen(true).build();
+
+        DonHang dhChuaThanhToan = DonHang.builder()
+                .id(301L)
+                .maDonHang("DH_VNPAY_CHUA_TT")
+                .trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttVnpay)
+                .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                .ngayTao(LocalDateTime.now().minusMinutes(3))
+                .tongThanhToan(new BigDecimal("300000"))
+                .build();
+
+        when(donHangRepository.findById(301L)).thenReturn(Optional.of(dhChuaThanhToan));
+        when(trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")).thenReturn(Optional.of(ttDangXuLy));
+
+        CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("DANG_XU_LY")
+                .build();
+        NhanVien admin = NhanVien.builder().id(1L).hoTen("Admin").build();
+
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> quanLyVanDonService.capNhatTrangThaiVanDon(301L, req, admin));
+        assertTrue(ex.getMessage().contains("CHƯA thanh toán"));
+        verify(donHangRepository, never()).save(any(DonHang.class));
+    }
+
+    @Test
+    @DisplayName("Cho phép Admin xác nhận đơn thanh toán trước đã thanh toán và đơn COD chưa thanh toán")
+    void testChoPhepAdminXacNhanDonDaThanhToanVaDonCod() {
+        TrangThaiDonHang ttCho = TrangThaiDonHang.builder().id(1L).maTrangThai("CHO_XAC_NHAN").tenTrangThai("Chờ xác nhận").build();
+        TrangThaiDonHang ttDangXuLy = TrangThaiDonHang.builder().id(2L).maTrangThai("DANG_XU_LY").tenTrangThai("Đã xác nhận").build();
+        PhuongThucThanhToan ptttMomo = PhuongThucThanhToan.builder()
+                .id(3L).maPhuongThuc("MOMO").tenPhuongThuc("Ví MoMo").loaiCong("MOMO").laTrucTuyen(true).build();
+        PhuongThucThanhToan ptttCod = PhuongThucThanhToan.builder()
+                .id(1L).maPhuongThuc("COD").tenPhuongThuc("COD").loaiCong("COD").laTrucTuyen(false).build();
+
+        DonHang dhDaThanhToan = DonHang.builder()
+                .id(302L).maDonHang("DH_MOMO_DA_TT").trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttMomo).trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
+                .ngayTao(LocalDateTime.now().minusMinutes(3)).tongThanhToan(new BigDecimal("250000")).build();
+        DonHang dhCod = DonHang.builder()
+                .id(303L).maDonHang("DH_COD_OK").trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttCod).trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                .ngayTao(LocalDateTime.now().minusMinutes(25)).tongThanhToan(new BigDecimal("250000")).build();
+
+        when(donHangRepository.findById(302L)).thenReturn(Optional.of(dhDaThanhToan));
+        when(donHangRepository.findById(303L)).thenReturn(Optional.of(dhCod));
+        when(trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")).thenReturn(Optional.of(ttDangXuLy));
+        when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+
+        CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder().maTrangThai("DANG_XU_LY").build();
+        NhanVien admin = NhanVien.builder().id(1L).hoTen("Admin").build();
+
+        assertEquals("DANG_XU_LY", quanLyVanDonService.capNhatTrangThaiVanDon(302L, req, admin).getTrangThaiDonHang().getMaTrangThai());
+        assertEquals("DANG_XU_LY", quanLyVanDonService.capNhatTrangThaiVanDon(303L, req, admin).getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    @Test
+    @DisplayName("Chặn Admin xác nhận thanh toán thủ công cho đơn VNPay chưa có giao dịch thành công")
+    void testChanXacNhanThanhToanThuCongChoCongTuDong() {
+        TrangThaiDonHang ttCho = TrangThaiDonHang.builder().id(1L).maTrangThai("CHO_XAC_NHAN").tenTrangThai("Chờ xác nhận").build();
+        PhuongThucThanhToan ptttVnpay = PhuongThucThanhToan.builder()
+                .id(2L).maPhuongThuc("VNPAY").tenPhuongThuc("VNPay QR").loaiCong("VNPAY").laTrucTuyen(true).build();
+        DonHang dh = DonHang.builder()
+                .id(304L).maDonHang("DH_VNPAY_WAIT").trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttVnpay).trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                .ngayTao(LocalDateTime.now().minusMinutes(2)).tongThanhToan(new BigDecimal("400000")).build();
+
+        when(donHangRepository.findById(304L)).thenReturn(Optional.of(dh));
+        when(giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(304L)).thenReturn(List.of());
+
+        NhanVien admin = NhanVien.builder().id(1L).hoTen("Admin").build();
+        IllegalStateException ex = assertThrows(IllegalStateException.class,
+                () -> quanLyVanDonService.xacNhanThanhToan(304L, admin));
+        assertTrue(ex.getMessage().contains("cổng thanh toán tự động"));
+        verify(donHangRepository, never()).save(any(DonHang.class));
     }
 }

@@ -110,6 +110,16 @@ public class BanHangTaiQuayService {
     }
 
     /**
+     * Xóa sạch toàn bộ dữ liệu hóa đơn chờ cũ tại quầy (dùng khi nhân sự đăng nhập phiên mới).
+     */
+    @Transactional
+    public void xoaTatCaHoaDonCho() {
+        chiTietHoaDonChoRepository.deleteAllInBatch();
+        hoaDonChoRepository.deleteAllInBatch();
+        log.info("POS: Đã xóa sạch toàn bộ dữ liệu hóa đơn chờ cũ sau khi đăng nhập.");
+    }
+
+    /**
      * Thêm biến thể sản phẩm vào một tab hóa đơn chờ (hoặc quét mã vạch).
      */
     @Transactional
@@ -774,14 +784,24 @@ public class BanHangTaiQuayService {
         // 9. Ghi log giao dịch thanh toán thành công (US20)
         try {
             String maTxn = "TXN-POS-" + System.currentTimeMillis();
+            String maPt = pttt.getMaPhuongThuc() != null ? pttt.getMaPhuongThuc().toUpperCase() : "";
+            String loaiCong = pttt.getLoaiCong() != null ? pttt.getLoaiCong().toUpperCase() : "";
+            String maCongPos;
+            if (maPt.contains("SHOPEE") || "SHOPEEPAY".equals(loaiCong)) {
+                maCongPos = "POS-SHOPEEPAY-" + (System.currentTimeMillis() % 1000000L);
+            } else if (maPt.contains("QR") || "VIETQR".equals(loaiCong) || maPt.contains("CHUYEN_KHOAN")) {
+                maCongPos = "POS-QRPAY-" + (System.currentTimeMillis() % 1000000L);
+            } else {
+                maCongPos = "POS-CASH-" + (System.currentTimeMillis() % 1000000L);
+            }
             GiaoDichThanhToan txn = GiaoDichThanhToan.builder()
                     .donHang(donHangSaved)
                     .phuongThucThanhToan(pttt)
                     .maGiaoDichNoiBo(maTxn)
-                    .maGiaoDichCong("POS-COUNTER")
+                    .maGiaoDichCong(maCongPos)
                     .soTien(donHangSaved.getTongThanhToan())
                     .trangThai("THANH_CONG")
-                    .duLieuPhanHoi("Thanh toán thành công tại quầy thu ngân")
+                    .duLieuPhanHoi("Thanh toán thành công tại quầy thu ngân qua cổng " + pttt.getTenPhuongThuc())
                     .ngayTao(donHangSaved.getNgayTao())
                     .build();
             giaoDichThanhToanRepository.save(txn);

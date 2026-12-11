@@ -8,6 +8,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
@@ -36,6 +37,7 @@ class NhapHangVaNhaCungCapRegressionTest {
     @Autowired private DanhMucRepository danhMucRepository;
     @Autowired private MauSacRepository mauSacRepository;
     @Autowired private KichThuocRepository kichThuocRepository;
+    @Autowired private NhanVienRepository nhanVienRepository;
     @Autowired private MockMvc mockMvc;
 
     private String suffix;
@@ -247,5 +249,215 @@ class NhapHangVaNhaCungCapRegressionTest {
         PhieuNhapHang chiTiet = nhapHangService.layPhieuNhapTheoId(p.getId()).orElseThrow();
         assertEquals(expectedThumb, chiTiet.getDanhSachChiTiet().get(0).getAnhUrl(),
                 "Ảnh thumbnail chi tiết phiếu nhập phải lấy từ bảng hinh_anh, không bị null");
+    }
+
+    @Test
+    @DisplayName("4. Lưu người lập phiếu nhập, chặn biến thể lỗi/trùng, validate SĐT NCC & đổi trạng thái NCC qua POST")
+    void kiemTraNguoiLapPhieuTrungBienTheVaDoiTrangThaiPost() throws Exception {
+        // Chặn biến thể không tồn tại & trùng biến thể trong cùng phiếu nhập
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.taoPhieuNhap(
+                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).build(),
+                List.of(ChiTietPhieuNhapHang.builder()
+                        .maBienTheId(-999999L).soLuongNhap(1).giaNhap(new BigDecimal("100000")).build()),
+                false
+        ));
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.taoPhieuNhap(
+                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).build(),
+                List.of(
+                        ChiTietPhieuNhapHang.builder().maBienTheId(btSeed130.getId()).soLuongNhap(2).giaNhap(new BigDecimal("100000")).build(),
+                        ChiTietPhieuNhapHang.builder().maBienTheId(btSeed130.getId()).soLuongNhap(3).giaNhap(new BigDecimal("100000")).build()
+                ),
+                false
+        ));
+
+        // Validate SĐT nhà cung cấp thân thiện trước khi chạm Hibernate Bean Validation
+        assertThrows(IllegalArgumentException.class, () -> nhapHangService.luuNhaCungCap(NhaCungCap.builder()
+                .maNhaCungCap("NCC-SDT-" + suffix)
+                .tenNhaCungCap("NCC Sai SDT")
+                .soDienThoai("abc123")
+                .build()));
+
+        // Lưu phiếu nhập phải ghi nhận maNhanVienId từ nhân viên đăng nhập
+        NhanVien nv = nhanVienRepository.findAll().stream()
+                .filter(n -> Integer.valueOf(1).equals(n.getTrangThai())
+                        && "ADMIN".equalsIgnoreCase(n.getMaVaiTro()))
+                .findFirst()
+                .orElseGet(() -> nhanVienRepository.findAll().stream()
+                        .filter(n -> Integer.valueOf(1).equals(n.getTrangThai()))
+                        .findFirst()
+                        .orElseThrow());
+        XacThucNhanVienResponse auth = XacThucNhanVienResponse.builder()
+                .id(nv.getId())
+                .hoTen(nv.getHoTen())
+                .email(nv.getEmail())
+                .build();
+
+        String ghiChuUnique = "Ghi chu nguoi lap " + suffix;
+        mockMvc.perform(post("/admin/nhap-hang/luu-phieu")
+                        .sessionAttr("nhanVienHienTai", auth)
+                        .param("maNhaCungCapId", String.valueOf(nccActive.getId()))
+                        .param("ghiChu", ghiChuUnique)
+                        .param("bienTheIds", String.valueOf(btSeed130.getId()))
+                        .param("soLuongs", "4")
+                        .param("giaNhaps", "150000"))
+                .andExpect(status().is3xxRedirection());
+
+        PhieuNhapHang saved = phieuNhapHangRepository.findAll().stream()
+                .filter(p -> ghiChuUnique.equals(p.getGhiChu()))
+                .findFirst()
+                .orElseThrow();
+        assertEquals(nv.getId(), saved.getMaNhanVienId());
+        assertEquals(nv.getHoTen(), nhapHangService.layPhieuNhapTheoId(saved.getId()).orElseThrow().getTenNhanVien());
+
+        // Đổi trạng thái NCC chỉ chấp nhận POST (GET bị 405)
+        mockMvc.perform(get("/admin/nhap-hang/nha-cung-cap/doi-trang-thai")
+                        .param("id", String.valueOf(nccActive.getId())))
+                .andExpect(status().isMethodNotAllowed());
+
+        mockMvc.perform(post("/admin/nhap-hang/nha-cung-cap/doi-trang-thai")
+                        .param("id", String.valueOf(nccActive.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/nhap-hang/nha-cung-cap"));
+        assertFalse(Boolean.TRUE.equals(nhaCungCapRepository.findById(nccActive.getId()).orElseThrow().getKichHoat()));
+    }
+
+    @Test
+    @DisplayName("5. Chọn nhanh sản phẩm kiểu POS khi tạo phiếu nhập: lọc danh mục cha/con, màu, size, tồn kho & tìm không dấu")
+    void kiemTraChonNhanhSanPhamKieuPosChoPhieuNhap() throws Exception {
+        DanhMuc dmCha = danhMucRepository.saveAndFlush(DanhMuc.builder()
+                .tenDanhMuc("DM Cha Nhập " + suffix)
+                .duongDanSlug("dm-cha-nhap-" + suffix.toLowerCase())
+                .thuTuHienThi(951)
+                .kichHoat(true)
+                .build());
+
+        DanhMuc dmCon = danhMucRepository.saveAndFlush(DanhMuc.builder()
+                .tenDanhMuc("DM Con Nhập " + suffix)
+                .duongDanSlug("dm-con-nhap-" + suffix.toLowerCase())
+                .maDanhMucCha(dmCha.getId())
+                .thuTuHienThi(952)
+                .kichHoat(true)
+                .build());
+
+        MauSac mau1 = mauSacRepository.saveAndFlush(MauSac.builder()
+                .tenMau("Xanh Test " + suffix)
+                .maMau("#1D4ED8")
+                .kichHoat(true)
+                .build());
+        MauSac mau2 = mauSacRepository.saveAndFlush(MauSac.builder()
+                .tenMau("Vàng Test " + suffix)
+                .maMau("#F59E0B")
+                .kichHoat(true)
+                .build());
+
+        KichThuoc size1 = kichThuocRepository.saveAndFlush(KichThuoc.builder()
+                .maKichThuoc("S-" + suffix)
+                .tenKichThuoc("Size S " + suffix)
+                .kichHoat(true)
+                .build());
+        KichThuoc size2 = kichThuocRepository.saveAndFlush(KichThuoc.builder()
+                .maKichThuoc("XL-" + suffix)
+                .tenKichThuoc("Size XL " + suffix)
+                .kichHoat(true)
+                .build());
+
+        SanPham spTrongDmCon = sanPhamRepository.saveAndFlush(SanPham.builder()
+                .maSanPham("SPPOS-" + suffix)
+                .tenSanPham("Áo Khoác Gió Thể Thao " + suffix)
+                .duongDanSlug("ao-khoac-gio-" + suffix.toLowerCase())
+                .maDanhMucId(dmCon.getId())
+                .giaCoBan(new BigDecimal("400000"))
+                .chatLieu("Poly")
+                .formDang("Regular")
+                .moTaChiTiet("Mô tả test chọn nhanh phiếu nhập")
+                .kichHoat(true)
+                .build());
+
+        BienTheSanPham btHetHang = bienTheRepository.saveAndFlush(BienTheSanPham.builder()
+                .maSanPhamId(spTrongDmCon.getId())
+                .maMauSacId(mau1.getId())
+                .maKichThuocId(size1.getId())
+                .maSku("SKU-HET-" + suffix)
+                .maVachBarcode("BC-HET-" + suffix)
+                .giaBan(new BigDecimal("400000"))
+                .giaGoc(new BigDecimal("220000"))
+                .soLuong(0)
+                .kichHoat(true)
+                .build());
+
+        BienTheSanPham btConHang = bienTheRepository.saveAndFlush(BienTheSanPham.builder()
+                .maSanPhamId(spTrongDmCon.getId())
+                .maMauSacId(mau2.getId())
+                .maKichThuocId(size2.getId())
+                .maSku("SKU-CON-" + suffix)
+                .maVachBarcode("BC-CON-" + suffix)
+                .giaBan(new BigDecimal("400000"))
+                .giaGoc(new BigDecimal("250000"))
+                .soLuong(25)
+                .kichHoat(true)
+                .build());
+
+        SanPham spNgungBan = sanPhamRepository.saveAndFlush(SanPham.builder()
+                .maSanPham("SPSTOP-" + suffix)
+                .tenSanPham("Sản Phẩm Ngưng Bán " + suffix)
+                .duongDanSlug("sp-ngung-" + suffix.toLowerCase())
+                .maDanhMucId(dmCon.getId())
+                .giaCoBan(new BigDecimal("300000"))
+                .chatLieu("Cotton")
+                .formDang("Regular")
+                .moTaChiTiet("Đã ngừng kinh doanh")
+                .kichHoat(false)
+                .build());
+
+        bienTheRepository.saveAndFlush(BienTheSanPham.builder()
+                .maSanPhamId(spNgungBan.getId())
+                .maMauSacId(mau1.getId())
+                .maKichThuocId(size1.getId())
+                .maSku("SKU-STOP-" + suffix)
+                .maVachBarcode("BC-STOP-" + suffix)
+                .giaBan(new BigDecimal("300000"))
+                .giaGoc(new BigDecimal("180000"))
+                .soLuong(5)
+                .kichHoat(true)
+                .build());
+
+        // 1. Màn hình /admin/nhap-hang/tao-phieu có đủ metadata bộ lọc và modal chọn sản phẩm
+        mockMvc.perform(get("/admin/nhap-hang/tao-phieu"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc"))
+                .andExpect(content().string(containsString("modalChonSanPhamNhap")));
+
+        // 2. Lọc theo danh mục CHA -> tự gom biến thể thuộc danh mục CON, loại bỏ SP ngừng bán
+        mockMvc.perform(get("/admin/nhap-hang/api/tim-kiem-bien-the")
+                        .param("maDanhMucId", String.valueOf(dmCha.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].maSku").value(btHetHang.getMaSku()))
+                .andExpect(jsonPath("$[0].giaNhapGoiY").value(220000))
+                .andExpect(jsonPath("$[1].maSku").value(btConHang.getMaSku()));
+
+        // 3. Tìm kiếm không dấu tiếng Việt ("ao khoac gio the thao")
+        mockMvc.perform(get("/admin/nhap-hang/api/tim-kiem-bien-the")
+                        .param("q", "ao khoac gio the thao " + suffix))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // 4. Lọc kết hợp Màu sắc + Kích thước + Tình trạng HẾT HÀNG (vẫn chọn được để nhập thêm)
+        mockMvc.perform(get("/admin/nhap-hang/api/tim-kiem-bien-the")
+                        .param("maDanhMucId", String.valueOf(dmCon.getId()))
+                        .param("maMauSacId", String.valueOf(mau1.getId()))
+                        .param("maKichThuocId", String.valueOf(size1.getId()))
+                        .param("tonKho", "HET_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bienTheId").value(btHetHang.getId()));
+
+        // 5. Lọc tình trạng CÒN HÀNG trong danh mục cha -> chỉ ra btConHang
+        mockMvc.perform(get("/admin/nhap-hang/api/tim-kiem-bien-the")
+                        .param("maDanhMucId", String.valueOf(dmCha.getId()))
+                        .param("tonKho", "CON_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bienTheId").value(btConHang.getId()));
     }
 }

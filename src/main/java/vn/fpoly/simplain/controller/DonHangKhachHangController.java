@@ -16,6 +16,7 @@ import vn.fpoly.simplain.dto.DonHangKhachHangDto;
 import vn.fpoly.simplain.dto.HuyDonHangRequest;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.entity.DonHang;
+import vn.fpoly.simplain.entity.PhuongThucThanhToan;
 import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.PhuongThucThanhToanRepository;
 import vn.fpoly.simplain.service.DonHangService;
@@ -24,6 +25,7 @@ import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.SanPhamYeuThichService;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 
@@ -74,6 +76,18 @@ public class DonHangKhachHangController {
             if (page < 0) page = 0;
             if (size <= 0) size = 10;
 
+            List<PhuongThucThanhToan> dsPhuongThucKichHoat = phuongThucThanhToanRepository.findByKichHoatTrueOrderByIdAsc();
+            String maPhuongThucHopLe = null;
+            if (maPhuongThuc != null && !maPhuongThuc.isBlank()) {
+                String maTrim = maPhuongThuc.trim();
+                maPhuongThucHopLe = dsPhuongThucKichHoat.stream()
+                        .map(PhuongThucThanhToan::getMaPhuongThuc)
+                        .filter(Objects::nonNull)
+                        .filter(ma -> ma.equalsIgnoreCase(maTrim))
+                        .findFirst()
+                        .orElse(null);
+            }
+
             Page<DonHangKhachHangDto> pageResult = donHangService.layDanhSachDonHangCuaKhachHang(
                     thongTin.getId(),
                     thongTin.getSoDienThoai(),
@@ -81,7 +95,7 @@ public class DonHangKhachHangController {
                     tuKhoa,
                     minGia,
                     maxGia,
-                    maPhuongThuc,
+                    maPhuongThucHopLe,
                     PageRequest.of(page, size)
             );
 
@@ -97,8 +111,8 @@ public class DonHangKhachHangController {
             model.addAttribute("tuKhoaHienTai", tuKhoa != null ? tuKhoa : "");
             model.addAttribute("minGiaHienTai", minGia);
             model.addAttribute("maxGiaHienTai", maxGia);
-            model.addAttribute("maPhuongThucHienTai", maPhuongThuc != null ? maPhuongThuc : "");
-            model.addAttribute("dsPhuongThuc", phuongThucThanhToanRepository.findAll());
+            model.addAttribute("maPhuongThucHienTai", maPhuongThucHopLe != null ? maPhuongThucHopLe : "");
+            model.addAttribute("dsPhuongThuc", dsPhuongThucKichHoat);
             model.addAttribute("currentPage", page);
             model.addAttribute("pageSize", size);
             model.addAttribute("totalPages", pageResult.getTotalPages());

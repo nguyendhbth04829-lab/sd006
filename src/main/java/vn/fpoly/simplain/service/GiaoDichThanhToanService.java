@@ -12,8 +12,10 @@ import vn.fpoly.simplain.dto.PaymentUrlResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 import vn.fpoly.simplain.service.payment.MoMoService;
+import vn.fpoly.simplain.service.payment.ShopeePayService;
 import vn.fpoly.simplain.service.payment.VNPayService;
 import vn.fpoly.simplain.service.payment.ZaloPayService;
+import vn.fpoly.simplain.util.CryptoUtils;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -44,9 +46,13 @@ public class GiaoDichThanhToanService {
     private final VNPayService vnPayService;
     private final MoMoService moMoService;
     private final ZaloPayService zaloPayService;
+    private final ShopeePayService shopeePayService;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @org.springframework.beans.factory.annotation.Value("${simplain.sepay.api-key:SIMPLAIN_SEPAY_2026}")
+    private String sepayApiKey;
 
     /**
      * Tạo hoặc lấy giao dịch thanh toán khởi tạo cho đơn hàng (US20 - Tiêu chí 3).
@@ -119,12 +125,18 @@ public class GiaoDichThanhToanService {
                 giaoDichRepository.save(giaoDich);
             }
             return zaloRes;
+        } else if (maPt.contains("SHOPEE") || "SHOPEEPAY".equalsIgnoreCase(pttt.getLoaiCong())) {
+            String returnUrl = baseUrl + "/thanh-toan/shopeepay-return";
+            return shopeePayService.taoUrlThanhToan(donHang, giaoDich.getMaGiaoDichNoiBo(), ipAddress, returnUrl, pttt);
         } else {
-            // Chuyển khoản VietQR hoặc COD
-            String bankBin = "970422"; // Mặc định MB Bank
-            String bankAccount = "0988888888";
-            String accountName = "SIMPLAIN STORE";
+            // Chuyển khoản VietQR / QR Pay (mặc định VietinBank)
+            String bankBin = "970415";
+            String bankName = "VietinBank";
+            String bankAccount = "106886470388";
+            String accountName = "DO HUU BAO NGUYEN";
+            String branch = "CN TP HA NOI - HOI SO";
             String transferSyntax = "DH " + donHang.getMaDonHang();
+            String backupQrUrl = "/uploads/qr-vietinbank-shop.jpg";
 
             if (pttt.getCauHinh() != null && !pttt.getCauHinh().isBlank()) {
                 try {
@@ -132,14 +144,23 @@ public class GiaoDichThanhToanService {
                     if (json.has("maNganHang") && !json.get("maNganHang").asText().isBlank()) {
                         bankBin = json.get("maNganHang").asText().trim();
                     }
+                    if (json.has("tenNganHang") && !json.get("tenNganHang").asText().isBlank()) {
+                        bankName = json.get("tenNganHang").asText().trim();
+                    }
                     if (json.has("soTaiKhoan") && !json.get("soTaiKhoan").asText().isBlank()) {
                         bankAccount = json.get("soTaiKhoan").asText().trim();
                     }
                     if (json.has("tenChuTaiKhoan") && !json.get("tenChuTaiKhoan").asText().isBlank()) {
                         accountName = json.get("tenChuTaiKhoan").asText().trim();
                     }
+                    if (json.has("chiNhanh") && !json.get("chiNhanh").asText().isBlank()) {
+                        branch = json.get("chiNhanh").asText().trim();
+                    }
                     if (json.has("cuPhapChuyenKhoan") && !json.get("cuPhapChuyenKhoan").asText().isBlank()) {
                         transferSyntax = json.get("cuPhapChuyenKhoan").asText().replace("{maDonHang}", donHang.getMaDonHang()).trim();
+                    }
+                    if (json.has("qrCodeUrl") && !json.get("qrCodeUrl").asText().isBlank()) {
+                        backupQrUrl = json.get("qrCodeUrl").asText().trim();
                     }
                 } catch (Exception e) {
                     log.warn("Không thể giải mã cấu hình VietQR từ database: {}", e.getMessage());
@@ -149,13 +170,19 @@ public class GiaoDichThanhToanService {
             String encodedAccountName = java.net.URLEncoder.encode(accountName, java.nio.charset.StandardCharsets.UTF_8);
             String encodedSyntax = java.net.URLEncoder.encode(transferSyntax, java.nio.charset.StandardCharsets.UTF_8);
 
-            String qrUrl = "https://img.vietqr.io/image/" + bankBin + "-" + bankAccount + "-compact2.png"
-                    + "?amount=" + donHang.getTongThanhToan().longValue()
+            long amountVal = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan().longValue() : 0L;
+            String qrUrl = "https://img.vietqr.io/image/" + bankBin + "-" + bankAccount + "-qr_only.png"
+                    + "?amount=" + amountVal
                     + "&addInfo=" + encodedSyntax
                     + "&accountName=" + encodedAccountName;
 
+            String sandboxGatewayUrl = "/thanh-toan/qrpay-gateway?txnRef="
+                    + java.net.URLEncoder.encode(giaoDich.getMaGiaoDichNoiBo(), java.nio.charset.StandardCharsets.UTF_8)
+                    + "&amount=" + amountVal
+                    + "&maDonHang=" + java.net.URLEncoder.encode(donHang.getMaDonHang(), java.nio.charset.StandardCharsets.UTF_8);
+
             return PaymentUrlResponse.builder()
-                    .paymentUrl(baseUrl + "/thanh-toan/thanh-cong/" + donHang.getMaDonHang())
+                    .paymentUrl(sandboxGatewayUrl)
                     .qrCodeUrl(qrUrl)
                     .maDonHang(donHang.getMaDonHang())
                     .maGiaoDichNoiBo(giaoDich.getMaGiaoDichNoiBo())
@@ -165,6 +192,12 @@ public class GiaoDichThanhToanService {
                     .loaiCong("VIETQR")
                     .noiDungChuyenKhoan(transferSyntax)
                     .tenDonViThuHuong(accountName)
+                    .sandboxGatewayUrl(sandboxGatewayUrl)
+                    .maNganHang(bankBin)
+                    .tenNganHang(bankName)
+                    .soTaiKhoan(bankAccount)
+                    .chiNhanh(branch)
+                    .anhQrDuPhong(backupQrUrl)
                     .thoiGianHetHanPhut(15)
                     .build();
         }
@@ -234,6 +267,35 @@ public class GiaoDichThanhToanService {
                             .map(GiaoDichThanhToan::getMaGiaoDichCong)
                             .orElse(donHang.getMaDonHang());
             return zaloPayService.taoUrlReturnHopLe(donHang, appTransId, pttt, baseUrl + "/thanh-toan/zalopay-return", thanhCong);
+        } else if ("SHOPEEPAY".equals(congChuan)) {
+            String orderId = (maGiaoDich != null && !maGiaoDich.isBlank())
+                    ? maGiaoDich
+                    : giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHang.getId())
+                            .map(GiaoDichThanhToan::getMaGiaoDichNoiBo)
+                            .orElse(donHang.getMaDonHang());
+            return shopeePayService.taoUrlReturnHopLe(donHang, orderId, pttt, baseUrl + "/thanh-toan/shopeepay-return", thanhCong);
+        } else if ("VIETQR".equals(congChuan) || "QR_PAY".equals(congChuan) || "QRPAY".equals(congChuan)) {
+            String txnRef = (maGiaoDich != null && !maGiaoDich.isBlank())
+                    ? maGiaoDich
+                    : giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHang.getId())
+                            .map(GiaoDichThanhToan::getMaGiaoDichNoiBo)
+                            .orElse(donHang.getMaDonHang());
+            String amount = String.valueOf((donHang.getTongThanhToan() != null ? donHang.getTongThanhToan() : BigDecimal.ZERO).longValue());
+            String transId = "QRPAY_" + (System.currentTimeMillis() % 1000000000L);
+            String resultCode = thanhCong ? "0" : "1006";
+            String responseTime = String.valueOf(System.currentTimeMillis());
+            String rawData = txnRef + "|" + donHang.getMaDonHang() + "|" + amount + "|" + transId + "|" + resultCode + "|" + responseTime;
+            String signature = CryptoUtils.hmacSHA256(layQrPaySecret(), rawData);
+            String message = thanhCong ? "Xác nhận chuyển khoản QR Pay thành công." : "Khách hàng đã hủy giao dịch QR Pay.";
+            return baseUrl + "/thanh-toan/qrpay-return"
+                    + "?txnRef=" + java.net.URLEncoder.encode(txnRef, java.nio.charset.StandardCharsets.UTF_8)
+                    + "&maDonHang=" + java.net.URLEncoder.encode(donHang.getMaDonHang(), java.nio.charset.StandardCharsets.UTF_8)
+                    + "&amount=" + amount
+                    + "&transId=" + java.net.URLEncoder.encode(transId, java.nio.charset.StandardCharsets.UTF_8)
+                    + "&resultCode=" + resultCode
+                    + "&message=" + java.net.URLEncoder.encode(message, java.nio.charset.StandardCharsets.UTF_8)
+                    + "&responseTime=" + responseTime
+                    + "&signature=" + signature;
         }
         throw new IllegalArgumentException("Cổng thanh toán không hợp lệ: " + cong);
     }
@@ -794,6 +856,202 @@ public class GiaoDichThanhToanService {
     }
 
     /**
+     * Xử lý Webhook IPN từ Ví ShopeePay.
+     */
+    @Transactional
+    public Map<String, Object> xuLyIpnShopeePay(Map<String, String> params) {
+        Map<String, Object> response = new HashMap<>();
+        if (params == null || params.isEmpty()) {
+            response.put("errcode", 400);
+            response.put("message", "Missing parameters");
+            return response;
+        }
+
+        String orderId = params.get("orderId");
+        String maDonHangParam = params.get("maDonHang");
+        String resultCode = params.get("resultCode");
+        String transId = params.get("transId");
+        String amountStr = params.get("amount");
+
+        if (orderId == null || resultCode == null) {
+            response.put("errcode", 400);
+            response.put("message", "Missing required parameters");
+            return response;
+        }
+
+        GiaoDichThanhToan giaoDich = giaoDichRepository.findByMaGiaoDichNoiBo(orderId).orElse(null);
+        DonHang donHang = (giaoDich != null) ? giaoDich.getDonHang() : null;
+        if (donHang == null && maDonHangParam != null && !maDonHangParam.isBlank()) {
+            donHang = donHangRepository.findByMaDonHang(maDonHangParam).orElse(null);
+            if (donHang != null) {
+                giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHang.getId()).orElse(null);
+            }
+        }
+        if (donHang == null) {
+            response.put("errcode", 404);
+            response.put("message", "Order not found");
+            return response;
+        }
+
+        String secretKey = laySecretKeyShopeePay(donHang.getPhuongThucThanhToan());
+        if (!shopeePayService.xacThucChuKy(params, secretKey)) {
+            log.error("ShopeePay IPN: Sai chữ ký HMAC-SHA256 cho đơn #{}", donHang.getMaDonHang());
+            response.put("errcode", 403);
+            response.put("message", "Invalid signature");
+            return response;
+        }
+
+        if (amountStr == null || amountStr.isBlank()) {
+            response.put("errcode", 400);
+            response.put("message", "Missing amount");
+            return response;
+        }
+        try {
+            BigDecimal spAmount = new BigDecimal(amountStr.trim());
+            if (donHang.getTongThanhToan() == null || donHang.getTongThanhToan().compareTo(spAmount) != 0) {
+                log.warn("ShopeePay IPN: Số tiền không khớp cho đơn #{}! Đơn: {}, ShopeePay: {}",
+                        donHang.getMaDonHang(), donHang.getTongThanhToan(), spAmount);
+                response.put("errcode", 400);
+                response.put("message", "Invalid amount");
+                return response;
+            }
+        } catch (NumberFormatException ex) {
+            response.put("errcode", 400);
+            response.put("message", "Invalid amount format");
+            return response;
+        }
+
+        if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai()) && donHang.isDaThanhToan()) {
+            response.put("errcode", 0);
+            response.put("message", "Order already processed");
+            return response;
+        }
+
+        boolean isSuccess = "0".equals(resultCode);
+        if (isSuccess && !donHangCoTheXacNhanThanhToan(donHang)) {
+            response.put("errcode", 409);
+            response.put("message", "Order state does not allow payment confirmation");
+            return response;
+        }
+
+        if (giaoDich != null) {
+            giaoDich.setMaGiaoDichCong(transId);
+            giaoDich.setTrangThai(isSuccess ? TRANG_THAI_THANH_CONG : TRANG_THAI_THAT_BAI);
+            try {
+                giaoDich.setDuLieuPhanHoi(objectMapper.writeValueAsString(params));
+            } catch (Exception ignored) {
+            }
+            giaoDichRepository.save(giaoDich);
+        }
+
+        if (isSuccess) {
+            xacNhanDonHangDaThanhToan(donHang);
+            log.info("ShopeePay IPN: Xác nhận thanh toán thành công đơn #{}, số tiền {}đ",
+                    donHang.getMaDonHang(), donHang.getTongThanhToan());
+        }
+
+        response.put("errcode", 0);
+        response.put("message", "Success");
+        return response;
+    }
+
+    /**
+     * Xử lý Return URL từ Ví ShopeePay: Xác thực chữ ký HMAC-SHA256 và đối chiếu số tiền.
+     */
+    @Transactional
+    public boolean xuLyReturnShopeePay(Map<String, String> params) {
+        if (params == null || params.isEmpty()) {
+            return false;
+        }
+        String resultCode = params.get("resultCode");
+        if (!"0".equals(resultCode)) {
+            return false;
+        }
+        Map<String, Object> ipnResult = xuLyIpnShopeePay(params);
+        return Integer.valueOf(0).equals(ipnResult.get("errcode"));
+    }
+
+    /**
+     * Xử lý Return URL từ cổng QR Pay (VietQR Sandbox nội bộ): Xác thực chữ ký HMAC-SHA256 và số tiền.
+     */
+    @Transactional
+    public boolean xuLyReturnQrPay(Map<String, String> params) {
+        if (params == null || params.isEmpty()) {
+            return false;
+        }
+        String txnRef = params.get("txnRef");
+        String maDonHangParam = params.get("maDonHang");
+        String amountStr = params.get("amount");
+        String transId = params.get("transId");
+        String resultCode = params.get("resultCode");
+        String responseTime = params.get("responseTime");
+        String signature = params.get("signature");
+
+        if (txnRef == null || resultCode == null || signature == null || signature.isBlank()) {
+            return false;
+        }
+
+        GiaoDichThanhToan giaoDich = giaoDichRepository.findByMaGiaoDichNoiBo(txnRef).orElse(null);
+        DonHang donHang = (giaoDich != null) ? giaoDich.getDonHang() : null;
+        if (donHang == null && maDonHangParam != null && !maDonHangParam.isBlank()) {
+            donHang = donHangRepository.findByMaDonHang(maDonHangParam).orElse(null);
+            if (donHang != null) {
+                giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHang.getId()).orElse(null);
+            }
+        }
+        if (donHang == null) {
+            return false;
+        }
+
+        String rawData = txnRef + "|" + donHang.getMaDonHang() + "|" + (amountStr != null ? amountStr : "")
+                + "|" + (transId != null ? transId : "") + "|" + resultCode + "|" + (responseTime != null ? responseTime : "");
+        String expectedSig = CryptoUtils.hmacSHA256(layQrPaySecret(), rawData);
+        if (!expectedSig.equalsIgnoreCase(signature)) {
+            log.error("QR Pay Return: Chữ ký không hợp lệ cho đơn #{}", donHang.getMaDonHang());
+            return false;
+        }
+
+        if (amountStr == null || amountStr.isBlank()) {
+            return false;
+        }
+        try {
+            BigDecimal qrAmount = new BigDecimal(amountStr.trim());
+            if (donHang.getTongThanhToan() == null || donHang.getTongThanhToan().compareTo(qrAmount) != 0) {
+                log.warn("QR Pay Return: Số tiền không khớp cho đơn #{}! Đơn: {}, QR Pay: {}",
+                        donHang.getMaDonHang(), donHang.getTongThanhToan(), qrAmount);
+                return false;
+            }
+        } catch (NumberFormatException ex) {
+            return false;
+        }
+
+        boolean isSuccess = "0".equals(resultCode);
+        if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai()) && donHang.isDaThanhToan()) {
+            return isSuccess;
+        }
+        if (isSuccess && !donHangCoTheXacNhanThanhToan(donHang)) {
+            return false;
+        }
+
+        if (giaoDich != null) {
+            giaoDich.setMaGiaoDichCong(transId != null && !transId.isBlank() ? transId : "QRPAY_" + System.currentTimeMillis());
+            giaoDich.setTrangThai(isSuccess ? TRANG_THAI_THANH_CONG : TRANG_THAI_THAT_BAI);
+            try {
+                giaoDich.setDuLieuPhanHoi(objectMapper.writeValueAsString(params));
+            } catch (Exception ignored) {
+            }
+            giaoDichRepository.save(giaoDich);
+        }
+
+        if (isSuccess) {
+            xacNhanDonHangDaThanhToan(donHang);
+            log.info("QR Pay Return: Xác nhận thanh toán thành công đơn #{}, số tiền {}đ",
+                    donHang.getMaDonHang(), donHang.getTongThanhToan());
+        }
+        return isSuccess;
+    }
+
+    /**
      * Giả lập Quét QR Thanh toán Thành công (Chỉ dùng trong môi trường kiểm thử/sandbox khi được bật cấu hình) (US20).
      */
     @Transactional
@@ -862,6 +1120,131 @@ public class GiaoDichThanhToanService {
                 .orElse(TRANG_THAI_CHO);
     }
 
+    /**
+     * Xử lý Webhook biến động số dư từ SePay cho luồng Chuyển khoản VietQR.
+     */
+    @Transactional
+    public Map<String, Object> xuLyWebhookSePay(String authorization, Map<String, Object> payload) {
+        Map<String, Object> resp = new HashMap<>();
+        String expectedKey = sepayApiKey != null ? sepayApiKey.trim() : "";
+        if (!expectedKey.isEmpty()) {
+            String auth = authorization != null ? authorization.trim() : "";
+            String token = "";
+            if (auth.regionMatches(true, 0, "Apikey ", 0, 7)) {
+                token = auth.substring(7).trim();
+            } else if (auth.regionMatches(true, 0, "Bearer ", 0, 7)) {
+                token = auth.substring(7).trim();
+            }
+            if (!expectedKey.equals(token)) {
+                throw new SecurityException("API Key SePay không hợp lệ!");
+            }
+        }
+
+        if (payload == null || !"in".equalsIgnoreCase(String.valueOf(payload.get("transferType")))) {
+            resp.put("success", true);
+            resp.put("message", "Bỏ qua giao dịch không phải tiền vào");
+            return resp;
+        }
+
+        String noiDung = payload.get("content") != null ? payload.get("content").toString() : "";
+        if (noiDung.isBlank() && payload.get("code") != null) {
+            noiDung = payload.get("code").toString();
+        }
+        java.util.regex.Matcher matcher = java.util.regex.Pattern
+                .compile("(DH[0-9]+|DH[0-9A-Z_]{2,})", java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(noiDung);
+        DonHang donHang = null;
+        String maDonHang = null;
+        while (matcher.find()) {
+            String candidate = matcher.group(1).toUpperCase();
+            Optional<DonHang> opt = donHangRepository.findByMaDonHang(candidate);
+            if (opt.isPresent()) {
+                donHang = opt.get();
+                maDonHang = donHang.getMaDonHang();
+                break;
+            }
+        }
+        if (donHang == null) {
+            resp.put("success", true);
+            resp.put("message", "Không tìm thấy đơn hàng phù hợp trong nội dung chuyển khoản");
+            return resp;
+        }
+        if (donHang.isDaThanhToan()) {
+            resp.put("success", true);
+            resp.put("maDonHang", maDonHang);
+            resp.put("message", "Đơn hàng đã thanh toán trước đó");
+            return resp;
+        }
+
+        BigDecimal transferAmount = BigDecimal.ZERO;
+        Object amtObj = payload.get("transferAmount");
+        if (amtObj != null) {
+            try {
+                transferAmount = new BigDecimal(amtObj.toString().trim());
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        BigDecimal canThanhToan = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan() : BigDecimal.ZERO;
+        if (transferAmount.compareTo(canThanhToan) < 0) {
+            log.warn("SePay Webhook: Số tiền chuyển khoản chưa đủ cho đơn #{}! Nhận: {}, Cần: {}",
+                    maDonHang, transferAmount, canThanhToan);
+            resp.put("success", true);
+            resp.put("maDonHang", maDonHang);
+            resp.put("message", "Số tiền chuyển khoản chưa đủ");
+            return resp;
+        }
+
+        PhuongThucThanhToan pttt = donHang.getPhuongThucThanhToan();
+        if (pttt == null) {
+            pttt = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
+                    .orElseGet(() -> phuongThucThanhToanRepository.findAll().stream().findFirst().orElse(null));
+        }
+        final DonHang donHangTarget = donHang;
+        final String maDonTarget = maDonHang;
+        final PhuongThucThanhToan ptttDung = pttt;
+        final BigDecimal soTienNhan = transferAmount;
+
+        GiaoDichThanhToan giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHangTarget.getId())
+                .orElseGet(() -> GiaoDichThanhToan.builder()
+                        .donHang(donHangTarget)
+                        .phuongThucThanhToan(ptttDung)
+                        .maGiaoDichNoiBo("SEPAY_" + maDonTarget + "_" + System.currentTimeMillis())
+                        .soTien(soTienNhan)
+                        .ngayTao(LocalDateTime.now())
+                        .build());
+
+        Object refObj = payload.get("referenceCode");
+        String maCong = (refObj != null && !refObj.toString().isBlank())
+                ? refObj.toString().trim()
+                : ("SEPAY_" + String.valueOf(payload.get("id")));
+        giaoDich.setMaGiaoDichCong(maCong);
+        giaoDich.setSoTien(transferAmount);
+        giaoDich.setTrangThai(TRANG_THAI_THANH_CONG);
+        try {
+            giaoDich.setDuLieuPhanHoi(objectMapper.writeValueAsString(payload));
+        } catch (Exception e) {
+            giaoDich.setDuLieuPhanHoi(payload.toString());
+        }
+        giaoDichRepository.save(giaoDich);
+
+        if (donHangCoTheXacNhanThanhToan(donHang)) {
+            TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
+                    .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
+            if (ttDangXuLy != null) {
+                donHang.setTrangThaiDonHang(ttDangXuLy);
+                donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+                donHang.setNgayThanhToan(LocalDateTime.now());
+                donHangRepository.save(donHang);
+            }
+            log.info("SePay Webhook: Xác nhận thanh toán thành công đơn #{}, số tiền {}đ", maDonHang, transferAmount);
+        }
+
+        resp.put("success", true);
+        resp.put("maDonHang", maDonHang);
+        resp.put("message", "Xác nhận thanh toán SePay thành công");
+        return resp;
+    }
+
     // ===================================
     // HÀM TIỆN ÍCH HỖ TRỢ NỘI BỘ
     // ===================================
@@ -882,7 +1265,8 @@ public class GiaoDichThanhToanService {
             String loaiCong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
             boolean laTrucTuyen = Boolean.TRUE.equals(pt.getLaTrucTuyen())
                     || "VNPAY".equals(loaiCong) || "MOMO".equals(loaiCong)
-                    || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong);
+                    || "ZALOPAY".equals(loaiCong) || "VIETQR".equals(loaiCong)
+                    || "SHOPEEPAY".equals(loaiCong) || "QR_PAY".equals(loaiCong);
             if (laTrucTuyen && !"COD".equals(maPt) && !"TIEN_MAT".equals(maPt) && !"TAI_QUAY".equals(maPt)) {
                 if (!donHang.getNgayTao().plusMinutes(QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT).isAfter(LocalDateTime.now())) {
                     return false;
@@ -890,6 +1274,36 @@ public class GiaoDichThanhToanService {
             }
         }
         return true;
+    }
+
+    private void xacNhanDonHangDaThanhToan(DonHang donHang) {
+        TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
+        if (ttDangXuLy != null) {
+            donHang.setTrangThaiDonHang(ttDangXuLy);
+            donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+            donHang.setNgayThanhToan(LocalDateTime.now());
+            donHangRepository.save(donHang);
+        }
+    }
+
+    private String laySecretKeyShopeePay(PhuongThucThanhToan pttt) {
+        if (pttt != null && pttt.getCauHinh() != null && !pttt.getCauHinh().isBlank()) {
+            try {
+                com.fasterxml.jackson.databind.JsonNode json = objectMapper.readTree(pttt.getCauHinh());
+                if (json.has("secret_key") && !json.get("secret_key").asText().isBlank()) {
+                    return json.get("secret_key").asText().trim();
+                } else if (json.has("secretKey") && !json.get("secretKey").asText().isBlank()) {
+                    return json.get("secretKey").asText().trim();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        return ShopeePayService.SHOPEEPAY_DEFAULT_SECRET_KEY;
+    }
+
+    private String layQrPaySecret() {
+        return (sepayApiKey != null && !sepayApiKey.isBlank()) ? sepayApiKey.trim() : "SIMPLAIN_QRPAY_SECRET_2026";
     }
 
     private String laySecretKeyMoMo(PhuongThucThanhToan pttt) {

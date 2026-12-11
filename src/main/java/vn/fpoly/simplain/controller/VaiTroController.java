@@ -56,9 +56,12 @@ public class VaiTroController {
         // Lấy số lượng nhân viên và danh sách quyền đang sử dụng từng vai trò
         Map<Long, Long> soNhanVienMap = new HashMap<>();
         Map<Long, List<String>> quyenCuaCacVaiTroMap = new HashMap<>();
+        Map<Long, List<String>> quyenTrangHienThiMap = new HashMap<>();
         for (VaiTro vt : pageData.getContent()) {
             soNhanVienMap.put(vt.getId(), vaiTroService.demSoNhanVien(vt.getId()));
-            quyenCuaCacVaiTroMap.put(vt.getId(), vaiTroService.layDanhSachQuyenCuaVaiTro(vt.getId()));
+            List<String> raw = vaiTroService.layDanhSachQuyenCuaVaiTro(vt.getId());
+            quyenCuaCacVaiTroMap.put(vt.getId(), raw);
+            quyenTrangHienThiMap.put(vt.getId(), new java.util.ArrayList<>(ChucNangHeThong.chuanHoaQuyenHienThiTrang(raw)));
         }
 
         model.addAttribute("pageData", pageData);
@@ -66,7 +69,10 @@ public class VaiTroController {
         model.addAttribute("trangThai", trangThai);
         model.addAttribute("soNhanVienMap", soNhanVienMap);
         model.addAttribute("quyenCuaCacVaiTroMap", quyenCuaCacVaiTroMap);
-        model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhom());
+        model.addAttribute("quyenTrangHienThiMap", quyenTrangHienThiMap);
+        model.addAttribute("tenQuyenMap", ChucNangHeThong.layBanDoTenQuyen());
+        model.addAttribute("tongSoTrangHeThong", ChucNangHeThong.layTatCaMaQuyenTrang().size());
+        model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhomTrang());
 
         long tongVaiTro = vaiTroService.layTatCa().size();
         long soDangHoatDong = vaiTroService.layTatCa().stream().filter(v -> v.getTrangThai() != null && v.getTrangThai() == 1).count();
@@ -91,6 +97,8 @@ public class VaiTroController {
             VaiTro vaiTro = vaiTroService.layTheoId(id);
             long soNhanVien = vaiTroService.demSoNhanVien(id);
             List<String> danhSachQuyen = vaiTroService.layDanhSachQuyenCuaVaiTro(id);
+            List<String> quyenTrangHienThi = new java.util.ArrayList<>(ChucNangHeThong.chuanHoaQuyenHienThiTrang(danhSachQuyen));
+            boolean choPhepPhanQuyen = VaiTroService.laVaiTroChiDuocPhanQuyenChoNhanVien(vaiTro.getMaVaiTro());
 
             if (!model.containsAttribute("vaiTroRequest")) {
                 VaiTroRequest request = VaiTroRequest.builder()
@@ -99,15 +107,17 @@ public class VaiTroController {
                         .tenVaiTro(vaiTro.getTenVaiTro())
                         .moTa(vaiTro.getMoTa())
                         .trangThai(vaiTro.getTrangThai())
-                        .danhSachQuyen(danhSachQuyen)
+                        .danhSachQuyen(quyenTrangHienThi)
                         .build();
                 model.addAttribute("vaiTroRequest", request);
             }
 
             model.addAttribute("vaiTro", vaiTro);
             model.addAttribute("soNhanVien", soNhanVien);
-            model.addAttribute("danhSachQuyenHienTai", danhSachQuyen);
-            model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhom());
+            model.addAttribute("danhSachQuyenHienTai", quyenTrangHienThi);
+            model.addAttribute("choPhepPhanQuyen", choPhepPhanQuyen);
+            model.addAttribute("tongSoTrangHeThong", ChucNangHeThong.layTatCaMaQuyenTrang().size());
+            model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhomTrang());
             return "admin/vai-tro/view";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
@@ -145,25 +155,46 @@ public class VaiTroController {
     public String xuLySua(@PathVariable("id") Long id,
                           @Valid @ModelAttribute("vaiTroRequest") VaiTroRequest request,
                           BindingResult result,
+                          @RequestParam(name = "giuNguyenQuyen", defaultValue = "false") boolean giuNguyenQuyen,
                           RedirectAttributes redirectAttributes,
                           Model model) {
         if (result.hasErrors()) {
+            if (giuNguyenQuyen) {
+                String firstErr = result.getAllErrors().stream()
+                        .map(err -> err.getDefaultMessage())
+                        .filter(msg -> msg != null && !msg.isBlank())
+                        .findFirst()
+                        .orElse("Dữ liệu cập nhật vai trò chưa hợp lệ!");
+                redirectAttributes.addFlashAttribute("thongBaoLoi", firstErr);
+                redirectAttributes.addFlashAttribute("khongMoModalThem", true);
+                return "redirect:/admin/vai-tro/hien-thi";
+            }
             try {
                 VaiTro vaiTro = vaiTroService.layTheoId(id);
                 model.addAttribute("vaiTro", vaiTro);
                 model.addAttribute("soNhanVien", vaiTroService.demSoNhanVien(id));
-                model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhom());
+                model.addAttribute("choPhepPhanQuyen", VaiTroService.laVaiTroChiDuocPhanQuyenChoNhanVien(vaiTro.getMaVaiTro()));
+                model.addAttribute("tongSoTrangHeThong", ChucNangHeThong.layTatCaMaQuyenTrang().size());
+                model.addAttribute("chucNangNhomMap", ChucNangHeThong.layTheoNhomTrang());
             } catch (Exception ignored) {
             }
             return "admin/vai-tro/view";
         }
 
         try {
+            if (giuNguyenQuyen) {
+                List<String> quyenHienTai = vaiTroService.layDanhSachQuyenCuaVaiTro(id);
+                request.setDanhSachQuyen(quyenHienTai);
+            }
             vaiTroService.sua(id, request);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Cập nhật vai trò thành công!");
             return "redirect:/admin/vai-tro/hien-thi";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+            if (giuNguyenQuyen) {
+                redirectAttributes.addFlashAttribute("khongMoModalThem", true);
+                return "redirect:/admin/vai-tro/hien-thi";
+            }
             return "redirect:/admin/vai-tro/view/" + id;
         }
     }

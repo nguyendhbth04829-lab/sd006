@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import vn.fpoly.simplain.entity.BoSuuTap;
+import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.service.BoSuuTapService;
-import vn.fpoly.simplain.service.BoSuuTapService.SanPhamTomTat;
 import vn.fpoly.simplain.service.DanhMucService;
 
 import java.util.List;
@@ -102,10 +102,10 @@ public class BoSuuTapController {
             BoSuuTap bst = boSuuTapService.layTheoId(id);
             model.addAttribute("boSuuTap", bst);
 
-            List<SanPhamTomTat> sanPhamTrongBST = boSuuTapService.layDanhSachSanPhamTrongBST(id);
+            List<SanPham> sanPhamTrongBST = boSuuTapService.layDanhSachSanPhamTrongBST(id);
             model.addAttribute("danhSachSanPhamTrongBST", sanPhamTrongBST);
 
-            List<SanPhamTomTat> sanPhamKhaDung = boSuuTapService.layDanhSachSanPhamKhaDung(id, null, null);
+            List<SanPham> sanPhamKhaDung = boSuuTapService.layDanhSachSanPhamKhaDung(id, null, null);
             model.addAttribute("danhSachSanPhamKhaDung", sanPhamKhaDung);
 
             if (danhMucService != null) {

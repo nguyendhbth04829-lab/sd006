@@ -392,7 +392,7 @@ class DonHangKhachHangControllerTest {
         mockMvc.perform(get("/khach-hang/don-hang/" + maDh).cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/don-hang/chi-tiet"))
-                .andExpect(content().string(containsString("Mặt hàng đã đặt")))
+                .andExpect(content().string(containsString("Toàn bộ mặt hàng đã đặt")))
                 .andExpect(content().string(containsString("Áo Thun Polo Simplain")))
                 .andExpect(content().string(containsString("Quần Short Kaki Nam")))
                 .andExpect(content().string(containsString("2 loại sản phẩm")))
@@ -737,5 +737,87 @@ class DonHangKhachHangControllerTest {
         quanLyVanDonService.capNhatTrangThaiVanDon(dhLoss.getId(), CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("THAT_LAC_MOT_PHAN").chiTietBiMatIds(List.of(it2.getId())).build(), null);
         assertEquals(0, new BigDecimal("200000").compareTo(donHangRepository.findById(dhLoss.getId()).orElseThrow().getTongThanhToan()));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    @DisplayName("Chỉ cho phép lọc các phương thức thanh toán đang được Admin kích hoạt trên /khach-hang/don-hang")
+    void testLocPhuongThucThanhToan_ChiChoPhepDangKichHoat() throws Exception {
+        long ts = System.nanoTime();
+        String activeCode = "TEST_ON_" + ts;
+        String disabledCode = "TEST_OFF_" + ts;
+
+        PhuongThucThanhToan ptActive = phuongThucThanhToanRepository.save(PhuongThucThanhToan.builder()
+                .maPhuongThuc(activeCode)
+                .tenPhuongThuc("Cổng Kích Hoạt " + ts)
+                .kichHoat(true)
+                .laTrucTuyen(true)
+                .build());
+
+        PhuongThucThanhToan ptDisabled = phuongThucThanhToanRepository.save(PhuongThucThanhToan.builder()
+                .maPhuongThuc(disabledCode)
+                .tenPhuongThuc("Cổng Tạm Tắt " + ts)
+                .kichHoat(false)
+                .laTrucTuyen(true)
+                .build());
+
+        DonHang dhActive = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH_PT_ON_" + ts)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttChoXacNhan)
+                .phuongThucThanhToan(ptActive)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("300000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tienGiamGia(BigDecimal.ZERO)
+                .tienCoolcashDung(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("300000"))
+                .tenNguoiNhan(khachHangA.getHoTen())
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Cầu Giấy, Hà Nội")
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        DonHang dhDisabled = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH_PT_OFF_" + ts)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttChoXacNhan)
+                .phuongThucThanhToan(ptDisabled)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("300000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tienGiamGia(BigDecimal.ZERO)
+                .tienCoolcashDung(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("300000"))
+                .tenNguoiNhan(khachHangA.getHoTen())
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Cầu Giấy, Hà Nội")
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        // 1. Dropdown dsPhuongThuc chỉ chứa các phương thức đang kích hoạt, không chứa phương thức đã tắt
+        mockMvc.perform(get("/khach-hang/don-hang").cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("dsPhuongThuc", hasItem(hasProperty("maPhuongThuc", is(activeCode)))))
+                .andExpect(model().attribute("dsPhuongThuc", not(hasItem(hasProperty("maPhuongThuc", is(disabledCode))))))
+                .andExpect(model().attribute("dsPhuongThuc", everyItem(hasProperty("kichHoat", is(true)))));
+
+        // 2. Truyền mã phương thức đang bị tắt -> bị bỏ qua (maPhuongThucHienTai = "")
+        mockMvc.perform(get("/khach-hang/don-hang")
+                        .cookie(cookieKhachA)
+                        .param("maPhuongThuc", disabledCode))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("maPhuongThucHienTai", is("")))
+                .andExpect(model().attribute("totalElements", is(2L)));
+
+        // 3. Truyền mã phương thức đang kích hoạt -> lọc đúng các đơn thuộc phương thức đó
+        mockMvc.perform(get("/khach-hang/don-hang")
+                        .cookie(cookieKhachA)
+                        .param("maPhuongThuc", activeCode))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("maPhuongThucHienTai", is(activeCode)))
+                .andExpect(model().attribute("totalElements", is(1L)))
+                .andExpect(model().attribute("danhSachDonHang",
+                        hasProperty("content", contains(hasProperty("donHang", hasProperty("maDonHang", is(dhActive.getMaDonHang())))))));
     }
 }

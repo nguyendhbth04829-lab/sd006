@@ -42,4 +42,15 @@ public interface ChiTietFlashSaleRepository extends JpaRepository<ChiTietFlashSa
            "WHERE fs.kichHoat = true " +
            "AND fs.thoiGianBatDau <= :now AND fs.thoiGianKetThuc >= :now")
     List<ChiTietFlashSale> timTatCaChiTietFlashSaleDangApDung(@Param("now") java.time.LocalDateTime now);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE ChiTietFlashSale c SET c.soLuongDaBan = COALESCE(c.soLuongDaBan, 0) + :soLuong " +
+           "WHERE c.id = :id AND COALESCE(c.soLuongDaBan, 0) + :soLuong <= c.soLuongMoBan")
+    int tangSoLuongDaBanAtomic(@Param("id") Long id, @Param("soLuong") int soLuong);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE ChiTietFlashSale c " +
+           "SET c.soLuongDaBan = CASE WHEN COALESCE(c.soLuongDaBan, 0) >= :soLuong THEN COALESCE(c.soLuongDaBan, 0) - :soLuong ELSE 0 END " +
+           "WHERE c.id = :id")
+    int giamSoLuongDaBanAtomic(@Param("id") Long id, @Param("soLuong") int soLuong);
 }

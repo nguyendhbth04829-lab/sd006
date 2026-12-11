@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.entity.ChatLieu;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
+import vn.fpoly.simplain.repository.SanPhamRepository;
 
 import java.util.List;
 
@@ -19,13 +20,13 @@ import java.util.List;
 public class ChatLieuService {
 
     private final ChatLieuRepository chatLieuRepository;
-    private final SanPhamLienKetService sanPhamLienKetService;
+    private final SanPhamRepository sanPhamRepository;
 
     @Autowired
     public ChatLieuService(ChatLieuRepository chatLieuRepository,
-                           SanPhamLienKetService sanPhamLienKetService) {
+                           SanPhamRepository sanPhamRepository) {
         this.chatLieuRepository = chatLieuRepository;
-        this.sanPhamLienKetService = sanPhamLienKetService;
+        this.sanPhamRepository = sanPhamRepository;
     }
 
     @Transactional(readOnly = true)
@@ -33,7 +34,7 @@ public class ChatLieuService {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         Page<ChatLieu> page = chatLieuRepository.timKiemPhanTrang(tuKhoaChuan, kichHoat, pageable);
         page.getContent().forEach(cl -> {
-            cl.setSoSanPhamSuDung(sanPhamLienKetService.demTheoChatLieuId(cl.getId()));
+            cl.setSoSanPhamSuDung(sanPhamRepository.countByMaChatLieuId(cl.getId()));
         });
         return page;
     }
@@ -41,7 +42,7 @@ public class ChatLieuService {
     @Transactional(readOnly = true)
     public List<ChatLieu> layTatCa() {
         List<ChatLieu> list = chatLieuRepository.findAll(Sort.by("id").descending());
-        list.forEach(cl -> cl.setSoSanPhamSuDung(sanPhamLienKetService.demTheoChatLieuId(cl.getId())));
+        list.forEach(cl -> cl.setSoSanPhamSuDung(sanPhamRepository.countByMaChatLieuId(cl.getId())));
         return list;
     }
 
@@ -54,7 +55,7 @@ public class ChatLieuService {
     public ChatLieu layTheoId(Long id) {
         ChatLieu cl = chatLieuRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy chất liệu vải với ID: " + id));
-        cl.setSoSanPhamSuDung(sanPhamLienKetService.demTheoChatLieuId(cl.getId()));
+        cl.setSoSanPhamSuDung(sanPhamRepository.countByMaChatLieuId(cl.getId()));
         return cl;
     }
 
@@ -112,7 +113,7 @@ public class ChatLieuService {
     @Transactional
     public void xoa(Long id) {
         ChatLieu cl = layTheoId(id);
-        long soSanPham = sanPhamLienKetService.demTheoChatLieuId(id);
+        long soSanPham = sanPhamRepository.countByMaChatLieuId(id);
         if (soSanPham > 0) {
             throw new IllegalStateException("Không thể xóa chất liệu vải [" + cl.getTenChatLieu() + "] vì đang có " + soSanPham + " sản phẩm liên kết!");
         }

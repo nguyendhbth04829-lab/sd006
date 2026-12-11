@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Mã giảm giá (Voucher) | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202h">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -190,6 +190,18 @@
 
                             <!-- Hình thức giảm -->
                             <td class="py-3.5 px-2.5">
+                                <div class="mb-1">
+                                    <span th:if="${m.isVoucherVanChuyen()}"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                        <i class="fa-solid fa-truck-fast text-[10px]"></i>
+                                        <span>Freeship · Trừ phí vận chuyển</span>
+                                    </span>
+                                    <span th:unless="${m.isVoucherVanChuyen()}"
+                                          class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-blue-50 text-blue-700 border border-blue-200 whitespace-nowrap">
+                                        <i class="fa-solid fa-receipt text-[10px]"></i>
+                                        <span>Trừ tiền đơn hàng</span>
+                                    </span>
+                                </div>
                                 <div th:if="${m.loaiGiamGia == 'PERCENT'}" class="space-y-1">
                                     <span class="h-[22px] px-2 rounded bg-sky-100 text-sky-700 font-semibold text-xs inline-flex items-center whitespace-nowrap">
                                         <span th:text="${'Giảm ' + #numbers.formatDecimal(m.giaTriGiam, 0, 'POINT', 0, 'COMMA') + '%'}">Giảm 20%</span>

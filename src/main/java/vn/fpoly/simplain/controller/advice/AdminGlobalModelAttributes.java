@@ -96,7 +96,7 @@ public class AdminGlobalModelAttributes {
                     set.add(cn.getMaQuyen());
                 }
             } else if (user.getDanhSachQuyen() != null) {
-                set.addAll(user.getDanhSachQuyen());
+                set.addAll(ChucNangHeThong.moRongQuyenHieuLuc(user.getDanhSachQuyen()));
             }
         }
         return set;

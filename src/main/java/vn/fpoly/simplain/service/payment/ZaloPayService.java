@@ -156,10 +156,8 @@ public class ZaloPayService {
             }
         }
         if (qrCodeUrl == null || qrCodeUrl.isBlank()) {
-            qrCodeUrl = "https://img.vietqr.io/image/970422-0909000001-compact2.png"
-                    + "?amount=" + amount
-                    + "&addInfo=ZALOPAY%20DH%20" + donHang.getMaDonHang()
-                    + "&accountName=ZALOPAY%20SANDBOX";
+            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+                    + urlEncode("ZALOPAY|DH=" + donHang.getMaDonHang() + "|AMOUNT=" + amount);
         }
 
         log.info("Khởi tạo thanh toán ZaloPay thành công cho đơn [{}], AppTransId: {}, URL: {}",

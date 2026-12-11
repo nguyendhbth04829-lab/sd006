@@ -23,6 +23,8 @@ public class ChiTietNgayDoanhThuDto {
     private BigDecimal doanhThuPos;
     private BigDecimal tongDoanhThu;
     private BigDecimal tienGiamGia;
+    private BigDecimal giaVon;
+    private BigDecimal loiNhuanGop;
 
     public long getSoDonHang() {
         return soDon;

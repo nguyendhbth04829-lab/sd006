@@ -3,6 +3,7 @@ package vn.fpoly.simplain.repository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -51,6 +52,54 @@ public interface MaGiamGiaRepository extends JpaRepository<MaGiamGia, Long> {
             @Param("giaTriDonToiThieu") BigDecimal giaTriDonToiThieu,
             Pageable pageable
     );
+
+    /**
+     * Tìm kiếm và phân trang mã giảm giá dành cho Admin với bộ lọc trạng thái xử lý trực tiếp trên DB (không cắt trang trên RAM).
+     */
+    @Query("""
+        SELECT m FROM MaGiamGia m
+        WHERE (:tuKhoa IS NULL OR :tuKhoa = '' OR LOWER(m.maCode) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR LOWER(m.tenVoucher) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))
+          AND (:loaiGiamGia IS NULL OR :loaiGiamGia = '' OR m.loaiGiamGia = :loaiGiamGia)
+          AND (:giaTriDonToiThieu IS NULL OR m.giaTriDonToiThieu >= :giaTriDonToiThieu)
+          AND (
+              :trangThai IS NULL OR :trangThai = '' OR :trangThai = 'TAT_CA'
+              OR (:trangThai = 'TAM_NGUNG' AND m.kichHoat = false)
+              OR (:trangThai = 'DANG_DIEN_RA' AND m.kichHoat = true
+                  AND (m.ngayBatDau IS NULL OR m.ngayBatDau <= :now)
+                  AND (m.ngayKetThuc IS NULL OR m.ngayKetThuc >= :now)
+                  AND (m.tongSoLuong IS NULL OR COALESCE(m.soLuongDaDung, 0) < m.tongSoLuong)
+                  AND (m.nganSach IS NULL OR COALESCE(m.nganSachDaDung, 0) < m.nganSach))
+              OR (:trangThai = 'SAP_DIEN_RA' AND m.kichHoat = true AND m.ngayBatDau > :now)
+              OR (:trangThai = 'DA_KET_THUC' AND m.ngayKetThuc < :now)
+              OR (:trangThai = 'HET_LUOT' AND (
+                  (m.tongSoLuong IS NOT NULL AND COALESCE(m.soLuongDaDung, 0) >= m.tongSoLuong)
+                  OR (m.nganSach IS NOT NULL AND COALESCE(m.nganSachDaDung, 0) >= m.nganSach)
+              ))
+          )
+        ORDER BY m.id DESC
+    """)
+    Page<MaGiamGia> timKiemPhanTrangTheoTrangThai(
+            @Param("tuKhoa") String tuKhoa,
+            @Param("loaiGiamGia") String loaiGiamGia,
+            @Param("trangThai") String trangThai,
+            @Param("giaTriDonToiThieu") BigDecimal giaTriDonToiThieu,
+            @Param("now") LocalDateTime now,
+            Pageable pageable
+    );
+
+    /**
+     * Cộng lượt sử dụng và ngân sách đã dùng một cách nguyên tử, chặn vượt tổng số lượng và ngân sách tối đa.
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("""
+        UPDATE MaGiamGia m
+        SET m.soLuongDaDung = COALESCE(m.soLuongDaDung, 0) + 1,
+            m.nganSachDaDung = COALESCE(m.nganSachDaDung, 0) + :tienGiam
+        WHERE m.id = :id
+          AND (m.tongSoLuong IS NULL OR COALESCE(m.soLuongDaDung, 0) < m.tongSoLuong)
+          AND (m.nganSach IS NULL OR COALESCE(m.nganSachDaDung, 0) + :tienGiam <= m.nganSach)
+    """)
+    int tangLuotDungVaNganSachAtomic(@Param("id") Long id, @Param("tienGiam") BigDecimal tienGiam);
 
     /**
      * Đếm số voucher đang hoạt động trong khung giờ.

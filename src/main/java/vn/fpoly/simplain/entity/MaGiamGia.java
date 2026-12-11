@@ -51,6 +51,9 @@ public class MaGiamGia {
     @Column(name = "loai_giam_gia", nullable = false, length = 20)
     private String loaiGiamGia;
 
+    @Column(name = "pham_vi_ap_dung", length = 20)
+    private String phamViApDung; // DON_HANG (trừ tiền đơn hàng) hoặc VAN_CHUYEN (freeship trừ phí vận chuyển)
+
     @NotNull(message = "Giá trị giảm không được để trống")
     @DecimalMin(value = "0.01", message = "Giá trị giảm phải lớn hơn 0")
     @Column(name = "gia_tri_giam", precision = 18, scale = 2, nullable = false)
@@ -216,5 +219,9 @@ public class MaGiamGia {
         BigDecimal daChi = this.nganSachDaDung != null ? this.nganSachDaDung : BigDecimal.ZERO;
         BigDecimal pct = daChi.divide(this.nganSach, 4, RoundingMode.HALF_UP).multiply(BigDecimal.valueOf(100));
         return Math.min(pct.intValue(), 100);
+    }
+
+    public boolean isVoucherVanChuyen() {
+        return vn.fpoly.simplain.service.VoucherKhachHangService.laVoucherVanChuyen(this);
     }
 }

@@ -660,4 +660,85 @@ class PaymentIntegrationTest {
 
         assertEquals("DA_HUY", donHangRepository.findById(donQuaHan.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
     }
+
+    @Test
+    @DisplayName("TC12 - SePay Webhook (/api/payment/sepay-webhook) chặn sai API Key và tự xác nhận đơn khi đủ tiền")
+    void testXuLyWebhookSePay() throws Exception {
+        PhuongThucThanhToan ptttVietQr = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
+                .orElse(ptttVnpay);
+        donHangTest.setPhuongThucThanhToan(ptttVietQr);
+        donHangRepository.save(donHangTest);
+        giaoDichThanhToanService.khoiTaoGiaoDich(donHangTest, ptttVietQr);
+
+        String payload = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of(
+                "id", 987654,
+                "gateway", "MBBank",
+                "transferType", "in",
+                "transferAmount", 350000,
+                "content", "NGUYEN HA DUC TRI transfers " + donHangTest.getMaDonHang(),
+                "referenceCode", "FT_SEPAY_TEST_01"
+        ));
+
+        // 1. Sai API Key -> 401
+        mockMvc.perform(post("/api/payment/sepay-webhook")
+                        .header("Authorization", "Apikey SAI_KEY")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.success").value(false));
+
+        assertFalse(donHangRepository.findById(donHangTest.getId()).orElseThrow().isDaThanhToan());
+
+        // 2. Đúng API Key & đủ tiền -> 200 và đơn tự chuyển sang DA_THANH_TOAN (DANG_XU_LY)
+        mockMvc.perform(post("/api/payment/sepay-webhook")
+                        .header("Authorization", "Apikey SIMPLAIN_SEPAY_2026")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.maDonHang").value(donHangTest.getMaDonHang()));
+
+        DonHang updated = donHangRepository.findById(donHangTest.getId()).orElseThrow();
+        assertTrue(updated.isDaThanhToan());
+        assertEquals("DANG_XU_LY", updated.getTrangThaiDonHang().getMaTrangThai());
+
+        // 3. Nội dung chuyển khoản thực tế MBBank/MoMo bọc dấu '-' quanh mã đơn số DH... vẫn khớp đúng đơn
+        String maDonSo = "DH" + System.currentTimeMillis();
+        TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
+        DonHang donSo = donHangRepository.save(DonHang.builder()
+                .maDonHang(maDonSo)
+                .trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttVietQr)
+                .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("395000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("395000"))
+                .tenNguoiNhan("Khách SePay MB")
+                .soDienThoaiNhan("0912345678")
+                .diaChiGiaoHang("Hà Nội")
+                .ngayTao(LocalDateTime.now())
+                .build());
+        giaoDichThanhToanService.khoiTaoGiaoDich(donSo, ptttVietQr);
+
+        String mbPayload = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of(
+                "id", 106446072,
+                "gateway", "MBBank",
+                "transferType", "in",
+                "transferAmount", 395000,
+                "content", "161245572005-" + maDonSo + "-CHUYEN TIEN-OQCH000QRZ1N-MOMO161245572005MOMO",
+                "referenceCode", "FT26344626700479"
+        ));
+
+        mockMvc.perform(post("/api/payment/sepay-webhook")
+                        .header("Authorization", "Apikey SIMPLAIN_SEPAY_2026")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(mbPayload))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.success").value(true))
+                .andExpect(jsonPath("$.maDonHang").value(maDonSo));
+
+        assertTrue(donHangRepository.findById(donSo.getId()).orElseThrow().isDaThanhToan());
+    }
 }
