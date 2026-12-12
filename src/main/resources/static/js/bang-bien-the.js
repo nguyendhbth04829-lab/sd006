@@ -72,7 +72,7 @@
             theoMau[k].push(bt);
         });
         var html = '<div class="overflow-x-auto"><table class="bt-bang"><thead><tr>' +
-            '<th class="w-12"></th><th>SKU</th><th>Size</th><th class="w-36 text-right">Giá bán</th><th class="w-48">Mã vạch</th>' +
+            '<th class="w-12"></th><th>SKU</th><th>Size</th><th class="w-32 text-right">Giá bán</th><th class="w-44">Mã vạch</th>' +
             '<th class="text-right">Tồn kho</th><th class="text-right">Giá vốn</th><th class="text-center w-20">Đang bán</th></tr></thead><tbody>';
         nhom.forEach(function (dsMau) {
             var dau = dsMau[0];
@@ -91,7 +91,7 @@
                 var mauTon = t === 0 ? 'text-red-600' : (t <= NGUONG ? 'text-amber-700' : 'text-neutral-900');
                 html += '<tr data-bt="' + bt.id + '" class="' + (bt.kichHoat ? '' : 'tat') + '">' +
                     '<td><img src="' + esc(bt.anhDaiDienUrl) + '" alt="" loading="lazy" class="w-9 h-9 rounded object-cover bg-neutral-100"></td>' +
-                    '<td class="sp-mono text-xs text-neutral-700 whitespace-nowrap">' + esc(bt.maSku) + '</td>' +
+                    '<td class="sp-mono text-xs text-neutral-700"><span class="block truncate max-w-[200px]" title="' + esc(bt.maSku) + '">' + esc(bt.maSku) + '</span></td>' +
                     '<td class="font-medium">' + esc(bt.tenKichThuoc) + '</td>' +
                     '<td><input class="bt-o text-right tabular-nums" data-truong="giaBan" data-khong-dinh-dang inputmode="numeric" value="' + fmt(bt.giaBan) + '" aria-label="Giá bán ' + esc(bt.maSku) + '"></td>' +
                     '<td><input class="bt-o sp-mono text-xs" data-truong="maVachBarcode" value="' + esc(bt.maVachBarcode) + '" placeholder="—" aria-label="Mã vạch ' + esc(bt.maSku) + '"></td>' +

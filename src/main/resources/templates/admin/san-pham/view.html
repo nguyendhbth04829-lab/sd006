@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261212a">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261212e">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         body { font-family: 'Be Vietnam Pro', sans-serif; }
@@ -156,89 +156,6 @@
                 </div>
             </section>
 
-            <section class="ssp-panel" id="bien-the">
-                <header>
-                    <h2>Biến thể <span id="demBienThe" class="text-neutral-500 font-normal"></span></h2>
-                    <div class="flex items-center gap-2">
-                        <a th:href="@{/admin/nhap-hang/tao-phieu(sanPhamId=${spId})}" class="ssp-btn ssp-btn-phu ssp-btn-nho"><i class="fa-solid fa-truck-ramp-box text-neutral-500"></i>Nhập kho</a>
-                        <button type="button" id="nutMoThem" class="ssp-btn ssp-btn-phu ssp-btn-nho" aria-expanded="false" aria-controls="khuThem"><i class="fa-solid fa-plus text-neutral-500"></i>Thêm biến thể</button>
-                    </div>
-                </header>
-                <div class="ssp-body space-y-4">
-                    <div id="khuThem" class="hidden rounded-md border border-neutral-200 bg-[#FAFAF9] p-4 space-y-4">
-                        <div>
-                            <span class="ssp-label">Màu sắc</span>
-                            <div class="flex flex-wrap gap-2" id="chonMau">
-                                <button type="button" class="ssp-chip" aria-pressed="false" th:each="m : ${listMauSac}" th:attr="data-id=${m.id}">
-                                    <span class="ssp-swatch" th:style="'background:' + ${m.maMau}"></span><span th:text="${m.tenMau}">Đen</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div>
-                            <span class="ssp-label">Size</span>
-                            <div class="flex flex-wrap gap-2" id="chonSize">
-                                <button type="button" class="ssp-chip min-w-[48px] justify-center" aria-pressed="false" th:each="k : ${listKichThuoc}"
-                                        th:attr="data-id=${k.id}" th:text="${k.tenKichThuoc}">M</button>
-                            </div>
-                        </div>
-                        <div class="flex flex-wrap items-end gap-3">
-                            <div class="w-48">
-                                <label class="ssp-label" for="giaThem">Giá bán</label>
-                                <div class="relative">
-                                    <input id="giaThem" class="ssp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang autocomplete="off"
-                                           th:value="${sanPham.giaCoBan != null ? #numbers.formatDecimal(sanPham.giaCoBan, 0, 'POINT', 0, 'COMMA') : ''}">
-                                    <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
-                                </div>
-                            </div>
-                            <button type="button" id="nutTao" class="ssp-btn ssp-btn-chinh" disabled>Tạo biến thể</button>
-                            <span id="ghiChuThem" class="text-xs text-neutral-500 pb-2.5"></span>
-                        </div>
-                    </div>
-                    <div id="bangBienThe"></div>
-                </div>
-            </section>
-
-            <details class="ssp-panel" id="video" th:open="${videoSanPham != null}">
-                <summary class="flex items-center justify-between gap-3 px-5 py-3.5">
-                    <span class="text-sm font-semibold text-neutral-900">Video quảng cáo
-                        <span th:if="${videoSanPham != null}" class="ml-2 text-xs font-medium px-1.5 py-0.5 rounded"
-                              th:classappend="${videoSanPham.kichHoat == true} ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-600'"
-                              th:text="${videoSanPham.kichHoat == true} ? 'Đang hiển thị' : 'Đang ẩn'">Đang hiển thị</span>
-                    </span>
-                    <i class="fa-solid fa-chevron-down text-xs text-neutral-400 transition-transform"></i>
-                </summary>
-                <div class="ssp-body pt-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
-                    <div id="xemVideo" class="rounded-md overflow-hidden bg-neutral-900 aspect-video flex items-center justify-center text-sm text-neutral-400"
-                         th:attr="data-url=${videoSanPham != null ? videoSanPham.videoUrl : ''}">Chưa có video</div>
-                    <div class="space-y-3">
-                        <div>
-                            <label class="ssp-label" for="videoTieuDe">Tiêu đề</label>
-                            <input id="videoTieuDe" form="formVideo" name="tieuDe" class="ssp-input" maxlength="255" th:value="${videoSanPham != null ? videoSanPham.tieuDe : ''}">
-                        </div>
-                        <div>
-                            <label class="ssp-label" for="videoUrl">Link video<span class="tc">hoặc tải tệp bên dưới</span></label>
-                            <input id="videoUrl" form="formVideo" name="videoUrl" class="ssp-input text-[13px]" th:value="${videoSanPham != null ? videoSanPham.videoUrl : ''}" placeholder="https://youtube.com/…">
-                        </div>
-                        <input form="formVideo" type="file" name="fileVideo" accept="video/mp4,video/webm,video/quicktime,video/*" class="block w-full text-xs text-neutral-600 file:mr-3 file:h-8 file:px-3 file:rounded-md file:border file:border-neutral-300 file:bg-white file:text-xs file:font-medium">
-                        <div>
-                            <label class="ssp-label" for="videoMoTa">Mô tả<span class="tc">Tùy chọn</span></label>
-                            <textarea id="videoMoTa" form="formVideo" name="moTa" rows="2" class="ssp-input" th:text="${videoSanPham != null ? videoSanPham.moTa : ''}"></textarea>
-                        </div>
-                        <div class="flex items-center justify-between gap-3 flex-wrap pt-1">
-                            <label class="flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
-                                <span class="ssp-switch"><input form="formVideo" type="checkbox" name="kichHoat" value="true" th:checked="${videoSanPham == null or videoSanPham.kichHoat == true}"><span></span></span>
-                                Hiển thị trên cửa hàng
-                            </label>
-                            <div class="flex items-center gap-2">
-                                <a th:if="${videoSanPham != null}" th:href="@{/admin/san-pham/xoa-video(sanPhamId=${spId})}"
-                                   onclick="return confirm('Xóa video quảng cáo của sản phẩm này?')"
-                                   class="ssp-btn ssp-btn-nho text-red-700 hover:bg-red-50">Xóa video</a>
-                                <button type="submit" form="formVideo" class="ssp-btn ssp-btn-phu ssp-btn-nho">Lưu video</button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </details>
         </div>
 
         <!-- Cột phải -->
@@ -311,6 +228,91 @@
             </section>
         </aside>
     </form>
+    <div class="space-y-5 mt-5">
+        <section class="ssp-panel" id="bien-the">
+            <header>
+                <h2>Biến thể <span id="demBienThe" class="text-neutral-500 font-normal"></span></h2>
+                <div class="flex items-center gap-2">
+                    <a th:href="@{/admin/nhap-hang/tao-phieu(sanPhamId=${spId})}" class="ssp-btn ssp-btn-phu ssp-btn-nho"><i class="fa-solid fa-truck-ramp-box text-neutral-500"></i>Nhập kho</a>
+                    <button type="button" id="nutMoThem" class="ssp-btn ssp-btn-phu ssp-btn-nho" aria-expanded="false" aria-controls="khuThem"><i class="fa-solid fa-plus text-neutral-500"></i>Thêm biến thể</button>
+                </div>
+            </header>
+            <div class="ssp-body space-y-4">
+                <div id="khuThem" class="hidden rounded-md border border-neutral-200 bg-[#FAFAF9] p-4 space-y-4">
+                    <div>
+                        <span class="ssp-label">Màu sắc</span>
+                        <div class="flex flex-wrap gap-2" id="chonMau">
+                            <button type="button" class="ssp-chip" aria-pressed="false" th:each="m : ${listMauSac}" th:attr="data-id=${m.id}">
+                                <span class="ssp-swatch" th:style="'background:' + ${m.maMau}"></span><span th:text="${m.tenMau}">Đen</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="ssp-label">Size</span>
+                        <div class="flex flex-wrap gap-2" id="chonSize">
+                            <button type="button" class="ssp-chip min-w-[48px] justify-center" aria-pressed="false" th:each="k : ${listKichThuoc}"
+                                    th:attr="data-id=${k.id}" th:text="${k.tenKichThuoc}">M</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div class="w-48">
+                            <label class="ssp-label" for="giaThem">Giá bán</label>
+                            <div class="relative">
+                                <input id="giaThem" class="ssp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang autocomplete="off"
+                                       th:value="${sanPham.giaCoBan != null ? #numbers.formatDecimal(sanPham.giaCoBan, 0, 'POINT', 0, 'COMMA') : ''}">
+                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
+                            </div>
+                        </div>
+                        <button type="button" id="nutTao" class="ssp-btn ssp-btn-chinh" disabled>Tạo biến thể</button>
+                        <span id="ghiChuThem" class="text-xs text-neutral-500 pb-2.5"></span>
+                    </div>
+                </div>
+                <div id="bangBienThe"></div>
+            </div>
+        </section>
+
+        <details class="ssp-panel" id="video" th:open="${videoSanPham != null}">
+            <summary class="flex items-center justify-between gap-3 px-5 py-3.5">
+                <span class="text-sm font-semibold text-neutral-900">Video quảng cáo
+                    <span th:if="${videoSanPham != null}" class="ml-2 text-xs font-medium px-1.5 py-0.5 rounded"
+                          th:classappend="${videoSanPham.kichHoat == true} ? 'bg-emerald-50 text-emerald-700' : 'bg-neutral-100 text-neutral-600'"
+                          th:text="${videoSanPham.kichHoat == true} ? 'Đang hiển thị' : 'Đang ẩn'">Đang hiển thị</span>
+                </span>
+                <i class="fa-solid fa-chevron-down text-xs text-neutral-400 transition-transform"></i>
+            </summary>
+            <div class="ssp-body pt-1 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-5">
+                <div id="xemVideo" class="rounded-md overflow-hidden bg-neutral-900 aspect-video flex items-center justify-center text-sm text-neutral-400"
+                     th:attr="data-url=${videoSanPham != null ? videoSanPham.videoUrl : ''}">Chưa có video</div>
+                <div class="space-y-3">
+                    <div>
+                        <label class="ssp-label" for="videoTieuDe">Tiêu đề</label>
+                        <input id="videoTieuDe" form="formVideo" name="tieuDe" class="ssp-input" maxlength="255" th:value="${videoSanPham != null ? videoSanPham.tieuDe : ''}">
+                    </div>
+                    <div>
+                        <label class="ssp-label" for="videoUrl">Link video<span class="tc">hoặc tải tệp bên dưới</span></label>
+                        <input id="videoUrl" form="formVideo" name="videoUrl" class="ssp-input text-[13px]" th:value="${videoSanPham != null ? videoSanPham.videoUrl : ''}" placeholder="https://youtube.com/…">
+                    </div>
+                    <input form="formVideo" type="file" name="fileVideo" accept="video/mp4,video/webm,video/quicktime,video/*" class="block w-full text-xs text-neutral-600 file:mr-3 file:h-8 file:px-3 file:rounded-md file:border file:border-neutral-300 file:bg-white file:text-xs file:font-medium">
+                    <div>
+                        <label class="ssp-label" for="videoMoTa">Mô tả<span class="tc">Tùy chọn</span></label>
+                        <textarea id="videoMoTa" form="formVideo" name="moTa" rows="2" class="ssp-input" th:text="${videoSanPham != null ? videoSanPham.moTa : ''}"></textarea>
+                    </div>
+                    <div class="flex items-center justify-between gap-3 flex-wrap pt-1">
+                        <label class="flex items-center gap-2 text-sm text-neutral-700 cursor-pointer">
+                            <span class="ssp-switch"><input form="formVideo" type="checkbox" name="kichHoat" value="true" th:checked="${videoSanPham == null or videoSanPham.kichHoat == true}"><span></span></span>
+                            Hiển thị trên cửa hàng
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <a th:if="${videoSanPham != null}" th:href="@{/admin/san-pham/xoa-video(sanPhamId=${spId})}"
+                               onclick="return confirm('Xóa video quảng cáo của sản phẩm này?')"
+                               class="ssp-btn ssp-btn-nho text-red-700 hover:bg-red-50">Xóa video</a>
+                            <button type="submit" form="formVideo" class="ssp-btn ssp-btn-phu ssp-btn-nho">Lưu video</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </details>
+    </div>
     <form id="formVideo" action="/admin/san-pham/luu-video" method="post" enctype="multipart/form-data" class="hidden">
         <input type="hidden" name="sanPhamId" th:value="${spId}">
     </form>
@@ -327,7 +329,7 @@
   </div>
 </main>
 
-<script src="/js/bang-bien-the.js?v=20261212a"></script>
+<script src="/js/bang-bien-the.js?v=20261212c"></script>
 <script th:inline="javascript">
 (function () {
     'use strict';

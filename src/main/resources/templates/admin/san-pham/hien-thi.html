@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261212a">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261212e">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -132,12 +132,12 @@
                         <tr>
                             <th class="w-10 text-center"><input type="checkbox" id="chonTatCa" class="rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer" aria-label="Chọn tất cả trên trang"></th>
                             <th>Sản phẩm</th>
-                            <th>Danh mục</th>
+                            <th class="hidden 2xl:table-cell">Danh mục</th>
                             <th>Màu · Size</th>
                             <th class="text-right">Giá bán</th>
                             <th class="text-right">Tồn kho</th>
                             <th class="text-center">Đang bán</th>
-                            <th class="w-px"></th>
+                            <th class="w-px text-right">Biến thể</th>
                         </tr>
                         </thead>
                         <tbody>
@@ -147,22 +147,22 @@
                                 <td class="text-center">
                                     <input type="checkbox" name="ids" th:value="${sp.id}" class="o-chon rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer" th:aria-label="'Chọn ' + ${sp.tenSanPham}">
                                 </td>
-                                <td class="min-w-[240px]">
+                                <td class="min-w-[220px]">
                                     <a th:href="@{/admin/san-pham/view(id=${sp.id})}" class="flex items-center gap-3 group">
                                         <img th:src="${sp.anhDaiDienUrl}" alt="" loading="lazy" decoding="async"
                                              class="w-11 h-11 rounded-md object-cover bg-neutral-100 border border-neutral-200 flex-shrink-0">
                                         <span class="min-w-0">
                                             <span class="sp-ten flex items-center gap-1.5">
-                                                <span class="font-medium text-neutral-900 group-hover:text-[#C2410C] truncate max-w-[300px]" th:text="${sp.tenSanPham}" th:title="${sp.tenSanPham}">Tên</span>
+                                                <span class="font-medium text-neutral-900 group-hover:text-[#C2410C] truncate max-w-[240px] 2xl:max-w-[360px]" th:text="${sp.tenSanPham}" th:title="${sp.tenSanPham}">Tên</span>
                                                 <i class="sao-noi-bat fa-solid fa-star text-amber-500 text-[11px]" th:classappend="${sp.noiBat != true} ? 'hidden'" title="Nổi bật"></i>
                                             </span>
-                                            <span class="block text-xs text-neutral-500 mt-0.5 truncate max-w-[300px]">
-                                                <span class="sp-mono" th:text="${sp.maSanPham}">SP001</span><th:block th:if="${sp.tenBoSuuTap != null}"> · <span th:text="${sp.tenBoSuuTap}"></span></th:block>
+                                            <span class="block text-xs text-neutral-500 mt-0.5 truncate max-w-[240px] 2xl:max-w-[360px]">
+                                                <span class="sp-mono" th:text="${sp.maSanPham}">SP001</span><span class="2xl:hidden" th:if="${sp.tenDanhMuc != null}" th:text="' · ' + ${sp.tenDanhMuc}"></span><th:block th:if="${sp.tenBoSuuTap != null}"> · <span th:text="${sp.tenBoSuuTap}"></span></th:block>
                                             </span>
                                         </span>
                                     </a>
                                 </td>
-                                <td class="whitespace-nowrap text-neutral-700" th:text="${sp.tenDanhMuc != null ? sp.tenDanhMuc : '—'}">Áo</td>
+                                <td class="hidden 2xl:table-cell whitespace-nowrap text-neutral-700" th:text="${sp.tenDanhMuc != null ? sp.tenDanhMuc : '—'}">Áo</td>
                                 <td class="whitespace-nowrap">
                                     <div th:if="${!#lists.isEmpty(sp.danhSachMauSac)}" class="flex items-center gap-2">
                                         <span class="flex items-center -space-x-1">
@@ -172,7 +172,7 @@
                                                   th:title="${m.tenMau}"></span>
                                         </span>
                                         <span th:if="${#lists.size(sp.danhSachMauSac) > 5}" class="text-xs text-neutral-500" th:text="'+' + ${#lists.size(sp.danhSachMauSac) - 5}"></span>
-                                        <span class="text-xs text-neutral-500 truncate max-w-[120px]"
+                                        <span class="text-xs text-neutral-500 truncate max-w-[96px]"
                                               th:text="${#strings.listJoin(sp.danhSachKichThuoc.![maKichThuoc != null and !maKichThuoc.isBlank() ? maKichThuoc : tenKichThuoc], ' ')}">S M L</span>
                                     </div>
                                     <span th:if="${#lists.isEmpty(sp.danhSachMauSac)}" class="text-xs text-neutral-400">Chưa có biến thể</span>
@@ -194,8 +194,8 @@
                                 </td>
                                 <td class="whitespace-nowrap text-right">
                                     <div class="inline-flex items-center gap-1">
-                                        <button type="button" class="sp-nut nut-bien-the" aria-expanded="false" th:aria-controls="'bt-' + ${sp.id}">
-                                            Biến thể <span class="tabular-nums text-neutral-500" th:text="${sp.soBienThe}">0</span>
+                                        <button type="button" class="sp-nut nut-bien-the" aria-expanded="false" th:aria-controls="'bt-' + ${sp.id}" th:title="${sp.soBienThe} + ' biến thể'" th:aria-label="'Xem ' + ${sp.soBienThe} + ' biến thể'">
+                                            <span class="tabular-nums" th:text="${sp.soBienThe}">0</span><span class="hidden 2xl:inline">biến thể</span>
                                             <i class="fa-solid fa-chevron-down text-[10px] transition-transform"></i>
                                         </button>
                                         <details class="relative">
@@ -409,7 +409,7 @@
     }
 })();
 </script>
-<script src="/js/bang-bien-the.js?v=20261212a"></script>
+<script src="/js/bang-bien-the.js?v=20261212c"></script>
 <script src="/js/loc-khong-tai-lai.js"></script>
 </body>
 </html>
