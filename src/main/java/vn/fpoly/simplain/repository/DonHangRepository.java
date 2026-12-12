@@ -246,6 +246,11 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
     java.util.List<DonHang> findTop5ByKhachHangIdOrderByIdDesc(Long khachHangId);
 
     /**
+     * Lấy toàn bộ đơn hàng của khách hàng theo ID (mới nhất trước).
+     */
+    java.util.List<DonHang> findByKhachHangIdOrderByIdDesc(Long khachHangId);
+
+    /**
      * Thống kê tỷ trọng doanh thu và số lượng đơn hàng theo phương thức thanh toán.
      */
     @Query("SELECT COALESCE(p.tenPhuongThuc, 'Khác'), COUNT(d), COALESCE(SUM(d.tongThanhToan), 0) " +

@@ -401,6 +401,7 @@ class FlashSaleDoiTraIntegrationTest {
                 .maDonHang(dhThuong.getMaDonHang())
                 .loaiDoiTra("DOI_HANG")
                 .lyDo("Đổi size quần")
+                .tenNganHang("Vietcombank").soTaiKhoan("0123456789").tenChuTaiKhoan("KHACH TEST")
                 .tenNguoiNhan(khachHang.getHoTen()).soDienThoaiNhan(khachHang.getSoDienThoai()).diaChiNhanHang("123 Phố Huế")
                 .items(List.of(ChiTietDoiTraItemRequest.builder()
                         .chiTietDonHangId(ctdhThuong.getId()).selected(true).soLuongTra(1)

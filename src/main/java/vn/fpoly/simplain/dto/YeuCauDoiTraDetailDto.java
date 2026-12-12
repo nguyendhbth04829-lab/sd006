@@ -30,6 +30,7 @@ public class YeuCauDoiTraDetailDto {
     private String tenChuTaiKhoan;
     private int tongSoLuongTra;
     private BigDecimal tongTienUocTinh;
+    private BigDecimal soTienHoanDuKienNeuChuyenHoan;
     @Builder.Default
     private List<ChiTietSanPhamDoiTraDto> danhSachSanPhamDoiTra = new ArrayList<>();
 

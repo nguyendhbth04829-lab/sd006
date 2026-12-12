@@ -203,6 +203,9 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .maDonHang(donHangHoanThanh.getMaDonHang())
                 .loaiDoiTra("DOI_HANG")
                 .lyDo("Không vừa kích cỡ")
+                .tenNganHang("MB Bank")
+                .soTaiKhoan("0988888888")
+                .tenChuTaiKhoan("NGUYEN KHACH TEST")
                 .tenNguoiNhan("Nguyễn Khách Test")
                 .soDienThoaiNhan(khachHang.getSoDienThoai())
                 .diaChiNhanHang("123 Cầu Giấy, Hà Nội")
@@ -352,17 +355,19 @@ class ChuyenDoiTrangThaiDoiTraTest {
         testKhachTaoRma_DonHangChuyenSangDangDoiTra();
         YeuCauDoiTra rma = yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(donHangHoanThanh.getId()).get(0);
 
-        // Tuân thủ State Machine: Kiện hàng đã về kho và đang kiểm định chất lượng (DANG_XU_LY)
+        // Tuân thủ State Machine: DANG_XU_LY -> DANG_GIAO_MOI (trừ kho) -> HOAN_THANH
         rma.setTrangThai("DANG_XU_LY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
 
-        // CSKH duyệt hoàn tất
-        XetDuyetRmaRequest xdReq = XetDuyetRmaRequest.builder()
-                .trangThaiMoi("HOAN_THANH")
-                .ghiChuAdmin("Đã kiểm định hàng cũ đạt chuẩn, đã gửi hàng mới cho khách")
-                .build();
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_GIAO_MOI")
+                .ghiChuAdmin("Đã kiểm định hàng cũ đạt chuẩn, xuất kho giao hàng mới cho khách")
+                .build(), cskhActor);
 
-        doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH")
+                .ghiChuAdmin("Khách hàng đã nhận hàng đổi thành công")
+                .build(), cskhActor);
 
         // Đơn hàng chuyển sang DA_DOI_HANG
         DonHang updatedDh = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
@@ -432,16 +437,20 @@ class ChuyenDoiTrangThaiDoiTraTest {
         rma.setTrangThai("DANG_XU_LY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
 
-        // CSKH duyệt hoàn tất với thẩm định "CON_DUNG_DUOC" (Đúng kịch bản bị lỗi proxy no-session trước đây)
-        XetDuyetRmaRequest xdReq = XetDuyetRmaRequest.builder()
-                .trangThaiMoi("HOAN_THANH")
-                .ketQuaKiemDinh("CON_DUNG_DUOC")
-                .nhapLaiKho(true)
-                .tinhTrangHangThucTe("Hàng còn nguyên tem mác, hộp đẹp")
-                .ghiChuAdmin("Kiểm định kho đạt chuẩn 100%, đồng ý xuất hàng mới cho khách.")
-                .build();
-
-        assertDoesNotThrow(() -> doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor));
+        // CSKH xuất kho giao đổi (DANG_GIAO_MOI) kèm thẩm định "CON_DUNG_DUOC" -> Hoàn tất (HOAN_THANH)
+        assertDoesNotThrow(() -> {
+            doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                    .trangThaiMoi("DANG_GIAO_MOI")
+                    .ketQuaKiemDinh("CON_DUNG_DUOC")
+                    .nhapLaiKho(true)
+                    .tinhTrangHangThucTe("Hàng còn nguyên tem mác, hộp đẹp")
+                    .ghiChuAdmin("Kiểm định kho đạt chuẩn 100%, xuất hàng mới giao cho khách.")
+                    .build(), cskhActor);
+            doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                    .trangThaiMoi("HOAN_THANH")
+                    .ghiChuAdmin("Khách hàng đã nhận hàng đổi thành công.")
+                    .build(), cskhActor);
+        });
 
         // Kiểm tra tồn kho SKU mới bị trừ đi 1 và tồn kho SKU cũ được cộng lại 1
         BienTheSanPham btMoiSauDoi = bienTheSanPhamRepository.findById(btDoi.getId()).orElseThrow();
@@ -533,16 +542,20 @@ class ChuyenDoiTrangThaiDoiTraTest {
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đã nhận đủ 2 món tại kho").build(), cskhActor);
 
+        // Chuyển sang DANG_GIAO_MOI với QC đạt chuẩn (trừ 1 cái btDoi, cộng 2 cái btGoc)
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_GIAO_MOI").ghiChuAdmin("Kiểm định đạt chuẩn, xuất kho giao đổi")
+                .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor);
+
         // Hoàn tất HON_HOP thiếu mã GD ngân hàng -> bị chặn!
         assertThrows(IllegalArgumentException.class, () ->
                 doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                        .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Kiểm định đạt chuẩn 100%")
-                        .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor));
+                        .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất đơn hỗn hợp").build(), cskhActor));
 
-        // Hoàn tất HON_HOP có mã GD ngân hàng + QC đạt chuẩn -> trừ 1 cái btDoi, cộng 2 cái btGoc, trừ 200k vào tongThanhToan
+        // Hoàn tất HON_HOP có mã GD ngân hàng -> trừ 200k vào tongThanhToan
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Kiểm định đạt chuẩn, đã hoàn tiền 200k")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-HONHOP-01").build(), cskhActor);
+                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Khách đã nhận hàng đổi, đã hoàn tiền 200k")
+                .maGiaoDichNganHang("TXN-REF-HONHOP-01").build(), cskhActor);
 
         entityManager.flush();
         entityManager.clear();

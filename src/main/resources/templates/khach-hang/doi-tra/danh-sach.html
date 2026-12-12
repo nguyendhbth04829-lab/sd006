@@ -86,6 +86,12 @@
                     Đang xử lý
                 </a>
 
+                <a th:href="@{/khach-hang/doi-tra(trangThai='DANG_GIAO_MOI', q=${tuKhoaHienTai})}"
+                   class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
+                   th:classappend="${trangThaiHienTai == 'DANG_GIAO_MOI'} ? 'border-indigo-600 text-indigo-600 bg-indigo-50/20' : 'border-transparent'">
+                    Đang giao hàng đổi
+                </a>
+
                 <a th:href="@{/khach-hang/doi-tra(trangThai='HOAN_THANH', q=${tuKhoaHienTai})}"
                    class="px-5 py-3 border-b-2 hover:text-neutral-900 transition flex items-center gap-2"
                    th:classappend="${trangThaiHienTai == 'HOAN_THANH'} ? 'border-emerald-600 text-emerald-600 bg-emerald-50/20' : 'border-transparent'">

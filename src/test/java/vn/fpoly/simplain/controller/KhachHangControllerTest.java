@@ -11,9 +11,16 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import vn.fpoly.simplain.entity.DiaChi;
+import vn.fpoly.simplain.entity.DonHang;
+import vn.fpoly.simplain.entity.KhachHang;
+import vn.fpoly.simplain.entity.TrangThaiDonHang;
 import vn.fpoly.simplain.repository.DiaChiRepository;
+import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
+import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.hamcrest.Matchers.*;
@@ -39,6 +46,12 @@ class KhachHangControllerTest {
 
     @Autowired
     private DiaChiRepository diaChiRepository;
+
+    @Autowired
+    private DonHangRepository donHangRepository;
+
+    @Autowired
+    private TrangThaiDonHangRepository trangThaiDonHangRepository;
 
     @BeforeEach
     void setUp() {
@@ -626,5 +639,79 @@ class KhachHangControllerTest {
         mockMvc.perform(get("/khach-hang/dang-nhap?biKhoa=true"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("loiDangNhap", containsString("tạm khóa")));
+    }
+
+    @Test
+    @DisplayName("Admin khóa khách hàng: chặn khi có đơn đang giao / đã thanh toán / chờ hoàn tiền; cho khóa khi chỉ có đơn chưa giao chưa thanh toán")
+    void adminKhoaKhachHang_ChanKhiDangGiaoHoacDaThanhToanHoacChoHoanTien() throws Exception {
+        KhachHang kh = khachHangRepository.save(KhachHang.builder()
+                .maKhachHang("KH-LOCK-" + System.nanoTime())
+                .hoTen("Khách Ràng Buộc Đơn")
+                .email("us13.user@gmail.com")
+                .soDienThoai("0913999888")
+                .matKhauHash("secret")
+                .trangThai(1)
+                .build());
+
+        TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN").orElseThrow();
+        TrangThaiDonHang ttDangGiao = trangThaiDonHangRepository.findByMaTrangThai("DANG_GIAO").orElseThrow();
+        TrangThaiDonHang ttHuy = trangThaiDonHangRepository.findByMaTrangThai("DA_HUY").orElseThrow();
+
+        List<Long> orderIds = new ArrayList<>();
+        try {
+            // 1. Có đơn ĐANG_GIAO -> chặn khóa
+            DonHang donShip = donHangRepository.save(DonHang.builder()
+                    .maDonHang("DH_LK_SHIP_" + System.nanoTime())
+                    .khachHang(kh)
+                    .trangThaiDonHang(ttDangGiao)
+                    .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                    .tongTienHang(new BigDecimal("100000"))
+                    .tongThanhToan(new BigDecimal("100000"))
+                    .tenNguoiNhan(kh.getHoTen())
+                    .soDienThoaiNhan(kh.getSoDienThoai())
+                    .diaChiGiaoHang("Hà Nội")
+                    .build());
+            orderIds.add(donShip.getId());
+
+            mockMvc.perform(post("/admin/khach-hang/doi-trang-thai/" + kh.getId()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/admin/khach-hang/hien-thi"))
+                    .andExpect(flash().attribute("thongBaoLoi", containsString("Không thể khóa tài khoản")));
+            assertEquals(1, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai());
+
+            // 2. Chuyển sang đơn chưa giao (CHO_XAC_NHAN) nhưng ĐÃ THANH TOÁN online -> vẫn chặn khóa
+            donShip.setTrangThaiDonHang(ttCho);
+            donShip.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+            donHangRepository.save(donShip);
+
+            mockMvc.perform(post("/admin/khach-hang/doi-trang-thai/" + kh.getId()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(flash().attribute("thongBaoLoi", containsString(donShip.getMaDonHang())));
+            assertEquals(1, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai());
+
+            // 3. Chuyển sang DA_HUY + CHO_HOAN_TIEN -> vẫn chặn khóa
+            donShip.setTrangThaiDonHang(ttHuy);
+            donShip.setTrangThaiHoanTien("CHO_HOAN_TIEN");
+            donHangRepository.save(donShip);
+
+            mockMvc.perform(post("/admin/khach-hang/doi-trang-thai/" + kh.getId()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(flash().attribute("thongBaoLoi", containsString("chờ hoàn tiền")));
+            assertEquals(1, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai());
+
+            // 4. Chỉ còn đơn chưa giao chưa thanh toán (CHO_XAC_NHAN COD) -> cho phép khóa và nhắc Admin
+            donShip.setTrangThaiDonHang(ttCho);
+            donShip.setTrangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN);
+            donShip.setTrangThaiHoanTien(null);
+            donHangRepository.save(donShip);
+
+            mockMvc.perform(post("/admin/khach-hang/doi-trang-thai/" + kh.getId()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/admin/khach-hang/hien-thi"))
+                    .andExpect(flash().attribute("thongBaoThanhCong", containsString(donShip.getMaDonHang())));
+            assertEquals(0, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai());
+        } finally {
+            donHangRepository.deleteAllById(orderIds);
+        }
     }
 }

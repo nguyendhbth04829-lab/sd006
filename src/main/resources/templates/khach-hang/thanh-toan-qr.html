@@ -165,8 +165,8 @@
 
                     <!-- Các nút hành động -->
                     <div class="space-y-3 pt-1">
-                        <!-- Khi dùng cổng Sandbox nội bộ: mở thẳng giao diện cổng QR Pay / ShopeePay / ... -->
-                        <a th:if="${dungCongSandboxChinh}"
+                        <!-- Khi dùng cổng Sandbox nội bộ: mở thẳng giao diện cổng ShopeePay / ... -->
+                        <a th:if="${dungCongSandboxChinh and paymentInfo.loaiCong != 'VIETQR'}"
                            th:href="${paymentInfo.sandboxGatewayUrl}"
                            class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
                            th:style="'background-color:' + ${brandAccent}">
@@ -175,13 +175,28 @@
                         </a>
 
                         <!-- Khi cấu hình cổng Production thật -->
-                        <a th:unless="${dungCongSandboxChinh}"
+                        <a th:if="${not dungCongSandboxChinh and paymentInfo.loaiCong != 'VIETQR'}"
                            th:href="${paymentInfo.paymentUrl}" target="_blank"
                            class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
                            th:style="'background-color:' + ${brandAccent}">
                             <i class="fa-solid fa-arrow-up-right-from-square"></i>
                             <span>Mở cổng <span th:text="${isVnpay ? 'VNPay' : (isMomo ? 'MoMo' : (isZalo ? 'ZaloPay' : (isShopee ? 'ShopeePay' : paymentInfo.tenPhuongThuc)))}">QR Pay</span> để thanh toán</span>
                         </a>
+
+                        <!-- Giả lập chuyển khoản thành công cho VietQR khi bật chế độ sandbox -->
+                        <form th:if="${paymentInfo.loaiCong == 'VIETQR' and choPhepCongSandbox}"
+                              th:action="@{/thanh-toan/sandbox-xac-nhan}" method="post"
+                              onsubmit="return confirm('Xác nhận giả lập chuyển khoản ngân hàng thành công cho đơn hàng này?')">
+                            <input type="hidden" name="cong" value="VIETQR">
+                            <input type="hidden" name="maDonHang" th:value="${donHang.maDonHang}">
+                            <input type="hidden" name="thanhCong" value="true">
+                            <button type="submit"
+                                    class="w-full h-12 px-4 rounded-lg text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer hover:opacity-95"
+                                    th:style="'background-color:' + ${brandAccent}">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Giả lập chuyển khoản thành công</span>
+                            </button>
+                        </form>
 
                         <a th:if="${dungCongSandboxChinh and paymentInfo.paymentUrl != null and #strings.startsWith(paymentInfo.paymentUrl, 'http')}"
                            th:href="${paymentInfo.paymentUrl}" target="_blank"

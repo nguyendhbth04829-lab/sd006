@@ -155,6 +155,7 @@ public class DoiTraService {
                                 .maSanPhamId(spId)
                                 .tenSanPham(ct.getTenSanPham())
                                 .tenMau(layTenMau(b.getMaMauSacId()))
+                                .maMau(layMaMau(b.getMaMauSacId()))
                                 .tenKichThuoc(layTenKichThuoc(b.getMaKichThuocId()))
                                 .giaBan(b.getGiaBan())
                                 .soLuongTon(b.getSoLuong())
@@ -390,7 +391,7 @@ public class DoiTraService {
         // Mỗi dòng đơn hàng chỉ được xuất hiện 1 lần (chặn gửi trùng để nhân tiền hoàn / cộng kho)
         long soDongKhacNhau = selectedItems.stream().map(ChiTietDoiTraItemRequest::getChiTietDonHangId).distinct().count();
         if (soDongKhacNhau != selectedItems.size()) {
-            throw new IllegalArgumentException("Mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần trong một yêu cầu.");
+            throw new IllegalArgumentException("Mỗi sản phẩm trong đơn chỉ được chọn đổi/trả một lần (không được chọn trùng lặp) trong một yêu cầu.");
         }
 
         Map<Long, ChiTietDonHang> mapChiTiet = new HashMap<>();
@@ -557,21 +558,7 @@ public class DoiTraService {
 
             // Nếu là HOÀN TIỀN: Cộng dồn tiền hoàn
             if (itemLaHoan) {
-                BigDecimal giaTriHoan = (ct.getDonGia() != null) ? ct.getDonGia() : BigDecimal.ZERO;
-                // Nếu là sản phẩm thuộc gói combo, phân bổ giá trị theo tổng giá gói chia số món
-                if (ct.getNhomComboToken() != null && !ct.getNhomComboToken().isBlank()) {
-                    List<ChiTietDonHang> monCungCombo = danhSachChiTiet.stream()
-                            .filter(c -> Objects.equals(c.getNhomComboToken(), ct.getNhomComboToken()))
-                            .toList();
-                    if (!monCungCombo.isEmpty()) {
-                        BigDecimal giaGoi = monCungCombo.stream()
-                                .map(ChiTietDonHang::getDonGia)
-                                .filter(Objects::nonNull)
-                                .max(BigDecimal::compareTo)
-                                .orElse(BigDecimal.ZERO);
-                        giaTriHoan = giaGoi.divide(BigDecimal.valueOf(monCungCombo.size()), 0, RoundingMode.HALF_UP);
-                    }
-                }
+                BigDecimal giaTriHoan = tinhDonGiaHoanItem(ct, danhSachChiTiet);
                 BigDecimal tienMon = giaTriHoan.multiply(BigDecimal.valueOf(itemReq.getSoLuongTra()));
                 tongTienHoanUocTinh = tongTienHoanUocTinh.add(tienMon);
             }
@@ -579,44 +566,24 @@ public class DoiTraService {
 
         // 3.5. Điều chỉnh tiền hoàn trừ tỷ lệ Voucher & Coolcash đã áp dụng và giới hạn không vượt quá số tiền khách thực trả
         if (coItemHoan && tongTienHoanUocTinh.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal tongTienHangDon = (dh.getTongTienHang() != null && dh.getTongTienHang().compareTo(BigDecimal.ZERO) > 0)
-                    ? dh.getTongTienHang()
-                    : danhSachChiTiet.stream()
-                            .map(c -> c.getThanhTien() != null ? c.getThanhTien() : BigDecimal.ZERO)
-                            .reduce(BigDecimal.ZERO, BigDecimal::add);
-            BigDecimal giamVoucher = dh.getTienGiamGia() != null ? dh.getTienGiamGia() : BigDecimal.ZERO;
-            BigDecimal giamCoolcash = dh.getTienCoolcashDung() != null ? dh.getTienCoolcashDung() : BigDecimal.ZERO;
-            BigDecimal tongGiamGiaDon = giamVoucher.add(giamCoolcash);
-
-            if (tongTienHangDon.compareTo(BigDecimal.ZERO) > 0 && tongGiamGiaDon.compareTo(BigDecimal.ZERO) > 0) {
-                BigDecimal giamPhanBo = tongGiamGiaDon.multiply(tongTienHoanUocTinh)
-                        .divide(tongTienHangDon, 0, RoundingMode.HALF_UP);
-                tongTienHoanUocTinh = tongTienHoanUocTinh.subtract(giamPhanBo).max(BigDecimal.ZERO);
-            }
-            if (dh.getTongThanhToan() != null && dh.getTongThanhToan().compareTo(BigDecimal.ZERO) >= 0
-                    && tongTienHoanUocTinh.compareTo(dh.getTongThanhToan()) > 0) {
-                tongTienHoanUocTinh = dh.getTongThanhToan();
-            }
+            tongTienHoanUocTinh = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHoanUocTinh, dh, danhSachChiTiet);
         }
 
-        // 4. Validate thông tin tài khoản ngân hàng (khi có mặt hàng Trả hàng hoàn tiền - Tiêu chí 2)
-        String thongTinNganHangFormatted = null;
-        if (coItemHoan) {
-            if (req.getTenNganHang() == null || req.getTenNganHang().isBlank()) {
-                throw new IllegalArgumentException("Vui lòng chọn hoặc nhập tên ngân hàng để nhận tiền hoàn!");
-            }
-            if (req.getSoTaiKhoan() == null || !req.getSoTaiKhoan().matches("^[0-9]{6,20}$")) {
-                throw new IllegalArgumentException("Số tài khoản ngân hàng không hợp lệ (phải từ 6 đến 20 chữ số)!");
-            }
-            if (req.getTenChuTaiKhoan() == null || req.getTenChuTaiKhoan().trim().length() < 3) {
-                throw new IllegalArgumentException("Vui lòng nhập chính xác tên chủ tài khoản ngân hàng (tối thiểu 3 ký tự)!");
-            }
-
-            thongTinNganHangFormatted = String.format("%s - STK: %s - Chủ TK: %s",
-                    req.getTenNganHang().trim(),
-                    req.getSoTaiKhoan().trim(),
-                    req.getTenChuTaiKhoan().trim().toUpperCase());
+        // 4. Validate thông tin tài khoản ngân hàng cho MỌI phiếu RMA (bắt buộc để dự phòng hoàn tiền nếu hết hàng đổi / giao đổi thất bại)
+        if (req.getTenNganHang() == null || req.getTenNganHang().isBlank()) {
+            throw new IllegalArgumentException("Vui lòng chọn hoặc nhập tên ngân hàng để nhận tiền hoàn!");
         }
+        if (req.getSoTaiKhoan() == null || !req.getSoTaiKhoan().matches("^[0-9]{6,20}$")) {
+            throw new IllegalArgumentException("Số tài khoản ngân hàng không hợp lệ (phải từ 6 đến 20 chữ số)!");
+        }
+        if (req.getTenChuTaiKhoan() == null || req.getTenChuTaiKhoan().trim().length() < 3) {
+            throw new IllegalArgumentException("Vui lòng nhập chính xác tên chủ tài khoản ngân hàng (tối thiểu 3 ký tự)!");
+        }
+
+        String thongTinNganHangFormatted = String.format("%s - STK: %s - Chủ TK: %s",
+                req.getTenNganHang().trim(),
+                req.getSoTaiKhoan().trim(),
+                req.getTenChuTaiKhoan().trim().toUpperCase());
 
         // 5. Xử lý ảnh minh chứng (Tải trực tiếp từ máy + Link ngoài nếu có)
         List<String> dsAnhMinhChung = new ArrayList<>();
@@ -797,6 +764,7 @@ public class DoiTraService {
         map.put("CHO_XU_LY", yeuCauDoiTraRepository.countByTrangThai("CHO_XU_LY"));
         map.put("DA_TIEP_NHAN", yeuCauDoiTraRepository.countByTrangThai("DA_TIEP_NHAN"));
         map.put("DANG_XU_LY", yeuCauDoiTraRepository.countByTrangThai("DANG_XU_LY"));
+        map.put("DANG_GIAO_MOI", yeuCauDoiTraRepository.countByTrangThai("DANG_GIAO_MOI"));
         map.put("HOAN_THANH", yeuCauDoiTraRepository.countByTrangThai("HOAN_THANH"));
         map.put("TU_CHOI", yeuCauDoiTraRepository.countByTrangThai("TU_CHOI"));
         return map;
@@ -826,7 +794,9 @@ public class DoiTraService {
             case "DA_TIEP_NHAN":
                 return List.of("DANG_XU_LY", "TU_CHOI");
             case "DANG_XU_LY":
-                return List.of("HOAN_THANH", "TU_CHOI", "DANG_XU_LY");
+                return List.of("DANG_GIAO_MOI", "HOAN_THANH", "TU_CHOI", "DANG_XU_LY");
+            case "DANG_GIAO_MOI":
+                return List.of("HOAN_THANH", "DANG_GIAO_MOI");
             case "HOAN_THANH":
             case "TU_CHOI":
             default:
@@ -847,6 +817,11 @@ public class DoiTraService {
 
         String cur = oldStatus.toUpperCase();
         String target = newStatus.toUpperCase();
+        boolean laPhieuCoDoi = "DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra()) || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra());
+        boolean chuyenHoanTien = "HOAN_THANH".equalsIgnoreCase(target)
+                && Boolean.TRUE.equals(req.getChuyenSangHoanTien())
+                && ("DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra())
+                    || ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()) && "DANG_GIAO_MOI".equalsIgnoreCase(cur)));
 
         // 1. Kiểm tra trạng thái kết thúc (Terminal States)
         if ("HOAN_THANH".equalsIgnoreCase(cur)) {
@@ -860,12 +835,8 @@ public class DoiTraService {
 
         // 2. Nếu giữ nguyên trạng thái
         if (cur.equalsIgnoreCase(target)) {
-            if ("DANG_XU_LY".equalsIgnoreCase(cur)) {
-                // Cho phép bổ sung / cập nhật thêm biên bản kiểm định kho
-                return;
-            }
-            if ("DA_TIEP_NHAN".equalsIgnoreCase(cur) || "CHO_XU_LY".equalsIgnoreCase(cur)) {
-                // Cho phép bổ sung ghi chú phản hồi
+            if ("DANG_XU_LY".equalsIgnoreCase(cur) || "DANG_GIAO_MOI".equalsIgnoreCase(cur)
+                    || "DA_TIEP_NHAN".equalsIgnoreCase(cur) || "CHO_XU_LY".equalsIgnoreCase(cur)) {
                 return;
             }
         }
@@ -878,9 +849,10 @@ public class DoiTraService {
                     if ("DANG_XU_LY".equalsIgnoreCase(target)) {
                         throw new IllegalStateException("Vi phạm quy trình: Phiếu RMA #" + rma.getMaYeuCauRma()
                                 + " đang ở bước [Chờ xử lý], chưa được tiếp nhận và khách chưa gửi hàng về kho. Tuyệt đối không thể nhảy cóc sang [Đang xử lý / Kiểm định kho]!");
-                    } else if ("HOAN_THANH".equalsIgnoreCase(target)) {
+                    } else if ("DANG_GIAO_MOI".equalsIgnoreCase(target) || "HOAN_THANH".equalsIgnoreCase(target)) {
+                        String tenDich = "HOAN_THANH".equalsIgnoreCase(target) ? "Hoàn thành" : "Đang giao hàng đổi";
                         throw new IllegalStateException("Vi phạm quy trình nghiêm trọng: Phiếu RMA #" + rma.getMaYeuCauRma()
-                                + " mới ở bước [Chờ xử lý], hàng chưa được gửi về và chưa kiểm định tại kho. Tuyệt đối không được nhảy cóc sang [Hoàn thành]!");
+                                + " mới ở bước [Chờ xử lý], hàng chưa được gửi về và chưa kiểm định tại kho. Tuyệt đối không được nhảy cóc sang [" + tenDich + "]!");
                     } else {
                         throw new IllegalStateException("Chuyển đổi trạng thái từ [Chờ xử lý] sang [" + target + "] không hợp lệ theo quy trình chuẩn!");
                     }
@@ -892,8 +864,9 @@ public class DoiTraService {
                 if (!"DANG_XU_LY".equalsIgnoreCase(target) && !"TU_CHOI".equalsIgnoreCase(target)) {
                     if ("CHO_XU_LY".equalsIgnoreCase(target)) {
                         throw new IllegalStateException("Phiếu RMA đã được tiếp nhận và đang chờ nhận kiện hàng gửi trả, không thể quay ngược lại bước [Chờ xử lý]!");
-                    } else if ("HOAN_THANH".equalsIgnoreCase(target)) {
-                        throw new IllegalStateException("Vi phạm quy trình kiểm soát kho: Kiện hàng chưa về kho và chưa có biên bản thẩm định chất lượng. Không được phép nhảy cóc sang [Hoàn thành]!");
+                    } else if ("DANG_GIAO_MOI".equalsIgnoreCase(target) || "HOAN_THANH".equalsIgnoreCase(target)) {
+                        String tenDich = "HOAN_THANH".equalsIgnoreCase(target) ? "Hoàn thành" : "Đang giao hàng đổi";
+                        throw new IllegalStateException("Vi phạm quy trình kiểm soát kho: Kiện hàng chưa về kho và chưa có biên bản thẩm định chất lượng. Không được phép nhảy cóc sang [" + tenDich + "]!");
                     } else {
                         throw new IllegalStateException("Chuyển đổi trạng thái từ [Đã tiếp nhận] sang [" + target + "] không hợp lệ theo quy trình chuẩn!");
                     }
@@ -901,13 +874,35 @@ public class DoiTraService {
                 break;
 
             case "DANG_XU_LY":
-                // Từ Bước 3 (Đang kiểm định kho): Chỉ được sang Hoàn thành (đạt chuẩn) hoặc Từ chối (không đạt chuẩn)
-                if (!"HOAN_THANH".equalsIgnoreCase(target) && !"TU_CHOI".equalsIgnoreCase(target) && !"DANG_XU_LY".equalsIgnoreCase(target)) {
-                    if ("CHO_XU_LY".equalsIgnoreCase(target) || "DA_TIEP_NHAN".equalsIgnoreCase(target)) {
-                        throw new IllegalStateException("Hàng đã tiếp nhận vào kho và đang trong tiến trình kiểm định, không thể đảo ngược tiến trình về [" + target + "]!");
-                    } else {
+                // Từ Bước 3 (Đang kiểm định kho):
+                // - Phiếu có Đổi hàng (DOI_HANG / HON_HOP): chuyển sang DANG_GIAO_MOI (hoặc TU_CHOI; riêng DOI_HANG được chuyển thẳng HOAN_THANH nếu hết hàng -> chuyển hoàn tiền).
+                // - Phiếu Hoàn tiền (TRA_HANG_HOAN_TIEN): chuyển sang HOAN_THANH hoặc TU_CHOI (cấm DANG_GIAO_MOI).
+                if ("CHO_XU_LY".equalsIgnoreCase(target) || "DA_TIEP_NHAN".equalsIgnoreCase(target)) {
+                    throw new IllegalStateException("Hàng đã tiếp nhận vào kho và đang trong tiến trình kiểm định, không thể đảo ngược tiến trình về [" + target + "]!");
+                }
+                if (laPhieuCoDoi) {
+                    if ("HOAN_THANH".equalsIgnoreCase(target) && !chuyenHoanTien) {
+                        throw new IllegalStateException("Phiếu có Đổi hàng phải qua bước [Đang giao hàng đổi] trước khi [Hoàn thành] (hoặc tích 'Chuyển sang hoàn tiền' nếu hết hàng đổi)!");
+                    }
+                    if (!"DANG_GIAO_MOI".equalsIgnoreCase(target) && !"TU_CHOI".equalsIgnoreCase(target)
+                            && !"DANG_XU_LY".equalsIgnoreCase(target) && !chuyenHoanTien) {
                         throw new IllegalStateException("Chuyển đổi trạng thái từ [Đang xử lý] sang [" + target + "] không hợp lệ!");
                     }
+                } else {
+                    if ("DANG_GIAO_MOI".equalsIgnoreCase(target)) {
+                        throw new IllegalStateException("Phiếu Trả hàng & Hoàn tiền không có bước [Đang giao hàng đổi]!");
+                    }
+                    if (!"HOAN_THANH".equalsIgnoreCase(target) && !"TU_CHOI".equalsIgnoreCase(target) && !"DANG_XU_LY".equalsIgnoreCase(target)) {
+                        throw new IllegalStateException("Chuyển đổi trạng thái từ [Đang xử lý] sang [" + target + "] không hợp lệ!");
+                    }
+                }
+                break;
+
+            case "DANG_GIAO_MOI":
+                // Từ Bước 4 (Đang giao hàng đổi): Chỉ được sang HOAN_THANH (giao xong hoặc chuyển hoàn tiền nếu giao thất bại) hoặc lưu ghi chú
+                if (!"HOAN_THANH".equalsIgnoreCase(target) && !"DANG_GIAO_MOI".equalsIgnoreCase(target)) {
+                    throw new IllegalStateException("Hàng đổi đã xuất kho đi giao, không thể chuyển về [" + target
+                            + "]. Hãy chọn [Hoàn thành] (hoặc tích Chuyển sang hoàn tiền nếu giao đổi thất bại)!");
                 }
                 break;
 
@@ -922,18 +917,19 @@ public class DoiTraService {
             }
         }
 
-        if ("DANG_XU_LY".equalsIgnoreCase(target)) {
+        if ("DANG_XU_LY".equalsIgnoreCase(target) || "DANG_GIAO_MOI".equalsIgnoreCase(target)) {
             if (req.getGhiChuAdmin() == null || req.getGhiChuAdmin().trim().length() < 5) {
-                throw new IllegalArgumentException("Vui lòng nhập ghi chú tiếp nhận kiện hàng về kho và bắt đầu thẩm định chất lượng (tối thiểu 5 ký tự)!");
+                throw new IllegalArgumentException("Vui lòng nhập ghi chú kiểm định/xử lý (tối thiểu 5 ký tự)!");
             }
         }
 
         if ("HOAN_THANH".equalsIgnoreCase(target)) {
             if (req.getGhiChuAdmin() == null || req.getGhiChuAdmin().trim().length() < 5) {
-                throw new IllegalArgumentException("Vui lòng nhập kết quả kiểm định đạt chuẩn và ghi chú hoàn tất trước khi phê duyệt (tối thiểu 5 ký tự)!");
+                throw new IllegalArgumentException("Vui lòng nhập ghi chú xác nhận hoàn tất (tối thiểu 5 ký tự)!");
             }
             if ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())
-                    || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())) {
+                    || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
+                    || chuyenHoanTien) {
                 if (req.getMaGiaoDichNganHang() == null || req.getMaGiaoDichNganHang().trim().isBlank()) {
                     throw new IllegalArgumentException("Vui lòng nhập Mã giao dịch ngân hàng / Ủy nhiệm chi hoàn tiền để xác thực thanh toán hoàn tất cho khách hàng!");
                 }
@@ -973,6 +969,7 @@ public class DoiTraService {
         }
 
         // 2. Bổ sung ghi chú kiểm định hàng về kho (Tiêu chí 3)
+        String trangThaiCu = rma.getTrangThai();
         String ghiChuMoi = req.getGhiChuAdmin() != null ? req.getGhiChuAdmin().trim() : "";
         if ("DANG_XU_LY".equalsIgnoreCase(trangThaiMoi) && !ghiChuMoi.isBlank()) {
             if (!ghiChuMoi.toLowerCase().startsWith("[kiểm định kho]") && !ghiChuMoi.toLowerCase().startsWith("kiểm định:")) {
@@ -980,15 +977,28 @@ public class DoiTraService {
             }
         }
 
-        // 3. Xử lý tồn kho khi HOÀN THÀNH (Tiêu chí 2 & Nghiệp vụ kho)
-        if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi)) {
+        boolean vuaXuatKhoDoiHang = "DANG_GIAO_MOI".equalsIgnoreCase(trangThaiMoi)
+                && !"DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu);
+        boolean chuyenHoanTuGiaoDoi = "HOAN_THANH".equalsIgnoreCase(trangThaiMoi)
+                && "DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu)
+                && ("DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra()) || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))
+                && Boolean.TRUE.equals(req.getChuyenSangHoanTien());
+        boolean chuyenHoanTuKiemDinh = "HOAN_THANH".equalsIgnoreCase(trangThaiMoi)
+                && "DANG_XU_LY".equalsIgnoreCase(trangThaiCu)
+                && "DOI_HANG".equalsIgnoreCase(rma.getLoaiDoiTra())
+                && Boolean.TRUE.equals(req.getChuyenSangHoanTien());
+        boolean chuyenHoanTien = chuyenHoanTuGiaoDoi || chuyenHoanTuKiemDinh;
+        boolean canChayKiemDinhKho = vuaXuatKhoDoiHang
+                || ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi) && !"DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu));
+
+        String loaiDoiTraMoi = null;
+        BigDecimal soTienHoanMoi = null;
+        String thongTinNganHangMoi = null;
+
+        // 3. Xử lý tồn kho & kiểm định khi xuất đổi (DANG_GIAO_MOI) hoặc hoàn tất trực tiếp từ kiểm định
+        if (canChayKiemDinhKho) {
             List<ChiTietSanPhamDoiTra> chiTiets = chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(rma.getId());
 
-            // Thẩm định chất lượng hàng khách gửi về THEO TỪNG MÓN (US5.06 - Tiêu chí 1):
-            // "CON_DUNG_DUOC": Còn dùng được -> CỘNG TỒN KHO BÁN TIẾP.
-            // "PHE_PHAM_HONG": Hàng lỗi hỏng không thể tái sử dụng -> KHÔNG CỘNG TỒN KHO, ghi biên bản hao hụt.
-            // Kết quả lấy theo thứ tự: kết quả riêng của món (ketQuaKiemDinhTheoMon) -> kết quả chung của phiếu
-            // (ketQuaKiemDinh) -> cờ nhapLaiKho (tương thích API cũ).
             java.util.Map<Long, String> ketQuaTheoMon = req.getKetQuaKiemDinhTheoMon() != null
                     ? req.getKetQuaKiemDinhTheoMon() : Collections.emptyMap();
             for (String kq : ketQuaTheoMon.values()) {
@@ -1002,24 +1012,20 @@ public class DoiTraService {
                     ? req.getKetQuaKiemDinh().trim().toUpperCase()
                     : (Boolean.TRUE.equals(req.getNhapLaiKho()) ? "CON_DUNG_DUOC" : "PHE_PHAM_HONG");
 
-            // Đọc trước dòng đơn hàng, vì các câu UPDATE @Modifying(clearAutomatically = true) bên dưới làm detach entity
-            LocalDateTime ngayTaoDonHang = (rma.getMaDonHangId() != null)
-                    ? donHangRepository.findById(rma.getMaDonHangId()).map(DonHang::getNgayTao).orElse(null)
+            DonHang dhGoc = (rma.getMaDonHangId() != null)
+                    ? donHangRepository.findById(rma.getMaDonHangId()).orElse(null)
                     : null;
-            List<Long> ctdhIds = chiTiets.stream()
-                    .map(ChiTietSanPhamDoiTra::getMaChiTietDonHangId)
-                    .filter(Objects::nonNull)
-                    .distinct()
-                    .toList();
-            Map<Long, ChiTietDonHang> mapChiTietDonHang = ctdhIds.isEmpty()
-                    ? Collections.emptyMap()
-                    : chiTietDonHangRepository.findAllById(ctdhIds).stream()
-                            .collect(Collectors.toMap(ChiTietDonHang::getId, item -> item, (a, b) -> a));
+            LocalDateTime ngayTaoDonHang = dhGoc != null ? dhGoc.getNgayTao() : null;
+            List<ChiTietDonHang> dsChiTietDonGoc = (dhGoc != null)
+                    ? chiTietDonHangRepository.findByMaDonHangId(dhGoc.getId())
+                    : Collections.emptyList();
+            Map<Long, ChiTietDonHang> mapChiTietDonHang = dsChiTietDonGoc.stream()
+                    .collect(Collectors.toMap(ChiTietDonHang::getId, item -> item, (a, b) -> a));
             int tongSoLuongHoanFlashSale = 0;
             boolean coMonFlashSaleHong = false;
 
-            // Xử lý TỪNG món theo hình thức của chính món đó (hỗ trợ phiếu HON_HOP vừa đổi vừa hoàn)
-            boolean coMonHoanTien = false;
+            boolean coMonHoanTien = chuyenHoanTuKiemDinh;
+            BigDecimal tongTienHangChuyenHoan = BigDecimal.ZERO;
             List<String> dongNhapKho = new ArrayList<>();
             List<String> dongHaoHut = new ArrayList<>();
             for (ChiTietSanPhamDoiTra ct : chiTiets) {
@@ -1028,11 +1034,11 @@ public class DoiTraService {
                         || ct.getMaBienTheMoiId() != null;
                 if (!itemLaDoi) coMonHoanTien = true;
 
-                // 1. Với món Đổi hàng: trừ tồn kho SKU mới nguyên tử
-                if (itemLaDoi && ct.getMaBienTheMoiId() != null) {
+                // 1. Với món Đổi hàng (không chuyển sang hoàn tiền): trừ tồn kho SKU mới nguyên tử
+                if (!chuyenHoanTuKiemDinh && itemLaDoi && ct.getMaBienTheMoiId() != null) {
                     int row = bienTheSanPhamRepository.truTonKhoAtomic(ct.getMaBienTheMoiId(), ct.getSoLuongTra());
                     if (row == 0) {
-                        throw new IllegalStateException("Biến thể SKU mới muốn đổi không đủ số lượng tồn kho để xuất hàng hoàn tất!");
+                        throw new IllegalStateException("Biến thể SKU mới muốn đổi không đủ số lượng tồn kho để xuất hàng giao đổi!");
                     }
                 }
 
@@ -1044,6 +1050,14 @@ public class DoiTraService {
                 ChiTietDonHang ctdh = ct.getMaChiTietDonHangId() != null
                         ? mapChiTietDonHang.get(ct.getMaChiTietDonHangId())
                         : null;
+                if (chuyenHoanTuKiemDinh && ctdh != null && ct.getSoLuongTra() != null) {
+                    BigDecimal giaTriHoan = tinhDonGiaHoanItem(ctdh, dsChiTietDonGoc);
+                    tongTienHangChuyenHoan = tongTienHangChuyenHoan.add(
+                            giaTriHoan.multiply(BigDecimal.valueOf(ct.getSoLuongTra())));
+                    ct.setLoaiYeuCauItem("TRA_HANG_HOAN_TIEN");
+                    ct.setMaBienTheMoiId(null);
+                }
+
                 Long btId = ctdh != null ? ctdh.getMaBienTheId() : null;
                 String sku = ctdh != null ? ctdh.getMaSku() : null;
                 if ((btId == null || btId <= 0) && ct.getMaChiTietDonHangId() != null) {
@@ -1060,7 +1074,6 @@ public class DoiTraService {
                 BienTheSanPham btCu = (btId != null && btId > 0) ? bienTheSanPhamRepository.findById(btId).orElse(null) : null;
                 boolean laMonFlashSale = laChiTietFlashSale(ctdh, btCu, ngayTaoDonHang);
 
-                // Hàng khách gửi về: chỉ nhập lại kho khi món đó kiểm định còn dùng được
                 if (monConDungDuoc) {
                     if (btId != null && btId > 0) {
                         bienTheSanPhamRepository.hoanTonKhoAtomic(btId, ct.getSoLuongTra());
@@ -1086,16 +1099,23 @@ public class DoiTraService {
             if (!chiTiets.isEmpty()) {
                 chiTietSanPhamDoiTraRepository.saveAll(chiTiets);
             }
-            // Phiếu cũ chưa có dòng món: dựa vào loại phiếu như trước
             if (chiTiets.isEmpty() && ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())
                     || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))) {
                 coMonHoanTien = true;
             }
-            if (coMonHoanTien && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
+            if (chuyenHoanTuKiemDinh) {
+                loaiDoiTraMoi = "TRA_HANG_HOAN_TIEN";
+                soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc);
+                if (req.getThongTinNganHang() != null && !req.getThongTinNganHang().isBlank()) {
+                    thongTinNganHangMoi = req.getThongTinNganHang().trim();
+                }
+                ghiChuMoi = "[Không thể đổi — Chuyển hoàn tiền] " + ghiChuMoi;
+            }
+            if (coMonHoanTien && "HOAN_THANH".equalsIgnoreCase(trangThaiMoi)
+                    && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
                 ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
             }
 
-            // Ghi nhận kết quả QC Inspection từng món vào log ghi chú Admin
             if (!dongNhapKho.isEmpty()) {
                 ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ")
                         + "[QC INSPECTION: Còn dùng được -> Đã cộng tồn kho bán tiếp: " + String.join(", ", dongNhapKho)
@@ -1111,11 +1131,68 @@ public class DoiTraService {
             if (req.getTinhTrangHangThucTe() != null && !req.getTinhTrangHangThucTe().isBlank()) {
                 ghiChuMoi += " | Tình trạng kiểm định: " + req.getTinhTrangHangThucTe().trim();
             }
+        } else if (chuyenHoanTuGiaoDoi) {
+            // Giao hàng đổi thất bại từ DANG_GIAO_MOI -> hoàn lại tồn kho SKU mới đã xuất và tính tiền hoàn
+            List<ChiTietSanPhamDoiTra> chiTiets = chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(rma.getId());
+            DonHang dhGoc = (rma.getMaDonHangId() != null)
+                    ? donHangRepository.findById(rma.getMaDonHangId()).orElse(null)
+                    : null;
+            List<ChiTietDonHang> dsChiTietDonGoc = (dhGoc != null)
+                    ? chiTietDonHangRepository.findByMaDonHangId(dhGoc.getId())
+                    : Collections.emptyList();
+            Map<Long, ChiTietDonHang> mapChiTietDonHang = dsChiTietDonGoc.stream()
+                    .collect(Collectors.toMap(ChiTietDonHang::getId, item -> item, (a, b) -> a));
+
+            BigDecimal tongTienHangChuyenHoan = BigDecimal.ZERO;
+            for (ChiTietSanPhamDoiTra ct : chiTiets) {
+                if (ct.getMaBienTheMoiId() != null && ct.getSoLuongTra() != null && ct.getSoLuongTra() > 0) {
+                    bienTheSanPhamRepository.hoanTonKhoAtomic(ct.getMaBienTheMoiId(), ct.getSoLuongTra());
+                }
+                ChiTietDonHang ctdh = ct.getMaChiTietDonHangId() != null
+                        ? mapChiTietDonHang.get(ct.getMaChiTietDonHangId())
+                        : null;
+                if (ctdh != null && ct.getSoLuongTra() != null) {
+                    BigDecimal giaTriHoan = tinhDonGiaHoanItem(ctdh, dsChiTietDonGoc);
+                    tongTienHangChuyenHoan = tongTienHangChuyenHoan.add(
+                            giaTriHoan.multiply(BigDecimal.valueOf(ct.getSoLuongTra())));
+                }
+                ct.setLoaiYeuCauItem("TRA_HANG_HOAN_TIEN");
+                ct.setMaBienTheMoiId(null);
+            }
+            if (!chiTiets.isEmpty()) {
+                chiTietSanPhamDoiTraRepository.saveAll(chiTiets);
+            }
+            loaiDoiTraMoi = "TRA_HANG_HOAN_TIEN";
+            soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc);
+            if (req.getThongTinNganHang() != null && !req.getThongTinNganHang().isBlank()) {
+                thongTinNganHangMoi = req.getThongTinNganHang().trim();
+            }
+            ghiChuMoi = "[Giao đổi thất bại — Chuyển hoàn tiền] " + ghiChuMoi;
+            if (req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
+                ghiChuMoi += " | Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
+            }
+        } else if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi) && "DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu)) {
+            if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
+                    && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
+                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
+            }
         }
 
         // Tái gắn kết thực thể RMA từ database sau khi chạy Modifying atomic queries (đảm bảo entity luôn Managed, không bị Detached)
         YeuCauDoiTra entityToSave = yeuCauDoiTraRepository.findById(id).orElse(rma);
         entityToSave.setTrangThai(trangThaiMoi);
+        if (loaiDoiTraMoi != null) {
+            entityToSave.setLoaiDoiTra(loaiDoiTraMoi);
+        }
+        if (soTienHoanMoi != null) {
+            entityToSave.setSoTienHoan(soTienHoanMoi);
+        }
+        if (thongTinNganHangMoi != null) {
+            entityToSave.setThongTinNganHang(thongTinNganHangMoi);
+        }
+        if (chuyenHoanTien && (entityToSave.getThongTinNganHang() == null || entityToSave.getThongTinNganHang().isBlank())) {
+            throw new IllegalArgumentException("Chưa có thông tin tài khoản ngân hàng nhận hoàn tiền! Vui lòng nhập trước khi xác nhận hoàn tiền.");
+        }
         if (actor != null) {
             entityToSave.setNguoiDuyetId(actor.getId());
         }
@@ -1202,7 +1279,7 @@ public class DoiTraService {
                             ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
                                     .orElse(dh.getTrangThaiDonHang());
                         }
-                        moTaLog = String.format("CSKH [%s] đã hoàn tất Đổi hàng sang SKU mới qua RMA [#%s]. Đã trừ kho và xuất hàng mới. Đơn hàng chuyển sang trạng thái [Đã đổi hàng]. Ghi chú: %s",
+                        moTaLog = String.format("CSKH [%s] đã hoàn tất Đổi hàng sang SKU mới qua RMA [#%s]. Đã trừ kho và giao hàng mới thành công. Đơn hàng chuyển sang trạng thái [Đã đổi hàng]. Ghi chú: %s",
                                 tenActor, rma.getMaYeuCauRma(),
                                 ghiChuMoi.isBlank() ? "Không có" : ghiChuMoi);
                     }
@@ -1216,6 +1293,11 @@ public class DoiTraService {
                             .orElse(dh.getTrangThaiDonHang());
                     moTaLog = String.format("CSKH [%s] đã ghi nhận hàng về kho và ĐANG KIỂM ĐỊNH CHẤT LƯỢNG cho RMA [#%s]. Ghi chú kiểm định: %s",
                             tenActor, rma.getMaYeuCauRma(), ghiChuMoi.isBlank() ? "Đang thẩm định" : ghiChuMoi);
+                } else if ("DANG_GIAO_MOI".equalsIgnoreCase(trangThaiMoi)) {
+                    ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
+                            .orElse(dh.getTrangThaiDonHang());
+                    moTaLog = String.format("CSKH [%s] đã kiểm định đạt và xuất kho ĐANG GIAO HÀNG ĐỔI cho RMA [#%s]. Ghi chú: %s",
+                            tenActor, rma.getMaYeuCauRma(), ghiChuMoi.isBlank() ? "Đang giao hàng đổi" : ghiChuMoi);
                 } else {
                     moTaLog = String.format("CSKH [%s] cập nhật trạng thái phiếu RMA #%s sang [%s]. Ghi chú: %s",
                             tenActor, rma.getMaYeuCauRma(), trangThaiMoi, ghiChuMoi.isBlank() ? "Không có" : ghiChuMoi);
@@ -1247,6 +1329,51 @@ public class DoiTraService {
     // HELPER & CHUYỂN ĐỔI DTO
     // =========================================================================
 
+    private BigDecimal tinhDonGiaHoanItem(ChiTietDonHang ct, List<ChiTietDonHang> danhSachChiTiet) {
+        BigDecimal giaTriHoan = (ct.getDonGia() != null) ? ct.getDonGia() : BigDecimal.ZERO;
+        if (ct.getNhomComboToken() != null && !ct.getNhomComboToken().isBlank()) {
+            List<ChiTietDonHang> monCungCombo = danhSachChiTiet.stream()
+                    .filter(c -> Objects.equals(c.getNhomComboToken(), ct.getNhomComboToken()))
+                    .toList();
+            if (!monCungCombo.isEmpty()) {
+                BigDecimal giaGoi = monCungCombo.stream()
+                        .map(ChiTietDonHang::getDonGia)
+                        .filter(Objects::nonNull)
+                        .max(BigDecimal::compareTo)
+                        .orElse(BigDecimal.ZERO);
+                giaTriHoan = giaGoi.divide(BigDecimal.valueOf(monCungCombo.size()), 0, RoundingMode.HALF_UP);
+            }
+        }
+        return giaTriHoan;
+    }
+
+    private BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
+            BigDecimal tongTienHangTra, DonHang dh, List<ChiTietDonHang> danhSachChiTiet) {
+        if (tongTienHangTra == null || tongTienHangTra.compareTo(BigDecimal.ZERO) <= 0 || dh == null) {
+            return tongTienHangTra != null ? tongTienHangTra.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        }
+        BigDecimal tongTienHangDon = (dh.getTongTienHang() != null && dh.getTongTienHang().compareTo(BigDecimal.ZERO) > 0)
+                ? dh.getTongTienHang()
+                : danhSachChiTiet.stream()
+                        .map(c -> c.getThanhTien() != null ? c.getThanhTien() : BigDecimal.ZERO)
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal giamVoucher = dh.getTienGiamGia() != null ? dh.getTienGiamGia() : BigDecimal.ZERO;
+        BigDecimal giamCoolcash = dh.getTienCoolcashDung() != null ? dh.getTienCoolcashDung() : BigDecimal.ZERO;
+        BigDecimal tongGiamGiaDon = giamVoucher.add(giamCoolcash);
+
+        BigDecimal ketQua = tongTienHangTra;
+        if (tongTienHangDon.compareTo(BigDecimal.ZERO) > 0 && tongGiamGiaDon.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal giamPhanBo = tongGiamGiaDon.multiply(tongTienHangTra)
+                    .divide(tongTienHangDon, 0, RoundingMode.HALF_UP);
+            ketQua = ketQua.subtract(giamPhanBo).max(BigDecimal.ZERO);
+        }
+        if (dh.getTongThanhToan() != null && dh.getTongThanhToan().compareTo(BigDecimal.ZERO) >= 0
+                && ketQua.compareTo(dh.getTongThanhToan()) > 0) {
+            ketQua = dh.getTongThanhToan();
+        }
+        return ketQua;
+    }
+
     public YeuCauDoiTraDetailDto chuyenDoiSangDetailDto(YeuCauDoiTra rma) {
         DonHang dh = null;
         if (rma.getMaDonHangId() != null) {
@@ -1268,6 +1395,10 @@ public class DoiTraService {
                 tenTrangThai = "Đang xử lý đổi / hoàn tiền";
                 badgeClass = "bg-purple-100 text-purple-800 border-purple-300";
             }
+            case "DANG_GIAO_MOI" -> {
+                tenTrangThai = "Đang giao hàng đổi";
+                badgeClass = "bg-indigo-100 text-indigo-800 border-indigo-300";
+            }
             case "HOAN_THANH" -> {
                 tenTrangThai = "Đã hoàn thành đổi trả";
                 badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-300";
@@ -1283,9 +1414,13 @@ public class DoiTraService {
         }
 
         List<ChiTietSanPhamDoiTra> chiTiets = chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(rma.getId());
+        List<ChiTietDonHang> dsChiTietDonGoc = (dh != null)
+                ? chiTietDonHangRepository.findByMaDonHangId(dh.getId())
+                : Collections.emptyList();
         List<ChiTietSanPhamDoiTraDto> danhSachItems = new ArrayList<>();
         int tongSoLuong = 0;
         BigDecimal tongTien = BigDecimal.ZERO;
+        BigDecimal tongTienHangDuKienHoan = BigDecimal.ZERO;
 
         for (ChiTietSanPhamDoiTra ct : chiTiets) {
             Long ctdhId = ct.getMaChiTietDonHangId();
@@ -1319,6 +1454,12 @@ public class DoiTraService {
 
             tongSoLuong += ct.getSoLuongTra();
             tongTien = tongTien.add(thanhTien);
+            if (ctdh != null && ct.getSoLuongTra() != null) {
+                tongTienHangDuKienHoan = tongTienHangDuKienHoan.add(
+                        tinhDonGiaHoanItem(ctdh, dsChiTietDonGoc).multiply(BigDecimal.valueOf(ct.getSoLuongTra())));
+            } else {
+                tongTienHangDuKienHoan = tongTienHangDuKienHoan.add(thanhTien);
+            }
 
             // Thông tin biến thể cũ
             BienTheSanPham btCu = btCuId != null ?
@@ -1362,6 +1503,8 @@ public class DoiTraService {
                     .build());
         }
 
+        BigDecimal soTienHoanDuKien = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangDuKienHoan, dh, dsChiTietDonGoc);
+
         return YeuCauDoiTraDetailDto.builder()
                 .yeuCauDoiTra(rma)
                 .donHang(dh)
@@ -1369,6 +1512,7 @@ public class DoiTraService {
                 .badgeClass(badgeClass)
                 .tongSoLuongTra(tongSoLuong)
                 .tongTienUocTinh(rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0 ? rma.getSoTienHoan() : tongTien)
+                .soTienHoanDuKienNeuChuyenHoan(soTienHoanDuKien)
                 .danhSachSanPhamDoiTra(danhSachItems)
                 .build();
     }
@@ -1433,6 +1577,14 @@ public class DoiTraService {
         return mauSacRepository.findById(maMauSacId)
                 .map(MauSac::getTenMau)
                 .orElse("Tiêu chuẩn");
+    }
+
+    private String layMaMau(Long maMauSacId) {
+        if (maMauSacId == null) return "#94a3b8";
+        return mauSacRepository.findById(maMauSacId)
+                .map(MauSac::getMaMau)
+                .filter(m -> m != null && !m.isBlank())
+                .orElse("#94a3b8");
     }
 
     private String layTenKichThuoc(Long maKichThuocId) {

@@ -23,6 +23,7 @@ public class BienTheDoiTraDto {
     private Long maSanPhamId;
     private String tenSanPham;
     private String tenMau;
+    private String maMau;
     private String tenKichThuoc;
     private BigDecimal giaBan;
     private Integer soLuongTon;

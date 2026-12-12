@@ -97,12 +97,52 @@ public class QuanLyKhachHangController {
         }
 
         int trangThaiMoi = (kh.getTrangThai() != null && kh.getTrangThai() == 1) ? 0 : 1;
+        String canhBaoDonChuaGiao = "";
+        if (trangThaiMoi == 0) {
+            List<DonHang> dsDon = donHangRepository.findByKhachHangIdOrderByIdDesc(kh.getId());
+            List<String> donChanKhoa = new ArrayList<>();
+            List<String> donChuaGiaoChuaTra = new ArrayList<>();
+            for (DonHang dh : dsDon) {
+                String maTt = (dh.getTrangThaiDonHang() != null && dh.getTrangThaiDonHang().getMaTrangThai() != null)
+                        ? dh.getTrangThaiDonHang().getMaTrangThai().toUpperCase()
+                        : "";
+                boolean laKetThuc = "HOAN_THANH".equals(maTt) || "DA_HUY".equals(maTt)
+                        || "DA_TRA_HANG".equals(maTt) || "DA_DOI_HANG".equals(maTt);
+                boolean dangVanChuyen = "DANG_GIAO".equals(maTt) || "DANG_DOI_TRA".equals(maTt);
+                boolean choHoanTien = "CHO_HOAN_TIEN".equalsIgnoreCase(dh.getTrangThaiHoanTien());
+                boolean daTraTienChuaXong = !laKetThuc && dh.isDaThanhToan();
+                String nhanDon = "#" + dh.getMaDonHang();
+                if (dangVanChuyen || choHoanTien || daTraTienChuaXong) {
+                    donChanKhoa.add(nhanDon);
+                } else if (!laKetThuc) {
+                    donChuaGiaoChuaTra.add(nhanDon);
+                }
+            }
+            if (!donChanKhoa.isEmpty()) {
+                String tomTat = String.join(", ", donChanKhoa.stream().limit(3).toList())
+                        + (donChanKhoa.size() > 3 ? ", ..." : "");
+                redirectAttributes.addFlashAttribute("thongBaoLoi",
+                        "Không thể khóa tài khoản [" + kh.getHoTen() + "] vì đang có " + donChanKhoa.size()
+                                + " đơn hàng đang giao / đã thanh toán / chờ hoàn tiền (" + tomTat
+                                + "). Vui lòng xử lý hoàn tất trước khi khóa!");
+                return "redirect:/admin/khach-hang/hien-thi";
+            }
+            if (!donChuaGiaoChuaTra.isEmpty()) {
+                String tomTat = String.join(", ", donChuaGiaoChuaTra.stream().limit(3).toList())
+                        + (donChuaGiaoChuaTra.size() > 3 ? ", ..." : "");
+                canhBaoDonChuaGiao = " Lưu ý: khách còn " + donChuaGiaoChuaTra.size()
+                        + " đơn chưa giao/chưa thanh toán (" + tomTat
+                        + "), vui lòng kiểm tra trong Quản lý đơn hàng.";
+            }
+        }
+
         kh.setTrangThai(trangThaiMoi);
         khachHangRepository.save(kh);
 
         String trangThaiText = (trangThaiMoi == 1) ? "KÍCH HOẠT" : "TẠM KHÓA";
         redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                "Đã chuyển trạng thái khách hàng [" + kh.getHoTen() + "] sang: " + trangThaiText + " thành công!");
+                "Đã chuyển trạng thái khách hàng [" + kh.getHoTen() + "] sang: " + trangThaiText + " thành công!"
+                        + canhBaoDonChuaGiao);
         return "redirect:/admin/khach-hang/hien-thi";
     }
 

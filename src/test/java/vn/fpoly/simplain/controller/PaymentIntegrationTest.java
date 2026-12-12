@@ -741,4 +741,82 @@ class PaymentIntegrationTest {
 
         assertTrue(donHangRepository.findById(donSo.getId()).orElseThrow().isDaThanhToan());
     }
+
+    @Test
+    @DisplayName("TC13 - Giả lập chuyển khoản VietQR qua /thanh-toan/sandbox-xac-nhan chỉ cho phép đúng chủ đơn")
+    void testGiaLapChuyenKhoanVietQrQuaSandbox() throws Exception {
+        PhuongThucThanhToan ptttVietQr = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
+                .orElse(ptttVnpay);
+        TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
+
+        KhachHang chuDon = khachHangRepository.save(KhachHang.builder()
+                .maKhachHang("KH-VQR-OWNER-" + System.nanoTime())
+                .hoTen("Chủ Đơn VietQR")
+                .email("vqr.owner." + System.nanoTime() + "@simplain.vn")
+                .soDienThoai("093" + String.format("%07d", Math.abs(System.nanoTime() % 10000000)))
+                .matKhauHash("secret")
+                .trangThai(1)
+                .build());
+        KhachHang khachLa = khachHangRepository.save(KhachHang.builder()
+                .maKhachHang("KH-VQR-STRANGER-" + System.nanoTime())
+                .hoTen("Khách Lạ VietQR")
+                .email("vqr.stranger." + System.nanoTime() + "@simplain.vn")
+                .soDienThoai("094" + String.format("%07d", Math.abs(System.nanoTime() % 10000000)))
+                .matKhauHash("secret")
+                .trangThai(1)
+                .build());
+
+        DonHang donVietQr = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH_VQR_" + System.nanoTime())
+                .khachHang(chuDon)
+                .trangThaiDonHang(ttCho)
+                .phuongThucThanhToan(ptttVietQr)
+                .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("280000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("280000"))
+                .tenNguoiNhan("Chủ Đơn VietQR")
+                .soDienThoaiNhan(chuDon.getSoDienThoai())
+                .diaChiGiaoHang("Hà Nội")
+                .ngayTao(LocalDateTime.now())
+                .build());
+        giaoDichThanhToanService.khoiTaoGiaoDich(donVietQr, ptttVietQr);
+
+        // 1. Màn hình QR chỉ hiển thị nút "Giả lập chuyển khoản thành công", không lặp nút cổng Sandbox phụ
+        mockMvc.perform(get("/thanh-toan/qr/" + donVietQr.getMaDonHang())
+                        .sessionAttr("khachHangHienTai", chuDon))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Giả lập chuyển khoản thành công")))
+                .andExpect(content().string(not(containsString("Thanh toán qua cổng QR Pay"))));
+
+        // 2. Khách lạ không phải chủ đơn -> bị chặn 403
+        mockMvc.perform(post("/thanh-toan/sandbox-xac-nhan")
+                        .sessionAttr("khachHangHienTai", khachLa)
+                        .param("cong", "VIETQR")
+                        .param("maDonHang", donVietQr.getMaDonHang())
+                        .param("thanhCong", "true"))
+                .andExpect(status().isForbidden());
+        assertFalse(donHangRepository.findById(donVietQr.getId()).orElseThrow().isDaThanhToan());
+
+        // 3. Chủ đơn xác nhận -> sinh URL /thanh-toan/qrpay-return có chữ ký hợp lệ và chuyển sang đã thanh toán
+        var resVqr = mockMvc.perform(post("/thanh-toan/sandbox-xac-nhan")
+                        .sessionAttr("khachHangHienTai", chuDon)
+                        .param("cong", "VIETQR")
+                        .param("maDonHang", donVietQr.getMaDonHang())
+                        .param("thanhCong", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        String signedReturn = resVqr.getResponse().getRedirectedUrl();
+        assertNotNull(signedReturn);
+        assertTrue(signedReturn.contains("/thanh-toan/qrpay-return"));
+
+        mockMvc.perform(get(signedReturn.replaceFirst("^https?://[^/]+", ""))
+                        .sessionAttr("khachHangHienTai", chuDon))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/thanh-toan/thanh-cong/" + donVietQr.getMaDonHang()));
+
+        assertTrue(donHangRepository.findById(donVietQr.getId()).orElseThrow().isDaThanhToan());
+    }
 }

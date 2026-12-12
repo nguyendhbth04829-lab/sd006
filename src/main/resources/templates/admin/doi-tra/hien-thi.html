@@ -109,6 +109,13 @@
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DANG_XU_LY']}">0</span>
                 </a>
 
+                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='DANG_GIAO_MOI', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
+                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
+                   th:classappend="${trangThaiHienTai == 'DANG_GIAO_MOI'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
+                    <span>Đang giao hàng đổi</span>
+                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DANG_GIAO_MOI']}">0</span>
+                </a>
+
                 <a th:href="@{/admin/doi-tra/hien-thi(trangThai='HOAN_THANH', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
                    class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
                    th:classappend="${trangThaiHienTai == 'HOAN_THANH'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
@@ -278,12 +285,20 @@
                                         Nhận kho
                                     </a>
 
-                                    <!-- Nút Nghiệm thu & Hoàn tất (nếu đang DANG_XU_LY - Bước 3 sang 4) -->
+                                    <!-- Nút Nghiệm thu & Hoàn tất / Giao đổi (nếu đang DANG_XU_LY) -->
                                     <a th:if="${rma.yeuCauDoiTra.trangThai == 'DANG_XU_LY'}"
                                        th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
                                        class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
-                                       title="Kiểm định đạt chuẩn &amp; Hoàn tất đổi hàng/hoàn tiền (Bước 3 sang Bước 4)">
+                                       title="Kiểm định đạt chuẩn &amp; Xuất đổi hàng/Hoàn tiền">
                                         Nghiệm thu
+                                    </a>
+
+                                    <!-- Nút Hoàn tất giao đổi (nếu đang DANG_GIAO_MOI - Bước 4 sang 5) -->
+                                    <a th:if="${rma.yeuCauDoiTra.trangThai == 'DANG_GIAO_MOI'}"
+                                       th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
+                                       class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
+                                       title="Xác nhận khách đã nhận hàng đổi / Hoàn tất (Bước 4 sang Bước 5)">
+                                        Hoàn tất đổi
                                     </a>
 
                                     <!-- Nút Từ chối nhanh (nếu chưa kết thúc) -->

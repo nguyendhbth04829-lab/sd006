@@ -80,13 +80,15 @@ public class BanHangTaiQuayController {
                         .orElse(null));
 
         PhuongThucThanhToan ptttQrPayObj = dsPttt.stream()
-                .filter(p -> "QR_PAY".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                             "VIETQR".equalsIgnoreCase(p.getLoaiCong()) ||
-                             "VIETQR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                             "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
-                             "CHUYEN_KHOAN_QR".equalsIgnoreCase(p.getMaPhuongThuc()))
+                .filter(p -> "QR_PAY".equalsIgnoreCase(p.getMaPhuongThuc()))
                 .findFirst()
-                .orElse(null);
+                .orElseGet(() -> dsPttt.stream()
+                        .filter(p -> "VIETQR".equalsIgnoreCase(p.getLoaiCong()) ||
+                                     "VIETQR".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                                     "CHUYEN_KHOAN".equalsIgnoreCase(p.getMaPhuongThuc()) ||
+                                     "CHUYEN_KHOAN_QR".equalsIgnoreCase(p.getMaPhuongThuc()))
+                        .findFirst()
+                        .orElse(null));
 
         Long ptttQrPayId = ptttQrPayObj != null ? ptttQrPayObj.getId() : null;
 

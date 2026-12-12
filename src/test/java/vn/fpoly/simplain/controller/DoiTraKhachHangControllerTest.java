@@ -301,6 +301,9 @@ class DoiTraKhachHangControllerTest {
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
                         .param("lyDo", "Sản phẩm bị bung đường may, tôi muốn đổi sang size mới")
+                        .param("tenNganHang", "Vietcombank")
+                        .param("soTaiKhoan", "098111223399")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
                         .param("items[0].selected", "true")
                         .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
                         .param("items[0].soLuongTra", "1")
@@ -421,6 +424,9 @@ class DoiTraKhachHangControllerTest {
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
                         .param("lyDo", "Sản phẩm bị bung rách đường may tại phần vai áo")
+                        .param("tenNganHang", "Vietcombank")
+                        .param("soTaiKhoan", "098111223399")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
                         .param("tenNguoiNhan", "Trần Thị Nhận Hàng Mới")
                         .param("soDienThoaiNhan", "0912345678")
                         .param("diaChiNhanHang", "Số 99 Phố Cầu Giấy, Phường Dịch Vọng, Quận Cầu Giấy, Hà Nội")
@@ -459,6 +465,9 @@ class DoiTraKhachHangControllerTest {
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
                         .param("lyDo", "Đổi size do mặc bị rộng eo và dài")
+                        .param("tenNganHang", "Vietcombank")
+                        .param("soTaiKhoan", "098111223399")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
                         .param("tenNguoiNhan", "Lê Văn Nhận")
                         .param("soDienThoaiNhan", "0988776655")
                         .param("diaChiChiTiet", "Số 15 ngõ 180 đường Duy Tân")
@@ -719,6 +728,21 @@ class DoiTraKhachHangControllerTest {
     @Test
     @DisplayName("Chặn mở form Đổi/Trả khi tất cả sản phẩm trong đơn đã được đánh giá (US15 & US24)")
     void testHienThiFormDoiTra_ThatBai_KhiTatCaSanPhamDaDanhGia() throws Exception {
+        // 3. Trang lỗi nếu DOI_HANG thiếu STK ngân hàng dự phòng
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("lyDo", "Đổi size thiếu tài khoản ngân hàng")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[0].tinhTrangSanPham", "Còn mới nguyên"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attributeExists("loiNghiepVu"));
+
         // Tạo đánh giá cho chiTiet1
         danhGiaSanPhamRepository.save(DanhGiaSanPham.builder()
                 .maSanPhamId(1L)

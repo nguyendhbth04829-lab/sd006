@@ -331,7 +331,7 @@ class QuanLyDoiTraControllerTest {
     }
 
     @Test
-    @DisplayName("TC9: Hoàn tất ĐỔI HÀNG (HOAN_THANH) -> Trừ tồn kho biến thể SKU mới chính xác (Tiêu chí 2)")
+    @DisplayName("TC9: Đổi hàng qua bước Đang giao hàng đổi (DANG_XU_LY -> DANG_GIAO_MOI -> HOAN_THANH) trừ đúng tồn kho SKU mới 1 lần")
     void testXetDuyetRma_HoanTatDoiHang_TruTonKho() throws Exception {
         int tonKhoMoiBanDau = btMoi.getSoLuong(); // 50
 
@@ -340,9 +340,23 @@ class QuanLyDoiTraControllerTest {
         yeuCauDoiTraRepository.save(rmaChoXuLyDoiHang);
         entityManager.flush();
 
+        // Bước 4: Kiểm định đạt chuẩn -> Xuất kho & Đang giao hàng đổi (trừ tồn kho 1 lần)
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DANG_GIAO_MOI")
+                        .param("ghiChuAdmin", "Đã kiểm định đạt và xuất kho giao hàng mới cho khách."))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        entityManager.clear();
+        assertEquals("DANG_GIAO_MOI", yeuCauDoiTraRepository.findById(rmaChoXuLyDoiHang.getId()).orElseThrow().getTrangThai());
+        assertEquals(tonKhoMoiBanDau - 1, bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong(),
+                "Biến thể mới phải bị trừ 1 chiếc khi xuất giao hàng đổi");
+
+        // Bước 5: Khách nhận hàng đổi thành công -> HOAN_THANH (không trừ kho thêm lần 2)
         mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
                         .param("trangThaiMoi", "HOAN_THANH")
-                        .param("ghiChuAdmin", "Đã kiểm định đạt và gửi hàng mới cho khách."))
+                        .param("ghiChuAdmin", "Khách hàng đã nhận hàng đổi thành công."))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
@@ -352,9 +366,67 @@ class QuanLyDoiTraControllerTest {
         YeuCauDoiTra updated = yeuCauDoiTraRepository.findById(rmaChoXuLyDoiHang.getId()).orElseThrow();
         assertEquals("HOAN_THANH", updated.getTrangThai());
 
-        // Kiểm tra biến thể mới đã bị trừ 1 chiếc
         BienTheSanPham btMoiSau = bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow();
-        assertEquals(tonKhoMoiBanDau - 1, btMoiSau.getSoLuong(), "Biến thể mới phải được trừ 1 chiếc trong kho");
+        assertEquals(tonKhoMoiBanDau - 1, btMoiSau.getSoLuong(), "Biến thể mới chỉ bị trừ đúng 1 chiếc trong kho");
+    }
+
+    @Test
+    @DisplayName("TC9b: Đổi hàng hết SKU mới ở bước Kiểm định -> Chuyển sang hoàn tiền không trừ kho SKU mới")
+    void testXetDuyetRma_DoiHangHetHang_ChuyenSangHoanTien() throws Exception {
+        int tonKhoMoiBanDau = btMoi.getSoLuong();
+        rmaChoXuLyDoiHang.setTrangThai("DANG_XU_LY");
+        rmaChoXuLyDoiHang.setThongTinNganHang("Vietcombank - STK: 0123456789 - Chủ TK: NGUYEN VAN TEST");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyDoiHang);
+        entityManager.clear();
+
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "HOAN_THANH")
+                        .param("chuyenSangHoanTien", "true")
+                        .param("maGiaoDichNganHang", "FT_CONVERT_EX_01")
+                        .param("ghiChuAdmin", "Size khách cần đổi vừa hết hàng, chuyển khoản hoàn tiền."))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        entityManager.clear();
+        YeuCauDoiTra updated = yeuCauDoiTraRepository.findById(rmaChoXuLyDoiHang.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", updated.getTrangThai());
+        assertEquals("TRA_HANG_HOAN_TIEN", updated.getLoaiDoiTra());
+        assertEquals(0, new BigDecimal("250000").compareTo(updated.getSoTienHoan()));
+        assertEquals(tonKhoMoiBanDau, bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong());
+    }
+
+    @Test
+    @DisplayName("TC9c: Giao hàng đổi thất bại từ DANG_GIAO_MOI -> Chuyển hoàn tiền và cộng lại tồn kho SKU mới")
+    void testXetDuyetRma_GiaoDoiThatBai_HoanKhoSkuMoiVaChuyenHoanTien() throws Exception {
+        int tonKhoMoiBanDau = btMoi.getSoLuong();
+        rmaChoXuLyDoiHang.setTrangThai("DANG_XU_LY");
+        rmaChoXuLyDoiHang.setThongTinNganHang("MB Bank - STK: 0987654321 - Chủ TK: NGUYEN VAN TEST");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyDoiHang);
+
+        // Chuyển sang DANG_GIAO_MOI (trừ 1 cái btMoi)
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DANG_GIAO_MOI")
+                        .param("ghiChuAdmin", "Xuất kho giao hàng đổi cho khách"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.clear();
+        assertEquals(tonKhoMoiBanDau - 1, bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong());
+
+        // Giao đổi thất bại -> chuyển hoàn tiền & cộng lại btMoi
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "HOAN_THANH")
+                        .param("chuyenSangHoanTien", "true")
+                        .param("maGiaoDichNganHang", "FT_CONVERT_FAIL_02")
+                        .param("ghiChuAdmin", "Shipper giao hàng đổi thất bại, hoàn kho SKU mới và hoàn tiền khách."))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        entityManager.clear();
+        YeuCauDoiTra updated = yeuCauDoiTraRepository.findById(rmaChoXuLyDoiHang.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", updated.getTrangThai());
+        assertEquals("TRA_HANG_HOAN_TIEN", updated.getLoaiDoiTra());
+        assertEquals(tonKhoMoiBanDau, bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong(),
+                "Giao đổi thất bại phải cộng lại tồn kho SKU mới đã xuất");
     }
 
     @Test

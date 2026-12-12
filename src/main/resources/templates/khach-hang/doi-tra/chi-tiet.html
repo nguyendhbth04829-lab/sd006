@@ -78,6 +78,7 @@
                         <i class="fa-solid fa-circle-notch animate-spin text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'CHO_XU_LY'}"></i>
                         <i class="fa-solid fa-clock text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DA_TIEP_NHAN'}"></i>
                         <i class="fa-solid fa-spinner animate-spin text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_XU_LY'}"></i>
+                        <i class="fa-solid fa-truck-fast text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'DANG_GIAO_MOI'}"></i>
                         <i class="fa-solid fa-circle-check text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH'}"></i>
                         <i class="fa-solid fa-circle-xmark text-[10px]" th:if="${rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI'}"></i>
                         <span th:text="${rmaDetail.tenTrangThaiTiengViet}">Chờ xử lý</span>
@@ -126,8 +127,8 @@
             </div>
         </div>
 
-        <!-- THÔNG TIN HOÀN TIỀN (NẾU CHỌN TRẢ HÀNG HOÀN TIỀN HOẶC HỖN HỢP CÓ HOÀN TIỀN) -->
-        <div th:if="${(rmaDetail.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN' or rmaDetail.yeuCauDoiTra.loaiDoiTra == 'HON_HOP') && rmaDetail.yeuCauDoiTra.thongTinNganHang != null}"
+        <!-- THÔNG TIN HOÀN TIỀN / TÀI KHOẢN DỰ PHÒNG -->
+        <div th:if="${rmaDetail.yeuCauDoiTra.thongTinNganHang != null && !#strings.isEmpty(#strings.trim(rmaDetail.yeuCauDoiTra.thongTinNganHang))}"
              class="border-t border-neutral-200 pt-6 space-y-3">
             <div class="flex items-center gap-2 font-semibold text-base text-neutral-900">
                 Tài khoản ngân hàng nhận tiền hoàn
@@ -140,7 +141,8 @@
                         Vietcombank - STK: 1029384756 - NGUYEN VAN A
                     </strong>
                 </div>
-                <div class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-neutral-200">
+                <div th:if="${rmaDetail.yeuCauDoiTra.soTienHoan != null and rmaDetail.yeuCauDoiTra.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                     class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-neutral-200">
                     <span class="text-neutral-600">Số tiền hoàn thực nhận</span>
                     <strong class="text-base font-semibold text-neutral-900 font-mono tabular-nums"
                             th:text="${#numbers.formatDecimal(rmaDetail.yeuCauDoiTra.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">

@@ -22,9 +22,9 @@ import lombok.NoArgsConstructor;
 public class XetDuyetRmaRequest {
 
     @NotBlank(message = "Vui lòng chọn trạng thái cập nhật")
-    @Pattern(regexp = "^(DA_TIEP_NHAN|DANG_XU_LY|HOAN_THANH|TU_CHOI)$", 
-             message = "Trạng thái không hợp lệ. Chỉ chấp nhận: DA_TIEP_NHAN, DANG_XU_LY, HOAN_THANH, TU_CHOI")
-    @Schema(description = "Trạng thái mới: DA_TIEP_NHAN, DANG_XU_LY, HOAN_THANH, TU_CHOI", example = "DA_TIEP_NHAN")
+    @Pattern(regexp = "^(DA_TIEP_NHAN|DANG_XU_LY|DANG_GIAO_MOI|HOAN_THANH|TU_CHOI)$", 
+             message = "Trạng thái không hợp lệ. Chỉ chấp nhận: DA_TIEP_NHAN, DANG_XU_LY, DANG_GIAO_MOI, HOAN_THANH, TU_CHOI")
+    @Schema(description = "Trạng thái mới: DA_TIEP_NHAN, DANG_XU_LY, DANG_GIAO_MOI, HOAN_THANH, TU_CHOI", example = "DA_TIEP_NHAN")
     private String trangThaiMoi;
 
     @Size(max = 500, message = "Ghi chú kiểm định/phản hồi không được vượt quá 500 ký tự")
@@ -57,4 +57,12 @@ public class XetDuyetRmaRequest {
     @Size(max = 1000, message = "Đường dẫn link ảnh bill không được quá 1000 ký tự")
     @Schema(description = "Link URL ảnh biên lai chuyển khoản / hóa đơn xuất đổi (khi gửi lại ảnh bill cho khách qua link)")
     private String hinhAnhBill;
+
+    @Builder.Default
+    @Schema(description = "Chuyển phiếu đổi hàng sang hoàn tiền khi hết hàng đổi hoặc giao đổi thất bại")
+    private Boolean chuyenSangHoanTien = false;
+
+    @Size(max = 255, message = "Thông tin ngân hàng hoàn tiền không được vượt quá 255 ký tự")
+    @Schema(description = "Thông tin ngân hàng hoàn tiền bổ sung (dự phòng cho phiếu đổi cũ chưa có STK)")
+    private String thongTinNganHang;
 }
