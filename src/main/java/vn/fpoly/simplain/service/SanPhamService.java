@@ -114,6 +114,30 @@ public class SanPhamService {
         return pageData;
     }
 
+    /** Ngưỡng tồn kho coi là sắp hết của một biến thể (dùng chung cho trang quản lý sản phẩm). */
+    public static final int NGUONG_SAP_HET = 10;
+
+    /**
+     * Danh sách sản phẩm ở trang quản trị: lọc danh mục theo cả con cháu (dsDanhMucId = null là không lọc),
+     * lọc tình trạng kho ("sap-het", "het-hang"). lamGiau = false khi chỉ cần đếm.
+     */
+    @Transactional(readOnly = true)
+    public Page<SanPham> timKiemQuanTri(String tuKhoa, java.util.Collection<Long> dsDanhMucId, Long maBoSuuTapId,
+                                        String formDang, Long maChatLieuId, BigDecimal giaTu, BigDecimal giaDen,
+                                        Boolean kichHoat, String tinhTrangKho, Pageable pageable, boolean lamGiau) {
+        String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
+        String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
+        boolean locDanhMuc = dsDanhMucId != null;
+        java.util.Collection<Long> ds = (dsDanhMucId == null || dsDanhMucId.isEmpty()) ? List.of(-1L) : dsDanhMucId;
+        String kho = ("sap-het".equals(tinhTrangKho) || "het-hang".equals(tinhTrangKho)) ? tinhTrangKho : null;
+        Page<SanPham> trang = sanPhamRepository.timKiemQuanTri(tuKhoaChuan, locDanhMuc, ds, maBoSuuTapId, formDangChuan,
+                maChatLieuId, giaTu, giaDen, kichHoat, kho, NGUONG_SAP_HET, pageable);
+        if (lamGiau) {
+            lamGiauThongTinHienThi(trang.getContent());
+        }
+        return trang;
+    }
+
     /**
      * Tìm kiếm và lọc danh sách sản phẩm trên Storefront cho Khách hàng (US10):
      * 1. Hiển thị Grid sản phẩm (chỉ lấy sản phẩm đang kích hoạt mở bán, làm giàu ảnh đại diện, màu sắc, size, tồn kho).
