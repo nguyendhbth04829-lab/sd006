@@ -114,6 +114,25 @@ public class SanPhamService {
         return pageData;
     }
 
+    /**
+     * Giá cơ bản = giá thấp nhất của các biến thể đang bán (dùng cho sắp xếp / lọc giá ở trang quản lý).
+     * Không có biến thể đang bán thì giữ nguyên.
+     */
+    @Transactional
+    public void dongBoGiaCoBanTheoBienThe(Long sanPhamId) {
+        if (sanPhamId == null) return;
+        bienTheSanPhamRepository.findByMaSanPhamIdInOrderByIdDesc(List.of(sanPhamId)).stream()
+                .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                .map(BienTheSanPham::getGiaBan)
+                .min(BigDecimal::compareTo)
+                .ifPresent(gia -> sanPhamRepository.findById(sanPhamId).ifPresent(sp -> {
+                    if (sp.getGiaCoBan() == null || sp.getGiaCoBan().compareTo(gia) != 0) {
+                        sp.setGiaCoBan(gia);
+                        sanPhamRepository.save(sp);
+                    }
+                }));
+    }
+
     /** Ngưỡng tồn kho coi là sắp hết của một biến thể (dùng chung cho trang quản lý sản phẩm). */
     public static final int NGUONG_SAP_HET = 10;
 

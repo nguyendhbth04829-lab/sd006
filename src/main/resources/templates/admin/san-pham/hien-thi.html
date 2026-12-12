@@ -9,77 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        body { font-family: 'Be Vietnam Pro', sans-serif; }
-        .sp-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-        [data-vung-loc] > * { transition: opacity 150ms ease-out; }
-        [data-vung-loc].dang-loc > * { opacity: .55; }
-
-        .sp-o { height: 36px; padding: 0 12px; border: 1px solid #D4D4D0; border-radius: 6px; font-size: 14px; color: #161615; background: #fff; transition: border-color .15s, box-shadow .15s; }
-        .sp-o:hover { border-color: #8A8A84; }
-        .sp-o:focus { outline: none; border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194,65,12,.12); }
-        select.sp-o { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E6E68' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
-
-        .sp-tabs { scrollbar-width: none; }
-        .sp-tabs::-webkit-scrollbar { display: none; }
-        .sp-tab { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 2px; font-size: 14px; color: #6E6E68; white-space: nowrap; }
-        .sp-tab:hover { color: #161615; }
-        .sp-tab[aria-current="page"] { color: #161615; font-weight: 600; }
-        .sp-tab[aria-current="page"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: #C2410C; border-radius: 2px; }
-        .sp-tab .so { font-size: 12px; font-variant-numeric: tabular-nums; padding: 1px 7px; border-radius: 999px; background: #EFEFEC; color: #3D3D39; }
-        .sp-tab[aria-current="page"] .so { background: #161615; color: #fff; }
-        .sp-tab.canh-bao .so { background: #FEF3C7; color: #92400E; }
-        .sp-tab.nguy .so { background: #FEE2E2; color: #991B1B; }
-
-        .sp-chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 6px 0 10px; border-radius: 999px; background: #EFEFEC; font-size: 12px; color: #2A2A27; }
-        .sp-chip button { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #6E6E68; }
-        .sp-chip button:hover { background: #D4D4D0; color: #161615; }
-
-        .sp-bang { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .sp-bang > thead th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 10px 12px; border-bottom: 1px solid #E2E2DE; background: #FAFAF9; white-space: nowrap; }
-        .sp-bang > tbody > tr.sp-dong > td { padding: 10px 12px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
-        .sp-bang > tbody > tr.sp-dong:hover > td { background: #FAFAF9; }
-        .sp-bang > tbody > tr.sp-dong.dang-mo > td { background: #FAFAF9; border-bottom-color: transparent; }
-        .sp-bang > tbody > tr.sp-dong.da-chon > td { background: #FFF7ED; }
-        .sp-dong.ngung .sp-ten, .sp-dong.ngung img { opacity: .55; }
-
-        .sp-switch { position: relative; display: inline-block; width: 36px; height: 20px; border-radius: 999px; background: #CACAC4; transition: background .15s; cursor: pointer; flex-shrink: 0; }
-        .sp-switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s ease-out; }
-        .sp-switch[aria-checked="true"] { background: #C2410C; }
-        .sp-switch[aria-checked="true"]::after { transform: translateX(16px); }
-        .sp-switch:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
-        .sp-switch[aria-busy="true"] { opacity: .5; pointer-events: none; }
-
-        .sp-nut { height: 32px; padding: 0 10px; border-radius: 6px; border: 1px solid #D4D4D0; background: #fff; font-size: 13px; color: #2A2A27; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: border-color .15s, background .15s; }
-        .sp-nut:hover { border-color: #8A8A84; }
-        .sp-nut[aria-expanded="true"] { background: #161615; border-color: #161615; color: #fff; }
-        .sp-nut[aria-expanded="true"] .fa-chevron-down { transform: rotate(180deg); }
-        .sp-nut-icon { width: 32px; height: 32px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #6E6E68; cursor: pointer; list-style: none; }
-        .sp-nut-icon::-webkit-details-marker { display: none; }
-        .sp-nut-icon:hover { background: #EFEFEC; color: #161615; }
-        .sp-menu { min-width: 200px; background: #fff; border: 1px solid #E2E2DE; border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.12); padding: 4px; }
-        .sp-menu a, .sp-menu button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 6px; font-size: 13px; color: #2A2A27; text-align: left; }
-        .sp-menu a:hover, .sp-menu button:hover { background: #F4F4F2; }
-        .sp-menu i { width: 14px; color: #8A8A84; text-align: center; }
-
-        .bt-khung { background: #FAFAF9; border-bottom: 1px solid #E2E2DE; padding: 4px 12px 16px 56px; }
-        .bt-bang { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid #E2E2DE; border-radius: 8px; overflow: hidden; }
-        .bt-bang th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 8px 12px; border-bottom: 1px solid #E2E2DE; white-space: nowrap; }
-        .bt-bang td { padding: 6px 12px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
-        .bt-bang tr:last-child td { border-bottom: 0; }
-        .bt-bang tr.nhom td { background: #FBFBFA; padding-top: 8px; padding-bottom: 8px; font-size: 12px; color: #6E6E68; }
-        .bt-bang tr.tat td:not(:last-child) { opacity: .5; }
-        .bt-o { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; font-size: 13px; background: transparent; color: #161615; width: 100%; transition: border-color .15s, background .15s, box-shadow .15s; }
-        .bt-o:hover { border-color: #D4D4D0; background: #fff; }
-        .bt-o:focus { outline: none; border-color: #C2410C; background: #fff; box-shadow: 0 0 0 3px rgba(194,65,12,.12); }
-        .bt-o.dang-luu { border-color: #D4D4D0; background: #F4F4F2; }
-        .bt-o.da-luu { border-color: #16A34A; }
-        .bt-o.loi { border-color: #DC2626; }
-
-        .sp-thanh-chon { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 40; background: #161615; color: #fff; border-radius: 10px; box-shadow: 0 12px 32px rgba(0,0,0,.25); padding: 8px 8px 8px 16px; display: flex; align-items: center; gap: 12px; font-size: 13px; }
-        .sp-thanh-chon button { height: 32px; padding: 0 12px; border-radius: 6px; font-weight: 500; }
-        @media (min-width: 1024px) { .sp-thanh-chon { left: calc(50% + 128px); } }
-    </style>
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261212a">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -314,7 +244,6 @@
     const NGUONG = /*[[${nguongSapHet}]]*/ 10;
     const boLoc = document.getElementById('boLoc');
     const fmt = n => Number(n || 0).toLocaleString('vi-VN');
-    const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     const thongBao = (msg, loai) => window.showToast ? window.showToast(msg, loai) : null;
 
     // ---------- Lọc không tải lại trang (dùng /js/loc-khong-tai-lai.js) ----------
@@ -450,129 +379,20 @@
         } catch (err) { thongBao(err.message, 'error'); }
     }
 
-    // ---------- Biến thể xổ xuống: sửa giá bán, mã vạch, bật/tắt bán. Tồn kho & giá vốn chỉ xem ----------
-    const bienThe = {}; // spId -> danh sách biến thể
-
-    async function moBienThe(nut, id) {
+    // ---------- Biến thể xổ xuống (dùng /js/bang-bien-the.js) ----------
+    function moBienThe(nut, id) {
         const dongBt = document.getElementById('bt-' + id);
         const dong = document.getElementById('sp-' + id);
         const mo = nut.getAttribute('aria-expanded') !== 'true';
         nut.setAttribute('aria-expanded', mo);
         dongBt.classList.toggle('hidden', !mo);
         dong.classList.toggle('dang-mo', mo);
-        if (!mo) return;
-        const khung = dongBt.querySelector('.bt-khung');
-        khung.innerHTML = '<div class="py-6 text-center text-sm text-neutral-400">Đang tải…</div>';
-        try {
-            const res = await fetch('/admin/san-pham/api/bien-the-theo-san-pham?sanPhamId=' + id, { credentials: 'same-origin' });
-            const data = await res.json();
-            if (!data.success) throw new Error(data.message);
-            bienThe[id] = data.danhSachBienThe || [];
-            veBienThe(id, khung);
-        } catch (err) {
-            khung.innerHTML = '<div class="py-6 text-center text-sm text-red-600">Không tải được biến thể</div>';
-        }
+        if (mo) BangBienThe.mo(dongBt.querySelector('.bt-khung'), id, { cheDo: 'gon', khiThayDoi: capNhatDongSanPham });
     }
-
-    function veBienThe(spId, khung) {
-        const ds = bienThe[spId];
-        const lienKet = '<div class="flex items-center justify-end gap-2 pt-3">' +
-            '<a class="sp-nut" href="/admin/nhap-hang/tao-phieu?sanPhamId=' + spId + '"><i class="fa-solid fa-truck-ramp-box text-neutral-500"></i>Nhập kho</a>' +
-            '<a class="sp-nut" href="/admin/san-pham/view?id=' + spId + '#bien-the"><i class="fa-solid fa-pen text-neutral-500"></i>Thêm biến thể, đổi ảnh</a></div>';
-        if (!ds.length) {
-            khung.innerHTML = '<div class="py-6 text-center text-sm text-neutral-500">Sản phẩm chưa có biến thể</div>' + lienKet;
-            return;
-        }
-        const nhom = new Map();
-        ds.forEach(bt => {
-            const k = bt.maMauSacId || bt.tenMauSac;
-            if (!nhom.has(k)) nhom.set(k, []);
-            nhom.get(k).push(bt);
-        });
-        let html = '<table class="bt-bang"><thead><tr>' +
-            '<th class="w-12"></th><th>SKU</th><th>Size</th><th class="w-36 text-right">Giá bán</th><th class="w-48">Mã vạch</th>' +
-            '<th class="text-right">Tồn kho</th><th class="text-right">Giá vốn</th><th class="text-center w-20">Đang bán</th></tr></thead><tbody>';
-        nhom.forEach(dsMau => {
-            const dau = dsMau[0];
-            const ton = dsMau.reduce((t, b) => t + (b.kichHoat ? (b.soLuongTon || 0) : 0), 0);
-            html += '<tr class="nhom"><td colspan="8"><span class="inline-flex items-center gap-2">' +
-                '<span class="w-3.5 h-3.5 rounded-full ring-1 ring-black/10" style="background:' + esc(dau.maMauHex) + '"></span>' +
-                '<span class="font-medium text-neutral-800">' + esc(dau.tenMauSac) + '</span>' +
-                '<span>· ' + dsMau.length + ' size · tồn ' + fmt(ton) + '</span></span></td></tr>';
-            dsMau.forEach(bt => {
-                const ton1 = bt.soLuongTon || 0;
-                const mauTon = ton1 === 0 ? 'text-red-600' : (ton1 <= NGUONG ? 'text-amber-700' : 'text-neutral-900');
-                html += '<tr data-bt="' + bt.id + '" class="' + (bt.kichHoat ? '' : 'tat') + '">' +
-                    '<td><img src="' + esc(bt.anhDaiDienUrl) + '" alt="" loading="lazy" class="w-9 h-9 rounded object-cover bg-neutral-100"></td>' +
-                    '<td class="sp-mono text-xs text-neutral-700 whitespace-nowrap">' + esc(bt.maSku) + '</td>' +
-                    '<td class="font-medium">' + esc(bt.tenKichThuoc) + '</td>' +
-                    '<td><input class="bt-o text-right tabular-nums" data-truong="giaBan" data-so inputmode="numeric" value="' + fmt(bt.giaBan) + '" aria-label="Giá bán ' + esc(bt.maSku) + '"></td>' +
-                    '<td><input class="bt-o sp-mono text-xs" data-truong="maVachBarcode" value="' + esc(bt.maVachBarcode) + '" placeholder="—" aria-label="Mã vạch ' + esc(bt.maSku) + '"></td>' +
-                    '<td class="text-right tabular-nums font-medium ' + mauTon + '">' + fmt(ton1) + '</td>' +
-                    '<td class="text-right tabular-nums text-neutral-500">' + (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</td>' +
-                    '<td class="text-center"><button type="button" role="switch" class="sp-switch bt-ban align-middle" aria-checked="' + !!bt.kichHoat + '" aria-label="Đang bán ' + esc(bt.maSku) + '"></button></td></tr>';
-            });
-        });
-        khung.innerHTML = html + '</tbody></table>' + lienKet;
-    }
-
-    function timBt(spId, btId) { return (bienThe[spId] || []).find(b => String(b.id) === String(btId)); }
-    const spCuaDong = tr => tr.closest('tr[id^="bt-"]').id.slice(3);
-
-    // Lưu khi rời ô đã sửa; Enter = rời ô
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('bt-o')) { e.preventDefault(); e.target.blur(); }
-        if (e.key === 'Escape' && e.target.classList && e.target.classList.contains('bt-o')) {
-            const tr = e.target.closest('tr[data-bt]'); const bt = timBt(spCuaDong(tr), tr.dataset.bt);
-            e.target.value = e.target.dataset.truong === 'giaBan' ? fmt(bt.giaBan) : (bt.maVachBarcode || '');
-            e.target.blur();
-        }
-    });
-    document.addEventListener('change', async e => {
-        const o = e.target;
-        if (!o.classList || !o.classList.contains('bt-o')) return;
-        const tr = o.closest('tr[data-bt]');
-        const spId = spCuaDong(tr);
-        const bt = timBt(spId, tr.dataset.bt);
-        const giaO = tr.querySelector('[data-truong="giaBan"]');
-        const giaMoi = Number(String(giaO.value).replace(/\D/g, ''));
-        if (String(giaO.value).replace(/\D/g, '') === '') {
-            o.classList.add('loi'); thongBao('Giá bán không được để trống', 'error'); return;
-        }
-        const maVach = tr.querySelector('[data-truong="maVachBarcode"]').value.trim();
-        o.classList.remove('loi', 'da-luu'); o.classList.add('dang-luu');
-        try {
-            await guiPost('/admin/san-pham/api/sua-bien-the-truc-tiep', { id: bt.id, giaBan: giaMoi, maVachBarcode: maVach });
-            bt.giaBan = giaMoi; if (maVach) bt.maVachBarcode = maVach.toUpperCase();
-            giaO.value = fmt(giaMoi);
-            if (o.dataset.truong === 'maVachBarcode') o.value = bt.maVachBarcode || '';
-            o.classList.add('da-luu'); setTimeout(() => o.classList.remove('da-luu'), 1200);
-            capNhatDongSanPham(spId);
-        } catch (err) {
-            o.classList.add('loi'); thongBao(err.message, 'error');
-        } finally { o.classList.remove('dang-luu'); }
-    });
-
-    document.addEventListener('click', async e => {
-        const nut = e.target.closest('.bt-ban');
-        if (!nut) return;
-        const tr = nut.closest('tr[data-bt]');
-        const spId = spCuaDong(tr);
-        const bt = timBt(spId, tr.dataset.bt);
-        nut.setAttribute('aria-busy', 'true');
-        try {
-            const data = await guiPost('/admin/san-pham/api/doi-trang-thai-bien-the-truc-tiep', { id: bt.id });
-            bt.kichHoat = !!data.kichHoat;
-            nut.setAttribute('aria-checked', bt.kichHoat);
-            tr.classList.toggle('tat', !bt.kichHoat);
-            capNhatDongSanPham(spId);
-        } catch (err) { thongBao(err.message, 'error'); }
-        finally { nut.removeAttribute('aria-busy'); }
-    });
 
     // Giá và tồn kho của dòng sản phẩm tính lại theo các biến thể đang bán
-    function capNhatDongSanPham(spId) {
-        const dang = (bienThe[spId] || []).filter(b => b.kichHoat);
+    function capNhatDongSanPham(spId, ds) {
+        const dang = (ds || []).filter(b => b.kichHoat);
         const dong = document.getElementById('sp-' + spId);
         if (!dong) return;
         const gia = dang.map(b => Number(b.giaBan) || 0);
@@ -589,6 +409,7 @@
     }
 })();
 </script>
+<script src="/js/bang-bien-the.js?v=20261212a"></script>
 <script src="/js/loc-khong-tai-lai.js"></script>
 </body>
 </html>

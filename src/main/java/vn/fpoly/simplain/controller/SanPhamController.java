@@ -251,6 +251,10 @@ public class SanPhamController {
         return "admin/san-pham/hien-thi";
     }
 
+    private void dongBoGiaCoBan(Long sanPhamId) {
+        sanPhamService.dongBoGiaCoBanTheoBienThe(sanPhamId);
+    }
+
     /** Danh mục đang bật, nhóm theo danh mục gốc: [{goc, con}]. */
     private List<Map<String, Object>> nhomDanhMucDangBat(List<DanhMuc> tatCa) {
         List<DanhMuc> danhMucDangBat = tatCa.stream()
@@ -466,8 +470,10 @@ public class SanPhamController {
             model.addAttribute("listBienThe", dsBienThe);
             model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
             model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
-            model.addAttribute("listDanhMuc", danhMucService.layTatCa());
-            model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
+            List<DanhMuc> tatCaDanhMuc = danhMucService.layTatCa();
+            model.addAttribute("listDanhMuc", tatCaDanhMuc);
+            model.addAttribute("nhomDanhMuc", nhomDanhMucDangBat(tatCaDanhMuc));
+            model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("tenBoSuuTap").ascending()));
             model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
             model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
             return "admin/san-pham/view";
@@ -492,6 +498,14 @@ public class SanPhamController {
         }
 
         try {
+            // Giá cơ bản = giá thấp nhất của các biến thể đang bán (giống trang thêm); chưa có biến thể thì giữ giá đã gửi
+            if (sanPham.getId() != null) {
+                bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPham.getId()).stream()
+                        .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                        .map(BienTheSanPham::getGiaBan)
+                        .min(java.math.BigDecimal::compareTo)
+                        .ifPresent(sanPham::setGiaCoBan);
+            }
             SanPham updated = sanPhamService.sua(sanPham.getId(), sanPham);
             String msg = "Cập nhật sản phẩm [" + updated.getMaSanPham() + " - " + updated.getTenSanPham() + "] thành công!";
             if (updated.getSoComboDaDongTuDong() != null && updated.getSoComboDaDongTuDong() > 0) {
@@ -507,8 +521,10 @@ public class SanPhamController {
     }
 
     private void napDuLieuPhuChoView(Model model, Long sanPhamId) {
-        model.addAttribute("listDanhMuc", danhMucService.layTatCa());
-        model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
+        List<DanhMuc> tatCaDanhMuc = danhMucService.layTatCa();
+        model.addAttribute("listDanhMuc", tatCaDanhMuc);
+        model.addAttribute("nhomDanhMuc", nhomDanhMucDangBat(tatCaDanhMuc));
+        model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("tenBoSuuTap").ascending()));
         model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
         model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
         if (sanPhamId != null) {
@@ -1210,6 +1226,7 @@ public class SanPhamController {
             if (giaGoc != null) bt.setGiaGoc(giaGoc);
 
             bienTheSanPhamRepository.save(bt);
+            dongBoGiaCoBan(bt.getMaSanPhamId());
             resp.put("success", true);
             resp.put("message", "Cập nhật biến thể thành công!");
             return ResponseEntity.ok(resp);
@@ -1229,6 +1246,7 @@ public class SanPhamController {
         Map<String, Object> resp = new HashMap<>();
         try {
             BienTheSanPham bt = bienTheSanPhamService.doiTrangThai(id);
+            dongBoGiaCoBan(bt.getMaSanPhamId());
             resp.put("success", true);
             resp.put("kichHoat", bt.getKichHoat());
             resp.put("message", "Đã " + (Boolean.TRUE.equals(bt.getKichHoat()) ? "kích hoạt" : "tạm ngưng") + " biến thể!");
@@ -1453,6 +1471,7 @@ public class SanPhamController {
 
             batchReq.setDanhSachBienThe(items);
             List<BienTheSanPham> ketQua = bienTheSanPhamService.themHangLoat(batchReq);
+            dongBoGiaCoBan(spId);
             resp.put("success", true);
             resp.put("soLuong", ketQua.size());
             resp.put("message", "Đã tạo thành công " + ketQua.size() + " biến thể phân loại cho sản phẩm!");
