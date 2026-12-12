@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Thêm sản phẩm | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <style>
+        body { font-family: 'Be Vietnam Pro', sans-serif; }
+        .tsp-panel { background: #fff; border: 1px solid #E2E2DE; border-radius: 8px; }
+        .tsp-panel > h2 { font-size: 14px; font-weight: 600; color: #161615; padding: 16px 20px 0; }
+        .tsp-body { padding: 16px 20px 20px; }
+        .tsp-label { display: block; font-size: 12px; font-weight: 500; color: #3D3D39; margin-bottom: 6px; }
+        .tsp-label .bb { color: #C2410C; margin-left: 2px; }
+        .tsp-label .tc { color: #8A8A84; font-weight: 400; margin-left: 4px; }
+        .tsp-input { width: 100%; height: 38px; padding: 0 12px; border: 1px solid #CACAC4; border-radius: 6px; font-size: 14px; color: #161615; background: #fff; transition: border-color .15s, box-shadow .15s; }
+        textarea.tsp-input { height: auto; padding: 9px 12px; line-height: 1.55; resize: vertical; }
+        select.tsp-input { appearance: none; padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236E6E68' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+        .tsp-input:hover { border-color: #8A8A84; }
+        .tsp-input:focus { outline: none; border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194,65,12,.12); }
+        .tsp-input.loi { border-color: #DC2626; }
+        .tsp-input.loi:focus { box-shadow: 0 0 0 3px rgba(220,38,38,.12); }
+        .tsp-loi { display: none; font-size: 12px; color: #B91C1C; margin-top: 5px; }
+        .tsp-loi.hien { display: block; }
+        .tsp-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 13px; }
+
+        .tsp-chip { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid #CACAC4; border-radius: 6px; font-size: 13px; color: #2A2A27; background: #fff; cursor: pointer; user-select: none; transition: border-color .15s, background .15s, color .15s; }
+        .tsp-chip:hover { border-color: #6E6E68; }
+        .tsp-chip:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
+        .tsp-chip[aria-pressed="true"] { border-color: #161615; background: #161615; color: #fff; }
+        .tsp-swatch { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(0,0,0,.15); flex-shrink: 0; }
+        .tsp-chip[aria-pressed="true"] .tsp-swatch { border-color: rgba(255,255,255,.5); }
+
+        .tsp-tile { position: relative; border: 1px dashed #CACAC4; border-radius: 6px; background: #F7F7F5; display: flex; align-items: center; justify-content: center; color: #8A8A84; cursor: pointer; overflow: hidden; transition: border-color .15s, color .15s; }
+        .tsp-tile:hover, .tsp-tile.keo-vao { border-color: #C2410C; color: #C2410C; }
+        .tsp-tile.co-anh { border-style: solid; border-color: #E2E2DE; background: #fff; }
+        .tsp-tile img { width: 100%; height: 100%; object-fit: cover; }
+        .tsp-tile.loi { border-color: #DC2626; }
+        .tsp-xoa-anh { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: rgba(22,22,21,.75); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .15s; }
+        .tsp-tile:hover .tsp-xoa-anh, .tsp-xoa-anh:focus-visible { opacity: 1; }
+        .tsp-anh-phu { aspect-ratio: 3 / 4; }
+        .tsp-anh-phu[draggable="true"] { cursor: grab; }
+        .tsp-anh-phu.dang-keo { opacity: .4; }
+
+        .tsp-bang { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .tsp-bang th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 8px 12px; border-bottom: 1px solid #E2E2DE; background: #F7F7F5; }
+        .tsp-bang td { padding: 6px 12px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
+        .tsp-bang tr.nhom td { background: #FBFBFA; padding-top: 10px; padding-bottom: 10px; }
+        .tsp-bang .tsp-input { height: 34px; font-size: 13px; }
+        .tsp-nut-icon { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #8A8A84; transition: background .15s, color .15s; }
+        .tsp-nut-icon:hover { background: #FEE2E2; color: #B91C1C; }
+        .tsp-nut-icon:focus-visible { outline: 2px solid #C2410C; outline-offset: 1px; }
+
+        .tsp-switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; }
+        .tsp-switch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; }
+        .tsp-switch span { position: absolute; inset: 0; border-radius: 999px; background: #CACAC4; transition: background .15s; pointer-events: none; }
+        .tsp-switch span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s ease-out; }
+        .tsp-switch input:checked + span { background: #C2410C; }
+        .tsp-switch input:checked + span::after { transform: translateX(16px); }
+        .tsp-switch input:focus-visible + span { outline: 2px solid #C2410C; outline-offset: 2px; }
+
+        .tsp-btn { height: 38px; padding: 0 16px; border-radius: 6px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; transition: background .15s, border-color .15s; }
+        .tsp-btn:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
+        .tsp-btn-chinh { background: #C2410C; color: #fff; }
+        .tsp-btn-chinh:hover { background: #9A3412; }
+        .tsp-btn-chinh:disabled { opacity: .6; cursor: wait; }
+        .tsp-btn-phu { border: 1px solid #CACAC4; background: #fff; color: #2A2A27; }
+        .tsp-btn-phu:hover { border-color: #6E6E68; }
+        .tsp-btn-nho { height: 38px; padding: 0 14px; font-size: 13px; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('san-pham')}"></div>
+
+<main class="lg:pl-64 flex-grow min-w-0">
+    <form id="formThemSP" novalidate class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28">
+
+        <nav class="text-xs text-neutral-500 flex items-center gap-1.5">
+            <a href="/admin/san-pham/hien-thi" class="hover:text-neutral-900">Sản phẩm</a>
+            <i class="fa-solid fa-chevron-right text-[9px]"></i>
+            <span class="text-neutral-700">Thêm sản phẩm</span>
+        </nav>
+        <div class="flex items-center gap-3 mt-2 mb-6">
+            <a href="/admin/san-pham/hien-thi" class="w-9 h-9 rounded-md border border-neutral-300 bg-white flex items-center justify-center text-neutral-600 hover:border-neutral-500" aria-label="Quay lại danh sách sản phẩm">
+                <i class="fa-solid fa-arrow-left text-sm"></i>
+            </a>
+            <h1 class="text-2xl font-semibold text-neutral-900">Thêm sản phẩm</h1>
+        </div>
+
+        <div id="hopLoi" class="hidden mb-5 px-4 py-3 rounded-md border border-red-200 bg-red-50 text-sm text-red-700 flex items-start gap-3" role="alert">
+            <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+            <span id="hopLoiNoiDung"></span>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+
+            <!-- Cột chính -->
+            <div class="space-y-5 min-w-0">
+
+                <section class="tsp-panel">
+                    <h2>Thông tin</h2>
+                    <div class="tsp-body space-y-4">
+                        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_232px] gap-5">
+                            <div class="flex flex-col gap-4 min-w-0">
+                                <div>
+                                    <label class="tsp-label" for="tenSanPham">Tên sản phẩm<span class="bb">*</span></label>
+                                    <input id="tenSanPham" name="tenSanPham" class="tsp-input" maxlength="255" autocomplete="off" placeholder="Áo polo nam cotton">
+                                    <p class="tsp-loi" data-loi="tenSanPham"></p>
+                                </div>
+                                <div>
+                                    <label class="tsp-label" for="maSanPham">Mã sản phẩm<span class="bb">*</span></label>
+                                    <input id="maSanPham" name="maSanPham" class="tsp-input tsp-mono uppercase" maxlength="50" autocomplete="off" th:value="${maGoiY}">
+                                    <p class="tsp-loi" data-loi="maSanPham"></p>
+                                </div>
+                                <div class="flex-1 flex flex-col">
+                                    <label class="tsp-label" for="moTaChiTiet">Mô tả<span class="bb">*</span></label>
+                                    <textarea id="moTaChiTiet" name="moTaChiTiet" rows="7" class="tsp-input flex-1 min-h-[160px]" maxlength="5000"></textarea>
+                                    <p class="tsp-loi" data-loi="moTaChiTiet"></p>
+                                </div>
+                            </div>
+                            <div class="min-w-0">
+                                <span class="tsp-label">Ảnh chính<span class="bb">*</span></span>
+                                <div id="oAnhChinh" class="tsp-tile aspect-[3/4] max-w-[232px]" tabindex="0" role="button" aria-label="Chọn ảnh chính">
+                                    <div class="text-center px-2 pointer-events-none" data-trong>
+                                        <i class="fa-regular fa-image text-xl"></i>
+                                        <div class="text-xs mt-2">Tải ảnh lên</div>
+                                    </div>
+                                </div>
+                                <input id="fileAnhChinh" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" class="hidden">
+                                <p class="tsp-loi" data-loi="anhChinh"></p>
+                                <span class="tsp-label mt-3">Ảnh phụ<span class="tc">Tùy chọn</span></span>
+                                <div id="luoiAnhPhu" class="grid grid-cols-4 md:grid-cols-3 gap-2 max-w-[232px] md:max-w-none">
+                                    <div id="oThemAnhPhu" class="tsp-tile tsp-anh-phu" tabindex="0" role="button" aria-label="Thêm ảnh phụ">
+                                        <i class="fa-solid fa-plus pointer-events-none"></i>
+                                    </div>
+                                </div>
+                                <input id="fileAnhPhu" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" multiple class="hidden">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="tsp-label" for="huongDanChonSize">Hướng dẫn chọn size<span class="tc">Tùy chọn</span></label>
+                            <textarea id="huongDanChonSize" name="huongDanChonSize" rows="3" class="tsp-input" maxlength="3000"></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="tsp-panel">
+                    <h2>Biến thể</h2>
+                    <div class="tsp-body space-y-5">
+                        <div>
+                            <span class="tsp-label">Màu sắc<span class="bb">*</span></span>
+                            <div class="flex flex-wrap gap-2" id="dsMau">
+                                <button type="button" class="tsp-chip" aria-pressed="false"
+                                        th:each="m : ${listMauSac}"
+                                        th:attr="data-id=${m.id},data-ten=${m.tenMau},data-hex=${m.maMau}">
+                                    <span class="tsp-swatch" th:style="'background:' + ${m.maMau}"></span>
+                                    <span th:text="${m.tenMau}">Đen</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="tsp-label">Size<span class="bb">*</span></span>
+                            <div class="flex flex-wrap gap-2" id="dsSize">
+                                <button type="button" class="tsp-chip min-w-[48px] justify-center" aria-pressed="false"
+                                        th:each="k : ${listKichThuoc}"
+                                        th:attr="data-id=${k.id},data-ten=${k.tenKichThuoc},data-ma=${k.maKichThuoc}"
+                                        th:text="${k.tenKichThuoc}">M</button>
+                            </div>
+                            <p class="tsp-loi" data-loi="bienThe"></p>
+                        </div>
+
+                        <div id="khuBangBienThe" class="hidden space-y-3">
+                            <div class="flex flex-wrap items-end gap-2">
+                                <div class="w-48">
+                                    <label class="tsp-label" for="giaChung">Giá bán chung</label>
+                                    <div class="relative">
+                                        <input id="giaChung" class="tsp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang data-gia autocomplete="off" placeholder="0">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
+                                    </div>
+                                </div>
+                                <button type="button" id="nutApDungGia" class="tsp-btn tsp-btn-phu tsp-btn-nho">Áp dụng cho tất cả</button>
+                            </div>
+                            <div class="border border-neutral-200 rounded-md overflow-x-auto">
+                                <table class="tsp-bang">
+                                    <thead>
+                                    <tr>
+                                        <th class="w-36">Biến thể</th>
+                                        <th>SKU</th>
+                                        <th class="w-44 text-right">Giá bán</th>
+                                        <th class="w-12"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="thanBangBienThe"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- Cột phải -->
+            <aside class="space-y-5 lg:sticky lg:top-20">
+                <section class="tsp-panel">
+                    <h2>Trạng thái</h2>
+                    <div class="tsp-body space-y-3">
+                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                            <span class="text-sm text-neutral-800">Đang bán</span>
+                            <span class="tsp-switch"><input type="checkbox" id="kichHoat" checked><span></span></span>
+                        </label>
+                        <label class="flex items-center justify-between gap-3 cursor-pointer">
+                            <span class="text-sm text-neutral-800">Nổi bật</span>
+                            <span class="tsp-switch"><input type="checkbox" id="noiBat"><span></span></span>
+                        </label>
+                    </div>
+                </section>
+
+                <section class="tsp-panel">
+                    <h2>Phân loại</h2>
+                    <div class="tsp-body space-y-4">
+                        <div>
+                            <label class="tsp-label" for="maDanhMucId">Danh mục<span class="bb">*</span></label>
+                            <select id="maDanhMucId" name="maDanhMucId" class="tsp-input">
+                                <option value="">Chọn danh mục</option>
+                                <th:block th:each="nhom : ${nhomDanhMuc}">
+                                    <option th:if="${#lists.isEmpty(nhom.con)}" th:value="${nhom.goc.id}" th:text="${nhom.goc.tenDanhMuc}"></option>
+                                    <optgroup th:unless="${#lists.isEmpty(nhom.con)}" th:label="${nhom.goc.tenDanhMuc}">
+                                        <option th:each="c : ${nhom.con}" th:value="${c.id}" th:text="${c.tenDanhMuc}"></option>
+                                    </optgroup>
+                                </th:block>
+                            </select>
+                            <p class="tsp-loi" data-loi="maDanhMucId"></p>
+                        </div>
+                        <div>
+                            <label class="tsp-label" for="maBoSuuTapId">Bộ sưu tập<span class="tc">Tùy chọn</span></label>
+                            <select id="maBoSuuTapId" name="maBoSuuTapId" class="tsp-input">
+                                <option value="">Không có</option>
+                                <option th:each="b : ${listBoSuuTap}" th:value="${b.id}" th:text="${b.tenBoSuuTap}"></option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="tsp-label" for="maChatLieuId">Chất liệu<span class="bb">*</span></label>
+                            <select id="maChatLieuId" name="maChatLieuId" class="tsp-input">
+                                <option value="">Chọn chất liệu</option>
+                                <option th:each="c : ${listChatLieu}" th:value="${c.id}" th:text="${c.tenChatLieu}"></option>
+                            </select>
+                            <p class="tsp-loi" data-loi="maChatLieuId"></p>
+                        </div>
+                        <div>
+                            <label class="tsp-label" for="maFormDangId">Form dáng<span class="bb">*</span></label>
+                            <select id="maFormDangId" name="maFormDangId" class="tsp-input">
+                                <option value="">Chọn form dáng</option>
+                                <option th:each="f : ${listFormDang}" th:value="${f.id}" th:text="${f.tenFormDang}"></option>
+                            </select>
+                            <p class="tsp-loi" data-loi="maFormDangId"></p>
+                        </div>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    </form>
+
+    <div class="fixed bottom-0 right-0 left-0 lg:left-64 z-30 bg-white/95 backdrop-blur border-t border-neutral-200">
+        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+            <span id="demBienThe" class="text-sm text-neutral-500 tabular-nums">0 biến thể</span>
+            <div class="flex items-center gap-2">
+                <a href="/admin/san-pham/hien-thi" class="tsp-btn tsp-btn-phu">Hủy</a>
+                <button type="submit" form="formThemSP" id="nutLuu" class="tsp-btn tsp-btn-chinh">
+                    <i class="fa-solid fa-spinner fa-spin hidden" id="iconDangLuu"></i>
+                    <span>Lưu sản phẩm</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+(function () {
+    'use strict';
+    var $ = function (id) { return document.getElementById(id); };
+    var form = $('formThemSP');
+
+    // ---------- Định dạng tiền ----------
+    function soGoc(v) { return String(v || '').replace(/\D/g, ''); }
+    function dinhDangTien(v) { var s = soGoc(v).replace(/^0+(?=\d)/, ''); return s.replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+    document.addEventListener('input', function (e) {
+        if (e.target.matches && e.target.matches('[data-gia]')) {
+            var el = e.target, truoc = el.value.length, viTri = el.selectionStart;
+            el.value = dinhDangTien(el.value);
+            var lech = el.value.length - truoc;
+            try { el.setSelectionRange(viTri + lech, viTri + lech); } catch (x) { }
+        }
+    });
+
+    // ---------- Lỗi ----------
+    function datLoi(ten, thongDiep, oNhap) {
+        var p = document.querySelector('[data-loi="' + ten + '"]');
+        if (p) { p.textContent = thongDiep || ''; p.classList.toggle('hien', !!thongDiep); }
+        if (oNhap) oNhap.classList.toggle('loi', !!thongDiep);
+    }
+    function xoaHetLoi() {
+        document.querySelectorAll('.tsp-loi').forEach(function (p) { p.textContent = ''; p.classList.remove('hien'); });
+        document.querySelectorAll('.loi').forEach(function (el) { el.classList.remove('loi'); });
+        $('hopLoi').classList.add('hidden');
+    }
+    ['tenSanPham', 'maSanPham', 'moTaChiTiet', 'maDanhMucId', 'maChatLieuId', 'maFormDangId'].forEach(function (id) {
+        $(id).addEventListener('input', function () { datLoi(id, '', $(id)); });
+        $(id).addEventListener('change', function () { datLoi(id, '', $(id)); });
+    });
+
+    // ---------- Mã sản phẩm, SKU gợi ý ----------
+    function boDau(s) {
+        return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'D').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+    $('maSanPham').addEventListener('input', function () {
+        var vt = this.selectionStart;
+        this.value = this.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+        try { this.setSelectionRange(vt, vt); } catch (x) { }
+        document.querySelectorAll('[data-sku]').forEach(function (el) { el.placeholder = goiYSku(el.dataset.mau, el.dataset.size); });
+    });
+
+    // ---------- Ảnh chính ----------
+    var anhChinh = null;
+    function hienAnh(o, file, coNutXoa) {
+        o.querySelectorAll('img,.tsp-xoa-anh').forEach(function (n) { n.remove(); });
+        var trong = o.querySelector('[data-trong]');
+        if (!file) { o.classList.remove('co-anh'); if (trong) trong.classList.remove('hidden'); return; }
+        o.classList.add('co-anh');
+        if (trong) trong.classList.add('hidden');
+        var img = document.createElement('img');
+        img.src = URL.createObjectURL(file);
+        img.alt = '';
+        o.appendChild(img);
+        if (coNutXoa) {
+            var x = document.createElement('button');
+            x.type = 'button'; x.className = 'tsp-xoa-anh'; x.setAttribute('aria-label', 'Xóa ảnh');
+            x.innerHTML = '<i class="fa-solid fa-xmark"></i>';
+            o.appendChild(x);
+            return x;
+        }
+    }
+    function laAnhHopLe(f) { return f && /\.(jpe?g|png|webp|gif)$/i.test(f.name) && f.size <= 10 * 1024 * 1024; }
+    function chonAnhChinh(f) {
+        if (!f) return;
+        if (!laAnhHopLe(f)) { datLoi('anhChinh', 'Chỉ nhận JPG, PNG, WEBP, GIF, tối đa 10MB.', $('oAnhChinh')); return; }
+        anhChinh = f;
+        datLoi('anhChinh', '', $('oAnhChinh'));
+        var x = hienAnh($('oAnhChinh'), f, true);
+        x.addEventListener('click', function (e) { e.stopPropagation(); anhChinh = null; hienAnh($('oAnhChinh'), null); });
+    }
+    function ganChonFile(o, input, xuLy) {
+        o.addEventListener('click', function () { input.click(); });
+        o.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
+        o.addEventListener('dragover', function (e) { if (e.dataTransfer && e.dataTransfer.types.indexOf('Files') >= 0) { e.preventDefault(); o.classList.add('keo-vao'); } });
+        o.addEventListener('dragleave', function () { o.classList.remove('keo-vao'); });
+        o.addEventListener('drop', function (e) {
+            if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+            e.preventDefault(); o.classList.remove('keo-vao'); xuLy(Array.from(e.dataTransfer.files));
+        });
+        input.addEventListener('change', function () { xuLy(Array.from(input.files)); input.value = ''; });
+    }
+    ganChonFile($('oAnhChinh'), $('fileAnhChinh'), function (fs) { chonAnhChinh(fs[0]); });
+
+    // ---------- Ảnh phụ (kéo để đổi thứ tự) ----------
+    var anhPhu = [];
+    var keoTu = -1;
+    function veAnhPhu() {
+        var luoi = $('luoiAnhPhu'), oThem = $('oThemAnhPhu');
+        luoi.querySelectorAll('[data-anh-phu]').forEach(function (n) { n.remove(); });
+        anhPhu.forEach(function (f, i) {
+            var o = document.createElement('div');
+            o.className = 'tsp-tile tsp-anh-phu co-anh';
+            o.setAttribute('data-anh-phu', i);
+            o.draggable = true;
+            var x = hienAnh(o, f, true);
+            x.addEventListener('click', function () { anhPhu.splice(i, 1); veAnhPhu(); });
+            o.addEventListener('dragstart', function (e) { keoTu = i; o.classList.add('dang-keo'); e.dataTransfer.effectAllowed = 'move'; });
+            o.addEventListener('dragend', function () { keoTu = -1; o.classList.remove('dang-keo'); });
+            o.addEventListener('dragover', function (e) { if (keoTu >= 0) e.preventDefault(); });
+            o.addEventListener('drop', function (e) {
+                if (keoTu < 0 || keoTu === i) return;
+                e.preventDefault();
+                var f2 = anhPhu.splice(keoTu, 1)[0];
+                anhPhu.splice(i, 0, f2);
+                veAnhPhu();
+            });
+            luoi.insertBefore(o, oThem);
+        });
+    }
+    ganChonFile($('oThemAnhPhu'), $('fileAnhPhu'), function (fs) {
+        var boQua = 0;
+        fs.forEach(function (f) { if (laAnhHopLe(f)) anhPhu.push(f); else boQua++; });
+        if (boQua && window.toastWarning) window.toastWarning('Bỏ qua ' + boQua + ' tệp không phải ảnh hợp lệ hoặc quá 10MB.');
+        veAnhPhu();
+    });
+
+    // ---------- Biến thể ----------
+    var mauChon = [], sizeChon = [];
+    var duLieuDong = {};      // "mau:size" -> {sku, gia}
+    var dongDaXoa = {};       // "mau:size" -> true
+    var anhMau = {};          // mauId -> File
+    var thongTinMau = {}, thongTinSize = {};
+    document.querySelectorAll('#dsMau .tsp-chip').forEach(function (b) { thongTinMau[b.dataset.id] = { ten: b.dataset.ten, hex: b.dataset.hex }; });
+    document.querySelectorAll('#dsSize .tsp-chip').forEach(function (b) { thongTinSize[b.dataset.id] = { ten: b.dataset.ten, ma: b.dataset.ma }; });
+    var thuTuSize = Array.from(document.querySelectorAll('#dsSize .tsp-chip')).map(function (b) { return b.dataset.id; });
+
+    function goiYSku(mau, size) {
+        var ma = ($('maSanPham').value || 'SP').toUpperCase();
+        var m = thongTinMau[mau], s = thongTinSize[size];
+        return ma + '-' + (boDau(m && m.ten) || 'MAU') + '-' + (boDau(s && (s.ma || s.ten)) || 'SIZE');
+    }
+
+    function batTatChip(nhom, b) {
+        var id = b.dataset.id, bat = b.getAttribute('aria-pressed') !== 'true';
+        b.setAttribute('aria-pressed', bat ? 'true' : 'false');
+        if (nhom === 'mau') {
+            if (bat) { mauChon.push(id); Object.keys(dongDaXoa).forEach(function (k) { if (k.split(':')[0] === id) delete dongDaXoa[k]; }); }
+            else mauChon = mauChon.filter(function (x) { return x !== id; });
+        } else {
+            if (bat) { sizeChon.push(id); sizeChon.sort(function (a, c) { return thuTuSize.indexOf(a) - thuTuSize.indexOf(c); }); Object.keys(dongDaXoa).forEach(function (k) { if (k.split(':')[1] === id) delete dongDaXoa[k]; }); }
+            else sizeChon = sizeChon.filter(function (x) { return x !== id; });
+        }
+        datLoi('bienThe', '');
+        veBang();
+    }
+    document.querySelectorAll('#dsMau .tsp-chip').forEach(function (b) { b.addEventListener('click', function () { batTatChip('mau', b); }); });
+    document.querySelectorAll('#dsSize .tsp-chip').forEach(function (b) { b.addEventListener('click', function () { batTatChip('size', b); }); });
+
+    function cacDong() {
+        var ds = [];
+        mauChon.forEach(function (m) {
+            sizeChon.forEach(function (s) { if (!dongDaXoa[m + ':' + s]) ds.push({ mau: m, size: s }); });
+        });
+        return ds;
+    }
+
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); }
+
+    function veBang() {
+        var than = $('thanBangBienThe');
+        var ds = cacDong();
+        $('khuBangBienThe').classList.toggle('hidden', ds.length === 0);
+        $('demBienThe').textContent = ds.length + ' biến thể';
+        than.innerHTML = '';
+        mauChon.forEach(function (m) {
+            var dongMau = ds.filter(function (d) { return d.mau === m; });
+            if (!dongMau.length) return;
+            var tt = thongTinMau[m];
+            var trNhom = document.createElement('tr');
+            trNhom.className = 'nhom';
+            trNhom.innerHTML =
+                '<td colspan="4"><div class="flex items-center gap-3">' +
+                '<div class="tsp-tile w-10 h-[52px] shrink-0" tabindex="0" role="button" data-anh-mau="' + m + '" aria-label="Ảnh màu ' + esc(tt.ten) + '">' +
+                '<i class="fa-regular fa-image text-xs pointer-events-none" data-trong></i></div>' +
+                '<span class="tsp-swatch" style="background:' + esc(tt.hex) + '"></span>' +
+                '<span class="font-medium text-neutral-900">' + esc(tt.ten) + '</span>' +
+                '<span class="text-xs text-neutral-500">' + dongMau.length + ' size</span>' +
+                '</div></td>';
+            than.appendChild(trNhom);
+            var oAnh = trNhom.querySelector('[data-anh-mau]');
+            var input = document.createElement('input');
+            input.type = 'file'; input.accept = '.jpg,.jpeg,.png,.webp,.gif'; input.className = 'hidden';
+            trNhom.appendChild(input);
+            function veAnhMau() {
+                var x = hienAnh(oAnh, anhMau[m] || null, !!anhMau[m]);
+                if (x) x.addEventListener('click', function (e) { e.stopPropagation(); delete anhMau[m]; veAnhMau(); });
+            }
+            ganChonFile(oAnh, input, function (fs) {
+                var f = fs[0];
+                if (!f) return;
+                if (!laAnhHopLe(f) || f.size > 5 * 1024 * 1024) { if (window.toastError) window.toastError('Ảnh màu phải là JPG, PNG, WEBP, GIF, tối đa 5MB.'); return; }
+                anhMau[m] = f; veAnhMau();
+            });
+            veAnhMau();
+
+            dongMau.forEach(function (d) {
+                var k = d.mau + ':' + d.size;
+                var dl = duLieuDong[k] || (duLieuDong[k] = { sku: '', gia: '' });
+                var tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td class="pl-[68px] text-neutral-700">' + esc(thongTinSize[d.size].ten) + '</td>' +
+                    '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + d.mau + '" data-size="' + d.size + '" maxlength="100" autocomplete="off" aria-label="SKU"></td>' +
+                    '<td><div class="relative"><input class="tsp-input pr-7 text-right tabular-nums" data-gia data-khong-dinh-dang inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Giá bán">' +
+                    '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-500">đ</span></div></td>' +
+                    '<td class="text-right"><button type="button" class="tsp-nut-icon" aria-label="Xóa biến thể"><i class="fa-regular fa-trash-can text-[13px]"></i></button></td>';
+                var inSku = tr.querySelector('[data-sku]'), inGia = tr.querySelector('[data-gia]');
+                inSku.value = dl.sku; inSku.placeholder = goiYSku(d.mau, d.size);
+                inGia.value = dl.gia;
+                inSku.addEventListener('input', function () { inSku.value = inSku.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ''); dl.sku = inSku.value; });
+                inGia.addEventListener('input', function () { dl.gia = inGia.value; inGia.classList.remove('loi'); });
+                tr.querySelector('button').addEventListener('click', function () { dongDaXoa[k] = true; veBang(); });
+                than.appendChild(tr);
+            });
+        });
+    }
+
+    function apDungGiaChung() {
+        var g = dinhDangTien($('giaChung').value);
+        if (!g) { $('giaChung').focus(); return; }
+        cacDong().forEach(function (d) { (duLieuDong[d.mau + ':' + d.size] = duLieuDong[d.mau + ':' + d.size] || { sku: '' }).gia = g; });
+        veBang();
+    }
+    $('nutApDungGia').addEventListener('click', apDungGiaChung);
+    $('giaChung').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); apDungGiaChung(); } });
+
+    // ---------- Gửi ----------
+    function kiemTra() {
+        var loiDau = null;
+        function loi(ten, msg, el) { datLoi(ten, msg, el); if (!loiDau) loiDau = el; }
+        var ten = $('tenSanPham').value.trim();
+        if (ten.length < 3) loi('tenSanPham', 'Tên sản phẩm cần ít nhất 3 ký tự.', $('tenSanPham'));
+        var ma = $('maSanPham').value.trim();
+        if (!/^[A-Z0-9_-]{3,50}$/.test(ma)) loi('maSanPham', 'Mã gồm 3 đến 50 ký tự: chữ không dấu, số, - hoặc _.', $('maSanPham'));
+        var moTa = $('moTaChiTiet').value.trim();
+        if (moTa.length < 10) loi('moTaChiTiet', 'Mô tả cần ít nhất 10 ký tự.', $('moTaChiTiet'));
+        if (!anhChinh) loi('anhChinh', 'Chọn ảnh chính.', $('oAnhChinh'));
+        var ds = cacDong();
+        if (!ds.length) loi('bienThe', 'Chọn ít nhất một màu và một size.', $('dsMau'));
+        ds.forEach(function (d) {
+            var g = soGoc((duLieuDong[d.mau + ':' + d.size] || {}).gia);
+            if (!g || Number(g) <= 0) {
+                var el = document.querySelector('[data-gia][data-khong-dinh-dang]:not(#giaChung)');
+                document.querySelectorAll('#thanBangBienThe tr').forEach(function (tr) {
+                    var s = tr.querySelector('[data-sku]');
+                    if (s && s.dataset.mau === d.mau && s.dataset.size === d.size) { el = tr.querySelector('[data-gia]'); el.classList.add('loi'); }
+                });
+                if (!loiDau) loiDau = el;
+            }
+        });
+        if (ds.some(function (d) { var g = soGoc((duLieuDong[d.mau + ':' + d.size] || {}).gia); return !g || Number(g) <= 0; })) {
+            datLoi('bienThe', 'Nhập giá bán cho tất cả biến thể.');
+        }
+        if (!$('maDanhMucId').value) loi('maDanhMucId', 'Chọn danh mục.', $('maDanhMucId'));
+        if (!$('maChatLieuId').value) loi('maChatLieuId', 'Chọn chất liệu.', $('maChatLieuId'));
+        if (!$('maFormDangId').value) loi('maFormDangId', 'Chọn form dáng.', $('maFormDangId'));
+        if (loiDau) {
+            loiDau.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            if (loiDau.focus) setTimeout(function () { loiDau.focus({ preventScroll: true }); }, 300);
+            return false;
+        }
+        return true;
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        xoaHetLoi();
+        if (!kiemTra()) return;
+        var fd = new FormData();
+        ['tenSanPham', 'maSanPham', 'moTaChiTiet', 'huongDanChonSize', 'maDanhMucId', 'maBoSuuTapId', 'maChatLieuId', 'maFormDangId']
+            .forEach(function (id) { fd.append(id, $(id).value.trim()); });
+        fd.append('kichHoat', $('kichHoat').checked);
+        fd.append('noiBat', $('noiBat').checked);
+        fd.append('anhChinh', anhChinh);
+        anhPhu.forEach(function (f) { fd.append('anhPhu', f); });
+        var mauDung = {};
+        cacDong().forEach(function (d) {
+            var dl = duLieuDong[d.mau + ':' + d.size] || {};
+            fd.append('btMau', d.mau);
+            fd.append('btSize', d.size);
+            fd.append('btSku', dl.sku || '');
+            fd.append('btGia', soGoc(dl.gia));
+            mauDung[d.mau] = true;
+        });
+        Object.keys(anhMau).forEach(function (m) { if (mauDung[m]) fd.append('anhMau_' + m, anhMau[m]); });
+
+        var nut = $('nutLuu');
+        nut.disabled = true; $('iconDangLuu').classList.remove('hidden');
+        fetch('/admin/san-pham/them', { method: 'POST', body: fd, headers: { 'Accept': 'application/json' } })
+            .then(function (r) { return r.json().catch(function () { return { success: false, message: 'Máy chủ trả về dữ liệu không hợp lệ (mã ' + r.status + ').' }; }); })
+            .then(function (kq) {
+                if (kq.success) { dangGui = true; window.location.href = kq.redirect || '/admin/san-pham/hien-thi'; return; }
+                throw new Error(kq.message || 'Không lưu được sản phẩm.');
+            })
+            .catch(function (err) {
+                nut.disabled = false; $('iconDangLuu').classList.add('hidden');
+                $('hopLoiNoiDung').textContent = err.message || 'Không lưu được sản phẩm.';
+                $('hopLoi').classList.remove('hidden');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+    });
+
+    // Cảnh báo khi rời trang mà đã nhập dữ liệu
+    var daSua = false, dangGui = false;
+    form.addEventListener('input', function () { daSua = true; });
+    window.addEventListener('beforeunload', function (e) {
+        if (daSua && !dangGui) { e.preventDefault(); e.returnValue = ''; }
+    });
+})();
+</script>
+</body>
+</html>

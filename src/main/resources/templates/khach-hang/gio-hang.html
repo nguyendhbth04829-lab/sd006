@@ -52,21 +52,21 @@
     <main class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 pb-16 w-full flex-grow">
 
         <!-- Thông báo Toast / Flash Message -->
-        <div th:if="${thongBaoThanhCong}" class="mb-6 p-4 bg-blue-50 border border-blue-200 text-blue-800 flex items-center justify-between text-sm">
+        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="mb-6 p-4 bg-blue-50 border border-blue-200 text-blue-800 flex items-center justify-between text-sm">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-circle-check"></i>
                 <span th:text="${thongBaoThanhCong}">Cập nhật giỏ hàng thành công!</span>
             </div>
             <button onclick="this.parentElement.remove()" class="text-blue-700 hover:text-blue-900 text-sm"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div th:if="${loiGioHang}" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-sm">
+        <div th:if="${loiGioHang}" th:data-thong-bao-giua="${loiGioHang}" data-loai-thong-bao="error" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-sm">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-circle-exclamation"></i>
                 <span th:text="${loiGioHang}">Có lỗi xảy ra với giỏ hàng!</span>
             </div>
             <button onclick="this.parentElement.remove()" class="text-rose-700 hover:text-rose-900 text-sm"><i class="fa-solid fa-xmark"></i></button>
         </div>
-        <div th:if="${thongBaoLoi}" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-sm">
+        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between text-sm">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-circle-exclamation"></i>
                 <span th:text="${thongBaoLoi}">Có lỗi xảy ra khi thanh toán!</span>
@@ -1063,6 +1063,7 @@
                 });
         }
     </script>
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

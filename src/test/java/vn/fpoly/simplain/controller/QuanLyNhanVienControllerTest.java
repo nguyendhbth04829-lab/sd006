@@ -279,6 +279,27 @@ class QuanLyNhanVienControllerTest {
     }
 
     @Test
+    @DisplayName("US04 - Bảo vệ dữ liệu: Form sửa nhân viên cũng không khóa được superadmin")
+    void chanKhoaSuperadminQuaFormSua() throws Exception {
+        NhanVien superadmin = nhanVienRepository.findByTenDangNhap("superadmin")
+                .orElseThrow(() -> new IllegalStateException("Phải có superadmin trong DB"));
+        Integer trangThaiCu = superadmin.getTrangThai();
+
+        mockMvc.perform(post("/admin/nhan-vien/sua/" + superadmin.getId())
+                        .param("id", String.valueOf(superadmin.getId()))
+                        .param("maNhanVien", superadmin.getMaNhanVien())
+                        .param("hoTen", superadmin.getHoTen())
+                        .param("tenDangNhap", "superadmin")
+                        .param("maVaiTroId", String.valueOf(superadmin.getVaiTro().getId()))
+                        .param("trangThai", "0"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/nhan-vien/view/" + superadmin.getId()))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("Không được phép khóa tài khoản Quản trị viên tối cao")));
+
+        assertEquals(trangThaiCu, nhanVienRepository.findById(superadmin.getId()).orElseThrow().getTrangThai());
+    }
+
+    @Test
     @DisplayName("US04 - Tiêu chí 1: Xóa thành công khi nhân viên không có ràng buộc dữ liệu")
     void xoaNhanVien_KhongRangBuoc_ThanhCong() throws Exception {
         VaiTro vaiTroBanHang = vaiTroRepository.findByMaVaiTro("NHAN_VIEN").orElseThrow();

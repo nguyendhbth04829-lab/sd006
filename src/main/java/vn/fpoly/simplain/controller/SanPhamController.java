@@ -35,6 +35,7 @@ import vn.fpoly.simplain.repository.VideoSanPhamRepository;
 import vn.fpoly.simplain.service.BienTheSanPhamService;
 import vn.fpoly.simplain.service.DanhMucService;
 import vn.fpoly.simplain.service.SanPhamService;
+import vn.fpoly.simplain.service.ThemSanPhamService;
 import vn.fpoly.simplain.service.VideoSanPhamService;
 
 /**
@@ -60,6 +61,12 @@ public class SanPhamController {
     private final HinhAnhRepository hinhAnhRepository;
     private final VideoSanPhamService videoSanPhamService;
     private final VideoSanPhamRepository videoSanPhamRepository;
+    private ThemSanPhamService themSanPhamService;
+
+    @Autowired(required = false)
+    public void setThemSanPhamService(ThemSanPhamService themSanPhamService) {
+        this.themSanPhamService = themSanPhamService;
+    }
 
     @Autowired
     public SanPhamController(SanPhamService sanPhamService,
@@ -177,6 +184,119 @@ public class SanPhamController {
         model.addAttribute("kichHoatLoc", kichHoat);
 
         return "admin/san-pham/hien-thi";
+    }
+
+    /**
+     * Trang con thêm sản phẩm (thay popup cũ): thông tin, ảnh, phân loại và biến thể trên cùng một trang.
+     */
+    @GetMapping("/them")
+    public String trangThemSanPham(Model model) {
+        List<DanhMuc> danhMucDangBat = danhMucService.layTatCa().stream()
+                .filter(dm -> !Boolean.FALSE.equals(dm.getKichHoat()))
+                .toList();
+        List<Map<String, Object>> nhomDanhMuc = new ArrayList<>();
+        for (DanhMuc goc : danhMucDangBat) {
+            if (goc.getMaDanhMucCha() != null) {
+                continue;
+            }
+            List<DanhMuc> con = danhMucDangBat.stream()
+                    .filter(dm -> goc.getId().equals(dm.getMaDanhMucCha()))
+                    .toList();
+            Map<String, Object> nhom = new HashMap<>();
+            nhom.put("goc", goc);
+            nhom.put("con", con);
+            nhomDanhMuc.add(nhom);
+        }
+        model.addAttribute("nhomDanhMuc", nhomDanhMuc);
+        model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("tenBoSuuTap").ascending()).stream()
+                .filter(b -> !Boolean.FALSE.equals(b.getKichHoat())).toList());
+        model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
+        model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
+        model.addAttribute("listMauSac", mauSacRepository.findAll(Sort.by("tenMau").ascending()).stream()
+                .filter(m -> !Boolean.FALSE.equals(m.getKichHoat())).toList());
+        model.addAttribute("listKichThuoc", kichThuocRepository.findAll(Sort.by("id").ascending()).stream()
+                .filter(k -> !Boolean.FALSE.equals(k.getKichHoat())).toList());
+        model.addAttribute("maGoiY", themSanPhamService.goiYMaSanPham());
+        return "admin/san-pham/them";
+    }
+
+    /**
+     * Lưu sản phẩm từ trang con: sản phẩm, ảnh chính, ảnh phụ, ảnh theo màu và các biến thể trong một giao dịch.
+     * Trả JSON để trang giữ nguyên dữ liệu đã nhập (kể cả ảnh) khi có lỗi.
+     */
+    @PostMapping(value = "/them", produces = org.springframework.http.MediaType.APPLICATION_JSON_VALUE)
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> luuTrangThemSanPham(
+            @RequestParam String tenSanPham,
+            @RequestParam String maSanPham,
+            @RequestParam String moTaChiTiet,
+            @RequestParam(required = false) String huongDanChonSize,
+            @RequestParam(required = false) Long maDanhMucId,
+            @RequestParam(required = false) Long maBoSuuTapId,
+            @RequestParam(required = false) Long maChatLieuId,
+            @RequestParam(required = false) Long maFormDangId,
+            @RequestParam(defaultValue = "false") boolean kichHoat,
+            @RequestParam(defaultValue = "false") boolean noiBat,
+            @RequestParam(value = "btMau", required = false) List<Long> btMau,
+            @RequestParam(value = "btSize", required = false) List<Long> btSize,
+            @RequestParam(value = "btSku", required = false) List<String> btSku,
+            @RequestParam(value = "btGia", required = false) List<String> btGia,
+            @RequestParam(value = "anhChinh", required = false) MultipartFile anhChinh,
+            @RequestParam(value = "anhPhu", required = false) MultipartFile[] anhPhu,
+            org.springframework.web.multipart.MultipartHttpServletRequest request,
+            jakarta.servlet.http.HttpServletResponse response) {
+        Map<String, Object> ketQua = new HashMap<>();
+        try {
+            SanPham sp = new SanPham();
+            sp.setTenSanPham(tenSanPham);
+            sp.setMaSanPham(maSanPham);
+            sp.setMoTaChiTiet(moTaChiTiet);
+            sp.setHuongDanChonSize(huongDanChonSize);
+            sp.setMaDanhMucId(maDanhMucId);
+            sp.setMaBoSuuTapId(maBoSuuTapId);
+            sp.setMaChatLieuId(maChatLieuId);
+            sp.setMaFormDangId(maFormDangId);
+            sp.setKichHoat(kichHoat);
+            sp.setNoiBat(noiBat);
+
+            List<ThemSanPhamService.DongBienThe> dong = new ArrayList<>();
+            int n = btMau == null ? 0 : btMau.size();
+            if (btSize == null || btSize.size() != n || btGia == null || btGia.size() != n) {
+                throw new IllegalArgumentException("Dữ liệu biến thể không hợp lệ, vui lòng tải lại trang!");
+            }
+            for (int i = 0; i < n; i++) {
+                String giaChu = btGia.get(i) == null ? "" : btGia.get(i).replaceAll("[^0-9]", "");
+                java.math.BigDecimal gia = giaChu.isEmpty() ? null : new java.math.BigDecimal(giaChu);
+                String sku = btSku != null && i < btSku.size() ? btSku.get(i) : null;
+                dong.add(new ThemSanPhamService.DongBienThe(btMau.get(i), btSize.get(i), sku, gia));
+            }
+
+            Map<Long, MultipartFile> anhTheoMau = new HashMap<>();
+            for (Map.Entry<String, MultipartFile> e : request.getFileMap().entrySet()) {
+                if (e.getKey().startsWith("anhMau_")) {
+                    try {
+                        anhTheoMau.put(Long.parseLong(e.getKey().substring(7)), e.getValue());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+            }
+
+            SanPham saved = themSanPhamService.taoSanPham(sp, dong, anhChinh, anhPhu, anhTheoMau);
+
+            var flash = org.springframework.web.servlet.support.RequestContextUtils.getOutputFlashMap(request);
+            flash.put("thongBaoThanhCong", "Đã thêm sản phẩm " + saved.getMaSanPham() + " - " + saved.getTenSanPham()
+                    + " với " + n + " biến thể.");
+            org.springframework.web.servlet.support.RequestContextUtils
+                    .saveOutputFlashMap("/admin/san-pham/hien-thi", request, response);
+
+            ketQua.put("success", true);
+            ketQua.put("redirect", "/admin/san-pham/hien-thi");
+            return ResponseEntity.ok(ketQua);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            ketQua.put("success", false);
+            ketQua.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(ketQua);
+        }
     }
 
     /**

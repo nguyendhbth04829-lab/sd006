@@ -1077,6 +1077,7 @@
                     }
                     renderTabsHoaDon();
                     renderGioHangHienTai();
+                    capNhatKhoTrongModal();
                 })
                 .catch(err => hienToast('Lỗi tải danh sách hóa đơn: ' + err, 'error'));
         }
@@ -1262,7 +1263,7 @@
                                     ${it.tenMauSac || 'Màu'}
                                 </span>
                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-semibold">${it.tenKichThuoc || 'FreeSize'}</span>
-                                <span class="text-neutral-500 text-xs font-mono">(Kho: ${it.tonKhoHienTai})</span>
+                                <span class="text-neutral-500 text-xs font-mono" title="Số còn trong kho sau khi đã trừ hàng trong giỏ">(Còn trong kho: ${it.tonKhoHienTai})</span>
                             </div>
                         </td>
                         <td class="p-2.5 text-right font-mono font-semibold text-slate-700">${donGiaFmt}</td>
@@ -1272,7 +1273,7 @@
                                         class="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-slate-100 text-slate-600 font-semibold transition cursor-pointer">
                                     <i class="fa-solid fa-minus text-xs"></i>
                                 </button>
-                                <input type="number" value="${it.soLuong}" min="1" max="${it.tonKhoHienTai}" data-khong-spinner
+                                <input type="number" value="${it.soLuong}" min="1" max="${it.soLuong + (it.tonKhoHienTai || 0)}" data-khong-spinner
                                        onchange="thayDoiSoLuong(${it.id}, parseInt(this.value))"
                                        class="w-10 text-center font-mono font-semibold text-xs focus:outline-none text-slate-900" />
                                 <button type="button" onclick="thayDoiSoLuong(${it.id}, ${it.soLuong + 1})"
@@ -2576,11 +2577,11 @@
                                     </div>
                                     <div class="flex items-center justify-between mt-2">
                                         <div class="font-mono font-semibold text-blue-600 text-xs">${donGiaFmt}</div>
-                                        <div class="text-xs ${hetHang ? 'text-rose-500 font-semibold' : 'text-slate-500 font-mono'}">
+                                        <div data-kho-bien-the="${it.maBienTheId}" class="text-xs ${hetHang ? 'text-rose-500 font-semibold' : 'text-slate-500 font-mono'}">
                                             ${hetHang ? 'Hết hàng' : 'Kho: ' + tonKho}
                                         </div>
                                     </div>
-                                    <button type="button" ${hetHang ? 'disabled' : ''} onclick="themBienTheTuModal(${it.maBienTheId})"
+                                    <button type="button" data-nut-them-bien-the="${it.maBienTheId}" ${hetHang ? 'disabled' : ''} onclick="themBienTheTuModal(${it.maBienTheId})"
                                             class="w-full mt-2 py-1.5 rounded-lg ${hetHang ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'} text-xs font-semibold flex items-center justify-center gap-1 transition">
                                         <i class="fa-solid fa-plus text-xs"></i> Thêm vào giỏ
                                     </button>
@@ -2594,6 +2595,30 @@
                 .catch(err => {
                     grid.innerHTML = '<div class="col-span-full py-8 text-center text-rose-500 text-xs">Lỗi: ' + err + '</div>';
                 });
+        }
+
+        // Kho đã trừ ngay khi thêm vào giỏ: cập nhật lại số "Kho" trên lưới sản phẩm đang mở (không tải lại cả lưới)
+        function capNhatKhoTrongModal() {
+            const grid = document.getElementById('gridModalSanPham');
+            if (!grid || !grid.querySelector('[data-kho-bien-the]')) return;
+            const kw = document.getElementById('inputModalSearchSp')?.value?.trim() || '';
+            let url = '/admin/ban-hang-tai-quay/api/san-pham?q=' + encodeURIComponent(kw);
+            if (currentModalDanhMucId) url += '&maDanhMucId=' + encodeURIComponent(currentModalDanhMucId);
+            fetch(url).then(r => r.json()).then(items => {
+                (Array.isArray(items) ? items : []).forEach(it => {
+                    const o = grid.querySelector('[data-kho-bien-the="' + it.maBienTheId + '"]');
+                    if (!o) return;
+                    const tonKho = it.tonKhoHienTai || 0;
+                    const het = tonKho <= 0;
+                    o.textContent = het ? 'Hết hàng' : 'Kho: ' + tonKho;
+                    o.className = 'text-xs ' + (het ? 'text-rose-500 font-semibold' : 'text-slate-500 font-mono');
+                    const nut = grid.querySelector('[data-nut-them-bien-the="' + it.maBienTheId + '"]');
+                    if (nut) {
+                        nut.disabled = het;
+                        nut.className = 'w-full mt-2 py-1.5 rounded-lg ' + (het ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer') + ' text-xs font-semibold flex items-center justify-center gap-1 transition';
+                    }
+                });
+            }).catch(() => {});
         }
 
         function themBienTheTuModal(maBienTheId) {
@@ -2967,42 +2992,11 @@
             if (hop) capNhatDoMoToast(hop);
         }
         function hienToast(msg, type = 'info') {
-            const hop = hopToast();
-            const kieu = TOAST_KIEU[type] || TOAST_KIEU.info;
-
-            // FLIP: nhớ vị trí cũ để các toast đang có trượt mượt lên trên
-            const truoc = new Map();
-            Array.from(hop.children).forEach(t => truoc.set(t, t.getBoundingClientRect().top));
-
-            const t = document.createElement('div');
-            t.className = 'pointer-events-auto px-3 py-1.5 rounded-md border text-xs font-medium shadow-[0_4px_14px_rgba(22,22,21,0.08)] ' + kieu;
-            t.style.transition = 'opacity 180ms ease-out, transform 180ms ease-out';
-            t.style.opacity = '0';
-            t.style.transform = 'translateY(8px)';
-            t.textContent = msg;
-            hop.appendChild(t);
-
-            // Quá 3 cái thì bỏ cái cũ nhất
-            const conHien = Array.from(hop.children).filter(x => !x.dataset.dangTat);
-            conHien.slice(0, Math.max(0, conHien.length - TOAST_TOI_DA)).forEach(x => { x.dataset.dangTat = '1'; x.remove(); });
-
-            truoc.forEach((top, el) => {
-                if (!el.isConnected) return;
-                const lech = top - el.getBoundingClientRect().top;
-                if (!lech) return;
-                el.style.transition = 'none';
-                el.style.transform = 'translateY(' + lech + 'px)';
-            });
-            void hop.offsetHeight; // ép trình duyệt tính lại vị trí trước khi bật chuyển động
-            Array.from(hop.children).filter(el => !el.dataset.dangTat).forEach(el => {
-                el.style.transition = 'opacity 180ms ease-out, transform 180ms ease-out';
-                el.style.transform = '';
-            });
-            capNhatDoMoToast(hop);
-
-            setTimeout(() => tatToast(t), 3000);
+            // Dùng chung thông báo giữa màn hình (simplain-toast.js)
+            if (typeof window.showToast === 'function') window.showToast(msg, type);
         }
     </script>
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

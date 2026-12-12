@@ -383,7 +383,30 @@ public class NhanVienService {
      */
     @Transactional
     public NhanVien sua(Long id, NhanVienRequest request) {
+        return sua(id, request, null);
+    }
+
+    /**
+     * Cập nhật nhân viên, có chặn khóa tài khoản superadmin và chặn người đang đăng nhập tự khóa chính mình
+     * (cùng quy tắc với {@link #doiTrangThai(Long, String)}).
+     */
+    @Transactional
+    public NhanVien sua(Long id, NhanVienRequest request, String tenDangNhapHienTai) {
         NhanVien nhanVien = layTheoId(id);
+
+        boolean laSuperAdmin = "superadmin".equalsIgnoreCase(nhanVien.getTenDangNhap());
+        boolean laChinhMinh = tenDangNhapHienTai != null && tenDangNhapHienTai.equalsIgnoreCase(nhanVien.getTenDangNhap());
+        boolean muonKhoa = request.getTrangThai() != null && request.getTrangThai() != 1;
+        if (muonKhoa && laSuperAdmin) {
+            throw new IllegalStateException("Không được phép khóa tài khoản Quản trị viên tối cao (superadmin)!");
+        }
+        if (muonKhoa && laChinhMinh) {
+            throw new IllegalStateException("Bạn không thể tự khóa/vô hiệu hóa tài khoản của chính mình!");
+        }
+        if (laSuperAdmin && request.getTenDangNhap() != null
+                && !"superadmin".equalsIgnoreCase(request.getTenDangNhap().trim())) {
+            throw new IllegalStateException("Không được đổi tên đăng nhập của tài khoản superadmin!");
+        }
 
         String maNV = request.getMaNhanVien().trim().toUpperCase();
         String tenDN = request.getTenDangNhap().trim().toLowerCase();

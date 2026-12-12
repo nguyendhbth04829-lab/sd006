@@ -58,6 +58,7 @@ public class ThongKeDashboardResponse {
     private long tongVaiTro;
 
     // --- 4.1. Cảnh báo tồn kho & Biến thể sắp hết hàng ---
+    private long soDonChoXacNhan;
     private long soBienTheSapHetHang;
     private List<vn.fpoly.simplain.entity.BienTheSanPham> danhSachBienTheSapHetHang;
 

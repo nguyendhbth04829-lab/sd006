@@ -52,7 +52,7 @@
                 </div>
 
                 <!-- Alert Thông báo Lỗi -->
-                <div th:if="${thongBaoLoi}" class="p-4 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center">
+                <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="p-4 rounded bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-center">
                     <i class="fa-solid fa-circle-exclamation text-sm mr-2 text-rose-500"></i>
                     <span th:text="${thongBaoLoi}"></span>
                 </div>

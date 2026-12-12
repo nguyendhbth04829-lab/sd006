@@ -54,9 +54,29 @@ class NhanVienControllerTest {
     private final String TEST_USER_LOCKED = "test_staff_locked";
     private final String TEST_USER_ACTIVE = "test_staff_active";
 
+    /** Tài khoản CSKH riêng cho test (vai trò NHAN_VIEN), không phụ thuộc cskh_01 trong CSDL có đang bị khóa hay không. */
+    private static final String TEST_USER_CSKH = "test_cskh_tam";
+    private static final String TEST_PASS_CSKH = "hashed_pass_456";
+
+    private void taoTaiKhoanCskhTest() {
+        nhanVienRepository.findByTenDangNhap(TEST_USER_CSKH).ifPresent(nhanVienRepository::delete);
+        VaiTro vaiTroNhanVien = vaiTroRepository.findByMaVaiTro("NHAN_VIEN")
+                .orElseThrow(() -> new IllegalStateException("CSDL thiếu vai trò NHAN_VIEN"));
+        nhanVienRepository.save(NhanVien.builder()
+                .maNhanVien("NV_TEST_CSKH")
+                .hoTen("CSKH Test")
+                .tenDangNhap(TEST_USER_CSKH)
+                .matKhauHash(passwordEncoder.encode(TEST_PASS_CSKH))
+                .vaiTro(vaiTroNhanVien)
+                .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build());
+    }
+
     @BeforeEach
     void setUp() {
         donDep();
+        taoTaiKhoanCskhTest();
     }
 
     @AfterEach
@@ -67,6 +87,7 @@ class NhanVienControllerTest {
     private void donDep() {
         nhanVienRepository.findByTenDangNhap(TEST_USER_LOCKED).ifPresent(nhanVienRepository::delete);
         nhanVienRepository.findByTenDangNhap(TEST_USER_ACTIVE).ifPresent(nhanVienRepository::delete);
+        nhanVienRepository.findByTenDangNhap(TEST_USER_CSKH).ifPresent(nhanVienRepository::delete);
     }
 
     @Test
@@ -93,8 +114,8 @@ class NhanVienControllerTest {
     @DisplayName("US02 - Check phân quyền Role-based: Đăng nhập Web CMS thành công với vai trò NHAN_VIEN")
     void dangNhapCms_ThanhCong_RoleCskh() throws Exception {
         mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", "cskh_01")
-                        .param("matKhau", "hashed_pass_456"))
+                        .param("tenDangNhap", TEST_USER_CSKH)
+                        .param("matKhau", TEST_PASS_CSKH))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/dashboard"))
                 .andExpect(cookie().exists(NhanVienController.COOKIE_ADMIN_TOKEN));

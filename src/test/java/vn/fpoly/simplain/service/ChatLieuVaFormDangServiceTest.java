@@ -9,6 +9,7 @@ import vn.fpoly.simplain.entity.ChatLieu;
 import vn.fpoly.simplain.entity.FormDang;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
 import vn.fpoly.simplain.repository.FormDangRepository;
+import vn.fpoly.simplain.repository.SanPhamRepository;
 
 import java.util.Optional;
 
@@ -27,7 +28,7 @@ class ChatLieuVaFormDangServiceTest {
     private FormDangRepository formDangRepository;
 
     @Mock
-    private SanPhamLienKetService sanPhamLienKetService;
+    private SanPhamRepository sanPhamRepository;
 
     @InjectMocks
     private ChatLieuService chatLieuService;
@@ -39,7 +40,7 @@ class ChatLieuVaFormDangServiceTest {
     void khongXoaChatLieuDangDuocSanPhamSuDung() {
         ChatLieu chatLieu = ChatLieu.builder().id(1L).tenChatLieu("Cotton").kichHoat(true).build();
         when(chatLieuRepository.findById(1L)).thenReturn(Optional.of(chatLieu));
-        when(sanPhamLienKetService.demTheoChatLieuId(1L)).thenReturn(1L);
+        when(sanPhamRepository.countByMaChatLieuId(1L)).thenReturn(1L);
 
         assertThrows(IllegalStateException.class, () -> chatLieuService.xoa(1L));
 
@@ -50,7 +51,7 @@ class ChatLieuVaFormDangServiceTest {
     void khongXoaFormDangDangDuocSanPhamSuDung() {
         FormDang formDang = FormDang.builder().id(2L).tenFormDang("Regular Fit").kichHoat(true).build();
         when(formDangRepository.findById(2L)).thenReturn(Optional.of(formDang));
-        when(sanPhamLienKetService.demTheoFormDangId(2L)).thenReturn(1L);
+        when(sanPhamRepository.countByMaFormDangId(2L)).thenReturn(1L);
 
         assertThrows(IllegalStateException.class, () -> formDangService.xoa(2L));
 

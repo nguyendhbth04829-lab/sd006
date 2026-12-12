@@ -20,7 +20,7 @@
         <div class="max-w-3xl mx-auto space-y-6">
 
             <!-- Thông báo Lỗi nếu có -->
-            <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-lg flex items-center justify-between">
+            <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded-lg flex items-center justify-between">
                 <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                     <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
                     <span th:text="${thongBaoLoi}">Dữ liệu chưa hợp lệ!</span>

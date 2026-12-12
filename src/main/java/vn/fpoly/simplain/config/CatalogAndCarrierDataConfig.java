@@ -357,14 +357,21 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
             chuyenSanPhamTheoMa(List.of("SP-GIAYDA-OXFORD-21"), "giay-da");
 
             // Map các sản phẩm còn sót theo slug danh mục cũ (nếu còn)
-            chuyenTheoSlugCu("ao-nam", "ao-polo");
+            // Danh mục cũ gom nhiều loại: chia theo từ khóa trong tên sản phẩm (thứ tự từ khóa quan trọng,
+            // vd. "Quần Short Jean" phải vào quần short chứ không vào quần jean), phần còn lại vào danh mục mặc định.
+            chuyenTheoTuKhoaTen("ao-nam", new String[][]{{"polo", "ao-polo"}, {"sơ mi", "ao-so-mi"},
+                    {"khoác", "ao-khoac"}, {"thun", "ao-thun"}}, "ao-thun");
             chuyenTheoSlugCu("ao-polo-nam", "ao-polo");
             chuyenTheoSlugCu("ao-thun-nam", "ao-thun");
             chuyenTheoSlugCu("ao-khoac-nam", "ao-khoac");
-            chuyenTheoSlugCu("quan-nam", "quan-jean");
+            chuyenTheoTuKhoaTen("quan-nam", new String[][]{{"short", "quan-short"}, {"kaki", "quan-kaki"},
+                    {"tây", "quan-tay"}, {"jean", "quan-jean"}}, "quan-jean");
             chuyenTheoSlugCu("quan-short-nam", "quan-short");
             chuyenTheoSlugCu("ao-nu", "ao-kieu");
-            chuyenTheoSlugCu("vay-nu", "vay");
+            chuyenTheoTuKhoaTen("vay-nu", new String[][]{{"chân váy", "chan-vay"}}, "vay");
+            // Seed cây cũ từng dồn vòng tay, dây chuyền, nhẫn vào "trang-suc" (nay là danh mục cha)
+            chuyenTheoTuKhoaTen("trang-suc", new String[][]{{"vòng tay", "vong-tay"}, {"dây chuyền", "day-chuyen"},
+                    {"nhẫn", "nhan"}}, null);
             chuyenTheoSlugCu("dam-nu", "dam");
             chuyenTheoSlugCu("quan-nu", "quan-tay");
             chuyenTheoSlugCu("vi-bop", "vi");
@@ -403,6 +410,22 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
         Long newId = layIdDanhMucTheoSlug(newSlug);
         if (oldId != null && newId != null && !oldId.equals(newId)) {
             jdbcTemplate.update("UPDATE [san_pham] SET [ma_danh_muc_id] = ? WHERE [ma_danh_muc_id] = ?", newId, oldId);
+        }
+    }
+
+    private void chuyenTheoTuKhoaTen(String oldSlug, String[][] tuKhoaVaSlugMoi, String slugMacDinh) {
+        Long oldId = layIdDanhMucTheoSlug(oldSlug);
+        if (oldId == null) return;
+        for (String[] quyTac : tuKhoaVaSlugMoi) {
+            Long newId = layIdDanhMucTheoSlug(quyTac[1]);
+            if (newId != null && !newId.equals(oldId)) {
+                jdbcTemplate.update(
+                        "UPDATE [san_pham] SET [ma_danh_muc_id] = ? WHERE [ma_danh_muc_id] = ? AND LOWER([ten_san_pham]) LIKE ?",
+                        newId, oldId, "%" + quyTac[0] + "%");
+            }
+        }
+        if (slugMacDinh != null) {
+            chuyenTheoSlugCu(oldSlug, slugMacDinh);
         }
     }
 

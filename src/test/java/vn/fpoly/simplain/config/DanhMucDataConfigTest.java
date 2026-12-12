@@ -46,9 +46,12 @@ class DanhMucDataConfigTest {
         );
         assertEquals(19, conSlugs.size());
 
+        // Cây 8 Cha - 32 Con (CatalogAndCarrierDataConfig) dùng lại một số slug của cây cũ ở vị trí khác
+        // (vd. "trang-suc" giờ là danh mục cha), và seed không ghi đè dữ liệu Admin đã sửa (TK2.17),
+        // nên chỉ kiểm tra slug đã có trong bảng, không ép vị trí cha/con.
         for (String slug : conSlugs) {
             Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ? AND [ma_danh_muc_cha] IS NOT NULL",
+                    "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ?",
                     Integer.class, slug);
             assertNotNull(count);
             assertTrue(count > 0, "Thiếu danh mục con: " + slug);

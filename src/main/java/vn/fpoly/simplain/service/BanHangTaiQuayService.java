@@ -57,6 +57,12 @@ public class BanHangTaiQuayService {
 
     public static final String NHAN_TAI_QUAY = "NHAN_TAI_QUAY";
     public static final String GIAO_HANG = "GIAO_HANG";
+    /**
+     * Hóa đơn chờ có mã bắt đầu bằng tiền tố này đã trừ kho ngay khi thêm hàng vào giỏ.
+     * Hóa đơn chờ cũ (mã HDC-...) tạo trước khi đổi cách trừ kho chưa giữ kho: được chuyển đổi
+     * (trừ kho cho hàng đang trong giỏ) ở lần dùng đầu tiên. Không cần thêm cột CSDL.
+     */
+    public static final String TIEN_TO_GIU_KHO = "HDQ-";
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
 
@@ -74,7 +80,8 @@ public class BanHangTaiQuayService {
 
         List<PosHoaDonChoDto> result = new ArrayList<>();
         for (HoaDonCho hdc : dsHoaDon) {
-            result.add(chuyenDoiSangDto(hdc));
+            HoaDonCho daChuyen = damBaoDaGiuKho(hdc, false);
+            result.add(chuyenDoiSangDto(daChuyen));
         }
         return result;
     }
@@ -102,9 +109,13 @@ public class BanHangTaiQuayService {
         }
         HoaDonCho hdc = hoaDonChoRepository.findById(id).orElse(null);
         if (hdc != null) {
+            // Hàng trong giỏ đã trừ kho lúc thêm vào: hủy hóa đơn chờ thì trả lại kho
+            if (daGiuKho(hdc)) {
+                hoanKhoChoHoaDonCho(hdc.getId());
+            }
             chiTietHoaDonChoRepository.deleteByMaHoaDonChoId(hdc.getId());
-            hoaDonChoRepository.delete(hdc);
-            log.info("POS: Đã đóng hóa đơn chờ #{}", hdc.getMaHoaDon());
+            hoaDonChoRepository.deleteById(hdc.getId());
+            log.info("POS: Đã đóng hóa đơn chờ #{} và hoàn lại tồn kho", hdc.getMaHoaDon());
         }
         return layDanhSachHoaDonCho();
     }
@@ -114,6 +125,17 @@ public class BanHangTaiQuayService {
      */
     @Transactional
     public void xoaTatCaHoaDonCho() {
+        // Trả lại kho cho toàn bộ hàng đang nằm trong các giỏ chờ trước khi xóa
+        Set<Long> dsHdcDaGiuKho = hoaDonChoRepository.findAll().stream()
+                .filter(BanHangTaiQuayService::daGiuKho)
+                .map(HoaDonCho::getId)
+                .collect(Collectors.toSet());
+        for (ChiTietHoaDonCho ct : chiTietHoaDonChoRepository.findAll()) {
+            if (!dsHdcDaGiuKho.contains(ct.getMaHoaDonChoId())) continue;
+            if (ct.getMaBienTheId() != null && ct.getSoLuong() != null && ct.getSoLuong() > 0) {
+                bienTheSanPhamRepository.hoanTonKhoAtomic(ct.getMaBienTheId(), ct.getSoLuong());
+            }
+        }
         chiTietHoaDonChoRepository.deleteAllInBatch();
         hoaDonChoRepository.deleteAllInBatch();
         log.info("POS: Đã xóa sạch toàn bộ dữ liệu hóa đơn chờ cũ sau khi đăng nhập.");
@@ -134,6 +156,7 @@ public class BanHangTaiQuayService {
         if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
             throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
         }
+        hdc = damBaoDaGiuKho(hdc, false);
 
         BienTheSanPham bt = bienTheSanPhamRepository.findById(req.getMaBienTheId())
                 .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
@@ -148,38 +171,40 @@ public class BanHangTaiQuayService {
             }
         }
 
+        // Tồn kho (so_luong) là số còn lại SAU KHI đã trừ hàng nằm trong các giỏ chờ tại quầy
         int tonKho = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
         int soLuongThem = (req.getSoLuong() != null && req.getSoLuong() > 0) ? req.getSoLuong() : 1;
 
         if (tonKho <= 0) {
             throw new IllegalArgumentException("Sản phẩm SKU [" + bt.getMaSku() + "] đã hết hàng trong kho!");
         }
+        if (soLuongThem > tonKho) {
+            throw new IllegalArgumentException("Không thể thêm! Số lượng yêu cầu " + soLuongThem +
+                    " vượt quá tồn kho hiện có (" + tonKho + ").");
+        }
 
         BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+        Long bienTheId = bt.getId();
+        String maSku = bt.getMaSku();
+
+        // Bán tại quầy: trừ kho ngay khi thêm vào giỏ (nguyên tử, chống 2 quầy cùng lấy món cuối)
+        truKhoGioTaiQuay(bienTheId, maSku, soLuongThem);
 
         // Kiểm tra xem mặt hàng đã có sẵn trong tab hóa đơn chờ này chưa
         Optional<ChiTietHoaDonCho> optExisting = chiTietHoaDonChoRepository
-                .findByMaHoaDonChoIdAndMaBienTheId(hdc.getId(), bt.getId());
+                .findByMaHoaDonChoIdAndMaBienTheId(hdc.getId(), bienTheId);
 
         if (optExisting.isPresent()) {
             ChiTietHoaDonCho existing = optExisting.get();
             int soLuongMoi = existing.getSoLuong() + soLuongThem;
-            if (soLuongMoi > tonKho) {
-                throw new IllegalArgumentException("Không thể thêm! Tồn kho hiện có chỉ còn " + tonKho +
-                        " sản phẩm (trong giỏ đã có " + existing.getSoLuong() + ").");
-            }
             existing.setSoLuong(soLuongMoi);
             existing.setDonGia(donGiaHienTai);
             existing.setThanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(soLuongMoi)));
             chiTietHoaDonChoRepository.save(existing);
         } else {
-            if (soLuongThem > tonKho) {
-                throw new IllegalArgumentException("Không thể thêm! Số lượng yêu cầu " + soLuongThem +
-                        " vượt quá tồn kho hiện có (" + tonKho + ").");
-            }
             ChiTietHoaDonCho chiTietMoi = ChiTietHoaDonCho.builder()
                     .maHoaDonChoId(hdc.getId())
-                    .maBienTheId(bt.getId())
+                    .maBienTheId(bienTheId)
                     .soLuong(soLuongThem)
                     .donGia(donGiaHienTai)
                     .thanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(soLuongThem)))
@@ -208,9 +233,19 @@ public class BanHangTaiQuayService {
         if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
             throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
         }
+        if (!daGiuKho(hdc)) {
+            damBaoDaGiuKho(hdc, false);
+            chiTiet = chiTietHoaDonChoRepository.findById(req.getMaChiTietId())
+                    .orElseThrow(() -> new IllegalArgumentException("Mặt hàng đã hết trong kho và được bỏ khỏi hóa đơn chờ!"));
+        }
 
+        int soLuongCu = chiTiet.getSoLuong() != null ? chiTiet.getSoLuong() : 0;
         if (req.getSoLuong() <= 0) {
-            chiTietHoaDonChoRepository.delete(chiTiet);
+            // Bỏ khỏi giỏ: trả lại kho phần đã giữ
+            if (soLuongCu > 0) {
+                bienTheSanPhamRepository.hoanTonKhoAtomic(chiTiet.getMaBienTheId(), soLuongCu);
+            }
+            chiTietHoaDonChoRepository.deleteById(chiTiet.getId());
         } else {
             BienTheSanPham bt = bienTheSanPhamRepository.findById(chiTiet.getMaBienTheId())
                     .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
@@ -224,10 +259,18 @@ public class BanHangTaiQuayService {
                 }
             }
             int tonKho = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
-            if (req.getSoLuong() > tonKho) {
-                throw new IllegalArgumentException("Không đủ hàng! Tồn kho SKU [" + bt.getMaSku() + "] chỉ còn " + tonKho + " cái.");
+            // Kho đã trừ sẵn phần trong giỏ, nên tối đa = số đang giữ + số còn trong kho
+            int toiDa = soLuongCu + tonKho;
+            if (req.getSoLuong() > toiDa) {
+                throw new IllegalArgumentException("Không đủ hàng! SKU [" + bt.getMaSku() + "] chỉ đặt được tối đa " + toiDa + " cái.");
             }
             BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
+            int chenhLech = req.getSoLuong() - soLuongCu;
+            if (chenhLech > 0) {
+                truKhoGioTaiQuay(bt.getId(), bt.getMaSku(), chenhLech);
+            } else if (chenhLech < 0) {
+                bienTheSanPhamRepository.hoanTonKhoAtomic(bt.getId(), -chenhLech);
+            }
             chiTiet.setSoLuong(req.getSoLuong());
             chiTiet.setDonGia(donGiaHienTai);
             chiTiet.setThanhTien(donGiaHienTai.multiply(BigDecimal.valueOf(req.getSoLuong())));
@@ -253,7 +296,11 @@ public class BanHangTaiQuayService {
         if (!"CHO_THANH_TOAN".equals(hdc.getTrangThai())) {
             throw new IllegalStateException("Hóa đơn này không còn ở trạng thái chờ thanh toán!");
         }
-        chiTietHoaDonChoRepository.delete(chiTiet);
+        // Bỏ khỏi giỏ: trả lại kho phần đã giữ (hóa đơn chờ cũ chưa giữ kho thì chỉ xóa dòng)
+        if (daGiuKho(hdc) && chiTiet.getSoLuong() != null && chiTiet.getSoLuong() > 0) {
+            bienTheSanPhamRepository.hoanTonKhoAtomic(chiTiet.getMaBienTheId(), chiTiet.getSoLuong());
+        }
+        chiTietHoaDonChoRepository.deleteById(chiTiet.getId());
 
         return chuyenDoiSangDto(hoaDonChoRepository.findById(hdcId).orElseThrow());
     }
@@ -511,6 +558,10 @@ public class BanHangTaiQuayService {
         if (dsChiTiet.isEmpty()) {
             throw new IllegalArgumentException("Hóa đơn chưa có bất kỳ mặt hàng nào, không thể thanh toán!");
         }
+        // Hóa đơn chờ cũ chưa giữ kho: trừ kho ngay bây giờ (thiếu hàng thì báo lỗi như trước)
+        if (!daGiuKho(hdc)) {
+            hdc = damBaoDaGiuKho(hdc, true);
+        }
 
         // 1. Kiểm tra Phương thức thanh toán
         if (req.getMaPhuongThucId() == null) {
@@ -536,21 +587,10 @@ public class BanHangTaiQuayService {
                 throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
             }
 
-            int tonKhoHienCo = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
-            if (tonKhoHienCo < item.getSoLuong()) {
-                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), tonKhoHienCo);
-            }
             mapBt.put(bt.getId(), bt);
         }
 
-        // 3. Trừ tồn kho nguyên tử (Atomic Concurrency-safe)
-        for (ChiTietHoaDonCho item : dsChiTiet) {
-            int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
-            if (rowsUpdated != 1) {
-                BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
-                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
-            }
-        }
+        // 3. Tồn kho đã được trừ ngay lúc thêm hàng vào giỏ tại quầy, thanh toán không trừ lần nữa.
 
         // 4. Tính toán tiền hoàn toàn theo giá bán hiện hành trên máy chủ (không dùng giá cũ lưu tạm trong hóa đơn chờ)
         BigDecimal tongTienHang = BigDecimal.ZERO;
@@ -894,17 +934,88 @@ public class BanHangTaiQuayService {
     // HELPER METHODS
     // =========================================================================
 
+    /** Trừ kho nguyên tử cho hàng vừa thêm vào giỏ tại quầy; hết hàng thì báo lỗi rõ ràng. */
+    private void truKhoGioTaiQuay(Long bienTheId, String maSku, int soLuong) {
+        int rows = bienTheSanPhamRepository.truTonKhoAtomic(bienTheId, soLuong);
+        if (rows != 1) {
+            Integer conLai = bienTheSanPhamRepository.findById(bienTheId).map(BienTheSanPham::getSoLuong).orElse(0);
+            throw new IllegalArgumentException("Không đủ hàng! SKU [" + maSku + "] trong kho chỉ còn "
+                    + (conLai != null ? conLai : 0) + " cái.");
+        }
+    }
+
+    static boolean daGiuKho(HoaDonCho hdc) {
+        return hdc != null && hdc.getMaHoaDon() != null && hdc.getMaHoaDon().startsWith(TIEN_TO_GIU_KHO);
+    }
+
+    /**
+     * Chuyển hóa đơn chờ cũ (chưa giữ kho) sang cách mới: trừ kho cho hàng đang nằm trong giỏ rồi đổi mã sang HDQ-.
+     * nghiemNgat = true (lúc thanh toán): thiếu hàng thì báo lỗi.
+     * nghiemNgat = false (lúc mở/sửa giỏ): thiếu hàng thì giảm về số còn trong kho, hết hẳn thì bỏ dòng.
+     */
+    private HoaDonCho damBaoDaGiuKho(HoaDonCho hdc, boolean nghiemNgat) {
+        if (hdc == null || daGiuKho(hdc)) {
+            return hdc;
+        }
+        Long hdcId = hdc.getId();
+        String maCu = hdc.getMaHoaDon() != null ? hdc.getMaHoaDon() : "";
+        for (ChiTietHoaDonCho ct : chiTietHoaDonChoRepository.findByMaHoaDonChoIdOrderByIdAsc(hdcId)) {
+            int can = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
+            if (ct.getMaBienTheId() == null || can <= 0) {
+                chiTietHoaDonChoRepository.deleteById(ct.getId());
+                continue;
+            }
+            if (bienTheSanPhamRepository.truTonKhoAtomic(ct.getMaBienTheId(), can) == 1) {
+                continue;
+            }
+            BienTheSanPham bt = bienTheSanPhamRepository.findById(ct.getMaBienTheId()).orElse(null);
+            int conLai = (bt != null && bt.getSoLuong() != null) ? Math.max(0, bt.getSoLuong()) : 0;
+            if (nghiemNgat) {
+                throw new KhongDuTonKhoException(ct.getMaBienTheId(), bt != null ? bt.getMaSku() : "", can, conLai);
+            }
+            if (conLai > 0 && bienTheSanPhamRepository.truTonKhoAtomic(ct.getMaBienTheId(), conLai) == 1) {
+                ChiTietHoaDonCho dong = chiTietHoaDonChoRepository.findById(ct.getId()).orElseThrow();
+                dong.setSoLuong(conLai);
+                BigDecimal donGia = dong.getDonGia() != null ? dong.getDonGia() : BigDecimal.ZERO;
+                dong.setThanhTien(donGia.multiply(BigDecimal.valueOf(conLai)));
+                chiTietHoaDonChoRepository.save(dong);
+            } else {
+                chiTietHoaDonChoRepository.deleteById(ct.getId());
+            }
+        }
+        String duoi = maCu.startsWith("HDC-") ? maCu.substring(4) : maCu;
+        String maMoi = TIEN_TO_GIU_KHO + duoi;
+        if (maMoi.length() > 50) maMoi = maMoi.substring(0, 50);
+        if (hoaDonChoRepository.findByMaHoaDon(maMoi).isPresent()) {
+            maMoi = TIEN_TO_GIU_KHO + UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        }
+        HoaDonCho moi = hoaDonChoRepository.findById(hdcId).orElseThrow();
+        moi.setMaHoaDon(maMoi);
+        HoaDonCho daLuu = hoaDonChoRepository.save(moi);
+        log.info("POS: Chuyển hóa đơn chờ cũ {} sang giữ kho, mã mới {}", maCu, maMoi);
+        return daLuu;
+    }
+
+    /** Trả lại kho toàn bộ hàng trong một hóa đơn chờ (khi hủy/đóng hóa đơn chờ). */
+    private void hoanKhoChoHoaDonCho(Long hoaDonChoId) {
+        for (ChiTietHoaDonCho ct : chiTietHoaDonChoRepository.findByMaHoaDonChoIdOrderByIdAsc(hoaDonChoId)) {
+            if (ct.getMaBienTheId() != null && ct.getSoLuong() != null && ct.getSoLuong() > 0) {
+                bienTheSanPhamRepository.hoanTonKhoAtomic(ct.getMaBienTheId(), ct.getSoLuong());
+            }
+        }
+    }
+
     private HoaDonCho taoHoaDonChoEntity(NhanVien nhanVien) {
         String maHdc;
         int attempt = 0;
         do {
             long soThuTu = (System.currentTimeMillis() + attempt) % 100000;
             String hauTo = (attempt == 0) ? "" : ("-" + attempt);
-            maHdc = "HDC-" + String.format("%05d", soThuTu) + hauTo;
+            maHdc = TIEN_TO_GIU_KHO + String.format("%05d", soThuTu) + hauTo;
             attempt++;
         } while (hoaDonChoRepository.findByMaHoaDon(maHdc).isPresent() && attempt < 20);
         if (hoaDonChoRepository.findByMaHoaDon(maHdc).isPresent()) {
-            maHdc = "HDC-" + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            maHdc = TIEN_TO_GIU_KHO + UUID.randomUUID().toString().substring(0, 6).toUpperCase();
         }
         HoaDonCho hdc = HoaDonCho.builder()
                 .maHoaDon(maHdc)

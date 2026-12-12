@@ -200,8 +200,9 @@ public class DashboardService {
                 "Hoàn thành",
                 "Đã hủy"
         );
+        long soDonChoXacNhan = donHangRepository.demTheoMaTrangThai("CHO_XAC_NHAN");
         List<Long> duLieuSoDonTheoTrangThai = Arrays.asList(
-                donHangRepository.demTheoMaTrangThai("CHO_XAC_NHAN"),
+                soDonChoXacNhan,
                 donHangRepository.demTheoMaTrangThai("DANG_XU_LY"),
                 donHangRepository.demTheoMaTrangThai("DANG_GIAO"),
                 donHangRepository.demTheoMaTrangThai("HOAN_THANH"),
@@ -292,6 +293,7 @@ public class DashboardService {
                 .tongDanhMuc(tongDanhMuc)
                 .tongBoSuuTap(tongBoSuuTap)
                 .tongVaiTro(tongVaiTro)
+                .soDonChoXacNhan(soDonChoXacNhan)
                 .soBienTheSapHetHang(countSapHet)
                 .danhSachBienTheSapHetHang(dsSapHet)
                 .nhanNgayBieuDo(nhanNgayBieuDo)

@@ -143,6 +143,20 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
            "WHERE bt.id = :id")
     int hoanTonKhoAtomic(@Param("id") Long id, @Param("soLuongHoan") Integer soLuongHoan);
 
+    /**
+     * Trừ kho nguyên tử nhưng KHÔNG xóa bộ nhớ đệm JPA (các thay đổi đơn hàng đang sửa dở trong cùng giao dịch được giữ lại).
+     * Dùng khi xác nhận đơn online.
+     */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong - :soLuongTru " +
+           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru")
+    int truTonKhoGiuNguCanh(@Param("id") Long id, @Param("soLuongTru") Integer soLuongTru);
+
+    /** Hoàn kho nguyên tử, không xóa bộ nhớ đệm JPA. */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong + :soLuongHoan WHERE bt.id = :id")
+    int hoanTonKhoGiuNguCanh(@Param("id") Long id, @Param("soLuongHoan") Integer soLuongHoan);
+
     /** Nhập kho nguyên tử: cộng tồn + cập nhật giá vốn bình quân trong 1 câu UPDATE (không ghi đè số lượng bán song song). */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @Query("UPDATE BienTheSanPham bt SET bt.soLuong = COALESCE(bt.soLuong, 0) + :soLuongNhap, bt.giaGoc = :giaGoc WHERE bt.id = :id")

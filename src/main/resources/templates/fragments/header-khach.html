@@ -420,6 +420,12 @@
             window.addEventListener('pageshow', function (e) { if (e.persisted) dongBo(); });
         })();
     </script>
+    <!-- Thông báo flash dự phòng: trang nào không có băng thông báo riêng vẫn hiện thông báo giữa màn hình -->
+    <div hidden th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success"></div>
+    <div hidden th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"></div>
+    <!-- Thông báo giữa màn hình + chặn Enter tự gửi form, định dạng số -->
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
     <!-- Bấm ra vùng tối bên ngoài để đóng cửa sổ (modal) -->
     <script src="/js/dong-modal-ngoai.js?v=20261202a"></script>
     <script src="/js/anh-du-phong.js?v=20261202a"></script>

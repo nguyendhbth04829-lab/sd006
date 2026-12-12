@@ -569,4 +569,64 @@ class BanHangTaiQuayControllerTest {
         assertNotEquals("Khách lẻ", json.get("tenHangThanhVien").asText(), "Đơn POS giao hàng của hội viên không được hiện hạng Khách lẻ");
         assertEquals(30000.0, json.get("soDuCoolcashConLai").asDouble(), "Số dư Coolcash còn lại phải là 40k - 10k = 30k");
     }
+
+    private int tonKhoHienTai() {
+        return bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong();
+    }
+
+    @Test
+    @DisplayName("TC12: Bán tại quầy trừ kho ngay khi thêm vào giỏ, hoàn kho khi giảm số lượng, bỏ khỏi giỏ hoặc hủy hóa đơn chờ")
+    void testTruKhoNgayKhiThemVaoGio() throws Exception {
+        int tonBanDau = tonKhoHienTai(); // 50
+        Long hdcId = objectMapper.readTree(mockMvc.perform(post("/admin/ban-hang-tai-quay/api/hoa-don-cho/tao"))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString()).get("id").asLong();
+        try {
+            String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(PosThemMatHangRequest.builder()
+                                    .maHoaDonChoId(hdcId).maBienTheId(bienTheTest.getId()).soLuong(3).build())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.maHoaDon", startsWith("HDQ-")))
+                    .andReturn().getResponse().getContentAsString();
+            assertEquals(tonBanDau - 3, tonKhoHienTai(), "Thêm 3 vào giỏ phải trừ kho 3 ngay");
+            Long chiTietId = objectMapper.readTree(res).get("danhSachMatHang").get(0).get("id").asLong();
+
+            // Tăng lên 5 -> trừ thêm 2; giảm còn 1 -> hoàn 4
+            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/cap-nhat-so-luong")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(PosCapNhatSoLuongRequest.builder()
+                                    .maChiTietId(chiTietId).soLuong(5).build())))
+                    .andExpect(status().isOk());
+            assertEquals(tonBanDau - 5, tonKhoHienTai());
+            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/cap-nhat-so-luong")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(PosCapNhatSoLuongRequest.builder()
+                                    .maChiTietId(chiTietId).soLuong(1).build())))
+                    .andExpect(status().isOk());
+            assertEquals(tonBanDau - 1, tonKhoHienTai());
+
+            // Không cho đặt vượt quá số đang giữ + số còn trong kho
+            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/cap-nhat-so-luong")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(PosCapNhatSoLuongRequest.builder()
+                                    .maChiTietId(chiTietId).soLuong(tonBanDau + 1).build())))
+                    .andExpect(status().is4xxClientError());
+            assertEquals(tonBanDau - 1, tonKhoHienTai());
+
+            // Bỏ khỏi giỏ -> hoàn kho
+            mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/chi-tiet/" + chiTietId)).andExpect(status().isOk());
+            assertEquals(tonBanDau, tonKhoHienTai(), "Bỏ khỏi giỏ phải trả lại kho");
+
+            // Thêm 4 rồi hủy hóa đơn chờ -> hoàn kho
+            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/them-mat-hang")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(PosThemMatHangRequest.builder()
+                                    .maHoaDonChoId(hdcId).maBienTheId(bienTheTest.getId()).soLuong(4).build())))
+                    .andExpect(status().isOk());
+            assertEquals(tonBanDau - 4, tonKhoHienTai());
+        } finally {
+            mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId)).andExpect(status().isOk());
+        }
+        assertEquals(tonBanDau, tonKhoHienTai(), "Hủy hóa đơn chờ phải trả lại kho");
+    }
 }

@@ -65,7 +65,7 @@
     <main class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-6 pb-8 flex-1">
 
         <!-- Cảnh báo lỗi chuyển hướng (ví dụ từ Thanh toán / Sản phẩm ngừng bán) -->
-        <div th:if="${thongBaoLoi}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
+        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 text-sm flex items-center justify-between">
             <div class="flex items-center">
                 <i class="fa-solid fa-circle-exclamation mr-2 text-base"></i>
                 <span th:text="${thongBaoLoi}"></span>
@@ -641,6 +641,7 @@
             datTrangThaiBoLoc(an);
         })();
     </script>
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

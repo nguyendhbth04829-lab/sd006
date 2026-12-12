@@ -47,7 +47,7 @@
     <main class="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 flex-1">
 
         <!-- Thông báo Flash thành công / lỗi -->
-        <div th:if="${thongBaoThanhCong}"
+        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success"
              class="mb-6 p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-circle-check text-emerald-600 text-sm"></i>
@@ -56,7 +56,7 @@
             <button type="button" onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div th:if="${loiThaoTac}"
+        <div th:if="${loiThaoTac}" th:data-thong-bao-giua="${loiThaoTac}" data-loai-thong-bao="error"
              class="mb-6 p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between">
             <div class="flex items-center gap-2">
                 <i class="fa-solid fa-triangle-exclamation text-rose-600 text-sm"></i>
@@ -163,25 +163,8 @@
     <!-- JAVASCRIPT XỬ LÝ AJAX WISHLIST & TOAST -->
     <script>
         function hienThiToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-
-            const toast = document.createElement('div');
-            const bgClass = type === 'success' ? 'bg-slate-900 text-white border-slate-700' : 'bg-rose-600 text-white border-rose-500';
-            const iconClass = type === 'success' ? 'fa-solid fa-circle-check text-emerald-400' : 'fa-solid fa-circle-exclamation text-amber-300';
-
-            toast.className = `${bgClass} border px-4 py-3 rounded-2xl shadow-xl text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 transform translate-y-3 opacity-0 pointer-events-auto`;
-            toast.innerHTML = `<i class="${iconClass} text-sm"></i><span>${message}</span>`;
-
-            container.appendChild(toast);
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-3', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-3');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
+            // Dùng chung thông báo giữa màn hình (simplain-toast.js)
+            if (typeof window.showToast === 'function') window.showToast(message, type);
         }
 
         function xoaYeuThichAjax(btn, spId) {
@@ -232,6 +215,7 @@
         }
     </script>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

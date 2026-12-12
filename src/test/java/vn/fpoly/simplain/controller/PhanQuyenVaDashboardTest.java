@@ -1,5 +1,6 @@
 package vn.fpoly.simplain.controller;
 
+import java.time.LocalDateTime;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,9 +64,29 @@ class PhanQuyenVaDashboardTest {
     private static final String ROLE_TEST_CODE = "TEST_ROLE_CUSTOM";
     private static final String USER_TEST_BAN_HANG = "user_ban_hang_test";
 
+    /** Tài khoản CSKH riêng cho test (vai trò NHAN_VIEN), không phụ thuộc cskh_01 trong CSDL có đang bị khóa hay không. */
+    private static final String TEST_USER_CSKH = "test_cskh_tam";
+    private static final String TEST_PASS_CSKH = "hashed_pass_456";
+
+    private void taoTaiKhoanCskhTest() {
+        nhanVienRepository.findByTenDangNhap(TEST_USER_CSKH).ifPresent(nhanVienRepository::delete);
+        VaiTro vaiTroNhanVien = vaiTroRepository.findByMaVaiTro("NHAN_VIEN")
+                .orElseThrow(() -> new IllegalStateException("CSDL thiếu vai trò NHAN_VIEN"));
+        nhanVienRepository.save(NhanVien.builder()
+                .maNhanVien("NV_TEST_CSKH")
+                .hoTen("CSKH Test")
+                .tenDangNhap(TEST_USER_CSKH)
+                .matKhauHash(passwordEncoder.encode(TEST_PASS_CSKH))
+                .vaiTro(vaiTroNhanVien)
+                .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build());
+    }
+
     @BeforeEach
     void setUp() {
         donDep();
+        taoTaiKhoanCskhTest();
     }
 
     @AfterEach
@@ -75,6 +96,7 @@ class PhanQuyenVaDashboardTest {
 
     private void donDep() {
         nhanVienRepository.findByTenDangNhap(USER_TEST_BAN_HANG).ifPresent(nhanVienRepository::delete);
+        nhanVienRepository.findByTenDangNhap(TEST_USER_CSKH).ifPresent(nhanVienRepository::delete);
         vaiTroRepository.findByMaVaiTro(ROLE_TEST_CODE).ifPresent(vt -> {
             vaiTroQuyenHanRepository.deleteAll(vaiTroQuyenHanRepository.findByMaVaiTroId(vt.getId()));
             vaiTroRepository.delete(vt);
@@ -129,8 +151,8 @@ class PhanQuyenVaDashboardTest {
     void cskh_PhanQuyenDong_BiChanKhiKhongCoQuyen() throws Exception {
         // Đăng nhập tài khoản cskh_01
         MvcResult loginRes = mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", "cskh_01")
-                        .param("matKhau", "hashed_pass_456"))
+                        .param("tenDangNhap", TEST_USER_CSKH)
+                        .param("matKhau", TEST_PASS_CSKH))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
@@ -229,8 +251,8 @@ class PhanQuyenVaDashboardTest {
     @DisplayName("6. AJAX Request bị chặn quyền sẽ trả về HTTP 403 JSON")
     void ajaxRequest_TuChoiQuyen_TraVe403Json() throws Exception {
         MvcResult loginRes = mockMvc.perform(post("/admin/dang-nhap")
-                        .param("tenDangNhap", "cskh_01")
-                        .param("matKhau", "hashed_pass_456"))
+                        .param("tenDangNhap", TEST_USER_CSKH)
+                        .param("matKhau", TEST_PASS_CSKH))
                 .andExpect(status().is3xxRedirection())
                 .andReturn();
 
