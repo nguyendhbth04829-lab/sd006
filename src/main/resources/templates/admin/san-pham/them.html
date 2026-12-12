@@ -71,14 +71,19 @@
         .tsp-btn-phu { border: 1px solid #CACAC4; background: #fff; color: #2A2A27; }
         .tsp-btn-phu:hover { border-color: #6E6E68; }
         .tsp-btn-nho { height: 38px; padding: 0 14px; font-size: 13px; }
+        @media (min-width: 1024px) {
+            html main.tsp-main { padding-right: 340px !important; }
+            .tsp-ben-phai .tsp-panel { border: 0; border-radius: 0; border-bottom: 1px solid #EFEFEC; }
+            .tsp-ben-phai .tsp-panel > h2 { padding: 20px 20px 0; }
+        }
     </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
 <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('san-pham')}"></div>
 
-<main class="lg:pl-64 flex-grow min-w-0">
-    <form id="formThemSP" novalidate class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28">
+<main class="tsp-main lg:pl-64 flex-grow min-w-0">
+    <form id="formThemSP" novalidate class="w-full max-w-[1680px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-10">
 
         <nav class="text-xs text-neutral-500 flex items-center gap-1.5">
             <a href="/admin/san-pham/hien-thi" class="hover:text-neutral-900">Sản phẩm</a>
@@ -97,7 +102,7 @@
             <span id="hopLoiNoiDung"></span>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-5 items-start">
+        <div class="grid grid-cols-1 gap-5 items-start">
 
             <!-- Cột chính -->
             <div class="space-y-5 min-w-0">
@@ -105,7 +110,7 @@
                 <section class="tsp-panel">
                     <h2>Thông tin</h2>
                     <div class="tsp-body space-y-4">
-                        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_232px] gap-5">
+                        <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_200px] 2xl:grid-cols-[minmax(0,1fr)_260px] gap-6">
                             <div class="flex flex-col gap-4 min-w-0">
                                 <div>
                                     <label class="tsp-label" for="tenSanPham">Tên sản phẩm<span class="bb">*</span></label>
@@ -125,7 +130,7 @@
                             </div>
                             <div class="min-w-0">
                                 <span class="tsp-label">Ảnh chính<span class="bb">*</span></span>
-                                <div id="oAnhChinh" class="tsp-tile aspect-[3/4] max-w-[232px]" tabindex="0" role="button" aria-label="Chọn ảnh chính">
+                                <div id="oAnhChinh" class="tsp-tile aspect-[3/4] max-w-[260px]" tabindex="0" role="button" aria-label="Chọn ảnh chính">
                                     <div class="text-center px-2 pointer-events-none" data-trong>
                                         <i class="fa-regular fa-image text-xl"></i>
                                         <div class="text-xs mt-2">Tải ảnh lên</div>
@@ -134,7 +139,7 @@
                                 <input id="fileAnhChinh" type="file" accept=".jpg,.jpeg,.png,.webp,.gif" class="hidden">
                                 <p class="tsp-loi" data-loi="anhChinh"></p>
                                 <span class="tsp-label mt-3">Ảnh phụ<span class="tc">Tùy chọn</span></span>
-                                <div id="luoiAnhPhu" class="grid grid-cols-4 md:grid-cols-3 gap-2 max-w-[232px] md:max-w-none">
+                                <div id="luoiAnhPhu" class="grid grid-cols-4 md:grid-cols-3 gap-2 max-w-[260px] md:max-w-none">
                                     <div id="oThemAnhPhu" class="tsp-tile tsp-anh-phu" tabindex="0" role="button" aria-label="Thêm ảnh phụ">
                                         <i class="fa-solid fa-plus pointer-events-none"></i>
                                     </div>
@@ -148,63 +153,11 @@
                         </div>
                     </div>
                 </section>
-
-                <section class="tsp-panel">
-                    <h2>Biến thể</h2>
-                    <div class="tsp-body space-y-5">
-                        <div>
-                            <span class="tsp-label">Màu sắc<span class="bb">*</span></span>
-                            <div class="flex flex-wrap gap-2" id="dsMau">
-                                <button type="button" class="tsp-chip" aria-pressed="false"
-                                        th:each="m : ${listMauSac}"
-                                        th:attr="data-id=${m.id},data-ten=${m.tenMau},data-hex=${m.maMau}">
-                                    <span class="tsp-swatch" th:style="'background:' + ${m.maMau}"></span>
-                                    <span th:text="${m.tenMau}">Đen</span>
-                                </button>
-                            </div>
-                        </div>
-                        <div>
-                            <span class="tsp-label">Size<span class="bb">*</span></span>
-                            <div class="flex flex-wrap gap-2" id="dsSize">
-                                <button type="button" class="tsp-chip min-w-[48px] justify-center" aria-pressed="false"
-                                        th:each="k : ${listKichThuoc}"
-                                        th:attr="data-id=${k.id},data-ten=${k.tenKichThuoc},data-ma=${k.maKichThuoc}"
-                                        th:text="${k.tenKichThuoc}">M</button>
-                            </div>
-                            <p class="tsp-loi" data-loi="bienThe"></p>
-                        </div>
-
-                        <div id="khuBangBienThe" class="hidden space-y-3">
-                            <div class="flex flex-wrap items-end gap-2">
-                                <div class="w-48">
-                                    <label class="tsp-label" for="giaChung">Giá bán chung</label>
-                                    <div class="relative">
-                                        <input id="giaChung" class="tsp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang data-gia autocomplete="off" placeholder="0">
-                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
-                                    </div>
-                                </div>
-                                <button type="button" id="nutApDungGia" class="tsp-btn tsp-btn-phu tsp-btn-nho">Áp dụng cho tất cả</button>
-                            </div>
-                            <div class="border border-neutral-200 rounded-md overflow-x-auto">
-                                <table class="tsp-bang">
-                                    <thead>
-                                    <tr>
-                                        <th class="w-36">Biến thể</th>
-                                        <th>SKU</th>
-                                        <th class="w-44 text-right">Giá bán</th>
-                                        <th class="w-12"></th>
-                                    </tr>
-                                    </thead>
-                                    <tbody id="thanBangBienThe"></tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-                </section>
             </div>
 
             <!-- Cột phải -->
-            <aside class="space-y-5 lg:sticky lg:top-20">
+            <aside class="tsp-ben-phai z-30 lg:fixed lg:top-14 lg:right-0 lg:bottom-0 lg:w-[340px] lg:bg-white lg:border-l lg:border-neutral-200 lg:flex lg:flex-col">
+                <div class="space-y-5 lg:space-y-0 lg:flex-1 lg:overflow-y-auto">
                 <section class="tsp-panel">
                     <h2>Trạng thái</h2>
                     <div class="tsp-body space-y-3">
@@ -260,22 +213,79 @@
                         </div>
                     </div>
                 </section>
+                </div>
+                <div class="fixed lg:static bottom-0 left-0 right-0 z-30 bg-white border-t border-neutral-200 px-4 sm:px-6 lg:px-5 py-3 lg:py-4">
+                    <div class="flex items-center justify-between gap-3 lg:block">
+                        <span id="demBienThe" class="text-sm text-neutral-500 tabular-nums lg:block lg:mb-3">0 biến thể</span>
+                        <div class="flex items-center gap-2">
+                            <a href="/admin/san-pham/hien-thi" class="tsp-btn tsp-btn-phu lg:flex-1 justify-center">Hủy</a>
+                            <button type="submit" form="formThemSP" id="nutLuu" class="tsp-btn tsp-btn-chinh lg:flex-[2] justify-center">
+                                <i class="fa-solid fa-spinner fa-spin hidden" id="iconDangLuu"></i>
+                                <span>Lưu sản phẩm</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
             </aside>
         </div>
+
+                <section class="tsp-panel mt-5">
+                    <h2>Biến thể</h2>
+                    <div class="tsp-body space-y-5">
+                        <div class="grid grid-cols-1 xl:grid-cols-2 gap-x-10 gap-y-5">
+                        <div>
+                            <span class="tsp-label">Màu sắc<span class="bb">*</span></span>
+                            <div class="flex flex-wrap gap-2" id="dsMau">
+                                <button type="button" class="tsp-chip" aria-pressed="false"
+                                        th:each="m : ${listMauSac}"
+                                        th:attr="data-id=${m.id},data-ten=${m.tenMau},data-hex=${m.maMau}">
+                                    <span class="tsp-swatch" th:style="'background:' + ${m.maMau}"></span>
+                                    <span th:text="${m.tenMau}">Đen</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="tsp-label">Size<span class="bb">*</span></span>
+                            <div class="flex flex-wrap gap-2" id="dsSize">
+                                <button type="button" class="tsp-chip min-w-[48px] justify-center" aria-pressed="false"
+                                        th:each="k : ${listKichThuoc}"
+                                        th:attr="data-id=${k.id},data-ten=${k.tenKichThuoc},data-ma=${k.maKichThuoc}"
+                                        th:text="${k.tenKichThuoc}">M</button>
+                            </div>
+                            <p class="tsp-loi" data-loi="bienThe"></p>
+                        </div>
+                        </div>
+
+                        <div id="khuBangBienThe" class="hidden space-y-3">
+                            <div class="flex flex-wrap items-end gap-2">
+                                <div class="w-48">
+                                    <label class="tsp-label" for="giaChung">Giá bán chung</label>
+                                    <div class="relative">
+                                        <input id="giaChung" class="tsp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang data-gia autocomplete="off" placeholder="0">
+                                        <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
+                                    </div>
+                                </div>
+                                <button type="button" id="nutApDungGia" class="tsp-btn tsp-btn-phu tsp-btn-nho">Áp dụng cho tất cả</button>
+                            </div>
+                            <div class="border border-neutral-200 rounded-md overflow-x-auto">
+                                <table class="tsp-bang">
+                                    <thead>
+                                    <tr>
+                                        <th class="w-56">Biến thể</th>
+                                <th class="w-[340px]">SKU</th>
+                                <th class="w-48 text-right">Giá bán</th>
+                                <th></th>
+                                <th class="w-14"></th>
+                            </tr>
+                                    </thead>
+                                    <tbody id="thanBangBienThe"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
     </form>
 
-    <div class="fixed bottom-0 right-0 left-0 lg:left-64 z-30 bg-white/95 backdrop-blur border-t border-neutral-200">
-        <div class="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
-            <span id="demBienThe" class="text-sm text-neutral-500 tabular-nums">0 biến thể</span>
-            <div class="flex items-center gap-2">
-                <a href="/admin/san-pham/hien-thi" class="tsp-btn tsp-btn-phu">Hủy</a>
-                <button type="submit" form="formThemSP" id="nutLuu" class="tsp-btn tsp-btn-chinh">
-                    <i class="fa-solid fa-spinner fa-spin hidden" id="iconDangLuu"></i>
-                    <span>Lưu sản phẩm</span>
-                </button>
-            </div>
-        </div>
-    </div>
 </main>
 
 <script>
@@ -453,7 +463,7 @@
             var trNhom = document.createElement('tr');
             trNhom.className = 'nhom';
             trNhom.innerHTML =
-                '<td colspan="4"><div class="flex items-center gap-3">' +
+                '<td colspan="5"><div class="flex items-center gap-3">' +
                 '<div class="tsp-tile w-10 h-[52px] shrink-0" tabindex="0" role="button" data-anh-mau="' + m + '" aria-label="Ảnh màu ' + esc(tt.ten) + '">' +
                 '<i class="fa-regular fa-image text-xs pointer-events-none" data-trong></i></div>' +
                 '<span class="tsp-swatch" style="background:' + esc(tt.hex) + '"></span>' +
@@ -486,7 +496,7 @@
                     '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + d.mau + '" data-size="' + d.size + '" maxlength="100" autocomplete="off" aria-label="SKU"></td>' +
                     '<td><div class="relative"><input class="tsp-input pr-7 text-right tabular-nums" data-gia data-khong-dinh-dang inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Giá bán">' +
                     '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-500">đ</span></div></td>' +
-                    '<td class="text-right"><button type="button" class="tsp-nut-icon" aria-label="Xóa biến thể"><i class="fa-regular fa-trash-can text-[13px]"></i></button></td>';
+                    '<td></td><td class="text-right"><button type="button" class="tsp-nut-icon" aria-label="Xóa biến thể"><i class="fa-regular fa-trash-can text-[13px]"></i></button></td>';
                 var inSku = tr.querySelector('[data-sku]'), inGia = tr.querySelector('[data-gia]');
                 inSku.value = dl.sku; inSku.placeholder = goiYSku(d.mau, d.size);
                 inGia.value = dl.gia;
@@ -582,6 +592,19 @@
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             });
     });
+
+    // Khung phải cố định: đỉnh khung bám mép dưới thanh trên cùng (thanh đó có thể cuộn mất)
+    var benPhai = document.querySelector('.tsp-ben-phai');
+    var thanhTren = document.querySelector('header');
+    function canhKhungPhai() {
+        if (!benPhai) return;
+        if (window.innerWidth < 1024) { benPhai.style.top = ''; return; }
+        var day = thanhTren ? Math.max(0, thanhTren.getBoundingClientRect().bottom) : 0;
+        benPhai.style.top = day + 'px';
+    }
+    window.addEventListener('scroll', canhKhungPhai, { passive: true });
+    window.addEventListener('resize', canhKhungPhai);
+    canhKhungPhai();
 
     // Cảnh báo khi rời trang mà đã nhập dữ liệu
     var daSua = false, dangGui = false;
