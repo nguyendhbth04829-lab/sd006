@@ -619,7 +619,6 @@
     <nav th:if="${menuActive == 'san-pham' or menuActive == 'bien-the' or menuActive == 'video-san-pham'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
             <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('SAN_PHAM')}" href="/admin/san-pham/hien-thi" th:attr="aria-current=${menuActive == 'san-pham' ? 'page' : null}" th:classappend="${menuActive == 'san-pham'} ? 'is-active' : ''" class="sp-subtab">Sản phẩm</a>
-            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BIEN_THE')}" href="/admin/bien-the/hien-thi" th:attr="aria-current=${menuActive == 'bien-the' ? 'page' : null}" th:classappend="${menuActive == 'bien-the'} ? 'is-active' : ''" class="sp-subtab">Biến thể SKU</a>
             <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('VIDEO_SAN_PHAM')}" href="/admin/video-san-pham/hien-thi" th:attr="aria-current=${menuActive == 'video-san-pham' ? 'page' : null}" th:classappend="${menuActive == 'video-san-pham'} ? 'is-active' : ''" class="sp-subtab">Video sản phẩm</a>
         </div>
     </nav>
