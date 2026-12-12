@@ -723,8 +723,11 @@
                             <!-- Nút Yêu Cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
                             <a th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && donHangDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${donHangDto.donHang.maDonHang} + '/doi-tra'}"
-                               class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center flex items-center justify-center">
-                                Yêu cầu đổi trả
+                               class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center inline-flex items-center justify-center gap-2">
+                                <span>Yêu cầu đổi trả</span>
+                                <span th:if="${donHangDto.soNgayConLaiDoiHang != null}"
+                                      class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
+                                      th:text="${'Còn ' + donHangDto.soNgayConLaiDoiHang + ' ngày'}">Còn 15 ngày</span>
                             </a>
                             <button th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && !donHangDto.coTheDoiTra}"
                                     type="button"

@@ -271,6 +271,21 @@ public class NhapHangController {
     }
 
     /**
+     * API lấy danh sách tất cả sản phẩm chính kèm các biến thể SKU (Master–Detail cho màn hình tạo phiếu nhập hàng).
+     */
+    @GetMapping("/api/san-pham-nhap-hang")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiDanhSachSanPhamNhapHang(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(nhapHangService.layDanhSachSanPhamKemBienTheChoNhapHang(
+                q, maDanhMucId, maMauSacId, maKichThuocId, tonKho));
+    }
+
+    /**
      * Xử lý Lưu Phiếu Nhập Hàng.
      */
     @PostMapping("/luu-phieu")

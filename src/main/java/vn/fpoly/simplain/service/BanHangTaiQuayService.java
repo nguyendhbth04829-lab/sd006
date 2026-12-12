@@ -12,6 +12,7 @@ import vn.fpoly.simplain.exception.TrungSoDienThoaiException;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -297,8 +298,22 @@ public class BanHangTaiQuayService {
      */
     @Transactional(readOnly = true)
     public List<PosItemDto> timKiemBienTheChoPos(String tuKhoa, Long maDanhMucId) {
+        return timKiemBienTheChoPos(tuKhoa, maDanhMucId, null, null, null);
+    }
+
+    /**
+     * Tìm kiếm toàn bộ biến thể sản phẩm cho POS có hỗ trợ lọc theo Danh mục (cha/con), Màu sắc, Kích thước, Tồn kho
+     * và tìm theo tên sản phẩm, mã sản phẩm, SKU, mã vạch Barcode, màu sắc, kích thước (hỗ trợ tiếng Việt không dấu).
+     */
+    @Transactional(readOnly = true)
+    public List<PosItemDto> timKiemBienTheChoPos(String tuKhoa,
+                                                 Long maDanhMucId,
+                                                 Long maMauSacId,
+                                                 Long maKichThuocId,
+                                                 String tonKho) {
         String kw = (tuKhoa != null) ? tuKhoa.trim() : "";
-        String kwLower = kw.toLowerCase(Locale.ROOT);
+        String kwNorm = chuanHoaTimKiemPos(kw);
+        String tonKhoFilter = (tonKho != null) ? tonKho.trim().toUpperCase(Locale.ROOT) : "TAT_CA";
 
         // Nạp bản đồ tra cứu 1 lần để tránh N+1 và lọc nhanh trên toàn bộ biến thể của shop
         Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
@@ -327,8 +342,10 @@ public class BanHangTaiQuayService {
             }
         }
 
-        // 2. Nếu quét Barcode / nhập chính xác mã SKU khi không lọc danh mục -> trả về ngay biến thể khớp
-        if (!kw.isEmpty() && maDanhMucId == null) {
+        // 2. Nếu quét Barcode / nhập chính xác mã SKU khi không lọc danh mục/màu/size/tồn -> trả về ngay biến thể khớp
+        boolean coFilterPhu = maDanhMucId != null || maMauSacId != null || maKichThuocId != null
+                || (tonKho != null && !tonKho.isBlank() && !"TAT_CA".equalsIgnoreCase(tonKho));
+        if (!kw.isEmpty() && !coFilterPhu) {
             Optional<BienTheSanPham> optBarcode = bienTheSanPhamRepository.findByMaVachBarcodeIgnoreCase(kw);
             if (optBarcode.isPresent() && !Boolean.FALSE.equals(optBarcode.get().getKichHoat())) {
                 SanPham sp = mapSp.get(optBarcode.get().getMaSanPhamId());
@@ -345,7 +362,7 @@ public class BanHangTaiQuayService {
             }
         }
 
-        // 3. Lấy TOÀN BỘ biến thể đang mở bán của shop, lọc danh mục & từ khóa trước khi trả về
+        // 3. Lấy TOÀN BỘ biến thể đang mở bán của shop, lọc danh mục, màu sắc, kích thước, tồn kho & từ khóa
         final Set<Long> dmFilter = dsDmId;
         List<BienTheSanPham> dsLoc = bienTheSanPhamRepository
                 .findAll(org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "id"))
@@ -361,18 +378,40 @@ public class BanHangTaiQuayService {
                             return false;
                         }
                     }
-                    if (kwLower.isEmpty()) {
+                    if (maMauSacId != null && !Objects.equals(bt.getMaMauSacId(), maMauSacId)) {
+                        return false;
+                    }
+                    if (maKichThuocId != null && !Objects.equals(bt.getMaKichThuocId(), maKichThuocId)) {
+                        return false;
+                    }
+                    int ton = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                    switch (tonKhoFilter) {
+                        case "CON_HANG":
+                            if (ton <= 0) return false;
+                            break;
+                        case "SAP_HET":
+                            if (ton <= 0 || ton > 10) return false;
+                            break;
+                        case "HET_HANG":
+                            if (ton > 0) return false;
+                            break;
+                        default:
+                            break;
+                    }
+                    if (kwNorm.isEmpty()) {
                         return true;
                     }
                     MauSac ms = mapMs.get(bt.getMaMauSacId());
                     KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
-                    return (bt.getMaSku() != null && bt.getMaSku().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (bt.getMaVachBarcode() != null && bt.getMaVachBarcode().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (sp.getTenSanPham() != null && sp.getTenSanPham().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (sp.getMaSanPham() != null && sp.getMaSanPham().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (ms != null && ms.getTenMau() != null && ms.getTenMau().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (kt != null && kt.getMaKichThuoc() != null && kt.getMaKichThuoc().toLowerCase(Locale.ROOT).contains(kwLower))
-                            || (kt != null && kt.getTenKichThuoc() != null && kt.getTenKichThuoc().toLowerCase(Locale.ROOT).contains(kwLower));
+                    StringBuilder sb = new StringBuilder();
+                    if (bt.getMaSku() != null) sb.append(bt.getMaSku()).append(' ');
+                    if (bt.getMaVachBarcode() != null) sb.append(bt.getMaVachBarcode()).append(' ');
+                    if (sp.getTenSanPham() != null) sb.append(sp.getTenSanPham()).append(' ');
+                    if (sp.getMaSanPham() != null) sb.append(sp.getMaSanPham()).append(' ');
+                    if (ms != null && ms.getTenMau() != null) sb.append(ms.getTenMau()).append(' ');
+                    if (kt != null && kt.getMaKichThuoc() != null) sb.append(kt.getMaKichThuoc()).append(' ');
+                    if (kt != null && kt.getTenKichThuoc() != null) sb.append(kt.getTenKichThuoc()).append(' ');
+                    return chuanHoaTimKiemPos(sb.toString()).contains(kwNorm);
                 })
                 .sorted((a, b) -> {
                     boolean conA = a.getSoLuong() != null && a.getSoLuong() > 0;
@@ -389,6 +428,17 @@ public class BanHangTaiQuayService {
                 .toList();
 
         return mapSangPosItemDtoList(dsLoc, mapSp, mapMs, mapKt);
+    }
+
+    private String chuanHoaTimKiemPos(String input) {
+        if (input == null || input.isBlank()) {
+            return "";
+        }
+        String decomposed = Normalizer.normalize(input, Normalizer.Form.NFD);
+        return decomposed.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")
+                .replace('đ', 'd').replace('Đ', 'D')
+                .toLowerCase(Locale.ROOT)
+                .trim();
     }
 
     /**
@@ -1022,11 +1072,18 @@ public class BanHangTaiQuayService {
             }
         }
 
+        Map<Long, String> mapTenDanhMuc = danhMucRepository.findAll().stream()
+                .filter(dm -> dm.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, dm -> dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "", (a, b) -> a));
+
         List<PosItemDto> result = new ArrayList<>(dsBienThe.size());
         for (BienTheSanPham bt : dsBienThe) {
             SanPham sp = mapSp.get(bt.getMaSanPhamId());
             MauSac ms = mapMs.get(bt.getMaMauSacId());
             KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+            String tenDm = (sp != null && sp.getMaDanhMucId() != null)
+                    ? mapTenDanhMuc.getOrDefault(sp.getMaDanhMucId(), "")
+                    : "";
 
             String anhUrl = mapAnhTheoBienThe.get(bt.getId());
             if (anhUrl == null || anhUrl.isBlank()) {
@@ -1042,6 +1099,10 @@ public class BanHangTaiQuayService {
             result.add(PosItemDto.builder()
                     .maBienTheId(bt.getId())
                     .maSanPhamId(bt.getMaSanPhamId())
+                    .maSanPham(sp != null ? sp.getMaSanPham() : "")
+                    .tenDanhMuc(tenDm)
+                    .maMauSacId(bt.getMaMauSacId())
+                    .maKichThuocId(bt.getMaKichThuocId())
                     .maSku(bt.getMaSku())
                     .maVachBarcode(bt.getMaVachBarcode())
                     .tenSanPham(sp != null ? sp.getTenSanPham() : "Sản phẩm")

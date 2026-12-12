@@ -1,5 +1,6 @@
 package vn.fpoly.simplain.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -17,6 +18,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
 import vn.fpoly.simplain.entity.BienTheSanPham;
+import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 import vn.fpoly.simplain.service.BienTheSanPhamService;
 import vn.fpoly.simplain.service.KichThuocService;
 import vn.fpoly.simplain.service.MauSacService;
@@ -44,18 +46,21 @@ public class BienTheSanPhamController {
     private final MauSacService mauSacService;
     private final KichThuocService kichThuocService;
     private final vn.fpoly.simplain.service.DanhMucService danhMucService;
+    private final PhanQuyenAdminInterceptor phanQuyenAdminInterceptor;
 
     @Autowired
     public BienTheSanPhamController(BienTheSanPhamService bienTheService,
                                     SanPhamService sanPhamService,
                                     MauSacService mauSacService,
                                     KichThuocService kichThuocService,
-                                    vn.fpoly.simplain.service.DanhMucService danhMucService) {
+                                    vn.fpoly.simplain.service.DanhMucService danhMucService,
+                                    PhanQuyenAdminInterceptor phanQuyenAdminInterceptor) {
         this.bienTheService = bienTheService;
         this.sanPhamService = sanPhamService;
         this.mauSacService = mauSacService;
         this.kichThuocService = kichThuocService;
         this.danhMucService = danhMucService;
+        this.phanQuyenAdminInterceptor = phanQuyenAdminInterceptor;
     }
 
     @GetMapping({"", "/"})
@@ -110,13 +115,16 @@ public class BienTheSanPhamController {
     @GetMapping("/view")
     public String view(Model model,
                        @RequestParam Long id,
-                       RedirectAttributes redirectAttributes) {
+                       RedirectAttributes redirectAttributes,
+                       HttpServletRequest request) {
         try {
             BienTheSanPham bt = bienTheService.layTheoId(id);
             model.addAttribute("bienThe", bt);
             model.addAttribute("listSanPham", sanPhamService.layTatCa());
             model.addAttribute("listMauSac", mauSacService.layTatCa());
             model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
+            model.addAttribute("coQuyenXemGiaVon", phanQuyenAdminInterceptor.coQuyenXemGiaVon(request));
+            model.addAttribute("coQuyenDieuChinhGiaVon", phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request));
             return "admin/bien-the/view";
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
@@ -133,10 +141,11 @@ public class BienTheSanPhamController {
                          @RequestParam(value = "filesAnh", required = false) MultipartFile[] filesAnh,
                          @RequestParam(value = "duongDanAnhUrl", required = false) String duongDanAnhUrl,
                          Model model,
-                         RedirectAttributes redirectAttributes) {
+                         RedirectAttributes redirectAttributes,
+                         HttpServletRequest request) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại!");
-            napDuLieuPhuChoTrangView(model, bienThe.getId());
+            napDuLieuPhuChoTrangView(model, bienThe.getId(), request);
             return "admin/bien-the/view";
         }
 
@@ -147,7 +156,7 @@ public class BienTheSanPhamController {
             return "redirect:/admin/bien-the/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            napDuLieuPhuChoTrangView(model, bienThe.getId());
+            napDuLieuPhuChoTrangView(model, bienThe.getId(), request);
             return "admin/bien-the/view";
         }
     }
@@ -251,11 +260,13 @@ public class BienTheSanPhamController {
         return "redirect:/admin/bien-the/hien-thi";
     }
 
-    private void napDuLieuPhuChoTrangView(Model model, Long bienTheId) {
+    private void napDuLieuPhuChoTrangView(Model model, Long bienTheId, HttpServletRequest request) {
         model.addAttribute("listSanPham", sanPhamService.layTatCa());
         model.addAttribute("listMauSac", mauSacService.layTatCa());
         model.addAttribute("listKichThuoc", kichThuocService.layTatCa());
         model.addAttribute("listDanhMuc", danhMucService.layTatCa());
+        model.addAttribute("coQuyenXemGiaVon", phanQuyenAdminInterceptor.coQuyenXemGiaVon(request));
+        model.addAttribute("coQuyenDieuChinhGiaVon", phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request));
         if (bienTheId != null) {
             try {
                 BienTheSanPham hienTai = bienTheService.layTheoId(bienTheId);
@@ -263,6 +274,9 @@ public class BienTheSanPhamController {
                 if (formModel != null) {
                     formModel.setDanhSachHinhAnh(hienTai.getDanhSachHinhAnh());
                     formModel.setAnhDaiDienUrl(hienTai.getAnhDaiDienUrl());
+                    if (formModel.getGiaGoc() == null) {
+                        formModel.setGiaGoc(hienTai.getGiaGoc());
+                    }
                 }
             } catch (Exception ignored) {
             }

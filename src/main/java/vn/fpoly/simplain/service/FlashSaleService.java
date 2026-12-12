@@ -455,6 +455,7 @@ public class FlashSaleService {
                     .maMauHex(ms != null ? ms.getMaMau() : "")
                     .tenKichThuoc(formatTenKichThuocNganGon(kt))
                     .giaBanGoc(giaBanGoc)
+                    .giaVon(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO)
                     .giaFlashSale(giaGoiY)
                     .tonKhoHienTai(bt.getSoLuong() != null ? bt.getSoLuong() : 0)
                     .soLuongMoBan(Math.min(bt.getSoLuong() != null ? bt.getSoLuong() : 0, 10))
@@ -502,6 +503,7 @@ public class FlashSaleService {
                 .maMauHex(ms != null ? ms.getMaMau() : "")
                 .tenKichThuoc(formatTenKichThuocNganGon(kt))
                 .giaBanGoc(giaBanGoc)
+                .giaVon(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO)
                 .giaFlashSale(giaGoiY)
                 .tonKhoHienTai(bt.getSoLuong() != null ? bt.getSoLuong() : 0)
                 .soLuongMoBan(Math.min(bt.getSoLuong() != null ? bt.getSoLuong() : 0, 10))
@@ -655,6 +657,9 @@ public class FlashSaleService {
 
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("maBienTheId", bt.getId());
+            item.put("maSanPhamId", bt.getMaSanPhamId());
+            item.put("maMauSacId", bt.getMaMauSacId());
+            item.put("maKichThuocId", bt.getMaKichThuocId());
             item.put("maSku", bt.getMaSku());
             item.put("maVach", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : bt.getMaSku());
             item.put("tenSanPham", sp != null ? sp.getTenSanPham() : "Sản phẩm #" + bt.getMaSanPhamId());
@@ -664,6 +669,7 @@ public class FlashSaleService {
             item.put("maMauHex", ms != null ? ms.getMaMau() : "");
             item.put("tenKichThuoc", formatTenKichThuocNganGon(kt));
             item.put("giaBanGoc", giaBanGoc);
+            item.put("giaVon", bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO);
             item.put("giaFlashSale", giaGoiY);
             item.put("tonKhoHienTai", ton);
             item.put("soLuongMoBan", Math.min(ton, 10));
@@ -823,6 +829,7 @@ public class FlashSaleService {
                 ct.setBienTheSanPham(bt);
                 ct.setMaSku(bt.getMaSku());
                 ct.setGiaBanGoc(bt.getGiaBan());
+                ct.setGiaVon(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO);
                 ct.setTonKhoHienTai(bt.getSoLuong());
                 ct.setMaSanPhamId(bt.getMaSanPhamId());
 

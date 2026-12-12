@@ -29,6 +29,9 @@ public class ItemDoiTraFormDto {
     private String tenKichThuoc;
     private BigDecimal donGia;
     private Integer soLuongMua;
+    private int soLuongDaDoiTra;
+    private int soLuongConLai;
+    private boolean daDoiTraHet;
     private BigDecimal thanhTien;
     private String hinhAnhUrl;
 

@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import vn.fpoly.simplain.entity.LichSuDoiTra;
 import vn.fpoly.simplain.entity.YeuCauDoiTra;
 
 import java.math.BigDecimal;
@@ -28,10 +29,17 @@ public class YeuCauDoiTraDetailDto {
     private String tenNganHang;
     private String soTaiKhoan;
     private String tenChuTaiKhoan;
+    private String maBinNganHang;
+    private String vietQrHoanTienUrl;
+    private String noiDungChuyenKhoanHoan;
+    private boolean coTheKhachHuy;
+    private boolean quaHanGuiHang;
     private int tongSoLuongTra;
     private BigDecimal tongTienUocTinh;
     @Builder.Default
     private List<ChiTietSanPhamDoiTraDto> danhSachSanPhamDoiTra = new ArrayList<>();
+    @Builder.Default
+    private List<LichSuDoiTra> danhSachLichSu = new ArrayList<>();
 
     /**
      * Danh sách các URL hình ảnh minh chứng để hiển thị gallery trên giao diện

@@ -40,6 +40,7 @@ public class ChiTietFlashSaleFormItem {
     private String maMauHex;
     private String tenKichThuoc;
     private BigDecimal giaBanGoc;
+    private BigDecimal giaVon;
     private Integer tonKhoHienTai;
     private String anhDaiDienUrl;
 

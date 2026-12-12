@@ -583,6 +583,15 @@ public class SanPhamService {
      */
     @Transactional
     public SanPham sua(Long id, SanPham duLieuMoi) {
+        return sua(id, duLieuMoi, false);
+    }
+
+    /**
+     * Cập nhật thông tin chung sản phẩm kèm tùy chọn đồng bộ giá bán cơ bản xuống toàn bộ biến thể SKU.
+     * Tuyệt đối không thay đổi giá vốn (giaGoc) của từng biến thể.
+     */
+    @Transactional
+    public SanPham sua(Long id, SanPham duLieuMoi, boolean apDungGiaChoBienThe) {
         SanPham hienTai = layTheoId(id);
         chuanHoaVaValidateCoBan(duLieuMoi);
 
@@ -647,11 +656,36 @@ public class SanPhamService {
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
 
         SanPham saved = sanPhamRepository.save(hienTai);
+        if (apDungGiaChoBienThe && saved.getGiaCoBan() != null) {
+            apDungGiaBanChoTatCaBienThe(saved.getId(), saved.getGiaCoBan());
+        }
         if (Boolean.FALSE.equals(saved.getKichHoat())) {
             int soCombo = dongCacComboChuaSanPham(saved.getId());
             saved.setSoComboDaDongTuDong(soCombo);
         }
         return saved;
+    }
+
+    /**
+     * Đồng bộ một mức giá bán chung sang toàn bộ biến thể SKU của sản phẩm (không đụng giá vốn AVCO).
+     */
+    @Transactional
+    public int apDungGiaBanChoTatCaBienThe(Long sanPhamId, BigDecimal giaBanMoi) {
+        if (sanPhamId == null) {
+            return 0;
+        }
+        if (giaBanMoi == null || giaBanMoi.compareTo(BigDecimal.ZERO) < 0 || giaBanMoi.compareTo(new BigDecimal("999999999")) > 0) {
+            throw new IllegalArgumentException("Giá bán áp dụng cho biến thể phải từ 0 đến 999.999.999 VNĐ!");
+        }
+        List<BienTheSanPham> dsBienThe = bienTheSanPhamRepository.findByMaSanPhamIdOrderByIdDesc(sanPhamId);
+        if (dsBienThe == null || dsBienThe.isEmpty()) {
+            return 0;
+        }
+        for (BienTheSanPham bt : dsBienThe) {
+            bt.setGiaBan(giaBanMoi);
+        }
+        bienTheSanPhamRepository.saveAll(dsBienThe);
+        return dsBienThe.size();
     }
 
     /**

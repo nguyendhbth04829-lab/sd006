@@ -49,6 +49,13 @@ public class ChiTietSanPhamDoiTra {
     @Column(name = "loai_yeu_cau_item", length = 50)
     private String loaiYeuCauItem; // "DOI_HANG" hoặc "HOAN_TIEN"
 
+    @Column(name = "ket_qua_kiem_dinh", length = 50)
+    private String ketQuaKiemDinh; // "CON_DUNG_DUOC" hoặc "PHE_PHAM_HONG"
+
+    @Nationalized
+    @Column(name = "ghi_chu_kiem_dinh", length = 255, columnDefinition = "nvarchar(255)")
+    private String ghiChuKiemDinh;
+
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY)

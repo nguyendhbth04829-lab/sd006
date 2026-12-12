@@ -178,10 +178,11 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
 
     /**
      * Thống kê kho cho nhiều sản phẩm trong 1 truy vấn (thay cho 3 truy vấn mỗi sản phẩm ở trang quản lý).
-     * Mỗi dòng: [maSanPhamId, soBienThe, tongTonKho, soBienTheSapHet].
+     * Mỗi dòng: [maSanPhamId, soBienThe, tongTonKho, soBienTheSapHet (1..nguong), soBienTheHetHang (<= 0)].
      */
     @Query("SELECT bt.maSanPhamId, COUNT(bt), COALESCE(SUM(bt.soLuong), 0), " +
-           "SUM(CASE WHEN bt.soLuong <= :nguong THEN 1 ELSE 0 END) " +
+           "SUM(CASE WHEN bt.soLuong > 0 AND bt.soLuong <= :nguong THEN 1 ELSE 0 END), " +
+           "SUM(CASE WHEN bt.soLuong IS NULL OR bt.soLuong <= 0 THEN 1 ELSE 0 END) " +
            "FROM BienTheSanPham bt WHERE bt.maSanPhamId IN :dsMaSanPhamId GROUP BY bt.maSanPhamId")
     List<Object[]> thongKeKhoTheoDanhSachSanPham(@Param("dsMaSanPhamId") java.util.Collection<Long> dsMaSanPhamId,
                                                  @Param("nguong") Integer nguong);

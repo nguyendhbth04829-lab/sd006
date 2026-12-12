@@ -438,13 +438,17 @@ class QuanLyFlashSaleControllerTest {
     }
 
     @Test
-    @DisplayName("TC16: Form Flash Sale có đầy đủ dữ liệu lọc và giao diện chọn biến thể kiểu POS")
+    @DisplayName("TC16: Form Flash Sale có đầy đủ dữ liệu lọc và giao diện kho chọn biến thể 3 bước")
     void testFormTaoMoi_CoDuLieuLocVaGiaoDienPos() throws Exception {
         mockMvc.perform(get("/admin/flash-sale/tao-moi"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc"))
                 .andExpect(content().string(containsString("inputModalSearchFs")))
+                .andExpect(content().string(containsString("listSpChinhFsModal")))
+                .andExpect(content().string(containsString("gridMauSacFsModal")))
                 .andExpect(content().string(containsString("gridModalSkuFs")))
+                .andExpect(content().string(containsString("inputGiaFsChungSp")))
+                .andExpect(content().string(containsString("inputGiaFsChungMau")))
                 .andExpect(content().string(containsString("filterMauSacFs")))
                 .andExpect(content().string(containsString("filterKichThuocFs")))
                 .andExpect(content().string(containsString("filterMucGiaFs")))
@@ -452,7 +456,7 @@ class QuanLyFlashSaleControllerTest {
     }
 
     @Test
-    @DisplayName("TC17: API tìm kiếm biến thể Flash Sale kiểu POS hỗ trợ tìm không dấu và lọc đầy đủ")
+    @DisplayName("TC17: API tìm kiếm biến thể Flash Sale trả về maSanPhamId/maMauSacId và lọc đầy đủ")
     void testApiTimKiemBienTheChoFlashSale() throws Exception {
         // Tìm theo SKU của bienTheTest1 với màu sắc, kích thước, khoảng giá phù hợp (tồn 50 -> khớp TU_10, không khớp SAP_HET)
         mockMvc.perform(get("/admin/flash-sale/api/tim-kiem-bien-the")
@@ -463,7 +467,9 @@ class QuanLyFlashSaleControllerTest {
                         .param("giaDen", "300000")
                         .param("tonKho", "TU_10"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].maBienTheId", hasItem(bienTheTest1.getId().intValue())));
+                .andExpect(jsonPath("$[*].maBienTheId", hasItem(bienTheTest1.getId().intValue())))
+                .andExpect(jsonPath("$[0].maSanPhamId", notNullValue()))
+                .andExpect(jsonPath("$[0].maMauSacId", notNullValue()));
 
         mockMvc.perform(get("/admin/flash-sale/api/tim-kiem-bien-the")
                         .param("q", bienTheTest1.getMaSku())

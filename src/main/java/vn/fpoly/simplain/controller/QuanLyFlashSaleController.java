@@ -23,6 +23,7 @@ import vn.fpoly.simplain.entity.FlashSale;
 import vn.fpoly.simplain.entity.KichThuoc;
 import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.NhanVien;
+import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 import vn.fpoly.simplain.repository.DanhMucRepository;
 import vn.fpoly.simplain.repository.KichThuocRepository;
 import vn.fpoly.simplain.repository.MauSacRepository;
@@ -58,6 +59,7 @@ public class QuanLyFlashSaleController {
     private final DanhMucRepository danhMucRepository;
     private final MauSacRepository mauSacRepository;
     private final KichThuocRepository kichThuocRepository;
+    private final PhanQuyenAdminInterceptor phanQuyenAdminInterceptor;
 
     /**
      * Màn hình danh sách các đợt Flash Sale (US29).
@@ -113,7 +115,13 @@ public class QuanLyFlashSaleController {
             model.addAttribute("req", req);
         }
 
-        model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
+        boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+        List<ChiTietFlashSaleFormItem> dsKhaDung = flashSaleService.layDanhSachBienTheKhaDungChoFlashSale();
+        if (!xemGiaVon) {
+            dsKhaDung.forEach(it -> it.setGiaVon(null));
+        }
+        model.addAttribute("danhSachBienTheKhaDung", dsKhaDung);
+        model.addAttribute("coQuyenXemGiaVon", xemGiaVon);
         napDuLieuBoLocPicker(model);
         model.addAttribute("isEditMode", false);
         model.addAttribute("menuActive", "flash-sale");
@@ -135,13 +143,10 @@ public class QuanLyFlashSaleController {
             HttpSession session) {
 
         NhanVien actor = layNhanVienHienTai(request, session);
+        boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
 
         if (bindingResult.hasErrors()) {
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", false);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, false, xemGiaVon);
             model.addAttribute("thongBaoLoi", "Dữ liệu thiết lập Flash Sale chưa hợp lệ. Vui lòng kiểm tra lại các trường báo đỏ!");
             return "admin/flash-sale/tao-moi";
         }
@@ -153,20 +158,12 @@ public class QuanLyFlashSaleController {
             return "redirect:/admin/flash-sale/hien-thi";
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi tạo Flash Sale: {}", e.getMessage());
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", false);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, false, xemGiaVon);
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/flash-sale/tao-moi";
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi tạo Flash Sale: ", e);
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", false);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, false, xemGiaVon);
             model.addAttribute("thongBaoLoi", "Đã xảy ra sự cố hệ thống: " + e.getMessage());
             return "admin/flash-sale/tao-moi";
         }
@@ -184,6 +181,7 @@ public class QuanLyFlashSaleController {
             HttpSession session) {
 
         NhanVien actor = layNhanVienHienTai(request, session);
+        boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
 
         try {
             FlashSale fs = flashSaleService.layTheoId(id);
@@ -201,6 +199,7 @@ public class QuanLyFlashSaleController {
                                 .maMauHex(ct.getMaMauHex())
                                 .tenKichThuoc(ct.getTenKichThuoc())
                                 .giaBanGoc(ct.getGiaBanGoc())
+                                .giaVon(xemGiaVon ? ct.getGiaVon() : null)
                                 .tonKhoHienTai(ct.getTonKhoHienTai())
                                 .anhDaiDienUrl(ct.getAnhDaiDienUrl())
                                 .build())
@@ -218,11 +217,7 @@ public class QuanLyFlashSaleController {
             }
 
             model.addAttribute("flashSaleGoc", fs);
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", true);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, true, xemGiaVon);
 
             return "admin/flash-sale/tao-moi";
         } catch (IllegalArgumentException e) {
@@ -245,14 +240,11 @@ public class QuanLyFlashSaleController {
             HttpSession session) {
 
         NhanVien actor = layNhanVienHienTai(request, session);
+        boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
         req.setId(id);
 
         if (bindingResult.hasErrors()) {
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", true);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, true, xemGiaVon);
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật Flash Sale chưa hợp lệ. Vui lòng kiểm tra lại!");
             return "admin/flash-sale/tao-moi";
         }
@@ -264,20 +256,12 @@ public class QuanLyFlashSaleController {
             return "redirect:/admin/flash-sale/hien-thi";
         } catch (IllegalArgumentException e) {
             log.warn("Lỗi nghiệp vụ khi cập nhật Flash Sale ID {}: {}", id, e.getMessage());
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", true);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, true, xemGiaVon);
             model.addAttribute("thongBaoLoi", e.getMessage());
             return "admin/flash-sale/tao-moi";
         } catch (Exception e) {
             log.error("Lỗi hệ thống khi cập nhật Flash Sale: ", e);
-            model.addAttribute("danhSachBienTheKhaDung", flashSaleService.layDanhSachBienTheKhaDungChoFlashSale());
-            napDuLieuBoLocPicker(model);
-            model.addAttribute("isEditMode", true);
-            model.addAttribute("menuActive", "flash-sale");
-            model.addAttribute("nhanVienDangNhap", actor);
+            napDuLieuFormFlashSale(model, actor, true, xemGiaVon);
             model.addAttribute("thongBaoLoi", "Đã xảy ra sự cố hệ thống: " + e.getMessage());
             return "admin/flash-sale/tao-moi";
         }
@@ -319,9 +303,12 @@ public class QuanLyFlashSaleController {
      */
     @GetMapping("/api/bien-the/{id}")
     @ResponseBody
-    public ResponseEntity<?> apiLayThongTinBienThe(@PathVariable("id") Long bienTheId) {
+    public ResponseEntity<?> apiLayThongTinBienThe(@PathVariable("id") Long bienTheId, HttpServletRequest request) {
         try {
             ChiTietFlashSaleFormItem item = flashSaleService.layThongTinBienTheItem(bienTheId);
+            if (!phanQuyenAdminInterceptor.coQuyenXemGiaVon(request)) {
+                item.setGiaVon(null);
+            }
             return ResponseEntity.ok(item);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(e.getMessage());
@@ -340,9 +327,28 @@ public class QuanLyFlashSaleController {
             @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
             @RequestParam(name = "giaTu", required = false) BigDecimal giaTu,
             @RequestParam(name = "giaDen", required = false) BigDecimal giaDen,
-            @RequestParam(name = "tonKho", required = false) String tonKho) {
-        return ResponseEntity.ok(flashSaleService.timKiemBienTheChoFlashSale(
-                q, maDanhMucId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKho));
+            @RequestParam(name = "tonKho", required = false) String tonKho,
+            HttpServletRequest request) {
+        boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+        List<Map<String, Object>> ds = flashSaleService.timKiemBienTheChoFlashSale(
+                q, maDanhMucId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKho);
+        if (!xemGiaVon) {
+            ds.forEach(item -> item.put("giaVon", null));
+        }
+        return ResponseEntity.ok(ds);
+    }
+
+    private void napDuLieuFormFlashSale(Model model, NhanVien actor, boolean isEditMode, boolean xemGiaVon) {
+        List<ChiTietFlashSaleFormItem> dsKhaDung = flashSaleService.layDanhSachBienTheKhaDungChoFlashSale();
+        if (!xemGiaVon) {
+            dsKhaDung.forEach(it -> it.setGiaVon(null));
+        }
+        model.addAttribute("danhSachBienTheKhaDung", dsKhaDung);
+        model.addAttribute("coQuyenXemGiaVon", xemGiaVon);
+        napDuLieuBoLocPicker(model);
+        model.addAttribute("isEditMode", isEditMode);
+        model.addAttribute("menuActive", "flash-sale");
+        model.addAttribute("nhanVienDangNhap", actor);
     }
 
     private void napDuLieuBoLocPicker(Model model) {

@@ -554,77 +554,181 @@
     </main>
 
     <!-- =========================================================================
-         4. MODAL CHỌN SẢN PHẨM / BIẾN THỂ TRỰC QUAN (VISUAL PRODUCT PICKER)
+         4. MODAL CHỌN SẢN PHẨM / BIẾN THỂ 3 BƯỚC KIỂU KHO CHUYÊN NGHIỆP
          ========================================================================= -->
-    <div id="modalChonSanPham" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-center justify-center p-4">
-        <div class="bg-white rounded-lg shadow-2xl w-full max-w-4xl max-h-[85vh] flex flex-col overflow-hidden animate-scale-up">
+    <div id="modalChonSanPham" class="fixed inset-0 bg-slate-900/60 z-[70] hidden items-center justify-center p-2 sm:p-4">
+        <div class="bg-white rounded-lg shadow-2xl w-[96vw] max-w-[1440px] h-[92vh] flex flex-col overflow-hidden animate-scale-up">
             <!-- Modal Header -->
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-slate-50">
-                <div class="flex items-center gap-2.5">
-                    <div>
-                        <div class="flex items-center gap-2">
-                            <h3 class="font-semibold text-sm text-slate-900">Chọn biến thể sản phẩm</h3>
-                            <span id="badgeSoBienThePosModal" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-mono font-semibold">0 biến thể</span>
+            <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-slate-50">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h3 class="font-semibold text-base text-slate-900">Kho chọn sản phẩm bán tại quầy</h3>
+                        <span id="badgeSoBienThePosModal" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-mono font-semibold">0 biến thể</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-0.5">Bước 1: Chọn sản phẩm chung • Bước 2: Chọn màu sắc • Bước 3: Chọn Size để thêm vào hóa đơn đang mở</p>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <div class="flex items-center gap-1.5 bg-white px-2.5 py-1 rounded border border-slate-200">
+                        <label for="inputSoLuongThemPos" class="text-xs font-semibold text-slate-600 whitespace-nowrap">SL thêm:</label>
+                        <input type="number" id="inputSoLuongThemPos" min="1" value="1" oninput="dongBoNutThemPosModal()"
+                               class="w-12 h-7 px-1.5 rounded border border-neutral-300 bg-white text-xs font-mono font-semibold text-center text-slate-900 outline-none focus:border-blue-600" />
+                        <div class="hidden sm:flex items-center gap-1 pl-1 border-l border-slate-200">
+                            <button type="button" onclick="datSoLuongThemPos(1)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-mono font-semibold text-slate-700 cursor-pointer">1</button>
+                            <button type="button" onclick="datSoLuongThemPos(2)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-mono font-semibold text-slate-700 cursor-pointer">2</button>
+                            <button type="button" onclick="datSoLuongThemPos(3)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-mono font-semibold text-slate-700 cursor-pointer">3</button>
+                            <button type="button" onclick="datSoLuongThemPos(5)" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-50 hover:text-blue-700 text-xs font-mono font-semibold text-slate-700 cursor-pointer">5</button>
                         </div>
-                        <p class="text-xs text-slate-500">Hiển thị toàn bộ biến thể đang mở bán • Tìm theo Tên SP, Mã SKU, Barcode, Màu hoặc Size</p>
+                    </div>
+                    <button type="button" onclick="datLaiBoLocModalPos()"
+                            class="h-8 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold inline-flex items-center gap-1.5 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-left"></i>
+                        <span>Đặt lại</span>
+                    </button>
+                    <button type="button" onclick="dongModal('modalChonSanPham')" class="w-8 h-8 rounded hover:bg-slate-200 text-neutral-500 hover:text-slate-700 inline-flex items-center justify-center cursor-pointer" title="Đóng">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Thanh tìm kiếm & bộ lọc 1 hàng -->
+            <div class="px-5 py-3 border-b border-slate-200 bg-white shrink-0">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 items-center">
+                    <div class="lg:col-span-4 relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="inputModalSearchSp"
+                               placeholder="Tìm tên SP, mã SP, SKU, barcode, màu, size..."
+                               autocomplete="off"
+                               oninput="timKiemSpModalDebounce(this.value)"
+                               class="w-full pl-9 pr-8 h-9 rounded border border-neutral-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                        <button type="button" id="btnClearSearchModalPos" onclick="xoaTuKhoaModalPos()"
+                                class="hidden absolute inset-y-0 right-0 pr-2.5 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer" title="Xóa từ khóa">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <select id="filterDanhMucPos" onchange="apDungBoLocModalPos()"
+                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-sm text-slate-800 outline-none focus:border-blue-600 cursor-pointer">
+                            <option value="">Tất cả danh mục</option>
+                            <th:block th:each="dmCha : ${danhSachDanhMucCha}">
+                                <option th:value="${dmCha.id}" th:text="${dmCha.tenDanhMuc}">Danh mục cha</option>
+                                <option th:each="dmCon : ${danhSachDanhMuc}"
+                                        th:if="${dmCon.maDanhMucCha == dmCha.id}"
+                                        th:value="${dmCon.id}"
+                                        th:text="${'↳ ' + dmCon.tenDanhMuc}">Danh mục con</option>
+                            </th:block>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <select id="filterTonKhoPos" onchange="apDungBoLocModalPos()"
+                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-sm text-slate-800 outline-none focus:border-blue-600 cursor-pointer">
+                            <option value="TAT_CA">Tất cả tồn kho</option>
+                            <option value="CON_HANG">Còn hàng (&gt; 0)</option>
+                            <option value="SAP_HET">Sắp hết (1 - 10)</option>
+                            <option value="HET_HANG">Đã hết (0)</option>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <select id="filterMauSacPos" onchange="apDungBoLocModalPos()"
+                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-sm text-slate-800 outline-none focus:border-blue-600 cursor-pointer">
+                            <option value="">Tất cả màu</option>
+                            <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}">Đen</option>
+                        </select>
+                    </div>
+
+                    <div class="lg:col-span-2">
+                        <select id="filterKichThuocPos" onchange="apDungBoLocModalPos()"
+                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-sm text-slate-800 outline-none focus:border-blue-600 cursor-pointer">
+                            <option value="">Tất cả size</option>
+                            <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}">M</option>
+                        </select>
                     </div>
                 </div>
-                <button type="button" onclick="dongModal('modalChonSanPham')" class="text-neutral-500 hover:text-slate-700 text-lg p-1 cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
             </div>
 
-            <!-- Ô tìm kiếm & Thanh Lọc Danh Mục Chuyên Nghiệp (Áo, Quần, Trang phục nữ, Túi ví, Giày dép...) trong modal -->
-            <div class="p-4 border-b border-slate-200 bg-white shrink-0 space-y-3">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="text" id="inputModalSearchSp" placeholder="Nhập tên sản phẩm, mã SKU, màu sắc, size hoặc quét barcode..."
-                           autocomplete="off"
-                           class="w-full pl-10 pr-4 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
-                           oninput="timKiemSpModalDebounce(this.value)" />
+            <!-- Thân 2 cột: Bước 1 (Sản phẩm chung) -> Bước 2 (Màu sắc) -> Bước 3 (Size) -->
+            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+                <!-- Cột trái: Bước 1 - Danh sách Sản phẩm chung -->
+                <div class="lg:col-span-4 min-h-0 flex flex-col bg-white">
+                    <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase flex items-center justify-between shrink-0">
+                        <span>1. Sản phẩm chung</span>
+                        <span id="lblDemSpChinhPos" class="font-mono text-slate-700">0 SP</span>
+                    </div>
+                    <div id="listSpChinhPosModal" class="flex-1 min-h-0 overflow-y-auto pos-scroll p-2 space-y-1.5">
+                        <div class="py-12 text-center text-slate-400 text-sm">
+                            <i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tải danh sách sản phẩm...
+                        </div>
+                    </div>
                 </div>
 
-                <!-- Dải nút chip chọn nhanh Danh mục loại sản phẩm -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 pos-scroll select-none">
-                    <button type="button" onclick="chonDanhMucModal(null, this)"
-                            class="btn-chip-dm px-3 h-9 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white">
-                        Tất cả
-                    </button>
+                <!-- Cột phải: Bước 2 (Chọn Màu sắc) -> Bước 3 (Danh sách Size) -->
+                <div class="lg:col-span-8 min-h-0 flex flex-col bg-white">
+                    <!-- Header Sản phẩm đang chọn -->
+                    <div id="headerSpDangChonPos" class="px-5 py-3 bg-white border-b border-slate-200 shrink-0">
+                        <div class="flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0 flex-1">
+                                <div id="anhSpDangChonPos" class="w-12 h-12 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0 overflow-hidden">
+                                    <i class="fa-solid fa-shirt text-base"></i>
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <div id="tenSpDangChonPos" class="font-semibold text-base text-slate-900 truncate">Chọn 1 sản phẩm ở danh sách bên trái</div>
+                                    <div id="metaSpDangChonPos" class="text-xs sm:text-sm text-slate-500 font-mono truncate">Chưa chọn sản phẩm</div>
+                                </div>
+                            </div>
+                            <span id="badgeGioSpDangChonPos" class="hidden px-2.5 py-1 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold shrink-0"></span>
+                        </div>
+                    </div>
 
-                    <button type="button" th:each="dmCha : ${danhSachDanhMucCha}"
-                            th:data-dm-id="${dmCha.id}"
-                            th:data-dm-ten="${dmCha.tenDanhMuc}"
-                            onclick="chonDanhMucModal(this.getAttribute('data-dm-id'), this)"
-                            class="btn-chip-dm px-3 h-9 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300">
-                        <span th:text="${dmCha.tenDanhMuc}">Áo</span>
-                    </button>
+                    <!-- Bước 2: Danh sách Màu sắc của sản phẩm đang chọn -->
+                    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 shrink-0 max-h-[42%] overflow-y-auto pos-scroll">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-semibold uppercase tracking-wide text-slate-700">2. Chọn màu sắc</span>
+                                <span id="lblDemMauPos" class="px-2 py-0.5 rounded bg-slate-200/80 text-slate-700 text-xs font-mono font-semibold">0 màu</span>
+                            </div>
+                            <span class="text-xs text-slate-500">Chọn 1 màu để xem các Size bên dưới</span>
+                        </div>
+                        <div id="gridMauSacPosModal" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 mt-2.5">
+                            <div class="col-span-full py-4 text-center text-slate-400 text-xs sm:text-sm">
+                                Hãy chọn một sản phẩm chung ở cột bên trái để xem các màu sắc hiện có.
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bước 3: Danh sách Size của màu đang chọn -->
+                    <div class="flex-1 min-h-0 flex flex-col bg-white">
+                        <div id="headerSizeMauPosModal" class="hidden px-5 py-2.5 bg-blue-50/50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span id="dotMauDangChonPos" class="w-4 h-4 rounded-full border border-black/20 shrink-0"></span>
+                                <span id="lblTieuDeSizeMauPos" class="text-sm font-semibold text-slate-900">3. Các Size của màu</span>
+                                <span id="lblThongKeSizeMauPos" class="text-xs text-slate-500 font-mono"></span>
+                            </div>
+                            <span class="text-xs text-slate-500">Bấm <b>+ Thêm</b> để đưa biến thể vào hóa đơn</span>
+                        </div>
+
+                        <div id="gridModalSanPham" class="flex-1 min-h-0 overflow-y-auto pos-scroll bg-white">
+                            <div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm text-center px-6 py-8">
+                                <i class="fa-solid fa-palette text-3xl mb-2.5 text-slate-300"></i>
+                                <p class="font-medium text-slate-600">Chọn một màu sắc ở Bước 2 phía trên để hiển thị danh sách Size.</p>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-
-                <!-- Dải nút chip Danh mục Con (tự hiện khi chọn 1 danh mục cha có danh mục con) -->
-                <div id="containerDanhMucConModal" class="hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 pos-scroll select-none pt-1 border-t border-slate-100"></div>
-
-                <!-- Dữ liệu danh mục con ẩn để JS đọc nhanh không cần thêm API -->
-                <div id="dataDanhMucConPos" class="hidden">
-                    <span th:each="dm : ${danhSachDanhMuc}"
-                          th:if="${dm.maDanhMucCha != null}"
-                          th:data-id="${dm.id}"
-                          th:data-cha="${dm.maDanhMucCha}"
-                          th:data-ten="${dm.tenDanhMuc}"></span>
-                </div>
-            </div>
-
-            <!-- Danh sách kết quả sản phẩm -->
-            <div id="gridModalSanPham" class="flex-1 overflow-y-auto pos-scroll p-4 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                <!-- Render sản phẩm dạng card -->
             </div>
 
             <!-- Modal Footer -->
-            <div class="p-3 bg-neutral-50 border-t border-slate-200 flex items-center justify-end shrink-0">
+            <div class="px-5 py-3 bg-neutral-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
+                <div id="txtModalPosTomTat" class="text-sm text-slate-600 font-medium">
+                    Hóa đơn đang chọn: <b class="text-slate-900">0 mặt hàng</b> • <b class="text-blue-600 font-mono">0 đ</b>
+                </div>
                 <button type="button" onclick="dongModal('modalChonSanPham')"
-                        class="h-9 px-4 rounded border border-neutral-300 bg-white text-neutral-700 font-semibold text-sm hover:bg-neutral-50 transition cursor-pointer">
-                    Đóng
+                        class="h-9 px-6 rounded bg-slate-900 hover:bg-blue-600 text-white font-semibold text-sm transition cursor-pointer">
+                    Xong
                 </button>
             </div>
         </div>
@@ -1235,6 +1339,7 @@
                 badgeTong.innerText = '0 món';
                 dongBoKhachHangChoHdc(hdc);
                 capNhatTongTienUI(0);
+                if (typeof dongBoModalPosTheoHoaDon === 'function') dongBoModalPosTheoHoaDon();
                 return;
             }
 
@@ -1296,6 +1401,7 @@
 
             dongBoKhachHangChoHdc(hdc);
             capNhatTongTienUI(hdc.tongTienHang || 0);
+            if (typeof dongBoModalPosTheoHoaDon === 'function') dongBoModalPosTheoHoaDon();
         }
 
         function dongBoKhachHangChoHdc(hdc) {
@@ -2440,164 +2546,543 @@
             });
         }
 
-        // 16. Modal Tìm & Chọn sản phẩm dạng trực quan kết hợp lọc theo danh mục Cha / Con
-        let currentModalDanhMucId = null;
-        let currentModalDanhMucChaId = null;
+        // 16. Kho chọn sản phẩm 3 bước cho POS (Sản phẩm chung -> Màu sắc -> Size)
+        let posKhoSpChinhList = [];
+        let posKhoSpChinhMap = {};
+        let posKhoBienTheFlatMap = {};
+        let spDangChonPosId = null;
+        let mauDangChonPosKey = '';
 
-        function layDanhSachDanhMucConTuDom(chaId) {
-            if (!chaId) return [];
-            const nodes = document.querySelectorAll(`#dataDanhMucConPos span[data-cha="${chaId}"]`);
-            return Array.from(nodes).map(n => ({
-                id: Number(n.getAttribute('data-id')),
-                ten: n.getAttribute('data-ten') || ''
-            }));
+        function laySoLuongThemPosModal() {
+            const val = parseInt(document.getElementById('inputSoLuongThemPos')?.value, 10);
+            return (val && val > 0) ? val : 1;
         }
 
-        function renderDanhMucConModal(chaId, chaTen) {
-            const box = document.getElementById('containerDanhMucConModal');
+        function datSoLuongThemPos(sl) {
+            const inp = document.getElementById('inputSoLuongThemPos');
+            if (inp) inp.value = Math.max(1, parseInt(sl, 10) || 1);
+            dongBoNutThemPosModal();
+        }
+
+        function dongBoNutThemPosModal() {
+            const modal = document.getElementById('modalChonSanPham');
+            if (modal && !modal.classList.contains('hidden')) {
+                renderPanelChiTietPosModal();
+            }
+        }
+
+        function thuTuSizePos(s) {
+            const order = { 'XXS': 1, 'XS': 2, 'S': 3, 'M': 4, 'L': 5, 'XL': 6, 'XXL': 7, '2XL': 7, '3XL': 8, 'XXXL': 8, 'FREESIZE': 99 };
+            const key = String(s || '').trim().toUpperCase();
+            if (order[key] != null) return order[key];
+            const num = parseFloat(key);
+            return Number.isNaN(num) ? 500 : 100 + num;
+        }
+
+        function layKeyMauPosModal(it) {
+            if (!it) return 'KHONG_MAU';
+            return it.maMauSacId != null
+                ? String(it.maMauSacId)
+                : ('TEN_' + (it.tenMauSac || 'Mặc định'));
+        }
+
+        function layMapGioHangPosModal() {
+            const map = {};
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            if (hdc && Array.isArray(hdc.danhSachMatHang)) {
+                hdc.danhSachMatHang.forEach(it => {
+                    map[Number(it.maBienTheId)] = {
+                        chiTietId: it.id,
+                        soLuong: Number(it.soLuong) || 0
+                    };
+                });
+            }
+            return map;
+        }
+
+        function capNhatTomTatFooterPosModal() {
+            const box = document.getElementById('txtModalPosTomTat');
             if (!box) return;
-            const dsCon = layDanhSachDanhMucConTuDom(chaId);
-            if (!chaId || dsCon.length === 0) {
-                box.classList.add('hidden');
-                box.innerHTML = '';
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            if (!hdc || !Array.isArray(hdc.danhSachMatHang) || hdc.danhSachMatHang.length === 0) {
+                box.innerHTML = 'Hóa đơn đang chọn: <b class="text-slate-900">0 mặt hàng</b> • <b class="text-blue-600 font-mono">0 đ</b>';
                 return;
             }
-            let html = `
-                <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-1">Danh mục con:</span>
-                <button type="button" onclick="chonDanhMucConModal(${chaId}, this)"
-                        class="btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white">
-                    Tất cả ${chaTen || ''}
-                </button>
-            `;
-            dsCon.forEach(c => {
-                html += `
-                    <button type="button" onclick="chonDanhMucConModal(${c.id}, this)"
-                            class="btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200">
-                        ${c.ten}
-                    </button>
-                `;
-            });
-            box.innerHTML = html;
-            box.classList.remove('hidden');
+            const soDong = hdc.danhSachMatHang.length;
+            const tongSl = hdc.tongSoLuong || 0;
+            const tongTien = new Intl.NumberFormat('vi-VN').format(Number(hdc.tongTienHang || 0)) + ' đ';
+            box.innerHTML = `Hóa đơn đang chọn (${escHtml(hdc.maHoaDon || '')}): <b class="text-slate-900">${soDong} SKU</b> • <b class="text-slate-900 font-mono">${tongSl} cái</b> • <b class="text-blue-600 font-mono">${tongTien}</b>`;
+        }
+
+        function dongBoModalPosTheoHoaDon() {
+            capNhatTomTatFooterPosModal();
+            const modal = document.getElementById('modalChonSanPham');
+            if (!modal || modal.classList.contains('hidden')) return;
+            renderListSpChinhPosModal();
+            renderPanelChiTietPosModal();
         }
 
         function moModalChonSanPham() {
-            document.getElementById('inputModalSearchSp').value = '';
-            currentModalDanhMucId = null;
-            currentModalDanhMucChaId = null;
-            renderDanhMucConModal(null, '');
-            // Reset active chip
-            document.querySelectorAll('.btn-chip-dm').forEach((btn, idx) => {
-                if (idx === 0) {
-                    btn.className = 'btn-chip-dm px-3 h-9 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white shadow-xs';
-                } else {
-                    btn.className = 'btn-chip-dm px-3 h-9 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300';
-                }
-            });
-            taiSanPhamModal('', null);
+            const modal = document.getElementById('modalChonSanPham');
+            const wasHidden = !modal || modal.classList.contains('hidden');
+            if (wasHidden) {
+                spDangChonPosId = null;
+                mauDangChonPosKey = '';
+            }
             moModal('modalChonSanPham');
-        }
-
-        function chonDanhMucModal(dmId, btn) {
-            currentModalDanhMucChaId = dmId ? Number(dmId) : null;
-            currentModalDanhMucId = currentModalDanhMucChaId;
-            document.querySelectorAll('.btn-chip-dm').forEach(b => {
-                b.className = 'btn-chip-dm px-3 h-9 rounded text-sm font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300';
-            });
-            if (btn) {
-                btn.className = 'btn-chip-dm px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white shadow-xs';
-            }
-            const chaTen = btn ? (btn.getAttribute('data-dm-ten') || btn.innerText.trim()) : '';
-            renderDanhMucConModal(currentModalDanhMucChaId, chaTen);
-            const kw = document.getElementById('inputModalSearchSp')?.value?.trim() || '';
-            taiSanPhamModal(kw, currentModalDanhMucId);
-        }
-
-        function chonDanhMucConModal(dmId, btn) {
-            currentModalDanhMucId = dmId ? Number(dmId) : currentModalDanhMucChaId;
-            document.querySelectorAll('.btn-chip-dm-con').forEach(b => {
-                b.className = 'btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
-            });
-            if (btn) {
-                btn.className = 'btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white';
-            }
-            const kw = document.getElementById('inputModalSearchSp')?.value?.trim() || '';
-            taiSanPhamModal(kw, currentModalDanhMucId);
+            capNhatTomTatFooterPosModal();
+            taiSanPhamModal();
+            setTimeout(() => {
+                const inp = document.getElementById('inputModalSearchSp');
+                if (inp) inp.focus();
+            }, 60);
         }
 
         function timKiemSpModalDebounce(val) {
+            const btnClear = document.getElementById('btnClearSearchModalPos');
+            if (btnClear) btnClear.classList.toggle('hidden', !(val && val.trim().length > 0));
             clearTimeout(debounceSpTimer);
             debounceSpTimer = setTimeout(() => {
-                taiSanPhamModal(val.trim(), currentModalDanhMucId);
-            }, 300);
+                taiSanPhamModal();
+            }, 220);
         }
 
-        function taiSanPhamModal(tuKhoa, maDanhMucId) {
-            const grid = document.getElementById('gridModalSanPham');
-            const badgeCount = document.getElementById('badgeSoBienThePosModal');
-            grid.innerHTML = '<div class="col-span-full py-8 text-center text-neutral-500 text-xs"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tải toàn bộ biến thể...</div>';
+        function xoaTuKhoaModalPos() {
+            const inp = document.getElementById('inputModalSearchSp');
+            if (inp) {
+                inp.value = '';
+                inp.focus();
+            }
+            const btnClear = document.getElementById('btnClearSearchModalPos');
+            if (btnClear) btnClear.classList.add('hidden');
+            taiSanPhamModal();
+        }
 
-            let apiUrl = '/admin/ban-hang-tai-quay/api/san-pham?q=' + encodeURIComponent(tuKhoa || '');
-            if (maDanhMucId) {
-                apiUrl += '&maDanhMucId=' + encodeURIComponent(maDanhMucId);
+        function apDungBoLocModalPos() {
+            taiSanPhamModal();
+        }
+
+        function datLaiBoLocModalPos() {
+            const inp = document.getElementById('inputModalSearchSp');
+            if (inp) inp.value = '';
+            const btnClear = document.getElementById('btnClearSearchModalPos');
+            if (btnClear) btnClear.classList.add('hidden');
+            const selDm = document.getElementById('filterDanhMucPos');
+            if (selDm) selDm.value = '';
+            const selTon = document.getElementById('filterTonKhoPos');
+            if (selTon) selTon.value = 'TAT_CA';
+            const selMau = document.getElementById('filterMauSacPos');
+            if (selMau) selMau.value = '';
+            const selSize = document.getElementById('filterKichThuocPos');
+            if (selSize) selSize.value = '';
+            const inpSl = document.getElementById('inputSoLuongThemPos');
+            if (inpSl) inpSl.value = '1';
+            mauDangChonPosKey = '';
+            taiSanPhamModal();
+        }
+
+        function taiSanPhamModal(tuKhoaOverride, maDanhMucIdOverride) {
+            const listSpEl = document.getElementById('listSpChinhPosModal');
+            const badgeCount = document.getElementById('badgeSoBienThePosModal');
+            if (listSpEl) {
+                listSpEl.innerHTML = '<div class="py-10 text-center text-neutral-500 text-xs sm:text-sm"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang tải kho sản phẩm...</div>';
             }
 
-            fetch(apiUrl)
+            const q = (tuKhoaOverride !== undefined && tuKhoaOverride !== null)
+                ? String(tuKhoaOverride).trim()
+                : (document.getElementById('inputModalSearchSp')?.value?.trim() || '');
+            const maDanhMucId = (maDanhMucIdOverride !== undefined && maDanhMucIdOverride !== null)
+                ? maDanhMucIdOverride
+                : (document.getElementById('filterDanhMucPos')?.value || '');
+            const mauId = document.getElementById('filterMauSacPos')?.value || '';
+            const sizeId = document.getElementById('filterKichThuocPos')?.value || '';
+            const tonKho = document.getElementById('filterTonKhoPos')?.value || 'TAT_CA';
+
+            const params = new URLSearchParams();
+            if (q) params.set('q', q);
+            if (maDanhMucId) params.set('maDanhMucId', maDanhMucId);
+            if (mauId) params.set('maMauSacId', mauId);
+            if (sizeId) params.set('maKichThuocId', sizeId);
+            if (tonKho) params.set('tonKho', tonKho);
+
+            fetch('/admin/ban-hang-tai-quay/api/san-pham?' + params.toString())
                 .then(res => res.json())
                 .then(items => {
                     const list = Array.isArray(items) ? items : [];
                     if (badgeCount) {
                         badgeCount.innerText = list.length + ' biến thể';
                     }
-                    if (list.length === 0) {
-                        grid.innerHTML = '<div class="col-span-full py-8 text-center text-neutral-500 text-xs">Không tìm thấy sản phẩm hoặc biến thể phù hợp trong danh mục đã chọn.</div>';
-                        return;
-                    }
 
-                    let html = '';
+                    posKhoSpChinhMap = {};
+                    posKhoBienTheFlatMap = {};
+                    const spGroups = new Map();
+
                     list.forEach(it => {
-                        const donGiaFmt = new Intl.NumberFormat('vi-VN').format(it.donGia) + ' đ';
-                        const tonKho = it.tonKhoHienTai || 0;
-                        const hetHang = (tonKho <= 0);
+                        const btId = Number(it.maBienTheId);
+                        posKhoBienTheFlatMap[btId] = it;
 
-                        const imgTag = it.anhDaiDienUrl
-                            ? `<img loading="lazy" decoding="async" src="${it.anhDaiDienUrl}" alt="SP" class="w-14 h-14 object-cover rounded border border-slate-200 shrink-0" />`
-                            : `<div class="w-14 h-14 rounded bg-slate-100 flex items-center justify-center text-neutral-500 text-lg shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
-
-                        html += `
-                            <div class="bg-white p-3 rounded-lg border border-slate-200 hover:border-blue-400 transition flex items-start gap-2.5 ${hetHang ? 'opacity-60 bg-slate-50' : ''}">
-                                ${imgTag}
-                                <div class="flex-1 min-w-0">
-                                    <div class="font-semibold text-slate-900 text-xs truncate" title="${it.tenSanPham}">${it.tenSanPham}</div>
-                                    <div class="flex items-center gap-1.5 mt-1 text-xs">
-                                        <span class="font-mono text-slate-500 font-semibold">${it.maSku}</span>
-                                        <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-semibold">${it.tenKichThuoc}</span>
-                                        <span class="w-2.5 h-2.5 rounded-full inline-block border border-slate-300" style="background-color: ${it.maMauHex || '#000'}"></span>
-                                    </div>
-                                    <div class="flex items-center justify-between mt-2">
-                                        <div class="font-mono font-semibold text-blue-600 text-xs">${donGiaFmt}</div>
-                                        <div class="text-xs ${hetHang ? 'text-rose-500 font-semibold' : 'text-slate-500 font-mono'}">
-                                            ${hetHang ? 'Hết hàng' : 'Kho: ' + tonKho}
-                                        </div>
-                                    </div>
-                                    <button type="button" ${hetHang ? 'disabled' : ''} onclick="themBienTheTuModal(${it.maBienTheId})"
-                                            class="w-full mt-2 py-1.5 rounded-lg ${hetHang ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'} text-xs font-semibold flex items-center justify-center gap-1 transition">
-                                        <i class="fa-solid fa-plus text-xs"></i> Thêm vào giỏ
-                                    </button>
-                                </div>
-                            </div>
-                        `;
+                        const spId = Number(it.maSanPhamId || btId);
+                        if (!spGroups.has(spId)) {
+                            spGroups.set(spId, {
+                                sanPhamId: spId,
+                                maSanPham: it.maSanPham || '',
+                                tenSanPham: it.tenSanPham || 'Sản phẩm',
+                                tenDanhMuc: it.tenDanhMuc || '',
+                                anhUrl: it.anhDaiDienUrl || '',
+                                tongTonKho: 0,
+                                soHetHang: 0,
+                                soSapHet: 0,
+                                bienThes: []
+                            });
+                        }
+                        const g = spGroups.get(spId);
+                        if (!g.anhUrl && it.anhDaiDienUrl) g.anhUrl = it.anhDaiDienUrl;
+                        g.bienThes.push(it);
+                        const ton = Number(it.tonKhoHienTai) || 0;
+                        g.tongTonKho += ton;
+                        if (ton <= 0) g.soHetHang++;
+                        else if (ton <= 10) g.soSapHet++;
                     });
 
-                    grid.innerHTML = html;
+                    posKhoSpChinhList = Array.from(spGroups.values());
+                    posKhoSpChinhList.forEach(sp => {
+                        sp.bienThes.sort((a, b) => {
+                            const mCmp = String(a.tenMauSac || '').localeCompare(String(b.tenMauSac || ''), 'vi');
+                            if (mCmp !== 0) return mCmp;
+                            const sCmp = thuTuSizePos(a.tenKichThuoc) - thuTuSizePos(b.tenKichThuoc);
+                            if (sCmp !== 0) return sCmp;
+                            return String(a.tenKichThuoc || '').localeCompare(String(b.tenKichThuoc || ''), 'vi');
+                        });
+                        posKhoSpChinhMap[sp.sanPhamId] = sp;
+                    });
+
+                    const lblDemSp = document.getElementById('lblDemSpChinhPos');
+                    if (lblDemSp) lblDemSp.innerText = `${posKhoSpChinhList.length} SP`;
+
+                    const vanConSp = spDangChonPosId && posKhoSpChinhMap[Number(spDangChonPosId)];
+                    if (!vanConSp) {
+                        spDangChonPosId = posKhoSpChinhList.length > 0 ? Number(posKhoSpChinhList[0].sanPhamId) : null;
+                        mauDangChonPosKey = '';
+                    } else if (mauDangChonPosKey) {
+                        const spHienTai = posKhoSpChinhMap[Number(spDangChonPosId)];
+                        const vanConMau = (spHienTai?.bienThes || []).some(bt => layKeyMauPosModal(bt) === mauDangChonPosKey);
+                        if (!vanConMau) {
+                            mauDangChonPosKey = '';
+                        }
+                    }
+
+                    renderListSpChinhPosModal();
+                    renderPanelChiTietPosModal();
+                    capNhatTomTatFooterPosModal();
                 })
                 .catch(err => {
-                    grid.innerHTML = '<div class="col-span-full py-8 text-center text-rose-500 text-xs">Lỗi: ' + err + '</div>';
+                    if (listSpEl) {
+                        listSpEl.innerHTML = `<div class="py-10 text-center text-rose-500 text-sm">Lỗi tải danh sách sản phẩm: ${escHtml(err)}</div>`;
+                    }
                 });
         }
 
+        function chonSanPhamChinhPosModal(spId) {
+            spDangChonPosId = Number(spId);
+            mauDangChonPosKey = '';
+            renderListSpChinhPosModal();
+            renderPanelChiTietPosModal();
+        }
+
+        function chonMauPosModal(mauKey) {
+            const key = mauKey ? String(mauKey) : '';
+            mauDangChonPosKey = (mauDangChonPosKey === key) ? '' : key;
+            renderPanelChiTietPosModal();
+        }
+
+        function renderListSpChinhPosModal() {
+            const container = document.getElementById('listSpChinhPosModal');
+            if (!container) return;
+
+            if (!posKhoSpChinhList || posKhoSpChinhList.length === 0) {
+                container.innerHTML = `
+                    <div class="py-14 px-4 text-center text-slate-400 text-sm">
+                        <i class="fa-solid fa-box-open text-3xl mb-2 text-slate-300 block"></i>
+                        Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.
+                    </div>`;
+                return;
+            }
+
+            const mapGio = layMapGioHangPosModal();
+            let html = '';
+
+            posKhoSpChinhList.forEach(sp => {
+                const spId = Number(sp.sanPhamId);
+                const dangChon = Number(spDangChonPosId) === spId;
+                const bts = sp.bienThes || [];
+
+                let tongSlTrongGio = 0;
+                bts.forEach(bt => {
+                    const gio = mapGio[Number(bt.maBienTheId)];
+                    if (gio) tongSlTrongGio += gio.soLuong;
+                });
+
+                const anhHtml = sp.anhUrl
+                    ? `<img loading="lazy" decoding="async" src="${escHtml(sp.anhUrl)}" alt="" class="w-12 h-12 rounded-lg object-cover border border-slate-200 bg-slate-100 shrink-0">`
+                    : `<div class="w-12 h-12 rounded-lg border border-slate-200 bg-slate-100 flex items-center justify-center text-slate-400 shrink-0"><i class="fa-solid fa-shirt text-sm"></i></div>`;
+
+                let stockBadges = '';
+                if (sp.soHetHang > 0) {
+                    stockBadges += `<span class="inline-flex items-center px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">${sp.soHetHang} hết</span>`;
+                }
+                if (sp.soSapHet > 0) {
+                    stockBadges += `<span class="inline-flex items-center px-2 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-semibold">${sp.soSapHet} sắp hết</span>`;
+                }
+                const gioBadge = tongSlTrongGio > 0
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-semibold">✓ ${tongSlTrongGio} trong giỏ</span>`
+                    : '';
+
+                html += `
+                    <button type="button" onclick="chonSanPhamChinhPosModal(${spId})"
+                            class="w-full text-left p-3 rounded-lg border transition cursor-pointer flex items-center gap-3 ${dangChon ? 'bg-blue-50/90 border-blue-500 ring-2 ring-blue-200' : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200'}">
+                        ${anhHtml}
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-sm font-semibold text-slate-900 truncate">${escHtml(sp.tenSanPham || '')}</span>
+                                <span class="text-xs font-mono text-slate-500 shrink-0">${bts.length} SKU</span>
+                            </div>
+                            <div class="text-xs text-slate-500 truncate mt-0.5">
+                                <span class="font-mono">${escHtml(sp.maSanPham || ('SP#' + spId))}</span>
+                                ${sp.tenDanhMuc ? ' • ' + escHtml(sp.tenDanhMuc) : ''}
+                                • Tồn: <b class="font-mono text-slate-700">${sp.tongTonKho}</b>
+                            </div>
+                            ${(stockBadges || gioBadge) ? `<div class="flex flex-wrap items-center gap-1.5 mt-1.5">${stockBadges}${gioBadge}</div>` : ''}
+                        </div>
+                    </button>`;
+            });
+
+            container.innerHTML = html;
+        }
+
+        function renderPanelChiTietPosModal() {
+            const anhEl = document.getElementById('anhSpDangChonPos');
+            const tenEl = document.getElementById('tenSpDangChonPos');
+            const metaEl = document.getElementById('metaSpDangChonPos');
+            const badgeGioEl = document.getElementById('badgeGioSpDangChonPos');
+            const lblDemMauEl = document.getElementById('lblDemMauPos');
+            const gridMauEl = document.getElementById('gridMauSacPosModal');
+            const headerSizeEl = document.getElementById('headerSizeMauPosModal');
+            const dotMauEl = document.getElementById('dotMauDangChonPos');
+            const lblTieuDeSizeEl = document.getElementById('lblTieuDeSizeMauPos');
+            const lblThongKeSizeEl = document.getElementById('lblThongKeSizeMauPos');
+            const gridSizeEl = document.getElementById('gridModalSanPham');
+            if (!gridSizeEl) return;
+
+            const sp = spDangChonPosId ? posKhoSpChinhMap[Number(spDangChonPosId)] : null;
+            if (!sp) {
+                if (anhEl) anhEl.innerHTML = '<i class="fa-solid fa-shirt text-base"></i>';
+                if (tenEl) tenEl.innerText = 'Chọn 1 sản phẩm ở danh sách bên trái';
+                if (metaEl) metaEl.innerText = 'Chưa chọn sản phẩm';
+                if (badgeGioEl) badgeGioEl.classList.add('hidden');
+                if (lblDemMauEl) lblDemMauEl.innerText = '0 màu';
+                if (gridMauEl) {
+                    gridMauEl.innerHTML = `<div class="col-span-full py-5 text-center text-slate-400 text-xs sm:text-sm">Hãy chọn một sản phẩm chung ở cột bên trái để xem các màu sắc hiện có.</div>`;
+                }
+                if (headerSizeEl) headerSizeEl.classList.add('hidden');
+                gridSizeEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm text-center px-6 py-8">
+                        <i class="fa-solid fa-hand-pointer text-3xl mb-2.5 text-slate-300"></i>
+                        <p class="font-medium text-slate-600">Chọn một sản phẩm chung ở Bước 1, sau đó chọn màu sắc ở Bước 2 để xem Size.</p>
+                    </div>`;
+                return;
+            }
+
+            if (anhEl) {
+                anhEl.innerHTML = sp.anhUrl
+                    ? `<img src="${escHtml(sp.anhUrl)}" alt="" class="w-full h-full object-cover">`
+                    : '<i class="fa-solid fa-shirt text-base"></i>';
+            }
+            if (tenEl) tenEl.innerText = sp.tenSanPham || '';
+            if (metaEl) {
+                metaEl.innerText = `${sp.maSanPham || ('SP#' + sp.sanPhamId)}${sp.tenDanhMuc ? ' • ' + sp.tenDanhMuc : ''} • ${sp.bienThes.length} SKU • Tổng tồn: ${sp.tongTonKho}`;
+            }
+
+            const mapGio = layMapGioHangPosModal();
+            let tongGioSp = 0;
+            sp.bienThes.forEach(bt => {
+                const g = mapGio[Number(bt.maBienTheId)];
+                if (g) tongGioSp += g.soLuong;
+            });
+            if (badgeGioEl) {
+                if (tongGioSp > 0) {
+                    badgeGioEl.classList.remove('hidden');
+                    badgeGioEl.innerText = `✓ Đang có ${tongGioSp} trong giỏ`;
+                } else {
+                    badgeGioEl.classList.add('hidden');
+                }
+            }
+
+            // Gom nhóm biến thể theo Màu sắc
+            const mauGroupMap = new Map();
+            sp.bienThes.forEach(bt => {
+                const key = layKeyMauPosModal(bt);
+                if (!mauGroupMap.has(key)) {
+                    mauGroupMap.set(key, {
+                        key: key,
+                        ten: bt.tenMauSac || 'Mặc định',
+                        hex: bt.maMauHex || '#94a3b8',
+                        anhUrl: bt.anhDaiDienUrl || sp.anhUrl || '',
+                        bienThes: [],
+                        tongTon: 0,
+                        soHetHang: 0,
+                        tongTrongGio: 0
+                    });
+                }
+                const g = mauGroupMap.get(key);
+                if (!g.anhUrl && bt.anhDaiDienUrl) g.anhUrl = bt.anhDaiDienUrl;
+                g.bienThes.push(bt);
+                const ton = Number(bt.tonKhoHienTai) || 0;
+                g.tongTon += ton;
+                if (ton <= 0) g.soHetHang++;
+                const gio = mapGio[Number(bt.maBienTheId)];
+                if (gio) g.tongTrongGio += gio.soLuong;
+            });
+
+            if (lblDemMauEl) lblDemMauEl.innerText = `${mauGroupMap.size} màu`;
+
+            if (gridMauEl) {
+                if (mauGroupMap.size === 0) {
+                    gridMauEl.innerHTML = `<div class="col-span-full py-4 text-center text-slate-400 text-sm">Sản phẩm này chưa có biến thể nào.</div>`;
+                } else {
+                    let mauCardsHtml = '';
+                    mauGroupMap.forEach(m => {
+                        const dangChonMau = mauDangChonPosKey === m.key;
+                        const anhMauHtml = m.anhUrl
+                            ? `<img src="${escHtml(m.anhUrl)}" alt="" class="w-11 h-11 rounded-md object-cover border border-slate-200 bg-white shrink-0">`
+                            : `<div class="w-11 h-11 rounded-md border border-slate-200 bg-white flex items-center justify-center shrink-0"><span class="w-5 h-5 rounded-full border border-black/20" style="background-color: ${escHtml(m.hex)}"></span></div>`;
+
+                        let mauBadges = '';
+                        if (m.tongTon <= 0) {
+                            mauBadges += `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">Đã hết</span>`;
+                        } else if (m.soHetHang > 0) {
+                            mauBadges += `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-[11px] font-semibold">${m.soHetHang} size hết</span>`;
+                        }
+                        if (m.tongTrongGio > 0) {
+                            mauBadges += `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[11px] font-semibold">✓ ${m.tongTrongGio} trong giỏ</span>`;
+                        }
+
+                        mauCardsHtml += `
+                            <button type="button" data-mau-key="${escHtml(m.key)}" onclick="chonMauPosModal(this.getAttribute('data-mau-key'))"
+                                    class="text-left p-2.5 rounded-lg border transition cursor-pointer flex items-center gap-2.5 ${dangChonMau ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-200 shadow-xs' : 'bg-white border-slate-200 hover:border-blue-400 hover:bg-blue-50/30'}">
+                                ${anhMauHtml}
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="w-3.5 h-3.5 rounded-full border border-black/20 shrink-0" style="background-color: ${escHtml(m.hex)}"></span>
+                                        <span class="text-sm font-semibold text-slate-900 truncate">${escHtml(m.ten)}</span>
+                                    </div>
+                                    <div class="text-xs text-slate-500 mt-0.5 font-mono">
+                                        ${m.bienThes.length} size • Tồn: <b class="text-slate-800">${m.tongTon}</b>
+                                    </div>
+                                    ${mauBadges ? `<div class="flex flex-wrap items-center gap-1 mt-1">${mauBadges}</div>` : ''}
+                                </div>
+                            </button>`;
+                    });
+                    gridMauEl.innerHTML = mauCardsHtml;
+                }
+            }
+
+            // Bước 3: Chỉ hiển thị bảng Size khi đã chọn 1 màu sắc
+            const mauGroup = mauDangChonPosKey ? mauGroupMap.get(mauDangChonPosKey) : null;
+            if (!mauGroup) {
+                if (headerSizeEl) headerSizeEl.classList.add('hidden');
+                gridSizeEl.innerHTML = `
+                    <div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm text-center px-6 py-8">
+                        <i class="fa-solid fa-palette text-3xl mb-2.5 text-slate-300"></i>
+                        <p class="font-medium text-slate-600">Chọn một màu sắc ở Bước 2 phía trên để hiển thị danh sách Size.</p>
+                    </div>`;
+                return;
+            }
+
+            if (headerSizeEl) headerSizeEl.classList.remove('hidden');
+            if (dotMauEl) dotMauEl.style.backgroundColor = mauGroup.hex || '#94a3b8';
+            if (lblTieuDeSizeEl) lblTieuDeSizeEl.innerText = `3. Các Size của màu: ${mauGroup.ten}`;
+            if (lblThongKeSizeEl) lblThongKeSizeEl.innerText = `(${mauGroup.bienThes.length} size • Tổng tồn: ${mauGroup.tongTon})`;
+
+            const slThem = laySoLuongThemPosModal();
+            let rowsHtml = '';
+
+            mauGroup.bienThes.forEach(bt => {
+                const btId = Number(bt.maBienTheId);
+                const ton = Number(bt.tonKhoHienTai) || 0;
+                const hetHang = ton <= 0;
+                const giaBanFmt = new Intl.NumberFormat('vi-VN').format(Number(bt.donGia) || 0) + ' đ';
+                const gio = mapGio[btId];
+                const slTrongGio = gio ? gio.soLuong : 0;
+                const coBarcodeRieng = bt.maVachBarcode && bt.maVachBarcode !== bt.maSku;
+
+                let badgeTonHtml;
+                if (ton <= 0) {
+                    badgeTonHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold font-mono">Đã hết (0)</span>`;
+                } else if (ton <= 10) {
+                    badgeTonHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-semibold font-mono">Sắp hết (${ton})</span>`;
+                } else {
+                    badgeTonHtml = `<span class="inline-flex items-center px-2.5 py-1 rounded bg-slate-100 text-slate-700 border border-slate-200 text-xs font-semibold font-mono">Còn ${ton}</span>`;
+                }
+
+                let actionHtml;
+                if (hetHang) {
+                    actionHtml = `<button type="button" disabled
+                                class="h-9 px-3.5 rounded-lg bg-slate-200 text-neutral-500 text-xs sm:text-sm font-semibold cursor-not-allowed whitespace-nowrap">
+                            Hết hàng
+                        </button>`;
+                } else if (slTrongGio > 0) {
+                    actionHtml = `<div class="inline-flex items-center justify-end gap-1.5">
+                            <button type="button" onclick="thayDoiSoLuong(${gio.chiTietId}, ${slTrongGio - 1})"
+                                    class="w-8 h-8 rounded border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold text-sm cursor-pointer">-</button>
+                            <span class="px-2.5 h-8 rounded border border-emerald-400 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-mono font-bold inline-flex items-center">✓ ${slTrongGio}</span>
+                            <button type="button" onclick="themBienTheTuModal(${btId})"
+                                    class="h-8 px-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold cursor-pointer">+${slThem}</button>
+                            <button type="button" onclick="xoaDongMatHang(${gio.chiTietId})" title="Xóa khỏi hóa đơn"
+                                    class="w-8 h-8 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-600 text-sm cursor-pointer inline-flex items-center justify-center">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>`;
+                } else {
+                    actionHtml = `<button type="button" onclick="themBienTheTuModal(${btId})"
+                                class="h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus text-xs"></i>
+                            <span>Thêm (${slThem})</span>
+                        </button>`;
+                }
+
+                rowsHtml += `
+                    <tr class="${slTrongGio > 0 ? 'bg-emerald-50/50' : (hetHang ? 'bg-slate-50/60 opacity-75' : 'hover:bg-slate-50')} transition border-b border-slate-100 last:border-b-0">
+                        <td class="py-3 px-4">
+                            <div class="flex items-center gap-2.5 flex-wrap">
+                                <span class="px-3 py-1 rounded-md bg-slate-900 text-white text-sm font-mono font-bold">${escHtml(bt.tenKichThuoc || 'FS')}</span>
+                            </div>
+                            <div class="text-xs text-slate-500 font-mono truncate mt-1">
+                                SKU: ${escHtml(bt.maSku || '')}${coBarcodeRieng ? ' • BC: ' + escHtml(bt.maVachBarcode) : ''}
+                            </div>
+                        </td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">${badgeTonHtml}</td>
+                        <td class="py-3 px-3 text-right font-mono text-sm font-bold text-blue-600 whitespace-nowrap">${giaBanFmt}</td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">${actionHtml}</td>
+                    </tr>`;
+            });
+
+            gridSizeEl.innerHTML = `
+                <table class="w-full text-left text-sm text-slate-700 border-collapse">
+                    <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs font-semibold sticky top-0 z-10">
+                        <tr>
+                            <th class="py-2.5 px-4">Size &amp; Mã SKU</th>
+                            <th class="py-2.5 px-3 text-center">Tồn kho</th>
+                            <th class="py-2.5 px-3 text-right">Giá bán</th>
+                            <th class="py-2.5 px-4 text-right">Thao tác</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>`;
+        }
+
         function themBienTheTuModal(maBienTheId) {
-            themBienTheVaoHoaDon(maBienTheId, 1);
+            const sl = laySoLuongThemPosModal();
+            themBienTheVaoHoaDon(maBienTheId, sl);
         }
 
         // 17. FORM XÁC NHẬN & THANH TOÁN HÓA ĐƠN BÁN LẺ

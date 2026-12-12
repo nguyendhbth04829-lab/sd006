@@ -383,7 +383,7 @@ class QuanLyGoiComboControllerTest {
     }
 
     @Test
-    @DisplayName("TC16: Form Gói Combo có đầy đủ bộ lọc và giao diện chọn sản phẩm kiểu POS")
+    @DisplayName("TC16: Form Gói Combo có đầy đủ bộ lọc và giao diện kho chọn sản phẩm 3 bước")
     void testFormTaoMoiCombo_CoDuLieuLocVaGiaoDienPos() throws Exception {
         mockMvc.perform(get("/admin/combo/tao-moi"))
                 .andExpect(status().isOk())
@@ -391,6 +391,8 @@ class QuanLyGoiComboControllerTest {
                 .andExpect(content().string(containsString("modalChonSanPhamCombo")))
                 .andExpect(content().string(containsString("inputModalSearchCombo")))
                 .andExpect(content().string(containsString("gridModalSpCombo")))
+                .andExpect(content().string(containsString("gridMauSacComboModal")))
+                .andExpect(content().string(containsString("listBienTheComboModal")))
                 .andExpect(content().string(containsString("filterMauSacCombo")))
                 .andExpect(content().string(containsString("filterKichThuocCombo")))
                 .andExpect(content().string(containsString("filterFormDangCombo")))
@@ -399,7 +401,7 @@ class QuanLyGoiComboControllerTest {
     }
 
     @Test
-    @DisplayName("TC17: API tìm kiếm sản phẩm cho Gói Combo hỗ trợ tìm kiếm không dấu và lọc chi tiết")
+    @DisplayName("TC17: API tìm kiếm sản phẩm cho Gói Combo trả về biến thể kèm lọc chi tiết")
     void testApiTimKiemSanPhamChoCombo() throws Exception {
         SanPham spTarget = danhSachSanPhamTest.stream()
                 .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
@@ -409,7 +411,8 @@ class QuanLyGoiComboControllerTest {
         mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
                         .param("q", spTarget.getMaSanPham()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", hasItem(spTarget.getId().intValue())));
+                .andExpect(jsonPath("$[*].id", hasItem(spTarget.getId().intValue())))
+                .andExpect(jsonPath("$[0].bienThes", notNullValue()));
 
         mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
                         .param("q", spTarget.getMaSanPham())

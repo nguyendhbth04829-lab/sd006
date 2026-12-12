@@ -43,6 +43,8 @@ public class BanHangTaiQuayController {
     private final vn.fpoly.simplain.repository.MaGiamGiaRepository maGiamGiaRepository;
     private final vn.fpoly.simplain.repository.VoucherSoHuuRepository voucherSoHuuRepository;
     private final vn.fpoly.simplain.service.PhiVanChuyenService phiVanChuyenService;
+    private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
+    private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
 
     /**
      * Màn hình Bán hàng tại quầy (POS Fullscreen Workspace).
@@ -162,6 +164,8 @@ public class BanHangTaiQuayController {
                 .toList();
         model.addAttribute("danhSachDanhMucCha", dsDmCha);
         model.addAttribute("danhSachDanhMuc", dsDmAll);
+        model.addAttribute("danhSachMauSac", mauSacRepository.findAll());
+        model.addAttribute("danhSachKichThuoc", kichThuocRepository.findAll());
         model.addAttribute("nhanVienHienTai", actor);
         model.addAttribute("menuActive", "pos");
         model.addAttribute("dsTinhThanh", vn.fpoly.simplain.service.PhiVanChuyenService.TINH_THANH_THEO_VUNG.values().stream()
@@ -279,9 +283,12 @@ public class BanHangTaiQuayController {
     @ResponseBody
     public ResponseEntity<?> timKiemSanPham(
             @RequestParam(name = "q", required = false) String q,
-            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId) {
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
         try {
-            List<PosItemDto> ds = banHangTaiQuayService.timKiemBienTheChoPos(q, maDanhMucId);
+            List<PosItemDto> ds = banHangTaiQuayService.timKiemBienTheChoPos(q, maDanhMucId, maMauSacId, maKichThuocId, tonKho);
             return ResponseEntity.ok(ds);
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));

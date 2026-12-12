@@ -22,7 +22,10 @@ public class BienTheDoiTraDto {
     private String maSku;
     private Long maSanPhamId;
     private String tenSanPham;
+    private Long maMauSacId;
     private String tenMau;
+    private String maMauHex;
+    private Long maKichThuocId;
     private String tenKichThuoc;
     private BigDecimal giaBan;
     private Integer soLuongTon;

@@ -32,6 +32,12 @@ public class TaoYeuCauDoiTraRequest {
     @Schema(description = "Hình thức: DOI_HANG, TRA_HANG_HOAN_TIEN, hoặc HON_HOP (vừa đổi vừa hoàn)", example = "DOI_HANG")
     private String loaiDoiTra;
 
+    @Schema(description = "Nhóm lý do: LOI_SAN_PHAM (Lỗi từ shop/vận chuyển) hoặc NHU_CAU_CA_NHAN (Khách đổi size/màu)", example = "LOI_SAN_PHAM")
+    private String nhomLyDo;
+
+    @Schema(description = "Phương thức gửi hàng hoàn về kho: SHIPPER_LAY_HANG, TU_GUI_BUU_CUC, DOI_TAI_CUA_HANG", example = "SHIPPER_LAY_HANG")
+    private String phuongThucGuiTra;
+
     @NotBlank(message = "Vui lòng chọn hoặc nhập lý do yêu cầu đổi/trả")
     @Size(min = 5, max = 255, message = "Lý do yêu cầu đổi trả phải từ 5 đến 255 ký tự")
     @Schema(description = "Lý do đổi/trả tổng thể", example = "Sản phẩm bị lỗi đường may và không vừa kích cỡ")

@@ -569,4 +569,36 @@ class BanHangTaiQuayControllerTest {
         assertNotEquals("Khách lẻ", json.get("tenHangThanhVien").asText(), "Đơn POS giao hàng của hội viên không được hiện hạng Khách lẻ");
         assertEquals(30000.0, json.get("soDuCoolcashConLai").asDouble(), "Số dư Coolcash còn lại phải là 40k - 10k = 30k");
     }
+
+    @Test
+    @DisplayName("TC12: Màn hình POS có giao diện kho chọn sản phẩm 3 bước và API hỗ trợ lọc màu/size/tồn kho")
+    void testManHinhPosVaApiKhoSanPham3Buoc() throws Exception {
+        mockMvc.perform(get("/admin/ban-hang-tai-quay"))
+                .andExpect(status().isOk())
+                .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc"))
+                .andExpect(content().string(containsString("modalChonSanPham")))
+                .andExpect(content().string(containsString("inputModalSearchSp")))
+                .andExpect(content().string(containsString("listSpChinhPosModal")))
+                .andExpect(content().string(containsString("gridMauSacPosModal")))
+                .andExpect(content().string(containsString("gridModalSanPham")))
+                .andExpect(content().string(containsString("filterMauSacPos")))
+                .andExpect(content().string(containsString("filterKichThuocPos")))
+                .andExpect(content().string(containsString("filterTonKhoPos")));
+
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/san-pham")
+                        .param("q", bienTheTest.getMaSku())
+                        .param("maMauSacId", String.valueOf(bienTheTest.getMaMauSacId()))
+                        .param("maKichThuocId", String.valueOf(bienTheTest.getMaKichThuocId()))
+                        .param("tonKho", "CON_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", hasItem(bienTheTest.getId().intValue())))
+                .andExpect(jsonPath("$[0].maSanPhamId", notNullValue()))
+                .andExpect(jsonPath("$[0].maMauSacId", notNullValue()));
+
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/san-pham")
+                        .param("q", bienTheTest.getMaSku())
+                        .param("tonKho", "HET_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", not(hasItem(bienTheTest.getId().intValue()))));
+    }
 }

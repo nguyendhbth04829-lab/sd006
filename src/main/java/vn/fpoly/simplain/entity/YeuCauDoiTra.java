@@ -67,10 +67,34 @@ public class YeuCauDoiTra {
      * - DANG_XU_LY: Đã nhận hàng và đang tiến hành đổi hàng / chuyển khoản hoàn tiền
      * - HOAN_THANH: Yêu cầu đổi trả đã hoàn tất thành công
      * - TU_CHOI: Yêu cầu bị từ chối do vi phạm chính sách hoặc không hợp lệ
+     * - DA_HUY: Khách hàng tự hủy yêu cầu khi chưa kiểm định kho
      */
     @Column(name = "trang_thai", length = 50, nullable = false)
     @Builder.Default
     private String trangThai = "CHO_XU_LY";
+
+    @Column(name = "nhom_ly_do", length = 50)
+    private String nhomLyDo; // LOI_SAN_PHAM hoặc NHU_CAU_CA_NHAN
+
+    @Column(name = "phuong_thuc_gui_tra", length = 50)
+    private String phuongThucGuiTra; // SHIPPER_LAY_HANG, TU_GUI_BUU_CUC, DOI_TAI_CUA_HANG
+
+    @Nationalized
+    @Column(name = "don_vi_van_chuyen_tra_ve", length = 100, columnDefinition = "nvarchar(100)")
+    private String donViVanChuyenTraVe;
+
+    @Column(name = "ma_van_don_tra_ve", length = 100)
+    private String maVanDonTraVe;
+
+    @Nationalized
+    @Column(name = "don_vi_van_chuyen_gui_di", length = 100, columnDefinition = "nvarchar(100)")
+    private String donViVanChuyenGuiDi;
+
+    @Column(name = "ma_van_don_gui_di", length = 100)
+    private String maVanDonGuiDi;
+
+    @Column(name = "han_gui_hang")
+    private LocalDateTime hanGuiHang;
 
     @Column(name = "nguoi_duyet_id")
     private Long nguoiDuyetId;

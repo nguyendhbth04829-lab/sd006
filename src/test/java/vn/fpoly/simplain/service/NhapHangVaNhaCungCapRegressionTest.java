@@ -17,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -421,11 +422,23 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .kichHoat(true)
                 .build());
 
-        // 1. Màn hình /admin/nhap-hang/tao-phieu có đủ metadata bộ lọc và modal chọn sản phẩm
+        // 1. Màn hình /admin/nhap-hang/tao-phieu có đủ metadata bộ lọc, popup Mở kho 3 bước Sản phẩm -> Màu -> Size và nút chỉnh giá nhập chung
         mockMvc.perform(get("/admin/nhap-hang/tao-phieu"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc"))
-                .andExpect(content().string(containsString("modalChonSanPhamNhap")));
+                .andExpect(content().string(containsString("modalKhoSanPhamNhap")))
+                .andExpect(content().string(containsString("boxKhoSanPhamNhap")))
+                .andExpect(content().string(containsString("listSanPhamChinhNhap")))
+                .andExpect(content().string(containsString("gridMauSacCuaSpNhap")))
+                .andExpect(content().string(containsString("headerSizeCuaMauNhap")))
+                .andExpect(content().string(containsString("listBienTheCuaSpNhap")))
+                .andExpect(content().string(containsString("filterDanhMucInlineNhap")))
+                .andExpect(content().string(containsString("inputGiaNhapChungSp")))
+                .andExpect(content().string(containsString("btnApDungGiaSp")))
+                .andExpect(content().string(containsString("inputGiaNhapChungMau")))
+                .andExpect(content().string(containsString("btnApDungGiaMau")))
+                .andExpect(content().string(containsString("Mở kho chọn sản phẩm")))
+                .andExpect(content().string(not(containsString("modalChonSanPhamNhap"))));
 
         // 2. Lọc theo danh mục CHA -> tự gom biến thể thuộc danh mục CON, loại bỏ SP ngừng bán
         mockMvc.perform(get("/admin/nhap-hang/api/tim-kiem-bien-the")
@@ -459,5 +472,34 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
                 .andExpect(jsonPath("$[0].bienTheId").value(btConHang.getId()));
+
+        // 6. API gom nhóm theo Sản phẩm chính -> Biến thể hoạt động đầy đủ cho khung Chọn sản phẩm chung
+        mockMvc.perform(get("/admin/nhap-hang/api/san-pham-nhap-hang")
+                        .param("maDanhMucId", String.valueOf(dmCha.getId())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].sanPhamId").value(spTrongDmCon.getId()))
+                .andExpect(jsonPath("$[0].soBienThe").value(2))
+                .andExpect(jsonPath("$[0].soBienTheHetHang").value(1))
+                .andExpect(jsonPath("$[0].tongTonKho").value(25))
+                .andExpect(jsonPath("$[0].bienThes.length()").value(2))
+                .andExpect(jsonPath("$[0].bienThes[0].maSku").value(btHetHang.getMaSku()))
+                .andExpect(jsonPath("$[0].bienThes[1].maSku").value(btConHang.getMaSku()));
+
+        mockMvc.perform(get("/admin/nhap-hang/api/san-pham-nhap-hang")
+                        .param("q", "ao khoac gio the thao " + suffix)
+                        .param("tonKho", "HET_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bienThes.length()").value(1))
+                .andExpect(jsonPath("$[0].bienThes[0].bienTheId").value(btHetHang.getId()));
+
+        mockMvc.perform(get("/admin/nhap-hang/api/san-pham-nhap-hang")
+                        .param("maDanhMucId", String.valueOf(dmCha.getId()))
+                        .param("tonKho", "CON_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].bienThes.length()").value(1))
+                .andExpect(jsonPath("$[0].bienThes[0].bienTheId").value(btConHang.getId()));
     }
 }

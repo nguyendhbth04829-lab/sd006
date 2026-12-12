@@ -122,6 +122,13 @@
                     <span>Đã từ chối</span>
                     <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['TU_CHOI']}">0</span>
                 </a>
+
+                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='DA_HUY', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
+                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
+                   th:classappend="${trangThaiHienTai == 'DA_HUY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
+                    <span>Khách đã hủy</span>
+                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DA_HUY'] != null ? demTrangThai['DA_HUY'] : 0}">0</span>
+                </a>
             </div>
 
             <!-- THANH TÌM KIẾM & BỘ LỌC HÌNH THỨC -->
@@ -247,6 +254,12 @@
                                       th:text="${rma.tenTrangThaiTiengViet}">
                                     Chờ xử lý
                                 </span>
+                                <div th:if="${rma.quaHanGuiHang}" class="mt-1">
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200"
+                                          title="Khách hàng quá hạn 5 ngày gửi hàng về kho">
+                                        Quá hạn gửi
+                                    </span>
+                                </div>
                             </td>
 
                             <!-- Thao tác Xét duyệt (Tiêu chí 2 & 3) -->
@@ -287,7 +300,7 @@
                                     </a>
 
                                     <!-- Nút Từ chối nhanh (nếu chưa kết thúc) -->
-                                    <button th:if="${rma.yeuCauDoiTra.trangThai != 'HOAN_THANH' && rma.yeuCauDoiTra.trangThai != 'TU_CHOI'}"
+                                    <button th:if="${rma.yeuCauDoiTra.trangThai != 'HOAN_THANH' && rma.yeuCauDoiTra.trangThai != 'TU_CHOI' && rma.yeuCauDoiTra.trangThai != 'DA_HUY'}"
                                             type="button"
                                             th:data-id="${rma.yeuCauDoiTra.id}"
                                             th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}"

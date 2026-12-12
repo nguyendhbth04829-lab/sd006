@@ -25,4 +25,11 @@ public interface ChiTietSanPhamDoiTraRepository extends JpaRepository<ChiTietSan
      * Lấy danh sách các yêu cầu đổi trả có chứa chi tiết đơn hàng cụ thể.
      */
     List<ChiTietSanPhamDoiTra> findByMaChiTietDonHangId(Long maChiTietDonHangId);
+
+    /**
+     * Lấy tất cả dòng đổi trả đã HOÀN THÀNH của một đơn hàng để tính số lượng đã đổi/trả (hỗ trợ Partial Return).
+     */
+    @Query("SELECT c FROM ChiTietSanPhamDoiTra c JOIN c.yeuCauDoiTra r " +
+           "WHERE r.maDonHangId = :maDonHangId AND r.trangThai = 'HOAN_THANH'")
+    List<ChiTietSanPhamDoiTra> findDaHoanThanhByMaDonHangId(@Param("maDonHangId") Long maDonHangId);
 }

@@ -35,5 +35,10 @@ public class ChiTietSanPhamDoiTraDto {
     private String skuMoi;
     private String phanLoaiMoi; // Màu + Size
     private String hinhAnhMoiUrl;
+    private Integer tonKhoSkuMoi;
     private boolean laSanPhamFlashSale;
+
+    // Kết quả kiểm định QC riêng cho từng sản phẩm
+    private String ketQuaKiemDinh;
+    private String ghiChuKiemDinh;
 }

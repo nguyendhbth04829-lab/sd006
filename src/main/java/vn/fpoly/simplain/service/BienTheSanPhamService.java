@@ -185,6 +185,7 @@ public class BienTheSanPhamService {
         // 6. Lưu nhiều hình ảnh gắn với biến thể và sản phẩm
         luuDanhSachHinhAnhSauValidate(saved.getMaSanPhamId(), saved.getId(), danhSachFileHopLe, duongDanAnhUrl);
 
+        dongBoGiaCoBanTuBienThe(saved.getMaSanPhamId());
         return layTheoId(saved.getId());
     }
 
@@ -226,6 +227,7 @@ public class BienTheSanPhamService {
         // 5. Validate danh sách file ảnh mới nếu có
         List<MultipartFile> danhSachFileHopLe = locVaValidateDanhSachFileAnh(filesAnh);
 
+        Long oldSanPhamId = hienTai.getMaSanPhamId();
         hienTai.setMaSanPhamId(duLieuMoi.getMaSanPhamId());
         hienTai.setMaMauSacId(duLieuMoi.getMaMauSacId());
         hienTai.setMaKichThuocId(duLieuMoi.getMaKichThuocId());
@@ -233,7 +235,10 @@ public class BienTheSanPhamService {
         hienTai.setMaVachBarcode(duLieuMoi.getMaVachBarcode());
         hienTai.setSoLuong(duLieuMoi.getSoLuong());
         hienTai.setGiaBan(duLieuMoi.getGiaBan());
-        hienTai.setGiaGoc(duLieuMoi.getGiaGoc());
+        // Bảo vệ giá vốn bình quân (AVCO): không ghi đè giaGoc khi sửa biến thể thông thường
+        if (hienTai.getGiaGoc() == null) {
+            hienTai.setGiaGoc(BigDecimal.ZERO);
+        }
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
 
         BienTheSanPham updated = bienTheRepository.save(hienTai);
@@ -241,11 +246,16 @@ public class BienTheSanPhamService {
         // 6. Lưu thêm các hình ảnh mới (nếu người dùng chọn upload thêm)
         luuDanhSachHinhAnhSauValidate(updated.getMaSanPhamId(), updated.getId(), danhSachFileHopLe, duongDanAnhUrl);
 
+        dongBoGiaCoBanTuBienThe(updated.getMaSanPhamId());
+        if (oldSanPhamId != null && !Objects.equals(oldSanPhamId, updated.getMaSanPhamId())) {
+            dongBoGiaCoBanTuBienThe(oldSanPhamId);
+        }
         return layTheoId(updated.getId());
     }
 
     /**
      * Cập nhật nhanh Số lượng tồn kho & Giá bán trực tiếp từ bảng danh sách (US09 Tiêu chí 2).
+     * Bảo vệ giá vốn bình quân (AVCO): bỏ qua giaGocMoi để tránh ghi đè ngoài luồng nhập kho.
      */
     @Transactional
     public BienTheSanPham capNhatNhanhTonKhoVaGia(Long id, Integer soLuongMoi, BigDecimal giaBanMoi, BigDecimal giaGocMoi) {
@@ -257,16 +267,59 @@ public class BienTheSanPhamService {
         if (giaBanMoi == null || giaBanMoi.compareTo(BigDecimal.ZERO) < 0 || giaBanMoi.compareTo(new BigDecimal("999999999")) > 0) {
             throw new IllegalArgumentException("Giá bán phải từ 0 đến 999.999.999 VNĐ!");
         }
-        if (giaGocMoi != null) {
-            if (giaGocMoi.compareTo(BigDecimal.ZERO) < 0 || giaGocMoi.compareTo(new BigDecimal("999999999")) > 0) {
-                throw new IllegalArgumentException("Giá gốc phải từ 0 đến 999.999.999 VNĐ!");
-            }
-            bt.setGiaGoc(giaGocMoi);
-        }
 
         bt.setSoLuong(soLuongMoi);
         bt.setGiaBan(giaBanMoi);
+        BienTheSanPham saved = bienTheRepository.save(bt);
+        dongBoGiaCoBanTuBienThe(saved.getMaSanPhamId());
+        return saved;
+    }
+
+    /**
+     * Điều chỉnh giá vốn thủ công cho biến thể SKU (chỉ dành cho Quản trị viên ADMIN khi sửa sai số kiểm kê).
+     */
+    @Transactional
+    public BienTheSanPham dieuChinhGiaVonThuCong(Long id, BigDecimal giaVonMoi) {
+        BienTheSanPham bt = layTheoId(id);
+        if (giaVonMoi == null || giaVonMoi.compareTo(BigDecimal.ZERO) < 0 || giaVonMoi.compareTo(new BigDecimal("999999999")) > 0) {
+            throw new IllegalArgumentException("Giá vốn phải từ 0 đến 999.999.999 VNĐ!");
+        }
+        bt.setGiaGoc(giaVonMoi);
         return bienTheRepository.save(bt);
+    }
+
+    /**
+     * Tự động đồng bộ giá bán cơ bản (san_pham.gia_co_ban) = giá bán thấp nhất của các biến thể đang kích hoạt.
+     */
+    @Transactional
+    public void dongBoGiaCoBanTuBienThe(Long sanPhamId) {
+        if (sanPhamId == null) {
+            return;
+        }
+        List<BienTheSanPham> dsBienThe = bienTheRepository.findByMaSanPhamIdOrderByIdDesc(sanPhamId);
+        if (dsBienThe == null || dsBienThe.isEmpty()) {
+            return;
+        }
+        Optional<BigDecimal> minGia = dsBienThe.stream()
+                .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                .map(BienTheSanPham::getGiaBan)
+                .min(BigDecimal::compareTo);
+        if (minGia.isEmpty()) {
+            minGia = dsBienThe.stream()
+                    .map(BienTheSanPham::getGiaBan)
+                    .filter(Objects::nonNull)
+                    .min(BigDecimal::compareTo);
+        }
+        if (minGia.isEmpty()) {
+            return;
+        }
+        BigDecimal giaMinMoi = minGia.get();
+        sanPhamRepository.findById(sanPhamId).ifPresent(sp -> {
+            if (sp.getGiaCoBan() == null || sp.getGiaCoBan().compareTo(giaMinMoi) != 0) {
+                sp.setGiaCoBan(giaMinMoi);
+                sanPhamRepository.save(sp);
+            }
+        });
     }
 
     /**
@@ -340,7 +393,9 @@ public class BienTheSanPhamService {
         BienTheSanPham bt = layTheoId(id);
         boolean trangThaiMoi = (bt.getKichHoat() == null || !bt.getKichHoat());
         bt.setKichHoat(trangThaiMoi);
-        return bienTheRepository.save(bt);
+        BienTheSanPham saved = bienTheRepository.save(bt);
+        dongBoGiaCoBanTuBienThe(saved.getMaSanPhamId());
+        return saved;
     }
 
     /**
@@ -383,8 +438,10 @@ public class BienTheSanPhamService {
             hinhAnhRepository.deleteByMaBienTheId(id);
             hinhAnhRepository.flush();
 
+            Long sanPhamId = bt.getMaSanPhamId();
             bienTheRepository.delete(bt);
             bienTheRepository.flush();
+            dongBoGiaCoBanTuBienThe(sanPhamId);
         } catch (DataIntegrityViolationException e) {
             throw new IllegalStateException(
                     "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] do đang được tham chiếu bởi dữ liệu giao dịch trên hệ thống!"
@@ -850,6 +907,7 @@ public class BienTheSanPhamService {
         }
 
         List<BienTheSanPham> ketQua = new ArrayList<>();
+        Set<Long> sanPhamIdsCanDongBoGia = new LinkedHashSet<>();
         Map<String, String> anhTheoMauMap = new HashMap<>();
 
         // Thu thập trước các ảnh được gán theo cặp (Sản phẩm + Màu) trong request để tránh trộn ảnh giữa 2 SP khác nhau
@@ -891,15 +949,9 @@ public class BienTheSanPhamService {
 
             if (btOpt.isPresent()) {
                 BienTheSanPham btCu = btOpt.get();
-                // Đã tồn tại -> Cập nhật giá bán, giá vốn, tồn kho và barcode (nếu hợp lệ)
+                // Đã tồn tại -> Chỉ cập nhật giá bán và barcode (giữ nguyên tồn kho và giá vốn AVCO hiện có)
                 if (item.getGiaBan() != null) {
                     btCu.setGiaBan(item.getGiaBan());
-                }
-                if (item.getGiaGoc() != null) {
-                    btCu.setGiaGoc(item.getGiaGoc());
-                }
-                if (item.getSoLuong() != null) {
-                    btCu.setSoLuong(item.getSoLuong());
                 }
                 if (item.getMaVachBarcode() != null && !item.getMaVachBarcode().isBlank()) {
                     String bcMoi = item.getMaVachBarcode().trim().toUpperCase();
@@ -909,6 +961,7 @@ public class BienTheSanPhamService {
                     btCu.setMaVachBarcode(bcMoi);
                 }
                 BienTheSanPham updated = bienTheRepository.save(btCu);
+                sanPhamIdsCanDongBoGia.add(targetSpId);
                 ketQua.add(updated);
                 continue;
             }
@@ -935,7 +988,7 @@ public class BienTheSanPhamService {
                 }
 
                 BigDecimal giaBan = item.getGiaBan() != null ? item.getGiaBan() : (sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
-                BigDecimal giaGoc = item.getGiaGoc() != null ? item.getGiaGoc() : giaBan;
+                BigDecimal giaGoc = item.getGiaGoc() != null ? item.getGiaGoc() : BigDecimal.ZERO;
                 Integer soLuong = item.getSoLuong() != null ? item.getSoLuong() : 0;
 
                 BienTheSanPham btMoi = BienTheSanPham.builder()
@@ -986,9 +1039,13 @@ public class BienTheSanPhamService {
                     } catch (Exception ignored) {
                     }
                 }
+                sanPhamIdsCanDongBoGia.add(targetSpId);
                 ketQua.add(saved);
         }
 
+        for (Long spId : sanPhamIdsCanDongBoGia) {
+            dongBoGiaCoBanTuBienThe(spId);
+        }
         return ketQua;
     }
 }

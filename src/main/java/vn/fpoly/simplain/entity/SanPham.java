@@ -199,10 +199,16 @@ public class SanPham {
     private List<HinhAnh> danhSachHinhAnh = new ArrayList<>();
 
     /**
-     * Số lượng biến thể của sản phẩm này đang sắp hết hàng (tồn kho <= 10).
+     * Số lượng biến thể của sản phẩm này đang sắp hết hàng (tồn kho từ 1 đến 10).
      */
     @Transient
     private Long soBienTheSapHet;
+
+    /**
+     * Số lượng biến thể của sản phẩm này đã hết hàng (tồn kho <= 0).
+     */
+    @Transient
+    private Long soBienTheHetHang;
 
     /**
      * Số lượng gói Combo đã được tự động đóng khi sản phẩm chuyển sang ngừng kinh doanh.

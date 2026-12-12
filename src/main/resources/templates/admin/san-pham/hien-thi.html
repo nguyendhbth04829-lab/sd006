@@ -333,11 +333,18 @@
                                                 <span th:id="'ton-sp-' + ${sp.id}" class="font-mono tabular-nums text-neutral-900" th:text="${sp.tongTonKho} + ' cái'">0 cái</span>
                                                 <span th:id="'sku-ton-sp-' + ${sp.id}" class="text-xs text-neutral-400 font-normal" th:text="'(' + ${sp.soBienThe} + ' SKU)'">(0 SKU)</span>
                                             </div>
-                                            <span th:if="${sp.soBienTheSapHet > 0}" 
-                                                  class="mt-1 inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800"
-                                                  title="Cảnh báo: Có biến thể sắp hết hàng cần nhập">
-                                                <span th:text="${sp.soBienTheSapHet} + ' SKU sắp hết'">1 SKU sắp hết</span>
-                                            </span>
+                                            <div th:id="'canhbao-ton-sp-' + ${sp.id}" class="flex items-center justify-end gap-1 flex-wrap mt-1">
+                                                <span th:if="${sp.soBienTheHetHang != null and sp.soBienTheHetHang > 0}"
+                                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200"
+                                                      title="Cảnh báo: Có biến thể đã hết hàng cần nhập kho">
+                                                    <span th:text="${sp.soBienTheHetHang} + ' SKU đã hết'">1 SKU đã hết</span>
+                                                </span>
+                                                <span th:if="${sp.soBienTheSapHet != null and sp.soBienTheSapHet > 0}"
+                                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                                                      title="Cảnh báo: Có biến thể sắp hết hàng cần nhập">
+                                                    <span th:text="${sp.soBienTheSapHet} + ' SKU sắp hết'">1 SKU sắp hết</span>
+                                                </span>
+                                            </div>
                                         </div>
                                     </td>
 
@@ -1158,8 +1165,8 @@
                                 <span id="ctspGiaBan" class="font-semibold text-blue-600 font-mono text-sm">250.000 đ</span>
                             </div>
                             <div>
-                                <span class="text-xs font-semibold text-neutral-500 block">Giá gốc niêm yết</span>
-                                <span id="ctspGiaGoc" class="font-bold text-slate-500 font-mono text-xs line-through">300.000 đ</span>
+                                <span class="text-xs font-semibold text-neutral-500 block">Khoảng giá bán (SKU)</span>
+                                <span id="ctspKhoangGiaSku" class="font-semibold text-slate-700 font-mono text-xs">250.000 đ</span>
                             </div>
                         </div>
 
@@ -1204,18 +1211,19 @@
                     <div class="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
                         <table class="w-full text-xs text-left">
                             <thead class="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs font-bold">
-                                <tr>
+                                <tr id="ctspTheadRow">
                                     <th class="py-3 px-3">Mã SKU</th>
                                     <th class="py-3 px-3">Mã quét Barcode</th>
                                     <th class="py-3 px-3">Màu sắc</th>
                                     <th class="py-3 px-3 text-center">Kích thước</th>
                                     <th class="py-3 px-3 text-right">Giá bán</th>
+                                    <th class="py-3 px-3 text-right hidden" id="ctspThGiaVon">Giá vốn (BQ)</th>
                                     <th class="py-3 px-3 text-center">Tồn kho</th>
                                     <th class="py-3 px-3 text-center">Trạng thái</th>
                                 </tr>
                             </thead>
                             <tbody id="ctspTbodyBienThe" class="divide-y divide-slate-100">
-                                <tr><td colspan="7" class="text-center py-6 text-slate-400">Đang tải danh sách biến thể...</td></tr>
+                                <tr><td colspan="8" class="text-center py-6 text-slate-400">Đang tải danh sách biến thể...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1319,7 +1327,7 @@
                         <!-- Tồn kho ban đầu -->
                         <div class="lg:col-span-1">
                             <label class="block text-xs font-bold text-slate-700 mb-1">Tồn kho <span class="text-rose-500">*</span></label>
-                            <input type="number" id="qlbtInputSoLuongTon" min="0" value="50" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
+                            <input type="number" id="qlbtInputSoLuongTon" min="0" value="0" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                         </div>
 
                         <!-- Giá bán -->
@@ -1396,6 +1404,7 @@
                                     <th class="py-3 px-3 text-center">Kích thước</th>
                                     <th class="py-3 px-3 text-center w-28">Tồn kho</th>
                                     <th class="py-3 px-3 text-right w-32">Giá bán (₫)</th>
+                                    <th th:if="${coQuyenXemGiaVon}" class="py-3 px-3 text-right w-28" title="Giá vốn bình quân (AVCO) — tự động tính từ Phiếu nhập kho">Giá vốn (BQ)</th>
                                     <th class="py-3 px-3 text-center">Trạng thái</th>
                                     <th class="py-3 px-3 text-right">Hành động</th>
                                 </tr>
@@ -1568,19 +1577,19 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
+                <div class="grid grid-cols-2 gap-3">
                     <div>
                         <label class="block font-bold text-slate-700 mb-1">Giá bán (₫) <span class="text-rose-500">*</span></label>
                         <input type="number" id="themNhanhInputGiaBan" min="0" step="1000" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                     </div>
                     <div>
-                        <label class="block font-bold text-slate-700 mb-1">Giá vốn (₫)</label>
-                        <input type="number" id="themNhanhInputGiaGoc" min="0" step="1000" placeholder="0" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                    </div>
-                    <div>
                         <label class="block font-bold text-slate-700 mb-1">Tồn kho ban đầu <span class="text-rose-500">*</span></label>
-                        <input type="number" id="themNhanhInputSoLuongTon" min="0" value="50" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
+                        <input type="number" id="themNhanhInputSoLuongTon" min="0" value="0" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                     </div>
+                </div>
+                <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-blue-600"></i>
+                    <span>Giá vốn mặc định là <strong>0 đ</strong> khi tạo mới và sẽ được hệ thống tự động tính theo <strong>Bình quân gia quyền (AVCO)</strong> khi hoàn tất Phiếu nhập kho.</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -1681,24 +1690,24 @@
                         <span class="font-semibold text-xs text-blue-900">Thiết lập thông số chung (Áp dụng hàng loạt cho tất cả dòng)</span>
                         <span class="text-xs text-blue-600 font-medium">Nhập thông số và bấm Áp dụng để đồng bộ xuống bảng</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Giá bán chung (₫) <span class="text-rose-500">*</span></label>
                             <input type="number" id="maTranInputGiaBan" min="0" step="1000" placeholder="250000" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                         </div>
                         <div>
-                            <label class="block font-bold text-slate-700 mb-1">Giá vốn chung (₫)</label>
-                            <input type="number" id="maTranInputGiaGoc" min="0" step="1000" placeholder="0" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                        </div>
-                        <div>
                             <label class="block font-bold text-slate-700 mb-1">Tồn kho ban đầu <span class="text-rose-500">*</span></label>
-                            <input type="number" id="maTranInputSoLuongTon" min="0" value="50" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
+                            <input type="number" id="maTranInputSoLuongTon" min="0" value="0" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                         </div>
                         <div>
                             <button type="button" onclick="apDungThongSoChungChoBangMaTran()" class="w-full h-9 px-3 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
                                 Áp dụng cho tất cả dòng
                             </button>
                         </div>
+                    </div>
+                    <div class="text-[11px] text-slate-600 flex items-center gap-1.5">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i>
+                        <span>Giá vốn (BQ) không nhập tay tại đây — biến thể mới khởi tạo giá vốn <strong>0 đ</strong> và tự cập nhật khi hoàn tất Phiếu nhập kho.</span>
                     </div>
                 </div>
 
@@ -1709,7 +1718,7 @@
                             <span class="font-semibold text-xs text-slate-900">Danh sách biến thể SKU sẽ được tạo</span>
                             <span id="maTranBadgeSoLuong" class="px-3 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">0 biến thể</span>
                         </div>
-                        <span class="text-xs text-slate-500">Cho phép chỉnh sửa trực tiếp SKU, mã vạch, giá bán, giá vốn và tồn kho từng dòng</span>
+                        <span class="text-xs text-slate-500">Cho phép chỉnh sửa trực tiếp SKU, mã vạch, giá bán và tồn kho từng dòng</span>
                     </div>
 
                     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-72 overflow-y-auto">
@@ -1722,7 +1731,6 @@
                                     <th class="px-3 py-2">Mã SKU</th>
                                     <th class="px-3 py-2">Mã vạch</th>
                                     <th class="px-3 py-2 w-28">Giá bán (₫)</th>
-                                    <th class="px-3 py-2 w-28">Giá vốn (₫)</th>
                                     <th class="px-3 py-2 w-20 text-center">Tồn kho</th>
                                     <th class="px-3 py-2 text-center">Trạng thái</th>
                                     <th class="px-3 py-2 text-right w-16">Bỏ qua</th>
@@ -1730,7 +1738,7 @@
                             </thead>
                             <tbody id="maTranTbodyDanhSachPreview" class="divide-y divide-slate-100">
                                 <tr>
-                                    <td colspan="10" class="text-center py-8 text-slate-400">
+                                    <td colspan="9" class="text-center py-8 text-slate-400">
                                         Vui lòng tích chọn ít nhất 1 Màu sắc và 1 Kích thước ở trên để tự động sinh danh sách biến thể.
                                     </td>
                                 </tr>
@@ -1758,6 +1766,11 @@
     </div>
 
     <!-- Script tương tác Modal & Helpers & Bulk Actions -->
+    <script th:inline="javascript">
+        const CO_QUYEN_XEM_GIA_VON = /*[[${coQuyenXemGiaVon ?: false}]]*/ false;
+        const CO_QUYEN_DIEU_CHINH_GIA_VON = /*[[${coQuyenDieuChinhGiaVon ?: false}]]*/ false;
+        const formatTienVnd = (v) => new Intl.NumberFormat('vi-VN').format(Number(v || 0)) + ' ₫';
+    </script>
     <script>
         function moModal(id) {
             const el = document.getElementById(id);
@@ -1828,10 +1841,21 @@
                     document.getElementById('ctspChatLieu').innerText = sp.tenChatLieu || 'Chưa xác định';
                     document.getElementById('ctspFormDang').innerText = sp.tenFormDang || 'Tiêu chuẩn';
                     document.getElementById('ctspGiaBan').innerText = new Intl.NumberFormat('vi-VN').format(sp.giaBan || 0) + ' ₫';
-                    document.getElementById('ctspGiaGoc').innerText = sp.giaGoc ? (new Intl.NumberFormat('vi-VN').format(sp.giaGoc) + ' ₫') : '';
+                    const giaMinSku = Number(sp.giaBanThapNhat ?? sp.giaBan ?? 0);
+                    const giaMaxSku = Number(sp.giaBanCaoNhat ?? giaMinSku);
+                    const khoangGiaEl = document.getElementById('ctspKhoangGiaSku');
+                    if (khoangGiaEl) {
+                        khoangGiaEl.innerText = giaMaxSku > giaMinSku
+                            ? `${formatTienVnd(giaMinSku)} – ${formatTienVnd(giaMaxSku)}`
+                            : formatTienVnd(giaMinSku);
+                    }
                     document.getElementById('ctspHuongDanSize').innerText = sp.huongDanChonSize || 'Chưa có hướng dẫn chọn size.';
                     document.getElementById('ctspMoTaChiTiet').innerText = sp.moTaChiTiet || 'Chưa có mô tả chi tiết.';
                     document.getElementById('ctspTongTonBadge').innerText = `${sp.tongTonKho} cái (${sp.soBienThe} SKU)`;
+
+                    const xemGiaVon = Boolean(data.coQuyenXemGiaVon);
+                    const thGiaVon = document.getElementById('ctspThGiaVon');
+                    if (thGiaVon) thGiaVon.classList.toggle('hidden', !xemGiaVon);
 
                     // Nút chuyển sang modal quản lý biến thể
                     const btnChuyen = document.getElementById('btnChuyenSangQuanLyBienThe');
@@ -1848,19 +1872,35 @@
                         tbody.innerHTML = '';
                         const listBt = data.danhSachBienThe || [];
                         if (listBt.length === 0) {
-                            tbody.innerHTML = '<tr><td colspan="7" class="text-center py-6 text-slate-400">Sản phẩm này chưa có biến thể nào.</td></tr>';
+                            tbody.innerHTML = `<tr><td colspan="${xemGiaVon ? 8 : 7}" class="text-center py-6 text-slate-400">Sản phẩm này chưa có biến thể nào.</td></tr>`;
                         } else {
                             listBt.forEach(bt => {
                                 const tr = document.createElement('tr');
                                 tr.className = 'hover:bg-slate-50 transition border-b border-slate-100';
 
-                                const warningBadge = (bt.soLuongTon <= 10)
-                                    ? `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700"><i class="fa-solid fa-triangle-exclamation"></i> Sắp hết (${bt.soLuongTon})</span>`
-                                    : `<span class="font-bold text-slate-800 font-mono text-xs">${bt.soLuongTon}</span>`;
+                                const tonVal = Number(bt.soLuongTon ?? 0);
+                                let warningBadge;
+                                if (tonVal <= 0) {
+                                    warningBadge = `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-100 text-rose-700 border border-rose-200"><i class="fa-solid fa-circle-xmark"></i> Đã hết (0)</span>`;
+                                } else if (tonVal <= 10) {
+                                    warningBadge = `<span class="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-100 text-amber-800 border border-amber-200"><i class="fa-solid fa-triangle-exclamation"></i> Sắp hết (${tonVal})</span>`;
+                                } else {
+                                    warningBadge = `<span class="font-bold text-slate-800 font-mono text-xs">${tonVal}</span>`;
+                                }
 
                                 const statusBadge = bt.kichHoat
                                     ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Kích hoạt</span>`
                                     : `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-500">Tắt</span>`;
+
+                                const gvNum = bt.giaGoc != null ? Number(bt.giaGoc) : 0;
+                                const gbNum = Number(bt.giaBan || 0);
+                                const duoiGiaVon = xemGiaVon && gvNum > 0 && gbNum < gvNum;
+                                const badgeDuoiVon = duoiGiaVon
+                                    ? `<div class="text-[10px] font-semibold text-amber-700 mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Dưới giá vốn</div>`
+                                    : '';
+                                const tdGiaVon = xemGiaVon
+                                    ? `<td class="py-3 px-3 text-right font-mono text-slate-600" title="Giá vốn bình quân (AVCO)">${gvNum > 0 ? formatTienVnd(gvNum) : '<span class="text-slate-400">0 ₫</span>'}</td>`
+                                    : '';
 
                                 tr.innerHTML = `
                                     <td class="py-3 px-3 font-mono font-bold text-slate-900">${bt.maSku || '-'}</td>
@@ -1872,7 +1912,8 @@
                                         </span>
                                     </td>
                                     <td class="py-3 px-3 text-center font-bold">${bt.tenKichThuoc || '-'}</td>
-                                    <td class="py-3 px-3 text-right font-mono font-bold text-blue-600">${new Intl.NumberFormat('vi-VN').format(bt.giaBan || 0)} ₫</td>
+                                    <td class="py-3 px-3 text-right font-mono font-bold text-blue-600">${formatTienVnd(gbNum)}${badgeDuoiVon}</td>
+                                    ${tdGiaVon}
                                     <td class="py-3 px-3 text-center">${warningBadge}</td>
                                     <td class="py-3 px-3 text-center">${statusBadge}</td>
                                 `;
@@ -1927,6 +1968,8 @@
             moModal('modalQuanLyBienTheTrucTiep');
         }
 
+        let qlbtXemGiaVonFlag = CO_QUYEN_XEM_GIA_VON;
+
         function taiDanhSachBienTheTrucTiep(spId) {
             fetch(`/admin/san-pham/api/chi-tiet-day-du?sanPhamId=${spId}`)
                 .then(res => res.json())
@@ -1935,6 +1978,7 @@
                         alert(data.message || 'Lỗi tải danh sách biến thể!');
                         return;
                     }
+                    qlbtXemGiaVonFlag = Boolean(data.coQuyenXemGiaVon);
                     const sp = data.sanPham;
                     document.getElementById('qlbtTenSanPham').innerText = sp.tenSanPham || 'Biến thể sản phẩm';
                     document.getElementById('qlbtMaSanPham').innerText = `${sp.maSanPham || ''} • Tồn kho: ${sp.tongTonKho} cái`;
@@ -1960,7 +2004,7 @@
 
             tbody.innerHTML = '';
             if (list.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="8" class="text-center py-6 text-slate-400">Chưa có biến thể nào. Hãy thêm biến thể ở biểu mẫu phía trên!</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="${qlbtXemGiaVonFlag ? 10 : 9}" class="text-center py-6 text-slate-400">Chưa có biến thể nào. Hãy thêm biến thể ở biểu mẫu phía trên!</td></tr>`;
                 return;
             }
 
@@ -1971,9 +2015,13 @@
                 tr.setAttribute('data-ton-kho', bt.soLuongTon != null ? bt.soLuongTon : 0);
                 tr.setAttribute('data-kich-hoat', bt.kichHoat ? 'true' : 'false');
 
-                const warningIcon = (bt.soLuongTon <= 10)
-                    ? `<span title="Sắp hết hàng (${bt.soLuongTon})!" class="text-rose-500 font-semibold"><i class="fa-solid fa-triangle-exclamation"></i></span>`
-                    : '';
+                const tonVal = Number(bt.soLuongTon ?? 0);
+                let warningIcon = '';
+                if (tonVal <= 0) {
+                    warningIcon = `<span title="Đã hết hàng (0)!" class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-[10px] whitespace-nowrap">Đã hết</span>`;
+                } else if (tonVal <= 10) {
+                    warningIcon = `<span title="Sắp hết hàng (${tonVal})!" class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold text-[10px] whitespace-nowrap">Sắp hết</span>`;
+                }
 
                 const statusToggleClass = bt.kichHoat
                     ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
@@ -1981,6 +2029,12 @@
 
                 const spIdVal = document.getElementById('qlbtInputSanPhamId')?.value || '';
                 const imgUrl = (bt.anhDaiDienUrl && bt.anhDaiDienUrl !== 'null') ? bt.anhDaiDienUrl : 'https://placehold.co/100x100?text=SKU';
+                const gvNum = bt.giaGoc != null ? Number(bt.giaGoc) : 0;
+                const gbNum = Number(bt.giaBan || 0);
+                const duoiVon = qlbtXemGiaVonFlag && gvNum > 0 && gbNum < gvNum;
+                const tdGiaVon = qlbtXemGiaVonFlag
+                    ? `<td class="py-3 px-3 text-right font-mono text-xs text-slate-600" title="Giá vốn bình quân (AVCO)">${gvNum > 0 ? formatTienVnd(gvNum) : '<span class="text-slate-400">0 ₫</span>'}</td>`
+                    : '';
 
                 tr.innerHTML = `
                     <td class="py-3 px-3 text-center">
@@ -2001,14 +2055,21 @@
                     </td>
                     <td class="py-3 px-3 text-center font-bold">${bt.tenKichThuoc || '-'}</td>
                     <td class="py-3 px-3 text-center">
-                        <div class="inline-flex items-center gap-2 justify-center">
+                        <div class="inline-flex items-center gap-1.5 justify-center whitespace-nowrap">
+                            <span class="font-mono font-bold text-sm ${tonVal <= 0 ? 'text-rose-600' : (tonVal <= 10 ? 'text-amber-700' : 'text-slate-800')}">${tonVal}</span>
                             ${warningIcon}
-                            <input type="number" id="tonkho_bt_${bt.id}" min="0" value="${bt.soLuongTon}" class="w-16 px-2 h-9 text-center font-mono rounded border border-neutral-300 text-sm focus:border-blue-600 outline-none">
+                            <a href="/admin/nhap-hang/tao-phieu?sku=${encodeURIComponent(bt.maSku || '')}"
+                               title="Lập phiếu nhập kho cho SKU này"
+                               class="px-1.5 py-0.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-[10px] font-semibold whitespace-nowrap transition">
+                                + Nhập
+                            </a>
                         </div>
                     </td>
                     <td class="py-3 px-3 text-right">
-                        <input type="number" id="giaban_bt_${bt.id}" min="0" step="1000" value="${bt.giaBan}" class="w-24 px-2 h-9 text-right font-mono rounded border border-neutral-300 text-sm text-blue-600 focus:border-blue-600 outline-none">
+                        <input type="number" id="giaban_bt_${bt.id}" min="0" step="1000" value="${bt.giaBan}" data-giavon="${gvNum}" class="w-24 px-2 h-9 text-right font-mono rounded border border-neutral-300 text-sm text-blue-600 focus:border-blue-600 outline-none">
+                        ${duoiVon ? '<div class="text-[10px] font-semibold text-amber-700 mt-0.5"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Dưới giá vốn</div>' : ''}
                     </td>
+                    ${tdGiaVon}
                     <td class="py-3 px-3 text-center">
                         <button type="button" onclick="doiTrangThaiBienTheTrucTiep(${bt.id})" class="px-2 py-1 rounded-lg text-xs font-bold cursor-pointer transition ${statusToggleClass}">
                             ${bt.kichHoat ? 'Đang bật' : 'Đã khóa'}
@@ -2131,13 +2192,19 @@
 
         function suaNhanhBienTheTrucTiep(btId) {
             const spId = document.getElementById('qlbtInputSanPhamId').value;
-            const tonKho = document.getElementById(`tonkho_bt_${btId}`).value;
-            const giaBan = document.getElementById(`giaban_bt_${btId}`).value;
+            const giaBanEl = document.getElementById(`giaban_bt_${btId}`);
+            const giaBan = giaBanEl ? giaBanEl.value : 0;
+            const giaVon = parseFloat(giaBanEl?.dataset.giavon || '0') || 0;
             const barcode = document.getElementById(`barcode_bt_${btId}`).value;
+
+            if (qlbtXemGiaVonFlag && giaVon > 0 && (parseFloat(giaBan) || 0) < giaVon) {
+                if (!confirm(`Cảnh báo: Giá bán (${formatTienVnd(giaBan)}) đang thấp hơn giá vốn bình quân (${formatTienVnd(giaVon)}). Bạn có chắc chắn muốn lưu giá bán này?`)) {
+                    return;
+                }
+            }
 
             const params = new URLSearchParams();
             params.append('id', btId);
-            params.append('soLuongTon', tonKho);
             params.append('giaBan', giaBan);
             if (barcode) params.append('maVachBarcode', barcode);
 
@@ -3001,12 +3068,28 @@
         // Đồng bộ số SKU / tồn kho trên dòng sản phẩm với dữ liệu mới nhất (vd. vừa thêm SKU hàng loạt)
         function capNhatSoLieuDongSanPham(spId, list) {
             const tong = list.reduce((t, bt) => t + (Number(bt.soLuongTon) || 0), 0);
+            const soHet = list.filter(bt => (Number(bt.soLuongTon) || 0) <= 0).length;
+            const soSapHet = list.filter(bt => {
+                const t = Number(bt.soLuongTon) || 0;
+                return t > 0 && t <= 10;
+            }).length;
             const elSo = document.getElementById(`so-sku-sp-${spId}`);
             if (elSo) elSo.textContent = list.length;
             const elTon = document.getElementById(`ton-sp-${spId}`);
             if (elTon) elTon.textContent = tong + ' cái';
             const elSkuTon = document.getElementById(`sku-ton-sp-${spId}`);
             if (elSkuTon) elSkuTon.textContent = '(' + list.length + ' SKU)';
+            const elCanhBao = document.getElementById(`canhbao-ton-sp-${spId}`);
+            if (elCanhBao) {
+                let html = '';
+                if (soHet > 0) {
+                    html += `<span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200" title="Cảnh báo: Có biến thể đã hết hàng cần nhập kho">${soHet} SKU đã hết</span>`;
+                }
+                if (soSapHet > 0) {
+                    html += `<span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200" title="Cảnh báo: Có biến thể sắp hết hàng cần nhập">${soSapHet} SKU sắp hết</span>`;
+                }
+                elCanhBao.innerHTML = html;
+            }
         }
 
         // Bảng biến thể nằm trong 1 ô gộp cột của bảng có cuộn ngang: giữ khung đúng bằng phần bảng đang nhìn thấy
@@ -3052,16 +3135,23 @@
                     }
                     const list = data.danhSachBienThe || [];
                     capNhatSoLieuDongSanPham(spId, list);
+                    const xemGiaVon = Boolean(data.coQuyenXemGiaVon);
+                    const dieuChinhGiaVon = Boolean(data.coQuyenDieuChinhGiaVon);
+                    const giaCoBanSp = data.giaCoBan || 0;
+                    const thGiaVonCol = xemGiaVon
+                        ? '<th class="px-3 py-2" title="Giá vốn bình quân (AVCO) — tự động tính từ Phiếu nhập kho">Giá vốn (BQ)</th>'
+                        : '';
+
                     if (list.length === 0) {
                         container.innerHTML = `
                             <div class="py-6 text-center text-slate-400 bg-white rounded-xl border border-dashed border-slate-300">
                                 <p class="text-xs font-medium">Sản phẩm này chưa có biến thể SKU nào.</p>
                                 <div class="mt-3 flex justify-center gap-2">
-                                    <button type="button" onclick="moModalThemBienTheNhanh(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', 0)"
+                                    <button type="button" onclick="moModalThemBienTheNhanh(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${giaCoBanSp})"
                                             class="px-3 h-9 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">
                                         + Thêm SKU đơn
                                     </button>
-                                    <button type="button" onclick="moModalMaTranBienThe(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}')"
+                                    <button type="button" onclick="moModalMaTranBienThe(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${giaCoBanSp})"
                                             class="px-3 h-9 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition">
                                         Thêm nhanh hàng loạt SKU
                                     </button>
@@ -3074,17 +3164,30 @@
                     let rowsHtml = '';
                     list.forEach(bt => {
                         const imgUrl = bt.anhDaiDienUrl || data.anhDaiDienUrl || 'https://placehold.co/100x100?text=SKU';
-                        const badgeKichHoat = bt.kichHoat
-                            ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Bán</span>'
-                            : '<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200">Ngừng</span>';
+                        const tonVal = Number(bt.soLuongTon ?? 0);
+                        let warningTon = '';
+                        let inputTonClass = 'text-slate-800';
+                        if (tonVal <= 0) {
+                            warningTon = '<span class="ml-1 px-2 py-0.5 rounded bg-rose-100 text-rose-700 border border-rose-200 font-bold text-xs whitespace-nowrap">Đã hết</span>';
+                            inputTonClass = 'text-rose-600 bg-rose-50/50 border-rose-200';
+                        } else if (tonVal <= 10) {
+                            warningTon = '<span class="ml-1 px-2 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs whitespace-nowrap">Sắp hết</span>';
+                            inputTonClass = 'text-amber-700 bg-amber-50/50 border-amber-200';
+                        }
 
-                        const warningTon = bt.sapHetHang
-                            ? '<span class="ml-1 px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold text-xs">Sắp hết</span>'
+                        const gvNum = bt.giaGoc != null ? Number(bt.giaGoc) : 0;
+                        const gbNum = Number(bt.giaBan || 0);
+                        const duoiGiaVon = xemGiaVon && gvNum > 0 && gbNum < gvNum;
+                        const canhBaoGiaHtml = `<div id="canhbao-giaban-bt-${bt.id}" class="${duoiGiaVon ? '' : 'hidden '}text-[10px] font-semibold text-amber-700 mt-1"><i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Thấp hơn giá vốn (${formatTienVnd(gvNum)})</div>`;
+                        const tdGiaVon = xemGiaVon
+                            ? `<td class="px-3 py-2 whitespace-nowrap" title="Giá vốn bình quân (AVCO) — tự động tính từ Phiếu nhập kho">
+                                   <span id="giavon-text-bt-${bt.id}" class="font-mono text-xs ${gvNum > 0 ? 'text-slate-700 font-semibold' : 'text-slate-400'}">${gvNum > 0 ? formatTienVnd(gvNum) : '0 ₫'}</span>
+                               </td>`
                             : '';
 
                         const doiAnhCall = `moModalDoiAnhBienThe(${spId}, ${bt.id}, '${bt.maSku}', '${(bt.tenMauSac || '').replace(/'/g, "\\'")}', '${(bt.tenKichThuoc || '').replace(/'/g, "\\'")}', '${imgUrl}', ${bt.maMauSacId || 'null'})`;
                         rowsHtml += `
-                            <tr class="hang-bien-the hover:bg-blue-50/30 transition border-b border-slate-100 text-xs text-slate-700" id="row-bt-${bt.id}" data-bt-id="${bt.id}">
+                            <tr class="hang-bien-the hover:bg-blue-50/30 transition border-b border-slate-100 text-xs text-slate-700" id="row-bt-${bt.id}" data-bt-id="${bt.id}" data-giavon="${gvNum}" data-xemgiavon="${xemGiaVon ? '1' : '0'}">
                                 <td class="px-3 py-2 text-center">
                                     <!-- Bấm ảnh để đổi ảnh SKU -->
                                     <button type="button" onclick="${doiAnhCall.replace(/"/g, '&quot;')}" title="Đổi ảnh SKU này hoặc đồng bộ theo màu"
@@ -3113,16 +3216,18 @@
                                 <td class="px-3 py-2">
                                     <input type="number" id="giaBan-bt-${bt.id}" value="${bt.giaBan || 0}" data-goc="${bt.giaBan || 0}" min="0" step="1000" oninput="danhDauSuaBienThe(this, ${spId})"
                                            class="o-sua-bt khong-spinner w-24 px-2 h-9 text-sm border border-neutral-300 rounded text-neutral-800 focus:border-blue-500 focus:outline-none">
+                                    ${canhBaoGiaHtml}
                                 </td>
+                                ${tdGiaVon}
                                 <td class="px-3 py-2">
-                                    <input type="number" id="giaGoc-bt-${bt.id}" value="${bt.giaGoc || 0}" data-goc="${bt.giaGoc || 0}" min="0" step="1000" oninput="danhDauSuaBienThe(this, ${spId})"
-                                           class="o-sua-bt khong-spinner w-24 px-2 h-9 text-sm border border-neutral-300 rounded text-slate-600 focus:border-blue-500 focus:outline-none">
-                                </td>
-                                <td class="px-3 py-2">
-                                    <div class="flex items-center gap-1">
-                                        <input type="number" id="soLuong-bt-${bt.id}" value="${bt.soLuongTon || 0}" data-goc="${bt.soLuongTon || 0}" min="0" oninput="danhDauSuaBienThe(this, ${spId})"
-                                               class="o-sua-bt khong-spinner w-16 px-2 h-9 text-sm border border-neutral-300 rounded ${bt.sapHetHang ? 'text-rose-600 bg-rose-50/50 border-rose-200' : 'text-slate-800'} focus:border-blue-500 focus:outline-none">
+                                    <div class="inline-flex items-center gap-1.5 whitespace-nowrap">
+                                        <span class="font-mono font-bold text-sm ${tonVal <= 0 ? 'text-rose-600' : (tonVal <= 10 ? 'text-amber-700' : 'text-slate-800')}">${tonVal}</span>
                                         ${warningTon}
+                                        <a href="/admin/nhap-hang/tao-phieu?sku=${encodeURIComponent(bt.maSku || '')}"
+                                           title="Lập phiếu nhập kho cho SKU này"
+                                           class="ml-0.5 px-2 py-0.5 rounded border border-blue-200 bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-semibold whitespace-nowrap transition">
+                                            + Nhập
+                                        </a>
                                     </div>
                                 </td>
                                 <td class="px-3 py-2 text-center">
@@ -3151,11 +3256,11 @@
                                 </button>
                             </div>
                             <div class="flex items-center gap-2">
-                                <button type="button" onclick="moModalThemBienTheNhanh(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${data.giaCoBan || 0})"
+                                <button type="button" onclick="moModalThemBienTheNhanh(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${giaCoBanSp})"
                                         class="px-3 h-9 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
                                     + Thêm 1 SKU
                                 </button>
-                                <button type="button" onclick="moModalMaTranBienThe(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${data.giaCoBan || 0})"
+                                <button type="button" onclick="moModalMaTranBienThe(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${giaCoBanSp})"
                                         class="px-3 h-9 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer whitespace-nowrap">
                                     Thêm nhanh hàng loạt SKU
                                 </button>
@@ -3177,7 +3282,7 @@
                                         <th class="px-3 py-2">Màu sắc</th>
                                         <th class="px-3 py-2">Kích thước</th>
                                         <th class="px-3 py-2">Giá bán (đ)</th>
-                                        <th class="px-3 py-2">Giá vốn (đ)</th>
+                                        ${thGiaVonCol}
                                         <th class="px-3 py-2">Tồn kho</th>
                                         <th class="px-3 py-2 text-center whitespace-nowrap">Trạng thái bán</th>
                                     </tr>
@@ -3198,16 +3303,20 @@
         // SỬA / ĐỔI TRẠNG THÁI / XÓA BIẾN THỂ INLINE
         // =========================================================================
         function suaNhanhBienTheInline(btId, spId) {
-            const soLuong = document.getElementById(`soLuong-bt-${btId}`)?.value || 0;
             const giaBan = document.getElementById(`giaBan-bt-${btId}`)?.value || 0;
-            const giaGoc = document.getElementById(`giaGoc-bt-${btId}`)?.value || 0;
             const barcode = document.getElementById(`barcode-bt-${btId}`)?.value || '';
+            const tr = document.getElementById(`row-bt-${btId}`);
+            const xemGv = tr?.dataset.xemgiavon === '1';
+            const gvNum = parseFloat(tr?.dataset.giavon || '0') || 0;
+            if (xemGv && gvNum > 0 && (parseFloat(giaBan) || 0) < gvNum) {
+                if (!confirm(`Cảnh báo: Giá bán (${formatTienVnd(giaBan)}) đang thấp hơn giá vốn bình quân (${formatTienVnd(gvNum)}). Bạn có chắc chắn muốn lưu?`)) {
+                    return;
+                }
+            }
 
             const params = new URLSearchParams();
             params.append('id', btId);
-            params.append('soLuongTon', soLuong);
             params.append('giaBan', giaBan);
-            params.append('giaGoc', giaGoc);
             params.append('maVachBarcode', barcode);
 
             fetch('/admin/san-pham/api/sua-bien-the-truc-tiep', {
@@ -3234,6 +3343,19 @@
             const daSua = [...tr.querySelectorAll('.o-sua-bt')].some(i => String(i.value) !== String(i.dataset.goc));
             tr.classList.toggle('bg-amber-50', daSua);
             tr.dataset.daSua = daSua ? '1' : '';
+            const btId = tr.dataset.btId;
+            if (btId && tr.dataset.xemgiavon === '1') {
+                const gvNum = parseFloat(tr.dataset.giavon || '0') || 0;
+                const gbNum = parseFloat(document.getElementById(`giaBan-bt-${btId}`)?.value) || 0;
+                const warnEl = document.getElementById(`canhbao-giaban-bt-${btId}`);
+                if (warnEl) {
+                    const duoi = gvNum > 0 && gbNum < gvNum;
+                    warnEl.classList.toggle('hidden', !duoi);
+                    if (duoi) {
+                        warnEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-0.5"></i>Thấp hơn giá vốn (${formatTienVnd(gvNum)})`;
+                    }
+                }
+            }
             capNhatNutLuuBienThe(spId);
         }
 
@@ -3252,6 +3374,19 @@
             if (!container) return;
             const rows = [...container.querySelectorAll('tr.hang-bien-the[data-da-sua="1"]')];
             if (!rows.length) return;
+
+            const dongDuoiGiaVon = rows.filter(tr => {
+                if (tr.dataset.xemgiavon !== '1') return false;
+                const gv = parseFloat(tr.dataset.giavon || '0') || 0;
+                const gb = parseFloat(document.getElementById(`giaBan-bt-${tr.dataset.btId}`)?.value) || 0;
+                return gv > 0 && gb < gv;
+            });
+            if (dongDuoiGiaVon.length > 0) {
+                if (!confirm(`Cảnh báo: Có ${dongDuoiGiaVon.length} SKU đang đặt giá bán thấp hơn giá vốn bình quân. Bạn có chắc chắn muốn lưu thay đổi?`)) {
+                    return;
+                }
+            }
+
             const nut = document.getElementById(`btn-luu-bt-${spId}`);
             if (nut) nut.disabled = true;
             let ok = 0; const loi = [];
@@ -3259,9 +3394,7 @@
                 const btId = tr.dataset.btId;
                 const params = new URLSearchParams();
                 params.append('id', btId);
-                params.append('soLuongTon', document.getElementById(`soLuong-bt-${btId}`)?.value || 0);
                 params.append('giaBan', document.getElementById(`giaBan-bt-${btId}`)?.value || 0);
-                params.append('giaGoc', document.getElementById(`giaGoc-bt-${btId}`)?.value || 0);
                 params.append('maVachBarcode', document.getElementById(`barcode-bt-${btId}`)?.value || '');
                 try {
                     const data = await fetch('/admin/san-pham/api/sua-bien-the-truc-tiep', {
@@ -4223,10 +4356,8 @@
             if (titleSp) titleSp.innerText = (tenSp ? ('Sản phẩm: ' + tenSp) : ('Sản phẩm #' + spId));
             const inputGia = document.getElementById('themNhanhInputGiaBan');
             if (inputGia) inputGia.value = (giaBan && giaBan > 0 ? giaBan : '');
-            const inputGoc = document.getElementById('themNhanhInputGiaGoc');
-            if (inputGoc) inputGoc.value = '';
             const inputTon = document.getElementById('themNhanhInputSoLuongTon');
-            if (inputTon) inputTon.value = '50';
+            if (inputTon) inputTon.value = '0';
             const inputSku = document.getElementById('themNhanhInputSku');
             if (inputSku) inputSku.value = '';
             const inputBarcode = document.getElementById('themNhanhInputBarcode');
@@ -4254,8 +4385,7 @@
             const mauId = document.getElementById('themNhanhSelectMauSac')?.value;
             const sizeId = document.getElementById('themNhanhSelectKichThuoc')?.value;
             const giaBan = document.getElementById('themNhanhInputGiaBan')?.value;
-            const giaGoc = document.getElementById('themNhanhInputGiaGoc')?.value || 0;
-            const soLuong = document.getElementById('themNhanhInputSoLuongTon')?.value || 50;
+            const soLuong = document.getElementById('themNhanhInputSoLuongTon')?.value || 0;
             const sku = document.getElementById('themNhanhInputSku')?.value || '';
             const barcode = document.getElementById('themNhanhInputBarcode')?.value || '';
 
@@ -4283,7 +4413,6 @@
             params.append('maMauSacId', mauId);
             params.append('maKichThuocId', sizeId);
             params.append('giaBan', giaBan);
-            params.append('giaGoc', giaGoc);
             params.append('soLuong', soLuong);
             params.append('soLuongTon', soLuong);
             if (sku) params.append('maSku', sku);
@@ -4430,7 +4559,7 @@
             if (checkedMaus.length === 0 || checkedSizes.length === 0) {
                 tbody.innerHTML = `
                     <tr>
-                        <td colspan="10" class="text-center py-8 text-slate-400">
+                        <td colspan="9" class="text-center py-8 text-slate-400">
                             Vui lòng tích chọn ít nhất 1 Màu sắc và 1 Kích thước ở trên để tự động sinh danh sách biến thể.
                         </td>
                     </tr>
@@ -4441,8 +4570,7 @@
             }
 
             const giaBanChung = parseFloat(document.getElementById('maTranInputGiaBan')?.value) || 0;
-            const giaGocChung = parseFloat(document.getElementById('maTranInputGiaGoc')?.value) || 0;
-            const soLuongChung = parseInt(document.getElementById('maTranInputSoLuongTon')?.value) || 50;
+            const soLuongChung = parseInt(document.getElementById('maTranInputSoLuongTon')?.value) || 0;
 
             let html = '';
             let stt = 0;
@@ -4460,16 +4588,14 @@
                     let skuGoiY = '';
                     let barcodeGoiY = '';
                     let rowGiaBan = giaBanChung;
-                    let rowGiaGoc = giaGocChung;
                     let rowSoLuong = soLuongChung;
                     let badgeTrangThai = '';
 
                     if (existing) {
                         countTrung++;
                         skuGoiY = existing.maSku || '';
-                        barcodeGoiY = existing.maVach || '';
+                        barcodeGoiY = existing.maVach || existing.maVachBarcode || '';
                         rowGiaBan = (existing.giaBan !== undefined && existing.giaBan !== null) ? existing.giaBan : giaBanChung;
-                        rowGiaGoc = (existing.giaGoc !== undefined && existing.giaGoc !== null) ? existing.giaGoc : giaGocChung;
                         rowSoLuong = (existing.soLuongTon !== undefined && existing.soLuongTon !== null) ? existing.soLuongTon : ((existing.soLuong !== undefined) ? existing.soLuong : soLuongChung);
                         badgeTrangThai = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">Đã có (Cập nhật)</span>`;
                     } else {
@@ -4500,9 +4626,6 @@
                             <td class="px-3 py-2">
                                 <input type="number" min="0" step="1000" class="row-giaban font-mono px-2 h-9 rounded border border-neutral-300 w-24 text-sm text-slate-900 focus:border-blue-600 outline-none" value="${rowGiaBan}">
                             </td>
-                            <td class="px-3 py-2">
-                                <input type="number" min="0" step="1000" class="row-giagoc font-mono px-2 h-9 rounded border border-neutral-300 w-24 text-sm text-neutral-800 focus:border-blue-600 outline-none" value="${rowGiaGoc}">
-                            </td>
                             <td class="px-3 py-2 text-center">
                                 <input type="number" min="0" class="row-soluong font-mono px-2 h-9 rounded border border-neutral-300 w-20 text-sm text-center text-slate-900 focus:border-blue-600 outline-none" value="${rowSoLuong}">
                             </td>
@@ -4526,7 +4649,6 @@
 
         function apDungThongSoChungChoBangMaTran() {
             const giaBanChung = parseFloat(document.getElementById('maTranInputGiaBan')?.value) || 0;
-            const giaGocChung = parseFloat(document.getElementById('maTranInputGiaGoc')?.value) || 0;
             const soLuongChung = parseInt(document.getElementById('maTranInputSoLuongTon')?.value) || 0;
 
             const rows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row');
@@ -4538,8 +4660,6 @@
             rows.forEach(tr => {
                 const inpGiaBan = tr.querySelector('.row-giaban');
                 if (inpGiaBan && giaBanChung > 0) inpGiaBan.value = giaBanChung;
-                const inpGiaGoc = tr.querySelector('.row-giagoc');
-                if (inpGiaGoc) inpGiaGoc.value = giaGocChung;
                 const inpSoLuong = tr.querySelector('.row-soluong');
                 if (inpSoLuong) inpSoLuong.value = soLuongChung;
             });
@@ -4559,7 +4679,7 @@
                     if (tbody) {
                         tbody.innerHTML = `
                             <tr>
-                                <td colspan="10" class="text-center py-8 text-slate-400">
+                                <td colspan="9" class="text-center py-8 text-slate-400">
                                     Đã bỏ qua tất cả dòng. Vui lòng chọn lại màu sắc và kích cỡ ở trên.
                                 </td>
                             </tr>
@@ -4589,7 +4709,6 @@
                 const sku = tr.querySelector('.row-sku')?.value?.trim() || null;
                 const barcode = tr.querySelector('.row-barcode')?.value?.trim() || null;
                 const giaBan = parseFloat(tr.querySelector('.row-giaban')?.value) || 0;
-                const giaGoc = parseFloat(tr.querySelector('.row-giagoc')?.value) || 0;
                 const soLuongTon = parseInt(tr.querySelector('.row-soluong')?.value) || 0;
 
                 danhSachBienThe.push({
@@ -4599,7 +4718,6 @@
                     maVachBarcode: barcode,
                     maVach: barcode,
                     giaBan: giaBan,
-                    giaGoc: giaGoc,
                     soLuong: soLuongTon,
                     soLuongTon: soLuongTon
                 });
@@ -4997,7 +5115,89 @@
             })
             .catch(err => hienAlertVideoModal('Lỗi kết nối: ' + err.message, false));
         }
+
+        function moModalDieuChinhGiaVon(btId, spId, maSku, giaVonHienTai) {
+            if (!CO_QUYEN_DIEU_CHINH_GIA_VON) {
+                alert('Chỉ Quản trị viên (ADMIN) mới có quyền điều chỉnh giá vốn!');
+                return;
+            }
+            const inputBt = document.getElementById('dieuChinhGiaVonBtId');
+            const inputSp = document.getElementById('dieuChinhGiaVonSpId');
+            const titleSku = document.getElementById('dieuChinhGiaVonSkuTitle');
+            const inputGiaMoi = document.getElementById('dieuChinhGiaVonMoiInput');
+            const inputLyDo = document.getElementById('dieuChinhGiaVonLyDoInput');
+            if (inputBt) inputBt.value = btId;
+            if (inputSp) inputSp.value = spId || '';
+            if (titleSku) titleSku.innerText = 'SKU: ' + (maSku || ('#' + btId));
+            if (inputGiaMoi) inputGiaMoi.value = Number(giaVonHienTai || 0);
+            if (inputLyDo) inputLyDo.value = '';
+            moModal('modalDieuChinhGiaVon');
+        }
+
+        function thucHienDieuChinhGiaVon(e) {
+            e.preventDefault();
+            const btId = document.getElementById('dieuChinhGiaVonBtId')?.value;
+            const spId = document.getElementById('dieuChinhGiaVonSpId')?.value;
+            const giaVonMoi = document.getElementById('dieuChinhGiaVonMoiInput')?.value;
+            const lyDo = document.getElementById('dieuChinhGiaVonLyDoInput')?.value || '';
+            if (!btId) return;
+            const params = new URLSearchParams({ id: btId, giaVonMoi: giaVonMoi, lyDo: lyDo });
+            fetch('/admin/san-pham/api/dieu-chinh-gia-von', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: params.toString()
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    dongModal('modalDieuChinhGiaVon');
+                    if (typeof showToast === 'function') showToast(data.message, 'success');
+                    else alert(data.message);
+                    if (spId && typeof taiVaRenderInlineBienThe === 'function') {
+                        taiVaRenderInlineBienThe(spId);
+                    } else {
+                        window.location.reload();
+                    }
+                } else {
+                    alert(data.message || 'Không thể điều chỉnh giá vốn!');
+                }
+            })
+            .catch(err => alert('Lỗi kết nối: ' + err.message));
+        }
     </script>
+
+    <!-- MODAL ĐIỀU CHỈNH GIÁ VỐN THỦ CÔNG (CHỈ DÀNH CHO ADMIN) -->
+    <div th:if="${coQuyenDieuChinhGiaVon}" id="modalDieuChinhGiaVon" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-4">
+        <div class="w-full max-w-md bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xl">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <div>
+                    <h3 class="font-semibold text-sm text-slate-900">Điều chỉnh giá vốn thủ công</h3>
+                    <p class="text-xs text-slate-500 font-mono mt-0.5" id="dieuChinhGiaVonSkuTitle">SKU: ...</p>
+                </div>
+                <button type="button" onclick="dongModal('modalDieuChinhGiaVon')" class="text-slate-400 hover:text-slate-700 px-2 py-1 rounded text-xs font-bold cursor-pointer">Đóng</button>
+            </div>
+            <form onsubmit="thucHienDieuChinhGiaVon(event)" class="p-5 space-y-4 text-xs">
+                <input type="hidden" id="dieuChinhGiaVonBtId">
+                <input type="hidden" id="dieuChinhGiaVonSpId">
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+                    <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                    Giá vốn bình thường được hệ thống tự tính qua Phiếu nhập kho (AVCO). Chỉ điều chỉnh thủ công khi cần cân lại sai số kiểm kê.
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Giá vốn bình quân mới (₫) <span class="text-rose-500">*</span></label>
+                    <input type="number" id="dieuChinhGiaVonMoiInput" min="0" step="1000" required class="w-full px-3 h-9 rounded border border-neutral-300 text-sm font-mono focus:border-blue-600 outline-none">
+                </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Lý do điều chỉnh</label>
+                    <input type="text" id="dieuChinhGiaVonLyDoInput" placeholder="VD: Cân lại giá vốn tồn đầu kỳ sau kiểm kê..." class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:border-blue-600 outline-none">
+                </div>
+                <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="dongModal('modalDieuChinhGiaVon')" class="px-4 h-9 rounded border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 cursor-pointer">Hủy</button>
+                    <button type="submit" class="px-4 h-9 rounded bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm cursor-pointer">Lưu điều chỉnh</button>
+                </div>
+            </form>
+        </div>
+    </div>
 
     <!-- Tự động mở Modal nếu form có lỗi validate từ server -->
     <script th:if="${thongBaoLoi != null}">

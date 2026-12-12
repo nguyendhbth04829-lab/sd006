@@ -1,11 +1,15 @@
 package vn.fpoly.simplain.controller;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,10 +17,12 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.BienTheSanPham;
 import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.HinhAnh;
@@ -24,6 +30,7 @@ import vn.fpoly.simplain.entity.KichThuoc;
 import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.entity.VideoSanPham;
+import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
 import vn.fpoly.simplain.repository.BoSuuTapRepository;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
@@ -48,6 +55,8 @@ import vn.fpoly.simplain.service.VideoSanPhamService;
 @RequestMapping("/admin/san-pham")
 public class SanPhamController {
 
+    private static final Logger log = LoggerFactory.getLogger(SanPhamController.class);
+
     private final SanPhamService sanPhamService;
     private final DanhMucService danhMucService;
     private final BoSuuTapRepository boSuuTapRepository;
@@ -60,6 +69,7 @@ public class SanPhamController {
     private final HinhAnhRepository hinhAnhRepository;
     private final VideoSanPhamService videoSanPhamService;
     private final VideoSanPhamRepository videoSanPhamRepository;
+    private final PhanQuyenAdminInterceptor phanQuyenAdminInterceptor;
 
     @Autowired
     public SanPhamController(SanPhamService sanPhamService,
@@ -73,7 +83,8 @@ public class SanPhamController {
                              KichThuocRepository kichThuocRepository,
                              HinhAnhRepository hinhAnhRepository,
                              VideoSanPhamService videoSanPhamService,
-                             VideoSanPhamRepository videoSanPhamRepository) {
+                             VideoSanPhamRepository videoSanPhamRepository,
+                             PhanQuyenAdminInterceptor phanQuyenAdminInterceptor) {
         this.sanPhamService = sanPhamService;
         this.danhMucService = danhMucService;
         this.boSuuTapRepository = boSuuTapRepository;
@@ -86,6 +97,7 @@ public class SanPhamController {
         this.hinhAnhRepository = hinhAnhRepository;
         this.videoSanPhamService = videoSanPhamService;
         this.videoSanPhamRepository = videoSanPhamRepository;
+        this.phanQuyenAdminInterceptor = phanQuyenAdminInterceptor;
     }
 
     @GetMapping({"", "/"})
@@ -106,7 +118,8 @@ public class SanPhamController {
                           @RequestParam(required = false) String formDang,
                           @RequestParam(required = false) java.math.BigDecimal giaTu,
                           @RequestParam(required = false) java.math.BigDecimal giaDen,
-                          @RequestParam(required = false) Boolean kichHoat) {
+                          @RequestParam(required = false) Boolean kichHoat,
+                          HttpServletRequest request) {
         if (page == null || page < 0) {
             page = 0;
         }
@@ -139,6 +152,7 @@ public class SanPhamController {
             sp.setSoBienThe(dong != null ? ((Number) dong[1]).longValue() : 0L);
             sp.setTongTonKho(dong != null ? ((Number) dong[2]).intValue() : 0);
             sp.setSoBienTheSapHet(dong != null && dong[3] != null ? ((Number) dong[3]).longValue() : 0L);
+            sp.setSoBienTheHetHang(dong != null && dong.length > 4 && dong[4] != null ? ((Number) dong[4]).longValue() : 0L);
         }
 
         model.addAttribute("listSanPham", sanPhamPage.getContent());
@@ -175,6 +189,8 @@ public class SanPhamController {
         model.addAttribute("giaTuLoc", giaTu);
         model.addAttribute("giaDenLoc", giaDen);
         model.addAttribute("kichHoatLoc", kichHoat);
+        model.addAttribute("coQuyenXemGiaVon", phanQuyenAdminInterceptor.coQuyenXemGiaVon(request));
+        model.addAttribute("coQuyenDieuChinhGiaVon", phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request));
 
         return "admin/san-pham/hien-thi";
     }
@@ -198,10 +214,11 @@ public class SanPhamController {
                       @RequestParam(value = "moTaVideoQuangCao", required = false) String moTaVideoQuangCao,
                       Model model,
                       RedirectAttributes redirectAttributes,
-                      @RequestParam(defaultValue = "0") Integer page) {
+                      @RequestParam(defaultValue = "0") Integer page,
+                      HttpServletRequest request) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu sản phẩm chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
-            return hienThi(model, page, null, null, null, null, null, null, null, null);
+            return hienThi(model, page, null, null, null, null, null, null, null, null, request);
         }
 
         SanPham saved = null;
@@ -248,7 +265,7 @@ public class SanPhamController {
                 }
             }
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null, null, null, null, null, null, null);
+            return hienThi(model, page, null, null, null, null, null, null, null, null, request);
         }
     }
 
@@ -258,7 +275,8 @@ public class SanPhamController {
     @GetMapping("/view")
     public String view(Model model,
                        @RequestParam Long id,
-                       RedirectAttributes redirectAttributes) {
+                       RedirectAttributes redirectAttributes,
+                       HttpServletRequest request) {
         try {
             SanPham sp = sanPhamService.layTheoId(id);
             List<HinhAnh> tatCaAnh = sanPhamService.layDanhSachHinhAnhSanPham(id);
@@ -267,12 +285,25 @@ public class SanPhamController {
 
             List<BienTheSanPham> dsBienThe = bienTheSanPhamService.layDanhSachTheoSanPhamId(id);
             VideoSanPham videoSanPham = videoSanPhamService.layTheoSanPhamId(id).orElse(null);
+            boolean coQuyenXemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+            boolean coQuyenDieuChinhGiaVon = phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request);
+            BigDecimal giaVonCaoNhat = null;
+            if (coQuyenXemGiaVon) {
+                giaVonCaoNhat = dsBienThe.stream()
+                        .map(BienTheSanPham::getGiaGoc)
+                        .filter(java.util.Objects::nonNull)
+                        .max(BigDecimal::compareTo)
+                        .orElse(BigDecimal.ZERO);
+            }
             model.addAttribute("sanPham", sp);
             model.addAttribute("videoSanPham", videoSanPham);
             model.addAttribute("anhDaiDien", anhDaiDien);
             model.addAttribute("danhSachAnhPhu", dsAnhPhu);
             model.addAttribute("danhSachHinhAnh", tatCaAnh);
             model.addAttribute("listBienThe", dsBienThe);
+            model.addAttribute("coQuyenXemGiaVon", coQuyenXemGiaVon);
+            model.addAttribute("coQuyenDieuChinhGiaVon", coQuyenDieuChinhGiaVon);
+            model.addAttribute("giaVonCaoNhat", giaVonCaoNhat);
             model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
             model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
             model.addAttribute("listDanhMuc", danhMucService.layTatCa());
@@ -292,17 +323,22 @@ public class SanPhamController {
     @PostMapping("/update")
     public String update(@Valid @ModelAttribute("sanPham") SanPham sanPham,
                          BindingResult result,
+                         @RequestParam(value = "apDungGiaChoBienThe", defaultValue = "false") boolean apDungGiaChoBienThe,
                          Model model,
-                         RedirectAttributes redirectAttributes) {
+                         RedirectAttributes redirectAttributes,
+                         HttpServletRequest request) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật sản phẩm chưa hợp lệ, vui lòng kiểm tra lại!");
-            napDuLieuPhuChoView(model, sanPham.getId());
+            napDuLieuPhuChoView(model, sanPham.getId(), request);
             return "admin/san-pham/view";
         }
 
         try {
-            SanPham updated = sanPhamService.sua(sanPham.getId(), sanPham);
+            SanPham updated = sanPhamService.sua(sanPham.getId(), sanPham, apDungGiaChoBienThe);
             String msg = "Cập nhật sản phẩm [" + updated.getMaSanPham() + " - " + updated.getTenSanPham() + "] thành công!";
+            if (apDungGiaChoBienThe) {
+                msg += " (Đã đồng bộ giá bán cơ bản cho toàn bộ biến thể SKU)";
+            }
             if (updated.getSoComboDaDongTuDong() != null && updated.getSoComboDaDongTuDong() > 0) {
                 msg += " (Đã tự động đóng " + updated.getSoComboDaDongTuDong() + " gói combo chứa sản phẩm này)";
             }
@@ -310,22 +346,36 @@ public class SanPhamController {
             return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            napDuLieuPhuChoView(model, sanPham.getId());
+            napDuLieuPhuChoView(model, sanPham.getId(), request);
             return "admin/san-pham/view";
         }
     }
 
-    private void napDuLieuPhuChoView(Model model, Long sanPhamId) {
+    private void napDuLieuPhuChoView(Model model, Long sanPhamId, HttpServletRequest request) {
         model.addAttribute("listDanhMuc", danhMucService.layTatCa());
         model.addAttribute("listBoSuuTap", boSuuTapRepository.findAll(Sort.by("id").descending()));
         model.addAttribute("listChatLieu", chatLieuRepository.findByKichHoatTrue(Sort.by("tenChatLieu").ascending()));
         model.addAttribute("listFormDang", formDangRepository.findByKichHoatTrue(Sort.by("tenFormDang").ascending()));
+        boolean coQuyenXemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+        boolean coQuyenDieuChinhGiaVon = phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request);
+        model.addAttribute("coQuyenXemGiaVon", coQuyenXemGiaVon);
+        model.addAttribute("coQuyenDieuChinhGiaVon", coQuyenDieuChinhGiaVon);
         if (sanPhamId != null) {
+            List<BienTheSanPham> dsBienThe = bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId);
+            BigDecimal giaVonCaoNhat = null;
+            if (coQuyenXemGiaVon) {
+                giaVonCaoNhat = dsBienThe.stream()
+                        .map(BienTheSanPham::getGiaGoc)
+                        .filter(java.util.Objects::nonNull)
+                        .max(BigDecimal::compareTo)
+                        .orElse(BigDecimal.ZERO);
+            }
+            model.addAttribute("giaVonCaoNhat", giaVonCaoNhat);
             model.addAttribute("videoSanPham", videoSanPhamService.layTheoSanPhamId(sanPhamId).orElse(null));
             model.addAttribute("danhSachHinhAnh", sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId));
             model.addAttribute("anhDaiDien", sanPhamService.layAnhDaiDienSanPham(sanPhamId));
             model.addAttribute("danhSachAnhPhu", sanPhamService.layDanhSachAnhPhuSanPham(sanPhamId));
-            model.addAttribute("listBienThe", bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId));
+            model.addAttribute("listBienThe", dsBienThe);
             model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
             model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
         }
@@ -739,9 +789,12 @@ public class SanPhamController {
      */
     @GetMapping("/api/chi-tiet-day-du")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> apiLayChiTietDayDu(@RequestParam Long sanPhamId) {
+    public ResponseEntity<Map<String, Object>> apiLayChiTietDayDu(@RequestParam Long sanPhamId, HttpServletRequest request) {
         Map<String, Object> resp = new HashMap<>();
         try {
+            boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+            boolean suaGiaVon = phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request);
+
             SanPham sp = sanPhamService.layTheoId(sanPhamId);
             List<HinhAnh> dsAnh = sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId);
             List<BienTheSanPham> dsBienThe = bienTheSanPhamRepository.findByMaSanPhamId(sanPhamId);
@@ -749,13 +802,29 @@ public class SanPhamController {
             Long ton = bienTheSanPhamRepository.tinhTongTonKhoTheoSanPham(sanPhamId);
             Long sapHet = bienTheSanPhamRepository.demBienTheSapHetHangTheoSanPham(sanPhamId, 10);
 
+            List<BienTheSanPham> btKichHoat = dsBienThe.stream()
+                    .filter(b -> Boolean.TRUE.equals(b.getKichHoat()) && b.getGiaBan() != null)
+                    .toList();
+            List<BienTheSanPham> nguonGia = btKichHoat.isEmpty()
+                    ? dsBienThe.stream().filter(b -> b.getGiaBan() != null).toList()
+                    : btKichHoat;
+            BigDecimal giaBanThapNhat = nguonGia.stream()
+                    .map(BienTheSanPham::getGiaBan)
+                    .min(BigDecimal::compareTo)
+                    .orElse(sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
+            BigDecimal giaBanCaoNhat = nguonGia.stream()
+                    .map(BienTheSanPham::getGiaBan)
+                    .max(BigDecimal::compareTo)
+                    .orElse(giaBanThapNhat);
+
             Map<String, Object> spData = new HashMap<>();
             spData.put("id", sp.getId());
             spData.put("maSanPham", sp.getMaSanPham());
             spData.put("tenSanPham", sp.getTenSanPham());
             spData.put("slug", sp.getDuongDanSlug());
             spData.put("giaBan", sp.getGiaCoBan());
-            spData.put("giaGoc", sp.getGiaCoBan());
+            spData.put("giaBanThapNhat", giaBanThapNhat);
+            spData.put("giaBanCaoNhat", giaBanCaoNhat);
             spData.put("kichHoat", sp.getKichHoat());
             spData.put("anhDaiDienUrl", sp.getAnhDaiDienUrl());
             spData.put("huongDanChonSize", sp.getHuongDanChonSize());
@@ -800,9 +869,10 @@ public class SanPhamController {
                 mapBt.put("id", bt.getId());
                 mapBt.put("maSku", bt.getMaSku());
                 mapBt.put("maVachBarcode", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
-                mapBt.put("soLuongTon", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                int tonKho = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                mapBt.put("soLuongTon", tonKho);
                 mapBt.put("giaBan", bt.getGiaBan());
-                mapBt.put("giaGoc", bt.getGiaGoc());
+                mapBt.put("giaGoc", xemGiaVon ? (bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO) : null);
                 mapBt.put("kichHoat", bt.getKichHoat());
                 MauSac ms = mapMau.get(bt.getMaMauSacId());
                 mapBt.put("tenMauSac", ms != null ? ms.getTenMau() : (bt.getTenMauSac() != null ? bt.getTenMauSac() : ""));
@@ -811,12 +881,15 @@ public class SanPhamController {
                 KichThuoc kt = mapSize.get(bt.getMaKichThuocId());
                 mapBt.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : (bt.getTenKichThuoc() != null ? bt.getTenKichThuoc() : ""));
                 mapBt.put("maKichThuocId", bt.getMaKichThuocId());
-                mapBt.put("sapHetHang", bt.getSoLuong() != null && bt.getSoLuong() <= 10);
+                mapBt.put("hetHang", tonKho <= 0);
+                mapBt.put("sapHetHang", tonKho > 0 && tonKho <= 10);
                 mapBt.put("anhDaiDienUrl", bt.getAnhDaiDienUrl() != null ? bt.getAnhDaiDienUrl() : sp.getAnhDaiDienUrl());
                 return mapBt;
             }).toList();
 
             resp.put("success", true);
+            resp.put("coQuyenXemGiaVon", xemGiaVon);
+            resp.put("coQuyenDieuChinhGiaVon", suaGiaVon);
             resp.put("sanPham", spData);
             resp.put("danhSachHinhAnh", dsAnh);
             resp.put("danhSachBienThe", listBtDto);
@@ -851,7 +924,7 @@ public class SanPhamController {
             @RequestParam Long maKichThuocId,
             @RequestParam java.math.BigDecimal giaBan,
             @RequestParam(required = false) java.math.BigDecimal giaGoc,
-            @RequestParam Integer soLuongTon,
+            @RequestParam(required = false, defaultValue = "0") Integer soLuongTon,
             @RequestParam(required = false) String maSku,
             @RequestParam(required = false) String maVachBarcode) {
         Map<String, Object> resp = new HashMap<>();
@@ -910,12 +983,13 @@ public class SanPhamController {
                     .maSku(sku)
                     .maVachBarcode(barcode)
                     .giaBan(giaBan)
-                    .giaGoc(giaGoc != null ? giaGoc : giaBan)
+                    .giaGoc(giaGoc != null ? giaGoc : java.math.BigDecimal.ZERO)
                     .soLuong(soLuongTon)
                     .kichHoat(true)
                     .build();
 
             BienTheSanPham saved = bienTheSanPhamRepository.save(bt);
+            bienTheSanPhamService.dongBoGiaCoBanTuBienThe(sanPhamId);
             resp.put("success", true);
             resp.put("message", "Thêm biến thể [" + saved.getMaSku() + "] thành công!");
             resp.put("bienTheId", saved.getId());
@@ -928,31 +1002,23 @@ public class SanPhamController {
     }
 
     /**
-     * API JSON Cập nhật nhanh biến thể trực tiếp (tồn kho, giá bán, mã vạch).
+     * API JSON Cập nhật nhanh biến thể trực tiếp (chỉ cập nhật giá bán, mã vạch).
+     * Tồn kho và Giá vốn (AVCO) được bảo vệ, chỉ thay đổi qua Phiếu nhập kho / luồng kho.
      */
     @PostMapping("/api/sua-bien-the-truc-tiep")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> apiSuaBienTheTrucTiep(
             @RequestParam Long id,
-            @RequestParam Integer soLuongTon,
+            @RequestParam(required = false) Integer soLuongTon,
             @RequestParam java.math.BigDecimal giaBan,
             @RequestParam(required = false) java.math.BigDecimal giaGoc,
-            @RequestParam(required = false) String maVachBarcode) {
+            @RequestParam(required = false) String maVachBarcode,
+            HttpServletRequest request) {
         Map<String, Object> resp = new HashMap<>();
         try {
             if (giaBan == null || giaBan.compareTo(java.math.BigDecimal.ZERO) < 0) {
                 resp.put("success", false);
                 resp.put("message", "Giá bán biến thể không được nhỏ hơn 0 VNĐ!");
-                return ResponseEntity.badRequest().body(resp);
-            }
-            if (giaGoc != null && giaGoc.compareTo(java.math.BigDecimal.ZERO) < 0) {
-                resp.put("success", false);
-                resp.put("message", "Giá gốc biến thể không được nhỏ hơn 0 VNĐ!");
-                return ResponseEntity.badRequest().body(resp);
-            }
-            if (soLuongTon == null || soLuongTon < 0) {
-                resp.put("success", false);
-                resp.put("message", "Số lượng tồn kho không được nhỏ hơn 0!");
                 return ResponseEntity.badRequest().body(resp);
             }
 
@@ -969,17 +1035,64 @@ public class SanPhamController {
                 bt.setMaVachBarcode(bcMoi);
             }
 
-            bt.setSoLuong(soLuongTon);
             bt.setGiaBan(giaBan);
-            if (giaGoc != null) bt.setGiaGoc(giaGoc);
 
-            bienTheSanPhamRepository.save(bt);
+            BienTheSanPham saved = bienTheSanPhamRepository.save(bt);
+            bienTheSanPhamService.dongBoGiaCoBanTuBienThe(saved.getMaSanPhamId());
+
+            boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+            boolean canhBaoDuoiGiaVon = xemGiaVon
+                    && saved.getGiaGoc() != null
+                    && saved.getGiaGoc().compareTo(BigDecimal.ZERO) > 0
+                    && saved.getGiaBan().compareTo(saved.getGiaGoc()) < 0;
             resp.put("success", true);
-            resp.put("message", "Cập nhật biến thể thành công!");
+            resp.put("canhBaoDuoiGiaVon", canhBaoDuoiGiaVon);
+            if (canhBaoDuoiGiaVon) {
+                resp.put("giaVonHienTai", saved.getGiaGoc());
+            }
+            resp.put("message", canhBaoDuoiGiaVon
+                    ? "Cập nhật biến thể thành công (Lưu ý: Giá bán đang thấp hơn giá vốn bình quân)!"
+                    : "Cập nhật biến thể thành công!");
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", "Lỗi cập nhật: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Điều chỉnh giá vốn thủ công (chỉ dành cho Quản trị viên ADMIN).
+     */
+    @PostMapping("/api/dieu-chinh-gia-von")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDieuChinhGiaVon(
+            @RequestParam Long id,
+            @RequestParam BigDecimal giaVonMoi,
+            @RequestParam(required = false) String lyDo,
+            HttpServletRequest request) {
+        Map<String, Object> resp = new HashMap<>();
+        if (!phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request)) {
+            resp.put("success", false);
+            resp.put("message", "Chỉ Quản trị viên (ADMIN) mới có quyền điều chỉnh giá vốn thủ công!");
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(resp);
+        }
+        try {
+            BienTheSanPham truoc = bienTheSanPhamService.layTheoId(id);
+            BigDecimal giaVonCu = truoc.getGiaGoc() != null ? truoc.getGiaGoc() : BigDecimal.ZERO;
+            BienTheSanPham updated = bienTheSanPhamService.dieuChinhGiaVonThuCong(id, giaVonMoi);
+            XacThucNhanVienResponse actor = phanQuyenAdminInterceptor.layNhanVienDangNhap(request);
+            String nguoiThaoTac = actor != null ? actor.getTenDangNhap() : "ADMIN_SYSTEM";
+            log.info("ADMIN [{}] điều chỉnh giá vốn SKU [{}] (#{}): {} -> {}. Lý do: {}",
+                    nguoiThaoTac, updated.getMaSku(), updated.getId(), giaVonCu, updated.getGiaGoc(),
+                    (lyDo != null && !lyDo.isBlank()) ? lyDo.trim() : "Không ghi chú");
+            resp.put("success", true);
+            resp.put("giaGoc", updated.getGiaGoc());
+            resp.put("message", "Đã điều chỉnh giá vốn SKU [" + updated.getMaSku() + "] thành công!");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi điều chỉnh giá vốn: " + e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
     }
@@ -1021,9 +1134,11 @@ public class SanPhamController {
      */
     @GetMapping({"/api/bien-the-theo-san-pham", "/api/bien-the"})
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> apiLayBienTheTheoSanPham(@RequestParam Long sanPhamId) {
+    public ResponseEntity<Map<String, Object>> apiLayBienTheTheoSanPham(@RequestParam Long sanPhamId, HttpServletRequest request) {
         Map<String, Object> resp = new HashMap<>();
         try {
+            boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+            boolean suaGiaVon = phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request);
             SanPham sp = sanPhamService.layTheoId(sanPhamId);
             List<BienTheSanPham> ds = bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId);
             List<HinhAnh> dsAnhSp = sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId);
@@ -1038,11 +1153,13 @@ public class SanPhamController {
                 m.put("maMauSacId", bt.getMaMauSacId());
                 m.put("tenKichThuoc", bt.getTenKichThuoc());
                 m.put("maKichThuocId", bt.getMaKichThuocId());
-                m.put("soLuongTon", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                int tonKho = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                m.put("soLuongTon", tonKho);
                 m.put("giaBan", bt.getGiaBan());
-                m.put("giaGoc", bt.getGiaGoc());
+                m.put("giaGoc", xemGiaVon ? (bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO) : null);
                 m.put("kichHoat", bt.getKichHoat());
-                m.put("sapHetHang", bt.getSoLuong() != null && bt.getSoLuong() <= 10);
+                m.put("hetHang", tonKho <= 0);
+                m.put("sapHetHang", tonKho > 0 && tonKho <= 10);
                 String anhUrl = bt.getAnhDaiDienUrl();
                 if (anhUrl == null || anhUrl.isBlank()) {
                     anhUrl = sp.getAnhDaiDienUrl();
@@ -1052,9 +1169,12 @@ public class SanPhamController {
             }).toList();
 
             resp.put("success", true);
+            resp.put("coQuyenXemGiaVon", xemGiaVon);
+            resp.put("coQuyenDieuChinhGiaVon", suaGiaVon);
             resp.put("sanPhamId", sp.getId());
             resp.put("maSanPham", sp.getMaSanPham());
             resp.put("tenSanPham", sp.getTenSanPham());
+            resp.put("giaCoBan", sp.getGiaCoBan());
             resp.put("anhDaiDienUrl", sp.getAnhDaiDienUrl());
             resp.put("danhSachBienThe", dtos);
             resp.put("data", dtos);
@@ -1111,7 +1231,7 @@ public class SanPhamController {
             @RequestParam Long maKichThuocId,
             @RequestParam java.math.BigDecimal giaBan,
             @RequestParam(required = false) java.math.BigDecimal giaGoc,
-            @RequestParam(required = false, defaultValue = "50") Integer soLuong,
+            @RequestParam(required = false, defaultValue = "0") Integer soLuong,
             @RequestParam(required = false) Integer soLuongTon,
             @RequestParam(required = false) String maSku,
             @RequestParam(required = false) String maVachBarcode) {
@@ -1123,7 +1243,7 @@ public class SanPhamController {
                 resp.put("message", "Mã sản phẩm không được để trống!");
                 return ResponseEntity.badRequest().body(resp);
             }
-            Integer sl = (soLuongTon != null) ? soLuongTon : (soLuong != null ? soLuong : 50);
+            Integer sl = (soLuongTon != null) ? soLuongTon : (soLuong != null ? soLuong : 0);
 
             BienTheSanPham bt = BienTheSanPham.builder()
                     .maSanPhamId(spId)
@@ -1243,9 +1363,12 @@ public class SanPhamController {
             @RequestParam(required = false) String tonKhoTrangThai,
             @RequestParam(required = false) Boolean kichHoat,
             @RequestParam(defaultValue = "0") int page,
-            @RequestParam(defaultValue = "15") int size) {
+            @RequestParam(defaultValue = "15") int size,
+            HttpServletRequest request) {
         Map<String, Object> resp = new HashMap<>();
         try {
+            boolean xemGiaVon = phanQuyenAdminInterceptor.coQuyenXemGiaVon(request);
+            boolean suaGiaVon = phanQuyenAdminInterceptor.coQuyenDieuChinhGiaVon(request);
             Pageable pageable = PageRequest.of(Math.max(0, page), Math.min(size, 100), Sort.by("id").descending());
             Page<BienTheSanPham> pageData = bienTheSanPhamService.layDanhSachPhanTrang(
                     tuKhoa, sanPhamId, maMauSacId, maKichThuocId, giaTu, giaDen, tonKhoTrangThai, kichHoat, pageable);
@@ -1267,7 +1390,7 @@ public class SanPhamController {
                 int tonKho = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
                 m.put("soLuongTon", tonKho);
                 m.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : java.math.BigDecimal.ZERO);
-                m.put("giaGoc", bt.getGiaGoc() != null ? bt.getGiaGoc() : java.math.BigDecimal.ZERO);
+                m.put("giaGoc", xemGiaVon ? (bt.getGiaGoc() != null ? bt.getGiaGoc() : java.math.BigDecimal.ZERO) : null);
                 m.put("kichHoat", bt.getKichHoat() != null ? bt.getKichHoat() : true);
                 m.put("anhDaiDienUrl", bt.getAnhDaiDienUrl() != null ? bt.getAnhDaiDienUrl() : "");
                 m.put("sapHetHang", tonKho <= 10 && tonKho > 0);
@@ -1276,6 +1399,8 @@ public class SanPhamController {
             }
 
             resp.put("success", true);
+            resp.put("coQuyenXemGiaVon", xemGiaVon);
+            resp.put("coQuyenDieuChinhGiaVon", suaGiaVon);
             resp.put("danhSachBienThe", dtos);
             resp.put("totalElements", pageData.getTotalElements());
             resp.put("totalPages", pageData.getTotalPages());

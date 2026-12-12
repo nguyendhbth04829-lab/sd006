@@ -9,6 +9,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * DTO biểu mẫu Xét duyệt Yêu cầu Đổi/Trả (RMA) dành cho CSKH & Quản trị kho (US25 - Form Validation).
  * - Tiêu chí 2: Đổi trạng thái (Approve / Reject / Hoàn thành).
@@ -48,4 +51,20 @@ public class XetDuyetRmaRequest {
     @Size(max = 1000, message = "Đường dẫn link ảnh bill không được quá 1000 ký tự")
     @Schema(description = "Link URL ảnh biên lai chuyển khoản / hóa đơn xuất đổi (khi gửi lại ảnh bill cho khách qua link)")
     private String hinhAnhBill;
+
+    @Builder.Default
+    @Schema(description = "Kết quả kiểm định QC theo từng dòng ChiTietSanPhamDoiTra (key = id chi tiết đổi trả, value = CON_DUNG_DUOC | PHE_PHAM_HONG)")
+    private Map<Long, String> ketQuaKiemDinhTheoItem = new HashMap<>();
+
+    @Builder.Default
+    @Schema(description = "Ghi chú kiểm định QC riêng cho từng dòng sản phẩm đổi/trả")
+    private Map<Long, String> ghiChuKiemDinhTheoItem = new HashMap<>();
+
+    @Size(max = 100)
+    @Schema(description = "Đơn vị vận chuyển chiều gửi hàng đổi mới cho khách")
+    private String donViVanChuyenGuiDi;
+
+    @Size(max = 100)
+    @Schema(description = "Mã vận đơn chiều gửi hàng đổi mới cho khách")
+    private String maVanDonGuiDi;
 }

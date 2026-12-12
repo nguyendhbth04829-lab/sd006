@@ -18,6 +18,10 @@ public class PosItemDto {
     private Long id;                // ID chi_tiet_hoa_don_cho
     private Long maBienTheId;       // ID biến thể SKU
     private Long maSanPhamId;       // ID sản phẩm gốc
+    private String maSanPham;
+    private String tenDanhMuc;
+    private Long maMauSacId;
+    private Long maKichThuocId;
     private String maSku;
     private String maVachBarcode;
     private String tenSanPham;

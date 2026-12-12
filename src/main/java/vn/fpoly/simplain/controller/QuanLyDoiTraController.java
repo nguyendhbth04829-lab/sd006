@@ -103,11 +103,27 @@ public class QuanLyDoiTraController {
 
             if (!model.containsAttribute("xetDuyetRequest")) {
                 String defaultNextStatus = dsHopLe.isEmpty() ? "" : dsHopLe.get(0);
+                java.util.Map<Long, String> ketQuaTheoItem = new java.util.LinkedHashMap<>();
+                java.util.Map<Long, String> ghiChuTheoItem = new java.util.LinkedHashMap<>();
+                if (rmaDetail.getDanhSachSanPhamDoiTra() != null) {
+                    for (vn.fpoly.simplain.dto.ChiTietSanPhamDoiTraDto sp : rmaDetail.getDanhSachSanPhamDoiTra()) {
+                        if (sp.getId() != null) {
+                            String kqMacDinh = (sp.getKetQuaKiemDinh() != null && !sp.getKetQuaKiemDinh().isBlank())
+                                    ? sp.getKetQuaKiemDinh() : "CON_DUNG_DUOC";
+                            ketQuaTheoItem.put(sp.getId(), kqMacDinh);
+                            if (sp.getGhiChuKiemDinh() != null) {
+                                ghiChuTheoItem.put(sp.getId(), sp.getGhiChuKiemDinh());
+                            }
+                        }
+                    }
+                }
                 XetDuyetRmaRequest formReq = XetDuyetRmaRequest.builder()
                         .trangThaiMoi(defaultNextStatus)
                         .ghiChuAdmin(rmaDetail.getYeuCauDoiTra().getGhiChuAdmin())
                         .ketQuaKiemDinh("CON_DUNG_DUOC")
                         .nhapLaiKho(true)
+                        .ketQuaKiemDinhTheoItem(ketQuaTheoItem)
+                        .ghiChuKiemDinhTheoItem(ghiChuTheoItem)
                         .build();
                 model.addAttribute("xetDuyetRequest", formReq);
             }

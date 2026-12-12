@@ -134,19 +134,24 @@ public class DoiTraKhachHangController {
                     if (!isFlashSale) {
                         tatCaLaFlashSale = false;
                     }
+                    String loaiItemMacDinh = isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG";
                     ChiTietDoiTraItemRequest itemReq = ChiTietDoiTraItemRequest.builder()
                             .selected(false)
                             .chiTietDonHangId(itemDto.getChiTietDonHangId())
                             .soLuongTra(1)
                             .tinhTrangSanPham("")
-                            .loaiYeuCauItem(isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG")
+                            .loaiYeuCauItem(loaiItemMacDinh)
                             .maBienTheMoiId(isFlashSale || itemDto.getDanhSachBienTheDoi().isEmpty()
                                     ? null : itemDto.getDanhSachBienTheDoi().get(0).getId())
                             .build();
                     itemRequests.add(itemReq);
                 }
-                if (tatCaLaFlashSale) {
+                formReq.setNhomLyDo("LOI_SAN_PHAM");
+                formReq.setPhuongThucGuiTra("SHIPPER_LAY_HANG");
+                if (tatCaLaFlashSale && donHangInfo.isCoTheHoanTien()) {
                     formReq.setLoaiDoiTra("TRA_HANG_HOAN_TIEN");
+                } else if (!donHangInfo.isCoTheHoanTien()) {
+                    formReq.setLoaiDoiTra("DOI_HANG");
                 }
                 formReq.setItems(itemRequests);
                 model.addAttribute("taoYeuCauRequest", formReq);
@@ -320,6 +325,32 @@ public class DoiTraKhachHangController {
             redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
             return "redirect:/khach-hang/dang-nhap";
         }
+    }
+
+    /**
+     * Khách hàng tự hủy yêu cầu đổi trả khi phiếu đang ở CHO_XU_LY hoặc DA_TIEP_NHAN.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/doi-tra/{maRma}/huy")
+    public String huyYeuCauDoiTra(@PathVariable("maRma") String maRma,
+                                  @org.springframework.web.bind.annotation.RequestParam(value = "lyDoHuy", required = false) String lyDoHuy,
+                                  HttpServletRequest request,
+                                  RedirectAttributes redirectAttributes) {
+        String token = layTokenTuCookie(request);
+        if (token == null) {
+            return "redirect:/khach-hang/dang-nhap";
+        }
+        try {
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            doiTraService.huyYeuCauDoiTraCuaKhach(maRma, thongTin.getId(), lyDoHuy);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Đã hủy yêu cầu đổi/trả #" + maRma + " thành công. Đơn hàng của bạn đã được mở khóa lại!");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+        } catch (Exception e) {
+            log.error("Lỗi khi khách hủy RMA #{}: {}", maRma, e.getMessage());
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Không thể hủy yêu cầu đổi/trả lúc này: " + e.getMessage());
+        }
+        return "redirect:/khach-hang/doi-tra/" + maRma;
     }
 
     // =========================================================================

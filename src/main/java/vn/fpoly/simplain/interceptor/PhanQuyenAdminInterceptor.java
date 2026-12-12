@@ -306,6 +306,56 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         return null;
     }
 
+    /**
+     * Lấy thông tin nhân viên đang đăng nhập từ request attribute (đã xác thực bởi interceptor) hoặc session.
+     */
+    public XacThucNhanVienResponse layNhanVienDangNhap(HttpServletRequest request) {
+        if (request == null) {
+            return null;
+        }
+        Object attr = request.getAttribute(ATTR_NHAN_VIEN_HIEN_TAI);
+        if (attr instanceof XacThucNhanVienResponse nv) {
+            return nv;
+        }
+        HttpSession session = request.getSession(false);
+        if (session != null) {
+            Object sessObj = session.getAttribute("nhanVienHienTai");
+            if (sessObj instanceof XacThucNhanVienResponse nv) {
+                return nv;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Kiểm tra nhân viên hiện tại có quyền xem Giá vốn (AVCO) hay không.
+     * Chỉ Quản trị viên (ADMIN) hoặc nhân viên có quyền Nhập hàng / Thống kê doanh thu được xem.
+     */
+    public boolean coQuyenXemGiaVon(HttpServletRequest request) {
+        XacThucNhanVienResponse nv = layNhanVienDangNhap(request);
+        if (nv == null) {
+            return !yeuCauDangNhap;
+        }
+        if ("ADMIN".equalsIgnoreCase(nv.getMaVaiTro())) {
+            return true;
+        }
+        Set<String> quyenSet = layTapQuyen(nv);
+        return quyenSet.contains("ALL")
+                || quyenSet.contains(ChucNangHeThong.NHAP_HANG.getMaQuyen())
+                || quyenSet.contains(ChucNangHeThong.THONG_KE_DOANH_THU.getMaQuyen());
+    }
+
+    /**
+     * Kiểm tra nhân viên hiện tại có quyền điều chỉnh Giá vốn thủ công hay không (chỉ ADMIN).
+     */
+    public boolean coQuyenDieuChinhGiaVon(HttpServletRequest request) {
+        XacThucNhanVienResponse nv = layNhanVienDangNhap(request);
+        if (nv == null) {
+            return !yeuCauDangNhap;
+        }
+        return "ADMIN".equalsIgnoreCase(nv.getMaVaiTro()) || layTapQuyen(nv).contains("ALL");
+    }
+
     private Set<String> layTapQuyen(XacThucNhanVienResponse nhanVien) {
         Set<String> set = new HashSet<>();
         if (nhanVien == null) return set;
