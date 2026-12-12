@@ -9,6 +9,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.mail.javamail.JavaMailSender;
 import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.entity.QuenMatKhauOtp;
 import vn.fpoly.simplain.repository.KhachHangRepository;
@@ -30,6 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @DisplayName("Kiểm thử Web MVC Quên mật khẩu & Xác thực Gmail OTP")
 class QuenMatKhauControllerTest {
+
+    /** Không gửi email OTP thật tới các địa chỉ test ngẫu nhiên khi chạy test. */
+    @MockitoBean
+    private JavaMailSender mailSender;
 
     @Autowired
     private MockMvc mockMvc;

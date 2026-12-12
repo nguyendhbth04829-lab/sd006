@@ -559,7 +559,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
     void testChanTraoSanPhamKhacVaTrungDongRma() {
         long ts = System.nanoTime();
         SanPham spDat = sanPhamRepository.save(SanPham.builder()
-                .maDanhMucId(1L)
+                .maDanhMucId(entityManager.createQuery("SELECT MIN(d.id) FROM DanhMuc d", Long.class).getSingleResult())
                 .maSanPham("SP-DAT-RMA-" + ts).tenSanPham("Áo Khoác Đắt Tiền").duongDanSlug("ao-khoac-dat-rma-" + ts)
                 .chatLieu("Da thật").formDang("Regular Fit").moTaChiTiet("Mô tả chi tiết áo khoác đắt tiền test chống tráo RMA")
                 .giaCoBan(new BigDecimal("1500000")).kichHoat(true).build());
@@ -588,7 +588,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .items(List.of(dupItem, dupItem)).build();
         IllegalArgumentException exDup = assertThrows(IllegalArgumentException.class,
                 () -> doiTraService.taoYeuCauDoiTra(reqDup, khachHang.getId(), null));
-        assertTrue(exDup.getMessage().contains("trùng lặp"));
+        assertTrue(exDup.getMessage().contains("một lần"), exDup.getMessage());
     }
 
     @Test

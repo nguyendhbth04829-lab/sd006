@@ -40,6 +40,9 @@ class CuaHangControllerTest {
     private MockMvc mockMvc;
 
     @Autowired
+    private vn.fpoly.simplain.repository.BoSuuTapRepository boSuuTapRepository;
+
+    @Autowired
     private SanPhamRepository sanPhamRepository;
 
     @Autowired
@@ -358,11 +361,22 @@ class CuaHangControllerTest {
     @Test
     @DisplayName("6. Test xem chi tiết bộ sưu tập")
     void testXemChiTietBoSuuTap() throws Exception {
-        mockMvc.perform(get("/bo-suu-tap/de-men"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/bo-suu-tap-chi-tiet"))
-                .andExpect(model().attributeExists("boSuuTap"))
-                .andExpect(model().attributeExists("danhSachSanPham"));
+        // Tự tạo bộ sưu tập riêng cho test, không phụ thuộc slug có sẵn trong CSDL
+        String slug = "bst-test-chi-tiet-" + System.nanoTime();
+        BoSuuTap bst = boSuuTapRepository.save(BoSuuTap.builder()
+                .tenBoSuuTap("Bộ Sưu Tập Test Chi Tiết")
+                .duongDanSlug(slug)
+                .kichHoat(true)
+                .build());
+        try {
+            mockMvc.perform(get("/bo-suu-tap/" + slug))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("khach-hang/bo-suu-tap-chi-tiet"))
+                    .andExpect(model().attributeExists("boSuuTap"))
+                    .andExpect(model().attributeExists("danhSachSanPham"));
+        } finally {
+            boSuuTapRepository.deleteById(bst.getId());
+        }
     }
 
     @Test

@@ -32,6 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @DisplayName("Hồi quy Nhóm 9: Bảo mật, Đăng nhập & Phân quyền")
 class BaoMatDangNhapPhanQuyenRegressionTest {
 
+    /** Không gửi email OTP thật tới các địa chỉ test khi chạy test. */
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private org.springframework.mail.javamail.JavaMailSender mailSender;
+
     @Autowired
     private MockMvc mockMvc;
 

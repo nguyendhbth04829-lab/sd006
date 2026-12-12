@@ -163,36 +163,9 @@ public class DanhMucDataConfig implements CommandLineRunner {
             }
         }
 
-        if (coCot("san_pham", "ma_danh_muc_id")) {
-            dongBoSanPhamTuSlugCu();
-        }
-    }
-
-    private void dongBoSanPhamTuSlugCu() {
-        List<String[]> quyTacChuyen = List.of(
-                new String[]{"ao-nam", "'ao', 'ao-polo', 'ao-thun', 'ao-so-mi', 'ao-polo-nam', 'ao-thun-nam'"},
-                new String[]{"quan-nam", "'quan', 'quan-jean', 'quan-kaki', 'quan-tay', 'quan-short', 'quan-short-nam'"},
-                new String[]{"ao-khoac-nam", "'ao-khoac'"},
-                new String[]{"ao-nu", "'ao-kieu'"},
-                new String[]{"vay-nu", "'chan-vay', 'vay'"},
-                new String[]{"dam-nu", "'dam'"},
-                new String[]{"vi", "'vi-bop'"},
-                new String[]{"mu", "'mu-non'"},
-                new String[]{"kinh", "'kinh-mat'"},
-                new String[]{"trang-suc", "'vong-tay', 'day-chuyen', 'nhan'"}
-        );
-        try {
-            for (String[] rule : quyTacChuyen) {
-                Long dichId = layIdDanhMucTheoSlug(rule[0]);
-                if (dichId != null) {
-                    jdbcTemplate.update(
-                            "UPDATE [san_pham] SET [ma_danh_muc_id] = ? WHERE [ma_danh_muc_id] IN (SELECT [id] FROM [danh_muc] WHERE [duong_dan_slug] IN (" + rule[1] + "))",
-                            dichId);
-                }
-            }
-        } catch (Exception ex) {
-            log.warn("Không đồng bộ được sản phẩm sang danh mục mới: {}", ex.getMessage());
-        }
+        // Không chuyển sản phẩm sang cây 5 Cha - 19 Con nữa: cây chuẩn hiện tại là 8 Cha - 32 Con
+        // (CatalogAndCarrierDataConfig), các danh mục cũ đã bị ẩn. Trước đây bước này dồn sản phẩm
+        // vào danh mục cũ đang ẩn (vd. mọi loại quần vào "quan-nam"), làm sản phẩm biến mất khỏi cửa hàng.
     }
 
     private Long layIdDanhMucTheoSlug(String slug) {
