@@ -612,7 +612,7 @@
     <!-- Thanh tab con -->
     <nav th:if="${menuActive == 'dashboard' or menuActive == 'thong-ke-doanh-thu'}" class="sp-subtabs lg:pl-64" aria-label="Mục con">
         <div class="px-4 sm:px-6 flex gap-6 overflow-x-auto">
-            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')}" href="/admin/dashboard" th:attr="aria-current=${menuActive == 'dashboard' ? 'page' : null}" th:classappend="${menuActive == 'dashboard'} ? 'is-active' : ''" class="sp-subtab">Dashboard Tổng quan</a>
+            <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DASHBOARD')}" href="/admin/dashboard" th:attr="aria-current=${menuActive == 'dashboard' ? 'page' : null}" th:classappend="${menuActive == 'dashboard'} ? 'is-active' : ''" class="sp-subtab">Tổng quan</a>
             <a th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('THONG_KE_DOANH_THU')}" href="/admin/thong-ke-doanh-thu" th:attr="aria-current=${menuActive == 'thong-ke-doanh-thu' ? 'page' : null}" th:classappend="${menuActive == 'thong-ke-doanh-thu'} ? 'is-active' : ''" class="sp-subtab">Thống kê doanh thu</a>
         </div>
     </nav>

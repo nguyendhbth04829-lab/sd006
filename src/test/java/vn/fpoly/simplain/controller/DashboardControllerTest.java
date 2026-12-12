@@ -114,7 +114,7 @@ class DashboardControllerTest {
     }
 
     @Test
-    @DisplayName("US05 - Tiêu chí 1: Hiển thị Dashboard với đầy đủ thống kê Tổng người dùng, Đơn hàng hôm nay, Doanh thu trong ngày và 3 Biểu đồ")
+    @DisplayName("US05 - Tiêu chí 1: Hiển thị Tổng quan: việc cần xử lý, chỉ số trong kỳ và biểu đồ doanh thu")
     void hienThiDashboard_ThongKeDayDuVaChinhXac() throws Exception {
         long expectedKhachHang = khachHangRepository.count();
         long expectedNhanVien = nhanVienRepository.count();
@@ -125,10 +125,9 @@ class DashboardControllerTest {
                 .andExpect(view().name("admin/dashboard"))
                 .andExpect(model().attributeExists("thongKe", "tongSoLuongNguoiDung", "soDonHangHomNay", "doanhThuTrongNgay"))
                 .andExpect(model().attribute("tongSoLuongNguoiDung", expectedTongNguoiDung))
-                .andExpect(content().string(containsString("Biểu đồ Tổng quan SIMPLAIN STORE")))
+                .andExpect(content().string(containsString("Cần xử lý")))
+                .andExpect(content().string(containsString("Đơn chờ xác nhận")))
                 .andExpect(content().string(containsString("bieuDoDoanhThuVaDonHang")))
-                .andExpect(content().string(containsString("bieuDoTrangThaiDonHang")))
-                .andExpect(content().string(containsString("bieuDoCoCauNguoiDung")))
                 .andExpect(content().string(not(containsString("Tạo đơn kiểm thử"))))
                 .andReturn();
 
@@ -152,6 +151,17 @@ class DashboardControllerTest {
         assertEquals(5, thongKe.getDuLieuSoDonTheoTrangThai().size());
         assertEquals(4, thongKe.getNhanCoCauNguoiDung().size());
         assertEquals(4, thongKe.getDuLieuCoCauNguoiDung().size());
+    }
+
+    @Test
+    @DisplayName("Thống kê doanh thu là trang riêng (không còn chuyển về Tổng quan) và lọc theo kênh")
+    void hienThiThongKeDoanhThu_TrangRieng() throws Exception {
+        mockMvc.perform(get("/admin/thong-ke-doanh-thu").param("kyThongKe", "7_NGAY").param("kenhBan", "POS").cookie(adminCookie))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/thong-ke-doanh-thu/index"))
+                .andExpect(model().attributeExists("baoCao"))
+                .andExpect(content().string(containsString("Bảng kê theo ngày")))
+                .andExpect(content().string(containsString("bieuDoPhuongThucThanhToan")));
     }
 
     @Test

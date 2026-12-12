@@ -30,27 +30,28 @@ public class ThongKeDoanhThuController {
     private final ThongKeDoanhThuService thongKeDoanhThuService;
 
     /**
-     * Màn hình Báo cáo Thống kê Doanh thu được hợp nhất hoàn toàn vào Dashboard CMS.
-     * Tự động điều hướng và đồng bộ các tham số bộ lọc sang /admin/dashboard.
+     * Màn hình Thống kê doanh thu: lọc theo kỳ, kênh bán, khoảng ngày; giá vốn, lợi nhuận gộp,
+     * cơ cấu thanh toán và bảng kê theo ngày. Trang Tổng quan chỉ giữ phần vận hành hằng ngày.
      */
     @GetMapping({"", "/", "/index"})
     public String hienThiBaoCao(
-            @RequestParam(name = "kyThongKe", required = false, defaultValue = "7_NGAY") String kyThongKe,
+            @RequestParam(name = "kyThongKe", required = false, defaultValue = "30_NGAY") String kyThongKe,
             @RequestParam(name = "tuNgay", required = false) String tuNgay,
             @RequestParam(name = "denNgay", required = false) String denNgay,
-            @RequestParam(name = "kenhBan", required = false, defaultValue = "ALL") String kenhBan) {
+            @RequestParam(name = "kenhBan", required = false, defaultValue = "ALL") String kenhBan,
+            Model model) {
 
-        StringBuilder url = new StringBuilder("redirect:/admin/dashboard?kyThongKe=").append(kyThongKe);
-        if (tuNgay != null && !tuNgay.isBlank()) {
-            url.append("&tuNgay=").append(tuNgay.trim());
+        BaoCaoDoanhThuResponse baoCao;
+        try {
+            baoCao = thongKeDoanhThuService.taoBaoCaoDoanhThu(kyThongKe, tuNgay, denNgay, kenhBan);
+        } catch (IllegalArgumentException e) {
+            model.addAttribute("thongBaoLoiBoLoc", e.getMessage());
+            baoCao = thongKeDoanhThuService.taoBaoCaoDoanhThu("30_NGAY", null, null, kenhBan);
         }
-        if (denNgay != null && !denNgay.isBlank()) {
-            url.append("&denNgay=").append(denNgay.trim());
-        }
-        if (kenhBan != null && !kenhBan.isBlank()) {
-            url.append("&kenhBan=").append(kenhBan.trim());
-        }
-        return url.toString();
+
+        model.addAttribute("baoCao", baoCao);
+        model.addAttribute("menuActive", "thong-ke-doanh-thu");
+        return "admin/thong-ke-doanh-thu/index";
     }
 
     /**
