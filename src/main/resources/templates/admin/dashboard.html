@@ -44,7 +44,7 @@
     <main class="lg:pl-64 flex-grow min-w-0 w-full p-4 sm:p-6 lg:p-7 space-y-6">
 
         <!-- Thông báo Trạng thái / Cảnh báo -->
-        <div th:if="${thongBaoThanhCongDashboard}" class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+        <div th:if="${thongBaoThanhCongDashboard}" th:data-thong-bao-giua="${thongBaoThanhCongDashboard}" data-loai-thong-bao="success" class="no-print bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
             <div class="flex items-center gap-2.5">
                 <i class="fa-solid fa-circle-check text-emerald-600"></i>
                 <span th:text="${thongBaoThanhCongDashboard}">Thao tác thành công!</span>
@@ -60,7 +60,7 @@
             <a href="/admin/dashboard" class="text-xs font-semibold underline hover:text-rose-900">Đặt lại</a>
         </div>
 
-        <div th:if="${thongBaoLoiDashboard}" class="no-print bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
+        <div th:if="${thongBaoLoiDashboard}" th:data-thong-bao-giua="${thongBaoLoiDashboard}" data-loai-thong-bao="error" class="no-print bg-rose-50 border border-rose-200 text-rose-700 px-4 py-3 rounded flex items-center justify-between text-xs sm:text-sm font-semibold">
             <div class="flex items-center gap-2.5">
                 <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
                 <span th:text="${thongBaoLoiDashboard}">Dữ liệu đơn hàng chưa hợp lệ!</span>

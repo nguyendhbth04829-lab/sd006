@@ -57,7 +57,7 @@
         </nav>
 
         <!-- Thông báo nếu vừa đổi cổng hoặc có lỗi -->
-        <div th:if="${thongBaoLoi}" class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2.5">
+        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="p-4 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-sm flex items-center gap-2.5">
             <i class="fa-solid fa-circle-exclamation text-rose-600"></i>
             <span th:text="${thongBaoLoi}">Thông báo</span>
         </div>
@@ -433,6 +433,7 @@
         }
         /*]]>*/
     </script>
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

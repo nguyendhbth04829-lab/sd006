@@ -24,4 +24,7 @@ public interface LichSuTrangThaiDonHangRepository extends JpaRepository<LichSuTr
            "WHERE ls.donHang.id = :donHangId " +
            "ORDER BY ls.ngayChuyen ASC, ls.id ASC")
     List<LichSuTrangThaiDonHang> layLichSuTheoDonHangIdAsc(@Param("donHangId") Long donHangId);
+
+    /** Đơn có dòng lịch sử chứa ghi chú này không (dùng để nhận biết đơn online chưa trừ kho, không cần thêm cột). */
+    boolean existsByDonHang_IdAndGhiChuContaining(Long donHangId, String ghiChu);
 }

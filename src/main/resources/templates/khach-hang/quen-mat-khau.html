@@ -43,13 +43,13 @@
                 </div>
 
                 <!-- Alert Thông báo Lỗi -->
-                <div th:if="${thongBaoLoi}" class="mb-5 p-3 rounded bg-red-50 border border-red-200 flex items-start text-red-700 text-sm">
+                <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="mb-5 p-3 rounded bg-red-50 border border-red-200 flex items-start text-red-700 text-sm">
                     <i class="fa-solid fa-circle-exclamation text-sm mr-2 mt-0.5 flex-shrink-0"></i>
                     <span th:text="${thongBaoLoi}"></span>
                 </div>
 
                 <!-- Alert Thông báo Thành công -->
-                <div th:if="${thongBaoThanhCong}" class="mb-5 p-3 rounded bg-neutral-100 border border-neutral-200 flex items-start text-neutral-800 text-sm">
+                <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="mb-5 p-3 rounded bg-neutral-100 border border-neutral-200 flex items-start text-neutral-800 text-sm">
                     <i class="fa-solid fa-circle-check text-sm mr-2 mt-0.5 flex-shrink-0"></i>
                     <span th:text="${thongBaoThanhCong}"></span>
                 </div>
@@ -191,6 +191,7 @@
         }
     </script>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

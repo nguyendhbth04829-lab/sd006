@@ -68,6 +68,7 @@ public class DonHangService {
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
     private final PhiVanChuyenService phiVanChuyenService;
     private final HoanKhuyenMaiService hoanKhuyenMaiService;
+    private final TonKhoDonHangService tonKhoDonHangService;
 
     /**
      * Tính toán chi phí đơn hàng động: Tổng = Hàng - Voucher - Điểm + Ship (US19 - Tiêu chí 1 & US27).
@@ -947,6 +948,9 @@ public class DonHangService {
         TrangThaiDonHang ttHuy = trangThaiDonHangRepository.findByMaTrangThai("DA_HUY")
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy trạng thái [DA_HUY]!"));
 
+        // Đơn còn chờ xác nhận theo cách mới chưa trừ kho: hủy thì không hoàn kho (xét TRƯỚC khi đổi trạng thái)
+        boolean chuaTruKho = tonKhoDonHangService != null && tonKhoDonHangService.chuaTruKho(dh);
+
         dh.setTrangThaiDonHang(ttHuy);
 
         // Lưu thông tin hoàn tiền chỉ khi khách THỰC SỰ đã trả tiền (cổng thanh toán báo thành công
@@ -972,7 +976,7 @@ public class DonHangService {
         // 1. Hoàn trả tồn kho thật nguyên tử (Atomic inventory restock, gồm cả sản phẩm lẻ và toàn bộ thành phần gói Combo) & suất Flash Sale nếu có
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dhSaved.getId());
         for (ChiTietDonHang item : items) {
-            if (item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
+            if (!chuaTruKho && item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                 bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                 log.info("US23: Đã hoàn trả {} cái vào tồn kho cho biến thể #{}", item.getSoLuong(), item.getMaBienTheId());
             }

@@ -33,7 +33,7 @@
         </div>
 
         <!-- Alert Notifications -->
-        <div th:if="${thongBaoThanhCong}" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
             <div class="flex items-center space-x-3 text-xs">
                 <span class="font-bold" th:text="${thongBaoThanhCong}">Thao tác thành công!</span>
             </div>
@@ -42,7 +42,7 @@
             </button>
         </div>
 
-        <div th:if="${loiHuyDon}" class="p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
+        <div th:if="${loiHuyDon}" th:data-thong-bao-giua="${loiHuyDon}" data-loai-thong-bao="error" class="p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
             <div class="flex items-center space-x-3 text-xs">
                 <div>
                     <h4 class="font-semibold">Không thể hủy đơn hàng!</h4>
@@ -996,23 +996,8 @@
         }
 
         function hienToast(msg, type = 'success') {
-            const toast = document.getElementById('posToast');
-            const toastMsg = document.getElementById('posToastMsg');
-            const toastIcon = document.getElementById('posToastIcon');
-            if (!toast) return;
-
-            toastMsg.innerText = msg;
-            toast.className = 'fixed bottom-6 right-6 z-50 px-5 py-3.5 rounded-2xl shadow-xl text-white font-bold text-xs flex items-center gap-2.5 transition-all ';
-            if (type === 'success') {
-                toast.className += 'bg-slate-900 border border-slate-700';
-                toastIcon.className = 'fa-solid fa-circle-check text-emerald-400 text-base';
-            } else {
-                toast.className += 'bg-rose-600 border border-rose-700';
-                toastIcon.className = 'fa-solid fa-circle-exclamation text-white text-base';
-            }
-
-            toast.classList.remove('hidden');
-            setTimeout(() => toast.classList.add('hidden'), 3000);
+            // Dùng chung thông báo giữa màn hình (simplain-toast.js)
+            if (typeof window.showToast === 'function') window.showToast(msg, type);
         }
 
         function moModalHuyDon() {
@@ -1111,6 +1096,7 @@
     </script>
 
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

@@ -86,7 +86,7 @@
         </div>
 
         <!-- Thông báo lỗi (nếu có) -->
-        <div th:if="${thongBaoLoi}" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-3">
+        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="mb-6 p-4 bg-rose-50 border border-rose-200 text-rose-700 text-sm flex items-center gap-3">
             <i class="fa-solid fa-circle-exclamation flex-shrink-0"></i>
             <span class="font-medium" th:text="${thongBaoLoi}">Đã xảy ra lỗi trong quá trình đặt hàng!</span>
         </div>
@@ -1292,6 +1292,7 @@
         </div>
     </div>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

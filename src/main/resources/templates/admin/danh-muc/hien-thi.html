@@ -36,7 +36,7 @@
     <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
 
         <!-- Thông báo Thành công / Lỗi -->
-        <div th:if="${thongBaoThanhCong}" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded flex items-center justify-between">
+        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-3.5 rounded flex items-center justify-between">
             <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                 <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
                 <span th:text="${thongBaoThanhCong}">Thành công!</span>
@@ -44,7 +44,7 @@
             <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
         </div>
 
-        <div th:if="${thongBaoLoi}" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
+        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-3.5 rounded flex items-center justify-between">
             <div class="flex items-center gap-2.5 text-xs sm:text-sm font-semibold">
                 <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
                 <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>

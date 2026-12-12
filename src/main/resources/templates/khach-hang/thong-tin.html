@@ -32,7 +32,7 @@
     <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8">
 
         <!-- Thông báo Toast / Alert -->
-        <div th:if="${thongBaoThanhCong}" class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
+        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="mb-6 p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div>
                     <h4 class="text-sm font-semibold">Đã lưu</h4>
@@ -44,7 +44,7 @@
             </button>
         </div>
 
-        <div th:if="${loiCapNhat}" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
+        <div th:if="${loiCapNhat}" th:data-thong-bao-giua="${loiCapNhat}" data-loai-thong-bao="error" class="mb-6 p-4 bg-red-50 border border-red-200 text-red-800 flex items-center justify-between">
             <div class="flex items-center space-x-3">
                 <div>
                     <h4 class="text-sm font-semibold">Không cập nhật được hồ sơ</h4>
@@ -958,6 +958,7 @@
         /*]]>*/
     </script>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

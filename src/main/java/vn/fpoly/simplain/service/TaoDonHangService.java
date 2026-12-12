@@ -89,25 +89,18 @@ public class TaoDonHangService {
             }
         }
 
-        // 4. Tiêu chí 2: Giảm so_luong trong kho thật nguyên tử (Atomic decrement)
+        // 4. Đơn online KHÔNG trừ kho lúc đặt: kho chỉ bị trừ khi nhân viên xác nhận đơn
+        //    (TonKhoDonHangService.truKhoKhiXacNhan). Ở đây chỉ kiểm tra đủ hàng và ghi nhận số tồn hiện tại.
         List<CapNhatTonKhoDto> danhSachTonKhoCapNhat = new ArrayList<>();
         int tongSoLuongSanPham = 0;
 
         for (ChiTietDonHangItemRequest item : request.getDanhSachChiTiet()) {
-            int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
-            if (rowsUpdated != 1) {
-                // Nếu không cập nhật được (do xung đột đa luồng hoặc hết hàng ngay thời điểm trừ)
-                BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
-                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
-            }
-
-            // Đọc lại số lượng tồn kho mới sau khi trừ thành công
-            BienTheSanPham btSauTru = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
+            BienTheSanPham btHienTai = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
             danhSachTonKhoCapNhat.add(CapNhatTonKhoDto.builder()
-                    .maBienTheId(btSauTru.getId())
-                    .maSku(btSauTru.getMaSku())
-                    .soLuongDaTru(item.getSoLuong())
-                    .soLuongConLai(btSauTru.getSoLuong())
+                    .maBienTheId(btHienTai.getId())
+                    .maSku(btHienTai.getMaSku())
+                    .soLuongDaTru(0)
+                    .soLuongConLai(btHienTai.getSoLuong())
                     .build());
 
             tongSoLuongSanPham += item.getSoLuong();
@@ -180,20 +173,22 @@ public class TaoDonHangService {
                     .donHang(donHangSaved)
                     .trangThaiMoi(trangThai)
                     .nguoiThucHien(null)
-                    .ghiChu("Khởi tạo đơn hàng từ Checkout Storefront")
+                    .ghiChu("Khởi tạo đơn hàng từ Checkout Storefront ("
+                            + TonKhoDonHangService.GHI_CHU_CHUA_TRU_KHO + ")")
                     .ngayChuyen(donHangSaved.getNgayTao() != null ? donHangSaved.getNgayTao() : LocalDateTime.now())
                     .build();
             lichSuTrangThaiDonHangRepository.save(logKhoiTao);
         } catch (Exception ex) {
-            log.warn("Không thể ghi log lịch sử đơn hàng #{}: {}", donHangSaved.getMaDonHang(), ex.getMessage());
+            // Dòng lịch sử này đánh dấu "chưa trừ kho": không ghi được thì phải hủy tạo đơn để kho không bị lệch
+            throw new IllegalStateException("Không thể ghi lịch sử khởi tạo đơn hàng, vui lòng thử lại!", ex);
         }
 
-        log.info("US21: Tạo mới thành công đơn hàng #{}, Tổng tiền: {}đ, Đã trừ kho cho {} mặt hàng",
+        log.info("US21: Tạo mới thành công đơn hàng #{}, Tổng tiền: {}đ, {} mặt hàng chờ xác nhận mới trừ kho",
                 donHangSaved.getMaDonHang(), donHangSaved.getTongThanhToan(), danhSachTonKhoCapNhat.size());
 
         return TaoDonHangResponse.builder()
                 .success(true)
-                .message("Tạo mới đơn hàng và trừ tồn kho thành công!")
+                .message("Tạo mới đơn hàng thành công! Tồn kho sẽ được trừ khi nhân viên xác nhận đơn.")
                 .donHangId(donHangSaved.getId())
                 .maDonHang(donHangSaved.getMaDonHang())
                 .tongThanhToan(donHangSaved.getTongThanhToan())

@@ -51,6 +51,7 @@ public class QuanLyVanDonService {
     private final FlashSaleService flashSaleService;
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final HoanKhuyenMaiService hoanKhuyenMaiService;
+    private final TonKhoDonHangService tonKhoDonHangService;
 
     /**
      * Cập nhật trạng thái đơn hàng và mã vận đơn (US22 - Tiêu chí 1 & 2).
@@ -115,6 +116,16 @@ public class QuanLyVanDonService {
         // 2. Validate quy trình chuyển đổi trạng thái (đơn tại quầy chỉ có Giao hàng -> Đã nhận;
         //    đơn online trả trước phải được xác nhận thanh toán rồi mới được xác nhận đơn)
         kiemTraChuyenDoiTrangThaiHopLe(donHang, oldMaTrangThai, maTrangThaiMoi);
+
+        // 2.1. Đơn online chỉ trừ kho khi nhân viên xác nhận đơn (rời Chờ xác nhận, không phải hủy).
+        //      Đơn còn chờ xác nhận mà bị hủy thì chưa trừ kho nên cũng không hoàn kho.
+        boolean chuaTruKhoTruocDo = tonKhoDonHangService != null && tonKhoDonHangService.chuaTruKho(donHang);
+        if (chuaTruKhoTruocDo
+                && !"CHO_XAC_NHAN".equalsIgnoreCase(maTrangThaiMoi)
+                && !"DA_HUY".equalsIgnoreCase(maTrangThaiMoi)) {
+            tonKhoDonHangService.truKhoKhiXacNhan(donHang, true);
+            chuaTruKhoTruocDo = false;
+        }
 
         // 2. Cập nhật Mã Vận Đơn (nếu có truyền vào, không bắt buộc, không tự sinh mã bên thứ 3)
         if (req.getMaVanDon() != null && !req.getMaVanDon().isBlank()) {
@@ -309,7 +320,7 @@ public class QuanLyVanDonService {
             // Hoàn kho cho TẤT CẢ sản phẩm BINH_THUONG (gồm sản phẩm lẻ & toàn bộ thành phần gói Combo, không hoàn cho sản phẩm MAT_HANG)
             boolean huyDoThatLac = Boolean.TRUE.equals(req.getHangBiThatLac());
             for (ChiTietDonHang item : allItems) {
-                if (!huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
+                if (!huyDoThatLac && !chuaTruKhoTruocDo && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
                         item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                     bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                     log.info("US22 -> US21: Đã hoàn trả {} sản phẩm SKU: {} vào kho do hủy/giao thất bại đơn #{}",

@@ -350,35 +350,8 @@
         /*<![CDATA[*/
 
         function hienThiToast(message, type = 'success') {
-            const container = document.getElementById('toastContainer');
-            if (!container) return;
-
-            const toast = document.createElement('div');
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl shadow-xl text-xs font-bold transition-all duration-300 transform translate-y-3 opacity-0 flex items-center gap-2.5 max-w-sm border ${
-                type === 'success' 
-                    ? 'bg-emerald-900/90 text-white border-emerald-500/50 backdrop-blur-md' 
-                    : (type === 'warning'
-                        ? 'bg-amber-900/90 text-white border-amber-500/50 backdrop-blur-md'
-                        : 'bg-rose-900/90 text-white border-rose-500/50 backdrop-blur-md')
-            }`;
-
-            const iconClass = type === 'success' 
-                ? 'fa-solid fa-circle-check text-emerald-400 text-sm' 
-                : (type === 'warning'
-                    ? 'fa-solid fa-triangle-exclamation text-amber-400 text-sm'
-                    : 'fa-solid fa-circle-xmark text-rose-400 text-sm');
-
-            toast.innerHTML = `<i class="${iconClass}"></i><span>${message}</span>`;
-            container.appendChild(toast);
-
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-3', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', 'translate-y-3');
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            // Dùng chung thông báo giữa màn hình (simplain-toast.js)
+            if (typeof window.showToast === 'function') window.showToast(message, type);
         }
 
         // Sao chép mã code vào Clipboard
@@ -650,6 +623,7 @@
         /*]]>*/
     </script>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
 </body>
 </html>

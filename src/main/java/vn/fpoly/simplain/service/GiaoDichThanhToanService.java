@@ -48,6 +48,7 @@ public class GiaoDichThanhToanService {
     private final ZaloPayService zaloPayService;
     private final ShopeePayService shopeePayService;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
+    private final TonKhoDonHangService tonKhoDonHangService;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -398,7 +399,10 @@ public class GiaoDichThanhToanService {
             TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                     .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
             if (ttDangXuLy != null) {
-                donHang.setTrangThaiDonHang(ttDangXuLy);
+                // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+                if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                    donHang.setTrangThaiDonHang(ttDangXuLy);
+                }
                 donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
                 donHang.setNgayThanhToan(LocalDateTime.now());
                 donHangRepository.save(donHang);
@@ -532,7 +536,10 @@ public class GiaoDichThanhToanService {
             TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                     .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
             if (ttDangXuLy != null) {
-                donHang.setTrangThaiDonHang(ttDangXuLy);
+                // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+                if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                    donHang.setTrangThaiDonHang(ttDangXuLy);
+                }
                 donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
                 donHang.setNgayThanhToan(LocalDateTime.now());
                 donHangRepository.save(donHang);
@@ -636,7 +643,10 @@ public class GiaoDichThanhToanService {
             TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                     .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
             if (ttDangXuLy != null) {
-                donHang.setTrangThaiDonHang(ttDangXuLy);
+                // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+                if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                    donHang.setTrangThaiDonHang(ttDangXuLy);
+                }
                 donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
                 donHang.setNgayThanhToan(LocalDateTime.now());
                 donHangRepository.save(donHang);
@@ -757,7 +767,10 @@ public class GiaoDichThanhToanService {
             TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                     .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
             if (ttDangXuLy != null) {
-                donHang.setTrangThaiDonHang(ttDangXuLy);
+                // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+                if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                    donHang.setTrangThaiDonHang(ttDangXuLy);
+                }
                 donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
                 donHang.setNgayThanhToan(LocalDateTime.now());
                 donHangRepository.save(donHang);
@@ -846,7 +859,10 @@ public class GiaoDichThanhToanService {
         TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
         if (ttDangXuLy != null) {
-            donHang.setTrangThaiDonHang(ttDangXuLy);
+            // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+            if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                donHang.setTrangThaiDonHang(ttDangXuLy);
+            }
             donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
             donHang.setNgayThanhToan(LocalDateTime.now());
             donHangRepository.save(donHang);
@@ -1080,7 +1096,10 @@ public class GiaoDichThanhToanService {
         TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
         if (ttDangXuLy != null) {
-            donHang.setTrangThaiDonHang(ttDangXuLy);
+            // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+            if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                donHang.setTrangThaiDonHang(ttDangXuLy);
+            }
             donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
             donHang.setNgayThanhToan(LocalDateTime.now());
             donHangRepository.save(donHang);
@@ -1231,7 +1250,10 @@ public class GiaoDichThanhToanService {
             TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                     .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
             if (ttDangXuLy != null) {
-                donHang.setTrangThaiDonHang(ttDangXuLy);
+                // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+                if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                    donHang.setTrangThaiDonHang(ttDangXuLy);
+                }
                 donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
                 donHang.setNgayThanhToan(LocalDateTime.now());
                 donHangRepository.save(donHang);
@@ -1280,7 +1302,10 @@ public class GiaoDichThanhToanService {
         TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(2L).orElse(null));
         if (ttDangXuLy != null) {
-            donHang.setTrangThaiDonHang(ttDangXuLy);
+            // Thanh toán xong tự xác nhận đơn: trừ kho lúc này; thiếu hàng thì giữ Chờ xác nhận để nhân viên xử lý
+            if (tonKhoDonHangService == null || tonKhoDonHangService.truKhoKhiXacNhan(donHang, false)) {
+                donHang.setTrangThaiDonHang(ttDangXuLy);
+            }
             donHang.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
             donHang.setNgayThanhToan(LocalDateTime.now());
             donHangRepository.save(donHang);

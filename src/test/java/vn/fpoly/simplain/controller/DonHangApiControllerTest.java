@@ -101,7 +101,7 @@ class DonHangApiControllerTest {
     }
 
     @Test
-    @DisplayName("TC1: API nhận Data từ Dev 4 tạo đơn hàng thành công, trừ kho thật và lưu chi tiết đơn hàng")
+    @DisplayName("TC1: Tạo đơn online chưa trừ kho; nhân viên xác nhận đơn mới trừ kho thật")
     void testTaoDonHangThanhCong_VaGiamTonKho() throws Exception {
         int soLuongMua = 4;
         int tonKhoBanDau = bienTheTest.getSoLuong(); // 50
@@ -140,9 +140,21 @@ class DonHangApiControllerTest {
                 .andExpect(jsonPath("$.trangThai", notNullValue()))
                 .andExpect(jsonPath("$.danhSachTonKhoCapNhat", hasSize(1)))
                 .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].maBienTheId", is(bienTheTest.getId().intValue())))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongDaTru", is(soLuongMua)))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongConLai", is(tonKhoBanDau - soLuongMua)))
+                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongDaTru", is(0)))
+                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongConLai", is(tonKhoBanDau)))
                 .andReturn().getResponse().getContentAsString();
+
+        // Đặt online chưa trừ kho
+        assertEquals(tonKhoBanDau, bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong(),
+                "Đơn online vừa đặt (chờ xác nhận) chưa được trừ kho");
+
+        // Nhân viên xác nhận đơn -> trừ kho
+        Long donHangIdTc1 = objectMapper.readTree(responseJson).get("donHangId").asLong();
+        mockMvc.perform(put("/api/don-hang/" + donHangIdTc1 + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CapNhatTrangThaiVanDonRequest.builder()
+                                .maTrangThai("DANG_XU_LY").ghiChu("Nhân viên xác nhận đơn").build())))
+                .andExpect(status().isOk());
 
         // Kiểm tra cơ sở dữ liệu thật xem tồn kho đã bị trừ chưa
         BienTheSanPham bienTheSauKhiTru = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
@@ -335,7 +347,7 @@ class DonHangApiControllerTest {
     }
 
     @Test
-    @DisplayName("TC6 (US22): Hủy đơn hàng tự động hoàn trả số lượng tồn kho thật và ghi log lịch sử")
+    @DisplayName("TC6 (US22): Hủy đơn chờ xác nhận không đụng kho; hủy đơn đã xác nhận thì hoàn kho và ghi log")
     void testCapNhatTrangThai_HuyDonHang_HoanTraTonKho() throws Exception {
         // Tồn kho ban đầu đang là 50 (từ setUp)
         int tonKhoTruoc = bienTheTest.getSoLuong();
@@ -369,9 +381,33 @@ class DonHangApiControllerTest {
 
         Long donHangId = objectMapper.readTree(resStr).get("donHangId").asLong();
 
-        // Kiểm tra tồn kho sau khi tạo đơn
+        // Kiểm tra tồn kho sau khi tạo đơn: chưa trừ
         BienTheSanPham btSauTao = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
-        assertEquals(tonKhoTruoc - 4, btSauTao.getSoLuong(), "Tồn kho phải giảm 4 sau khi tạo đơn");
+        assertEquals(tonKhoTruoc, btSauTao.getSoLuong(), "Đơn chờ xác nhận chưa trừ kho");
+
+        // 1b. Hủy một đơn khác khi còn chờ xác nhận: kho giữ nguyên (không cộng thừa)
+        String resChoXacNhan = mockMvc.perform(post("/api/don-hang/tao-don-hang")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(taoReq)))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        Long donChoXacNhanId = objectMapper.readTree(resChoXacNhan).get("donHangId").asLong();
+        mockMvc.perform(put("/api/don-hang/" + donChoXacNhanId + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CapNhatTrangThaiVanDonRequest.builder()
+                                .maTrangThai("DA_HUY").ghiChu("Hủy khi chưa xác nhận").build())))
+                .andExpect(status().isOk());
+        assertEquals(tonKhoTruoc, bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong(),
+                "Hủy đơn chưa xác nhận không được cộng kho");
+
+        // 1c. Nhân viên xác nhận đơn -> kho giảm 4
+        mockMvc.perform(put("/api/don-hang/" + donHangId + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CapNhatTrangThaiVanDonRequest.builder()
+                                .maTrangThai("DANG_XU_LY").ghiChu("Xác nhận đơn").build())))
+                .andExpect(status().isOk());
+        assertEquals(tonKhoTruoc - 4, bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong(),
+                "Tồn kho phải giảm 4 sau khi nhân viên xác nhận đơn");
 
         // 2. Chuyển trạng thái sang DA_HUY
         CapNhatTrangThaiVanDonRequest huyReq = CapNhatTrangThaiVanDonRequest.builder()

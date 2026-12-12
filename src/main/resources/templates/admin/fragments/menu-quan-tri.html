@@ -1215,8 +1215,12 @@
         });
     </script>
 
+    <!-- Thông báo flash dự phòng: trang nào không có băng thông báo riêng vẫn hiện thông báo giữa màn hình -->
+    <div hidden th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success"></div>
+    <div hidden th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"></div>
     <!-- Hệ thống thông báo trực tiếp trên màn hình Simplain Toast (thay thế toàn bộ alert) -->
-    <script src="/js/simplain-toast.js?v=20261202a"></script>
+    <script src="/js/simplain-toast.js?v=20261212a"></script>
+    <script src="/js/nhap-lieu.js?v=20261212a"></script>
     <!-- Bấm ra vùng tối bên ngoài để đóng cửa sổ (modal) -->
     <script src="/js/dong-modal-ngoai.js?v=20261202a"></script>
     <!-- Menu "..." ở cột Thao tác: nổi trên cùng, không bị bảng cắt -->

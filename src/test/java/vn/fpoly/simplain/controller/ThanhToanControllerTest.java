@@ -225,7 +225,7 @@ class ThanhToanControllerTest {
     // =========================================================================
 
     @Test
-    @DisplayName("TC5 - Đặt hàng thành công: Lưu đơn hàng, trừ tồn kho và dọn giỏ")
+    @DisplayName("TC5 - Đặt hàng thành công: Lưu đơn hàng (chưa trừ kho tới khi xác nhận) và dọn giỏ")
     void datHang_thanhCong() throws Exception {
         int tonKhoTruoc = bienTheTest.getSoLuong();
 
@@ -242,9 +242,9 @@ class ThanhToanControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/thanh-toan/thanh-cong/**"));
 
-        // Kiểm tra tồn kho đã bị trừ đúng 2 cái
+        // Đơn online chờ xác nhận: kho chưa bị trừ (chỉ trừ khi nhân viên xác nhận đơn)
         BienTheSanPham btCapNhat = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
-        assertEquals(tonKhoTruoc - 2, btCapNhat.getSoLuong());
+        assertEquals(tonKhoTruoc, btCapNhat.getSoLuong());
 
         // Kiểm tra giỏ hàng đã được dọn sạch
         long soLuongTrongGio = chiTietGioHangRepository.countByMaGioHangId(gioHangTest.getId());
