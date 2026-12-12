@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Màn hình khách | SIMPLAIN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        html, body { height: 100%; }
+        body { font-family: 'Be Vietnam Pro', sans-serif; font-variant-numeric: tabular-nums; cursor: default; }
+        .an { display: none !important; }
+        .cuon { scrollbar-width: thin; scrollbar-color: #D4D4D0 transparent; }
+        .dong-moi { animation: noiBat 1.6s ease-out; }
+        @keyframes noiBat { from { background: #FFEDD5; } to { background: transparent; } }
+        .hien-dan { animation: hienDan .35s ease-out; }
+        @keyframes hienDan { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        #nutToanManHinh { transition: opacity .3s; }
+        body.yen #nutToanManHinh { opacity: 0; pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) { .dong-moi, .hien-dan { animation: none; } }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-[#161615] overflow-hidden select-none">
+
+<!-- Chờ khách: chưa có hóa đơn nào đang bán -->
+<section id="manCho" class="h-full flex flex-col items-center justify-center gap-6 hien-dan">
+    <div class="text-[56px] font-bold tracking-[0.2em]">SIMPLAIN</div>
+    <div class="text-2xl text-neutral-500">Xin chào quý khách</div>
+</section>
+
+<!-- Cảm ơn: vừa thanh toán xong -->
+<section id="manCamOn" class="an h-full flex flex-col items-center justify-center gap-5 hien-dan">
+    <div class="w-20 h-20 rounded-full bg-[#C2410C] text-white flex items-center justify-center">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+    </div>
+    <div class="text-4xl font-semibold">Cảm ơn quý khách</div>
+    <div class="text-xl text-neutral-500">Đơn hàng <span id="camOnMaDon" class="font-semibold text-[#161615]"></span></div>
+    <div id="camOnTienThua" class="an text-2xl">Tiền thừa <span class="font-semibold"></span></div>
+</section>
+
+<!-- Đang bán -->
+<section id="manBan" class="an h-full grid grid-cols-[minmax(0,1fr)_minmax(400px,42%)]">
+
+    <!-- Giỏ hàng -->
+    <div class="flex flex-col min-h-0 bg-white">
+        <header class="px-10 pt-8 pb-5 flex items-end justify-between gap-6 border-b border-neutral-200">
+            <div>
+                <div class="text-[22px] font-bold tracking-[0.18em]">SIMPLAIN</div>
+                <div id="tenKhach" class="text-lg text-neutral-500 mt-1"></div>
+            </div>
+            <div class="text-right text-neutral-500">
+                <div id="maHoaDon" class="text-base font-medium"></div>
+                <div id="soMon" class="text-base mt-1"></div>
+            </div>
+        </header>
+        <ul id="dsMatHang" class="flex-1 overflow-y-auto cuon px-10 divide-y divide-neutral-100"></ul>
+    </div>
+
+    <!-- Thanh toán -->
+    <aside class="bg-[#161615] text-white flex flex-col min-h-0 px-10 py-8">
+        <dl class="space-y-3 text-lg text-neutral-300">
+            <div class="flex justify-between"><dt>Tạm tính</dt><dd id="tamTinh" class="text-white"></dd></div>
+            <div id="dongGiam" class="an flex justify-between"><dt>Giảm giá <span id="maVoucher" class="text-neutral-400"></span></dt><dd id="tienGiam" class="text-[#FDBA74]"></dd></div>
+            <div id="dongDiem" class="an flex justify-between"><dt>Dùng điểm</dt><dd id="tienDiem" class="text-[#FDBA74]"></dd></div>
+            <div id="dongShip" class="an flex justify-between"><dt>Phí vận chuyển</dt><dd id="tienShip" class="text-white"></dd></div>
+        </dl>
+        <div class="mt-6 pt-6 border-t border-white/15">
+            <div class="text-lg text-neutral-300">Tổng thanh toán</div>
+            <div id="tongThanhToan" class="text-[64px] leading-none font-bold mt-2"></div>
+        </div>
+
+        <!-- Chuyển khoản / ví: QR -->
+        <div id="khungQr" class="an flex-1 min-h-0 flex flex-col items-center justify-center gap-4 mt-6 hien-dan">
+            <div id="qrTieuDe" class="text-lg text-neutral-300"></div>
+            <div class="bg-white rounded-2xl p-4">
+                <img id="qrAnh" alt="Mã QR thanh toán" class="w-[min(320px,34vh)] h-[min(320px,34vh)] object-contain">
+            </div>
+            <dl class="w-full max-w-[420px] text-base space-y-1.5">
+                <div class="flex justify-between gap-4"><dt class="text-neutral-400">Ngân hàng</dt><dd id="qrNganHang" class="font-medium text-right"></dd></div>
+                <div id="dongSoTk" class="flex justify-between gap-4"><dt class="text-neutral-400">Số tài khoản</dt><dd id="qrSoTk" class="font-semibold text-right tracking-wide"></dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-neutral-400">Chủ tài khoản</dt><dd id="qrChuTk" class="font-medium text-right"></dd></div>
+                <div class="flex justify-between gap-4"><dt class="text-neutral-400">Nội dung</dt><dd id="qrNoiDung" class="font-semibold text-right"></dd></div>
+            </dl>
+        </div>
+
+        <!-- Tiền mặt -->
+        <dl id="khungTienMat" class="an mt-auto space-y-3 text-xl">
+            <div class="flex justify-between text-neutral-300"><dt>Khách đưa</dt><dd id="tienKhachDua" class="text-white"></dd></div>
+            <div class="flex justify-between"><dt class="text-neutral-300">Tiền thừa</dt><dd id="tienThua" class="text-3xl font-semibold text-[#86EFAC]"></dd></div>
+        </dl>
+    </aside>
+</section>
+
+<button type="button" id="nutToanManHinh"
+        class="fixed right-4 bottom-4 h-10 px-4 rounded-md bg-white/90 border border-neutral-300 text-sm font-medium text-neutral-700 shadow-sm hover:bg-white">
+    Toàn màn hình
+</button>
+
+<script src="/js/pos-man-hinh-khach.js"></script>
+<script>
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const tien = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0)) + ' đ';
+    const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    let camOnDen = 0;          // đang hiện màn cảm ơn tới thời điểm này
+    let trangThaiCho = null;   // trạng thái mới nhận trong lúc hiện màn cảm ơn
+    let soDongTruoc = {};      // key -> số lượng, để tô sáng dòng vừa thêm/đổi
+    let henCamOn = null;
+
+    function hienMan(id) {
+        ['manCho', 'manCamOn', 'manBan'].forEach(m => $(m).classList.toggle('an', m !== id));
+    }
+
+    function veTrangThai(s) {
+        if (Date.now() < camOnDen) { trangThaiCho = s; return; }
+        const ds = (s && s.items) || [];
+        if (!ds.length) { hienMan('manCho'); soDongTruoc = {}; return; }
+        hienMan('manBan');
+
+        $('tenKhach').textContent = s.tenKhach ? 'Khách hàng: ' + s.tenKhach : '';
+        $('maHoaDon').textContent = s.maHoaDon || '';
+        $('soMon').textContent = ds.reduce((t, it) => t + (it.soLuong || 0), 0) + ' sản phẩm';
+
+        const moi = {};
+        let dongCuoiDoi = null;
+        $('dsMatHang').innerHTML = ds.map((it, i) => {
+            const key = it.key || (it.ten + '|' + it.phanLoai);
+            moi[key] = it.soLuong;
+            const doi = soDongTruoc[key] !== it.soLuong;
+            if (doi) dongCuoiDoi = i;
+            const anh = it.anh
+                ? `<img src="${esc(it.anh)}" alt="" onerror="this.removeAttribute('src')" class="w-16 h-16 rounded-lg object-cover bg-neutral-100 flex-shrink-0">`
+                : `<div class="w-16 h-16 rounded-lg bg-neutral-100 flex-shrink-0"></div>`;
+            return `<li class="py-4 flex items-center gap-5 ${doi && Object.keys(soDongTruoc).length ? 'dong-moi' : ''}" data-i="${i}">
+                ${anh}
+                <div class="flex-1 min-w-0">
+                    <div class="text-xl font-medium truncate">${esc(it.ten)}</div>
+                    <div class="text-base text-neutral-500 mt-0.5">${esc(it.phanLoai)}</div>
+                </div>
+                <div class="text-lg text-neutral-500 whitespace-nowrap">${it.soLuong} × ${tien(it.donGia)}</div>
+                <div class="w-40 text-right text-xl font-semibold whitespace-nowrap">${tien(it.thanhTien)}</div>
+            </li>`;
+        }).join('');
+        soDongTruoc = moi;
+        if (dongCuoiDoi !== null) {
+            const li = $('dsMatHang').querySelector(`[data-i="${dongCuoiDoi}"]`);
+            if (li) li.scrollIntoView({ block: 'nearest' });
+        }
+
+        $('tamTinh').textContent = tien(s.tongTienHang);
+        $('dongGiam').classList.toggle('an', !(s.giamGia > 0));
+        $('tienGiam').textContent = '−' + tien(s.giamGia);
+        $('maVoucher').textContent = s.maVoucher ? '(' + s.maVoucher + ')' : '';
+        $('dongDiem').classList.toggle('an', !(s.diemDung > 0));
+        $('tienDiem').textContent = '−' + tien(s.diemDung);
+        $('dongShip').classList.toggle('an', !(s.phiShip > 0));
+        $('tienShip').textContent = tien(s.phiShip);
+        $('tongThanhToan').textContent = tien(s.tongThanhToan);
+
+        const qr = s.phuongThuc !== 'TIEN_MAT' ? s.qr : null;
+        $('khungQr').classList.toggle('an', !qr);
+        if (qr) {
+            if ($('qrAnh').dataset.url !== qr.url) {
+                $('qrAnh').dataset.url = qr.url;
+                $('qrAnh').onerror = function () { if (qr.duPhong && this.src.indexOf(qr.duPhong) === -1) this.src = qr.duPhong; };
+                $('qrAnh').src = qr.url;
+            }
+            $('qrTieuDe').textContent = qr.tieuDe || 'Quét mã để thanh toán';
+            $('qrNganHang').textContent = qr.nganHang || '';
+            $('dongSoTk').classList.toggle('an', !qr.soTk);
+            $('qrSoTk').textContent = qr.soTk || '';
+            $('qrChuTk').textContent = qr.chuTk || '';
+            $('qrNoiDung').textContent = qr.noiDung || '';
+        }
+
+        const coTienMat = s.phuongThuc === 'TIEN_MAT' && s.tienKhachDua > 0;
+        $('khungTienMat').classList.toggle('an', !coTienMat);
+        $('tienKhachDua').textContent = tien(s.tienKhachDua);
+        $('tienThua').textContent = tien(Math.max(0, s.tienThua || 0));
+    }
+
+    function veCamOn(s) {
+        camOnDen = Date.now() + 8000;
+        hienMan('manCamOn');
+        $('camOnMaDon').textContent = s.maDonHang || '';
+        $('camOnTienThua').classList.toggle('an', !(s.tienThua > 0));
+        $('camOnTienThua').querySelector('span').textContent = tien(s.tienThua);
+        soDongTruoc = {};
+        clearTimeout(henCamOn);
+        henCamOn = setTimeout(() => {
+            camOnDen = 0;
+            const s2 = trangThaiCho; trangThaiCho = null;
+            veTrangThai(s2);
+        }, 8000);
+    }
+
+    function xuLy(tin) {
+        if (!tin || !tin.loai) return;
+        if (tin.loai === 'trang-thai') veTrangThai(tin);
+        else if (tin.loai === 'da-thanh-toan') veCamOn(tin);
+    }
+
+    ManHinhKhach.nghe(xuLy);
+    const cuoi = ManHinhKhach.trangThaiCuoi();
+    if (cuoi && cuoi.loai === 'trang-thai') veTrangThai(cuoi);
+
+    // Báo cho màn nhân viên biết màn khách đang mở
+    ManHinhKhach.gui({ loai: 'xin-chao' });
+    setInterval(() => ManHinhKhach.gui({ loai: 'con-song' }), 3000);
+    window.addEventListener('pagehide', () => ManHinhKhach.gui({ loai: 'tam-biet' }));
+
+    // Toàn màn hình (trình duyệt chỉ cho bật khi có thao tác bấm)
+    const nut = $('nutToanManHinh');
+    nut.addEventListener('click', () => {
+        if (document.fullscreenElement) document.exitFullscreen();
+        else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen();
+    });
+    document.addEventListener('fullscreenchange', () => {
+        nut.textContent = document.fullscreenElement ? 'Thoát toàn màn hình' : 'Toàn màn hình';
+    });
+    let henYen = null;
+    function dongYen() {
+        document.body.classList.remove('yen');
+        document.body.style.cursor = 'default';
+        clearTimeout(henYen);
+        henYen = setTimeout(() => { document.body.classList.add('yen'); document.body.style.cursor = 'none'; }, 3000);
+    }
+    document.addEventListener('mousemove', dongYen);
+    dongYen();
+})();
+</script>
+</body>
+</html>

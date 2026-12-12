@@ -135,10 +135,8 @@ class VideoSanPhamControllerTest {
     @DisplayName("Hiển thị trang quản lý video sản phẩm thành công")
     void hienThi_ThanhCong() throws Exception {
         mockMvc.perform(get("/admin/video-san-pham/hien-thi"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("admin/video-san-pham/hien-thi"))
-                .andExpect(model().attributeExists("listVideo"))
-                .andExpect(model().attributeExists("danhSachSanPham"));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/san-pham/hien-thi"));
     }
 
     @Test

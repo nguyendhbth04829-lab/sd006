@@ -9,6 +9,7 @@
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <!-- Font Awesome Pro Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="/js/pos-man-hinh-khach.js"></script>
     <!-- Google Inter Font -->
 
     <style>
@@ -136,13 +137,6 @@
              1. THANH CÔNG CỤ POS & QUÉT MÃ VẠCH NHANH (SUB-HEADER)
              ========================================================================= -->
         <div class="bg-white text-neutral-900 h-14 shrink-0 px-4 flex items-center gap-3 border-b border-neutral-200 z-20">
-            <!-- Quầy thu ngân badge -->
-            <div class="flex items-center gap-2.5">
-                <span class="inline-flex items-center gap-2 px-2 h-[22px] rounded bg-neutral-100 text-xs font-semibold text-neutral-700">
-                    <span>Quầy 01</span>
-                </span>
-            </div>
-
             <!-- Ô quét mã vạch Barcode / Tìm nhanh SKU (Hỗ trợ súng bắn Barcode & Phím Enter) -->
             <div class="flex-1 max-w-2xl">
                 <div class="relative">
@@ -151,14 +145,22 @@
                     </span>
                     <input type="text" id="inputBarcodeScan" placeholder="Quét mã vạch hoặc nhập SKU rồi nhấn Enter"
                            autocomplete="off"
-                           class="w-full pl-9 pr-24 h-9 text-sm rounded bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-500 font-mono focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 transition"
+                           class="w-full pl-9 pr-24 h-9 text-sm rounded bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-500 font-mono focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 transition"
                            onkeydown="xuLyQuetBarcode(event)" />
                     <button type="button" onclick="moModalChonSanPham()" title="Tìm sản phẩm (phím tắt F2)"
                             class="absolute inset-y-1 right-1 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold flex items-center gap-1 transition cursor-pointer">
-                        <i class="fa-solid fa-magnifying-glass"></i> <span>Tìm SP</span>
+                        <i class="fa-solid fa-magnifying-glass"></i> <span>Chọn sản phẩm</span>
                     </button>
                 </div>
             </div>
+
+            <button type="button" id="nutManHinhKhach" onclick="moManHinhKhach()"
+                    class="ml-auto h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-sm font-semibold text-neutral-700 flex items-center gap-2 cursor-pointer"
+                    title="Mở trang cho khách xem trên màn hình thứ 2">
+                <span id="chamManHinhKhach" class="w-2 h-2 rounded-full bg-neutral-300"></span>
+                <i class="fa-solid fa-display text-neutral-500"></i>
+                <span>Màn hình khách</span>
+            </button>
 
         </div>
 
@@ -174,7 +176,7 @@
 
         <!-- Nút tạo thêm Tab Hóa đơn mới -->
         <button type="button" onclick="taoTabHoaDonMoi()" title="Tạo thêm hóa đơn chờ mới (+)"
-                class="ml-3 shrink-0 px-3 h-9 rounded bg-blue-100 hover:bg-blue-200 text-blue-800 border border-blue-200 text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
+                class="ml-3 shrink-0 px-3 h-9 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-sm font-semibold flex items-center gap-2 transition cursor-pointer">
             <i class="fa-solid fa-plus text-xs"></i>
             <span>Thêm hóa đơn</span>
         </button>
@@ -190,15 +192,10 @@
             <!-- Thanh tiêu đề giỏ hàng + Thống kê số món -->
             <div class="px-5 py-2.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2">
-                    <span class="font-semibold text-base text-neutral-900">Danh sách mặt hàng</span>
+                    <span class="font-semibold text-base text-neutral-900">Giỏ hàng</span>
                     <span id="badgeTongSoLuong" class="text-xs tabular-nums text-neutral-500">
                         0 món
                     </span>
-                </div>
-                <div class="flex items-center gap-2">
-                    <button type="button" onclick="moModalChonSanPham()" class="h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-sm font-semibold text-neutral-700 flex items-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-circle-plus text-neutral-500"></i> Chọn mặt hàng
-                    </button>
                 </div>
             </div>
 
@@ -226,12 +223,7 @@
                     <div class="text-3xl mb-3 text-neutral-300">
                         <i class="fa-solid fa-basket-shopping"></i>
                     </div>
-                    <p class="font-semibold text-slate-600 text-sm">Hóa đơn này chưa có sản phẩm nào</p>
-                    <p class="text-xs text-neutral-500 mt-1 max-w-sm text-center">Quét mã vạch Barcode bằng máy quét, gõ mã SKU vào ô phía trên, hoặc nhấn nút <b>"Chọn nhanh mặt hàng"</b> để bán hàng.</p>
-                    <button type="button" onclick="moModalChonSanPham()"
-                            class="mt-4 h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer flex items-center gap-2">
-                        Mở kho chọn sản phẩm
-                    </button>
+                    <p class="font-semibold text-neutral-600 text-sm">Chưa có sản phẩm</p>
                 </div>
             </div>
         </section>
@@ -247,7 +239,7 @@
                         <span class="text-xs font-semibold text-neutral-500">
                             Khách hàng (F4)
                         </span>
-                        <button type="button" onclick="moModalThemKhachNhanh()" class="text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer">
+                        <button type="button" onclick="moModalThemKhachNhanh()" class="text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] flex items-center gap-1 cursor-pointer">
                             <i class="fa-solid fa-user-plus"></i> Thêm mới
                         </button>
                     </div>
@@ -259,7 +251,7 @@
                         </span>
                         <input type="text" id="inputTimKhachHang" placeholder="Tìm theo Tên hoặc Số điện thoại (Enter để chọn)..."
                                autocomplete="off"
-                               class="w-full pl-8 pr-8 h-9 text-sm rounded border border-neutral-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                               class="w-full pl-8 pr-8 h-9 text-sm rounded border border-neutral-300 focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100"
                                oninput="timKiemKhachHangDebounce(this.value)"
                                onfocus="timKiemKhachHangDebounce(this.value)"
                                onkeydown="xuLyPhimTatTimKhach(event)" />
@@ -314,14 +306,14 @@
                             <div class="flex items-center justify-between">
                                 <span class="text-slate-600 font-semibold">Voucher ưu đãi:</span>
                                 <button type="button" onclick="moModalKhoVoucherPos()"
-                                        class="text-xs font-semibold text-blue-600 hover:text-blue-800 inline-flex items-center gap-1 cursor-pointer">
+                                        class="text-xs font-semibold text-[#C2410C] hover:text-[#9A3412] inline-flex items-center gap-1 cursor-pointer">
                                     <i class="fa-solid fa-ticket"></i>
                                     <span>Mở kho voucher</span>
                                 </button>
                             </div>
                             <div class="flex items-center gap-1.5">
                                 <input type="text" id="inputMaVoucherPos" list="dsVoucherPos" placeholder="Nhập hoặc chọn mã"
-                                       class="flex-1 min-w-0 px-3 h-9 rounded border border-neutral-300 font-mono text-sm focus:outline-none focus:border-blue-600"
+                                       class="flex-1 min-w-0 px-3 h-9 rounded border border-neutral-300 font-mono text-sm focus:outline-none focus:border-[#C2410C]"
                                        onkeydown="if (event.key === 'Enter') { event.preventDefault(); apDungVoucherPos(); }" />
                                 <datalist id="dsVoucherPos"></datalist>
                                 <button type="button" id="btnApDungVoucherPos" onclick="apDungVoucherPos()"
@@ -371,7 +363,7 @@
                         <div class="p-3 rounded border border-neutral-200 bg-white space-y-2">
                             <div class="grid grid-cols-2 gap-1.5">
                                 <button type="button" id="btnNhanTaiQuay" onclick="chonHinhThucNhan('NHAN_TAI_QUAY')"
-                                        class="py-2 rounded border-2 border-blue-600 bg-white text-neutral-900 font-semibold text-xs cursor-pointer">
+                                        class="py-2 rounded border-2 border-[#C2410C] bg-white text-neutral-900 font-semibold text-xs cursor-pointer">
                                     Nhận tại quầy
                                 </button>
                                 <button type="button" id="btnGiaoHangPos" onclick="chonHinhThucNhan('GIAO_HANG')"
@@ -381,12 +373,12 @@
                             </div>
                             <div id="boxDiaChiGiaoPos" class="hidden space-y-1.5">
                                 <select id="selectTinhPos" onchange="tinhPhiShipPos()"
-                                        class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-blue-600">
+                                        class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-[#C2410C]">
                                     <option value="">Chọn tỉnh / thành phố</option>
                                     <option th:each="t : ${dsTinhThanh}" th:value="${t}" th:text="${t}">Hà Nội</option>
                                 </select>
                                 <input type="text" id="inputDiaChiGiaoPos" placeholder="Số nhà, đường, phường/xã, quận/huyện"
-                                       class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600" />
+                                       class="w-full px-3 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C]" />
                             </div>
                             <div class="flex items-center justify-between text-xs">
                                 <span class="text-slate-600">Phí vận chuyển:</span>
@@ -421,7 +413,7 @@
                             <button type="button" id="btnPtttTienMat" th:data-pttt-id="${ptttTienMatId}"
                                     th:disabled="${ptttTienMatId == null}"
                                     onclick="chonPhuongThuc('TIEN_MAT')"
-                                    class="p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
+                                    class="p-2.5 rounded border-2 border-[#C2410C] bg-orange-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed">
                                 <i class="fa-solid fa-money-bill-wave text-emerald-600 text-sm"></i>
                                 <span>Tiền mặt</span>
                             </button>
@@ -451,7 +443,7 @@
                                 Tiền khách đưa:
                             </label>
                             <!-- Ô tiền: nút -/+ đổi 1.000 đ mỗi lần, nút X xóa nhanh -->
-                            <div class="flex items-stretch h-9 w-56 rounded border border-neutral-300 bg-white focus-within:border-blue-600 overflow-hidden">
+                            <div class="flex items-stretch h-9 w-56 rounded border border-neutral-300 bg-white focus-within:border-[#C2410C] overflow-hidden">
                                 <button type="button" onclick="doiTienKhachDua(-1000)" title="Giảm 1.000 đ" aria-label="Giảm 1.000 đồng"
                                         class="w-8 shrink-0 flex items-center justify-center text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 border-r border-neutral-200 cursor-pointer">
                                     <i class="fa-solid fa-minus text-[10px]"></i>
@@ -522,13 +514,16 @@
                                 <span id="posQrContentLabel" class="font-mono font-semibold text-neutral-900">DH ...</span>
                             </div>
                         </div>
-                        <p id="posQrHint" class="text-xs text-neutral-500">Khách mở ứng dụng ngân hàng quét mã QR trên màn hình.</p>
+                    </div>
+                    <div id="boxQrManKhach" class="hidden p-3 rounded bg-neutral-50 border border-neutral-200 text-xs text-neutral-600 flex items-center gap-2">
+                        <i class="fa-solid fa-display text-neutral-500"></i>
+                        <span>Mã QR đang hiện trên màn hình khách</span>
                     </div>
 
                     <!-- Ghi chú hóa đơn -->
                     <div>
                         <input type="text" id="inputGhiChuDonHang" placeholder="Ghi chú đơn hàng (nếu có)"
-                               class="w-full px-3 h-9 text-sm rounded border border-neutral-300 focus:outline-none focus:border-blue-600 text-neutral-700" />
+                               class="w-full px-3 h-9 text-sm rounded border border-neutral-300 focus:outline-none focus:border-[#C2410C] text-neutral-700" />
                     </div>
 
                 </div>
@@ -538,7 +533,7 @@
             <!-- 4. KHỐI NÚT HÀNH ĐỘNG DƯỚI CÙNG -->
             <div class="p-4 bg-white border-t border-neutral-200 space-y-2 shrink-0 sticky bottom-0">
                 <button type="button" id="btnThanhToanVaIn" onclick="moFormXacNhanThanhToanPos()"
-                        class="w-full h-11 rounded bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                        class="w-full h-11 rounded bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white font-semibold text-sm flex items-center justify-center gap-2 transition cursor-pointer">
                     <span>Thanh toán và in hóa đơn (F9)</span>
                 </button>
                 <button type="button" onclick="xacNhanDongTabHienTai()"
@@ -564,7 +559,7 @@
                     <div>
                         <div class="flex items-center gap-2">
                             <h3 class="font-semibold text-sm text-slate-900">Chọn biến thể sản phẩm</h3>
-                            <span id="badgeSoBienThePosModal" class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-mono font-semibold">0 biến thể</span>
+                            <span id="badgeSoBienThePosModal" class="px-2 py-0.5 rounded bg-orange-50 text-[#C2410C] border border-orange-200 text-xs font-mono font-semibold">0 biến thể</span>
                         </div>
                         <p class="text-xs text-slate-500">Hiển thị toàn bộ biến thể đang mở bán • Tìm theo Tên SP, Mã SKU, Barcode, Màu hoặc Size</p>
                     </div>
@@ -582,7 +577,7 @@
                     </span>
                     <input type="text" id="inputModalSearchSp" placeholder="Nhập tên sản phẩm, mã SKU, màu sắc, size hoặc quét barcode..."
                            autocomplete="off"
-                           class="w-full pl-10 pr-4 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+                           class="w-full pl-10 pr-4 h-9 rounded border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100"
                            oninput="timKiemSpModalDebounce(this.value)" />
                 </div>
 
@@ -652,21 +647,21 @@
                     <label class="block font-semibold text-slate-700 mb-1">Họ và tên khách hàng <span class="text-red-700">*</span></label>
                     <input type="text" id="modalKhHoTen" placeholder="Ví dụ: Nguyễn Văn An"
                            oninput="xoaLoiModalKhach('hoTen')"
-                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-medium transition-colors" />
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 font-medium transition-colors" />
                     <p id="errorModalKhHoTen" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Số điện thoại <span class="text-red-700">*</span></label>
                     <input type="tel" id="modalKhSdt" placeholder="Ví dụ: 0912345678"
                            oninput="xoaLoiModalKhach('soDienThoai')"
-                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-mono font-semibold transition-colors" />
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 font-mono font-semibold transition-colors" />
                     <p id="errorModalKhSdt" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
                 </div>
                 <div>
                     <label class="block font-semibold text-slate-700 mb-1">Email (tùy chọn)</label>
                     <input type="email" id="modalKhEmail" placeholder="Ví dụ: an.nguyen@gmail.com"
                            oninput="xoaLoiModalKhach('email')"
-                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 font-medium transition-colors" />
+                           class="w-full px-3 py-2 rounded border border-slate-300 focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 font-medium transition-colors" />
                     <p id="errorModalKhEmail" class="hidden text-rose-600 text-xs font-semibold mt-1.5 flex items-center gap-1.5"></p>
                 </div>
                 <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
@@ -675,7 +670,7 @@
                         Hủy
                     </button>
                     <button type="submit" id="btnLuuKhachNhanh"
-                            class="h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">
+                            class="h-9 px-4 rounded bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold transition cursor-pointer">
                         Lưu khách hàng
                     </button>
                 </div>
@@ -805,7 +800,7 @@
                     Bán đơn tiếp
                 </button>
                 <button type="button" onclick="inHoaDonNgay()"
-                        class="px-5 py-2.5 rounded bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold text-xs flex items-center gap-2 shadow-md transition cursor-pointer">
+                        class="px-5 py-2.5 rounded bg-[#C2410C] hover:bg-[#9A3412] active:bg-[#7C2D12] text-white font-semibold text-xs flex items-center gap-2 shadow-md transition cursor-pointer">
                     <span>In hóa đơn</span>
                 </button>
             </div>
@@ -820,7 +815,7 @@
             <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
                 <div>
                     <h3 class="font-semibold text-sm text-slate-900 flex items-center gap-2">
-                        <i class="fa-solid fa-ticket text-blue-600"></i>
+                        <i class="fa-solid fa-ticket text-[#C2410C]"></i>
                         <span>Kho Voucher áp dụng cho khách tại quầy</span>
                     </h3>
                     <p id="subKhoVoucherPos" class="text-xs text-slate-500 mt-0.5">Chọn voucher hợp lệ với tổng tiền hàng hiện tại</p>
@@ -838,11 +833,11 @@
                         </span>
                         <input type="text" id="inputTimVoucherPosModal" placeholder="Tìm theo mã hoặc tên voucher..."
                                oninput="renderDanhSachVoucherPosModal()"
-                               class="w-full pl-8 pr-3 h-9 rounded border border-neutral-300 text-xs focus:outline-none focus:border-blue-600" />
+                               class="w-full pl-8 pr-3 h-9 rounded border border-neutral-300 text-xs focus:outline-none focus:border-[#C2410C]" />
                     </div>
                     <div class="flex items-center gap-1.5 text-xs shrink-0">
                         <button type="button" id="tabVoucherPosKhaDung" onclick="doiTabVoucherPos('KHA_DUNG')"
-                                class="h-9 px-3 rounded bg-blue-600 text-white font-semibold cursor-pointer">
+                                class="h-9 px-3 rounded bg-[#161615] text-white font-semibold cursor-pointer">
                             Có thể dùng (<span id="countVoucherPosKhaDung">0</span>)
                         </button>
                         <button type="button" id="tabVoucherPosTatCa" onclick="doiTabVoucherPos('TAT_CA')"
@@ -877,9 +872,9 @@
          ========================================================================= -->
     <div id="modalXacNhanThanhToanPos" class="fixed inset-0 bg-slate-900/65 z-[76] hidden items-center justify-center p-4 no-print">
         <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-blue-50/70 shrink-0">
+            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-neutral-50 shrink-0">
                 <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+                    <div class="w-9 h-9 rounded-lg bg-[#161615] text-white flex items-center justify-center">
                         <i class="fa-solid fa-file-invoice-dollar"></i>
                     </div>
                     <div>
@@ -905,7 +900,7 @@
                     </div>
                     <div class="flex justify-between gap-3">
                         <span class="text-slate-500">Hình thức nhận hàng:</span>
-                        <span id="cfPosHinhThucNhan" class="font-semibold text-blue-700 text-right">Nhận tại quầy</span>
+                        <span id="cfPosHinhThucNhan" class="font-semibold text-[#C2410C] text-right">Nhận tại quầy</span>
                     </div>
                     <div id="cfPosRowDiaChi" class="hidden flex justify-between gap-3 pt-1 border-t border-slate-200">
                         <span class="text-slate-500 shrink-0">Địa chỉ giao hàng:</span>
@@ -957,7 +952,7 @@
                     </div>
                     <div class="pt-2 border-t border-slate-200 flex justify-between items-center">
                         <span class="font-semibold text-sm text-slate-900">Tổng khách cần trả:</span>
-                        <span id="cfPosTongThanhToan" class="font-mono font-bold text-lg text-blue-600">0 đ</span>
+                        <span id="cfPosTongThanhToan" class="font-mono font-bold text-lg text-[#C2410C]">0 đ</span>
                     </div>
                     <div class="pt-2 border-t border-dashed border-slate-200 space-y-1 text-slate-600">
                         <div class="flex justify-between">
@@ -984,7 +979,7 @@
                     Quay lại kiểm tra
                 </button>
                 <button type="button" id="btnXacNhanThanhToanPosModal" onclick="xacNhanVaGuiThanhToanPos()"
-                        class="h-10 px-5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs flex items-center gap-2 cursor-pointer">
+                        class="h-10 px-5 rounded bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-xs flex items-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-check-circle"></i>
                     <span>Xác nhận thanh toán &amp; In hóa đơn</span>
                 </button>
@@ -1094,11 +1089,11 @@
 
                 if (isActive) {
                     html += `
-                        <div data-tab-dang-chon class="flex items-center gap-2 px-3.5 py-1.5 rounded bg-blue-600 text-white font-semibold text-xs shadow-sm shrink-0 border border-blue-500 cursor-pointer">
-                            <i class="fa-solid fa-receipt text-xs text-blue-200"></i>
+                        <div data-tab-dang-chon class="flex items-center gap-2 px-3.5 py-1.5 rounded bg-[#161615] text-white font-semibold text-xs shadow-sm shrink-0 border border-[#161615] cursor-pointer">
+                            <i class="fa-solid fa-receipt text-xs text-neutral-400"></i>
                             <span>${tabTitle}</span>
-                            <span class="px-1.5 py-0.2 rounded-full bg-blue-700 text-xs font-mono">${soMon}</span>
-                            <button type="button" onclick="dongTabHoaDon(event, ${hdc.id})" title="Đóng tab này" class="text-blue-200 hover:text-white ml-1 p-0.5 cursor-pointer">
+                            <span class="px-1.5 py-0.2 rounded-full bg-white/15 text-xs font-mono">${soMon}</span>
+                            <button type="button" onclick="dongTabHoaDon(event, ${hdc.id})" title="Đóng tab này" class="text-neutral-400 hover:text-white ml-1 p-0.5 cursor-pointer">
                                 <i class="fa-solid fa-xmark text-xs"></i>
                             </button>
                         </div>
@@ -1263,7 +1258,7 @@
                                     ${it.tenMauSac || 'Màu'}
                                 </span>
                                 <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 font-semibold">${it.tenKichThuoc || 'FreeSize'}</span>
-                                <span class="text-neutral-500 text-xs font-mono" title="Số còn trong kho sau khi đã trừ hàng trong giỏ">(Còn trong kho: ${it.tonKhoHienTai})</span>
+                                <span class="text-neutral-500 text-xs" title="Còn trong kho sau khi đã trừ hàng trong giỏ">Còn ${it.tonKhoHienTai}</span>
                             </div>
                         </td>
                         <td class="p-2.5 text-right font-mono font-semibold text-slate-700">${donGiaFmt}</td>
@@ -1282,7 +1277,7 @@
                                 </button>
                             </div>
                         </td>
-                        <td class="p-2.5 text-right font-mono font-semibold text-blue-600 text-sm">${thanhTienFmt}</td>
+                        <td class="p-2.5 text-right font-mono font-semibold text-[#C2410C] text-sm">${thanhTienFmt}</td>
                         <td class="p-2.5 text-center">
                             <button type="button" onclick="xoaDongMatHang(${it.id})" title="Xóa mặt hàng này"
                                     class="w-8 h-8 rounded-lg hover:bg-rose-50 text-neutral-500 hover:text-rose-600 flex items-center justify-center transition cursor-pointer">
@@ -1546,7 +1541,7 @@
         function capNhatStyleTabVoucherPos() {
             const btnKhaDung = document.getElementById('tabVoucherPosKhaDung');
             const btnTatCa = document.getElementById('tabVoucherPosTatCa');
-            const activeCls = 'h-9 px-3 rounded bg-blue-600 text-white font-semibold cursor-pointer';
+            const activeCls = 'h-9 px-3 rounded bg-[#161615] text-white font-semibold cursor-pointer';
             const idleCls = 'h-9 px-3 rounded border border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-50 font-semibold cursor-pointer';
             if (btnKhaDung) btnKhaDung.className = (tabVoucherPosHienTai === 'KHA_DUNG') ? activeCls : idleCls;
             if (btnTatCa) btnTatCa.className = (tabVoucherPosHienTai === 'TAT_CA') ? activeCls : idleCls;
@@ -1584,13 +1579,13 @@
                 const codeSafe = (v.maCode || '').replace(/'/g, "\\'");
 
                 html += `
-                    <div class="p-3.5 rounded-lg border ${isSelected ? 'border-blue-600 bg-blue-50/60 ring-1 ring-blue-200' : (usable ? 'border-slate-200 bg-white hover:border-blue-400' : 'border-slate-200 bg-slate-100/80 opacity-80')} transition flex items-center justify-between gap-3">
+                    <div class="p-3.5 rounded-lg border ${isSelected ? 'border-[#C2410C] bg-orange-50/60 ring-1 ring-orange-200' : (usable ? 'border-slate-200 bg-white hover:border-[#C2410C]' : 'border-slate-200 bg-slate-100/80 opacity-80')} transition flex items-center justify-between gap-3">
                         <div class="min-w-0 flex-1 space-y-1">
                             <div class="flex items-center flex-wrap gap-1.5">
-                                <span class="font-mono font-bold text-xs px-2 py-0.5 rounded ${usable ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-slate-200 text-slate-600'}">${v.maCode}</span>
+                                <span class="font-mono font-bold text-xs px-2 py-0.5 rounded ${usable ? 'bg-orange-50 text-[#C2410C] border border-orange-200' : 'bg-slate-200 text-slate-600'}">${v.maCode}</span>
                                 ${v.trongViKhach ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800"><i class="fa-solid fa-wallet mr-0.5"></i> Có trong ví khách</span>' : ''}
                                 ${usable ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200">Giảm ngay -${fmt(v.tienGiamDuKien)}</span>` : '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200">Chưa đủ điều kiện</span>'}
-                                ${isSelected ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-600 text-white">Đang áp dụng</span>' : ''}
+                                ${isSelected ? '<span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-[#161615] text-white">Đang áp dụng</span>' : ''}
                             </div>
                             <div class="font-semibold text-slate-900 text-xs truncate" title="${v.tenVoucher || ''}">${v.tenVoucher || v.maCode}</div>
                             <div class="text-xs text-slate-600">${v.dieuKien || ''}</div>
@@ -1604,7 +1599,7 @@
                             ${isSelected
                                 ? `<button type="button" onclick="boVoucherPos(); dongModal('modalKhoVoucherPos');" class="h-9 px-3 rounded border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-xs cursor-pointer">Bỏ chọn</button>`
                                 : (usable
-                                    ? `<button type="button" onclick="chonVoucherTuKhoPos('${codeSafe}')" class="h-9 px-3.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs cursor-pointer">Chọn dùng</button>`
+                                    ? `<button type="button" onclick="chonVoucherTuKhoPos('${codeSafe}')" class="h-9 px-3.5 rounded bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-xs cursor-pointer">Chọn dùng</button>`
                                     : `<button type="button" disabled class="h-9 px-3 rounded bg-slate-200 text-slate-500 font-semibold text-xs cursor-not-allowed">Chưa dùng được</button>`)
                             }
                         </div>
@@ -1692,7 +1687,7 @@
             const btnQuay = document.getElementById('btnNhanTaiQuay');
             const btnGiao = document.getElementById('btnGiaoHangPos');
             const box = document.getElementById('boxDiaChiGiaoPos');
-            const active = 'py-1.5 rounded-lg border-2 border-blue-600 bg-white text-neutral-900 font-semibold text-xs cursor-pointer';
+            const active = 'py-1.5 rounded-lg border-2 border-[#C2410C] bg-white text-neutral-900 font-semibold text-xs cursor-pointer';
             const idle = 'py-1.5 rounded-lg border border-slate-200 bg-white text-slate-700 font-semibold text-xs cursor-pointer';
             btnQuay.className = hinhThuc === 'GIAO_HANG' ? idle : active;
             btnGiao.className = hinhThuc === 'GIAO_HANG' ? active : idle;
@@ -1808,6 +1803,7 @@
 
             const tienKhachDua = Math.max(0, Number(document.getElementById('inputTienKhachDua').value) || 0);
             const tienThua = tienKhachDua - tongThanhToan;
+            guiManHinhKhach();
 
             const elThua = document.getElementById('labelTienThuaTraKhach');
             if (tienThua >= 0) {
@@ -1883,9 +1879,8 @@
             if (btnSp) btnSp.className = inactiveCls;
 
             if (pttt === 'TIEN_MAT') {
-                if (btnTm) btnTm.className = 'p-2.5 rounded border-2 border-blue-600 bg-blue-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
+                if (btnTm) btnTm.className = 'p-2.5 rounded border-2 border-[#C2410C] bg-orange-50 text-neutral-900 font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
                 boxTm.classList.remove('hidden');
-                boxQr.classList.add('hidden');
             } else {
                 if (pttt === 'SHOPEEPAY' && btnSp) {
                     btnSp.className = 'p-2.5 rounded border-2 border-[#EE4D2D] bg-[#FFF5F2] text-[#EE4D2D] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
@@ -1893,11 +1888,12 @@
                     btnQr.className = 'p-2.5 rounded border-2 border-[#005BAA] bg-[#F0F7FF] text-[#005BAA] font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer';
                 }
                 boxTm.classList.add('hidden');
-                boxQr.classList.remove('hidden');
 
                 // Tính lại tổng tiền (đã trừ voucher, điểm Coolcash và cộng phí ship) rồi cập nhật mã QR
                 tinhToanTongTienThanhToan();
             }
+            capNhatTrangThaiManKhach();
+            guiManHinhKhach();
         }
 
         function crc16CcittFalseJs(str) {
@@ -1960,7 +1956,6 @@
             const accountEl = document.getElementById('posQrAccountLabel');
             const ownerEl = document.getElementById('posQrOwnerLabel');
             const contentEl = document.getElementById('posQrContentLabel');
-            const hintEl = document.getElementById('posQrHint');
 
             if (phuongThucHienTai === 'SHOPEEPAY') {
                 const merchant = (group && group.getAttribute('data-shopee-merchant')) || 'DO HUU BAO NGUYEN';
@@ -1983,7 +1978,7 @@
                 if (accountRow) accountRow.classList.add('hidden');
                 if (ownerEl) ownerEl.innerText = merchant;
                 if (contentEl) contentEl.innerText = noiDung;
-                if (hintEl) hintEl.innerText = 'Khách mở app Shopee / Ví ShopeePay hoặc Ngân hàng để quét mã QR trên màn hình.';
+                qrHienTai = { tieuDe: 'Quét bằng ShopeePay hoặc ứng dụng ngân hàng', url: qrUrl, duPhong: backupShopeeQr, nganHang: 'Ví ShopeePay', soTk: '', chuTk: merchant, noiDung: noiDung };
             } else {
                 const bankBin = (group && group.getAttribute('data-qr-bank-bin')) || '970415';
                 const bankName = (group && group.getAttribute('data-qr-bank-name')) || 'VietinBank';
@@ -2006,9 +2001,93 @@
                 if (accountEl) accountEl.innerText = accountNo;
                 if (ownerEl) ownerEl.innerText = ownerName;
                 if (contentEl) contentEl.innerText = noiDung;
-                if (hintEl) hintEl.innerText = 'Khách mở app Ngân hàng (VietinBank / Napas 247) quét mã QR trên màn hình.';
+                qrHienTai = { tieuDe: 'Quét bằng ứng dụng ngân hàng', url: qrUrl, duPhong: backupQr, nganHang: bankName, soTk: accountNo, chuTk: ownerName, noiDung: noiDung };
             }
+            guiManHinhKhach();
         }
+
+        // ===== Màn hình khách (màn thứ 2): đồng bộ qua /js/pos-man-hinh-khach.js =====
+        let qrHienTai = null;
+        let manKhachLanCuoi = 0;
+        let henGuiManKhach = null;
+
+        function manKhachDangMo() { return Date.now() - manKhachLanCuoi < 8000; }
+
+        function moManHinhKhach() {
+            const w = window.open('/admin/ban-hang-tai-quay/man-hinh-khach', 'simplain-man-hinh-khach', 'popup,width=1280,height=800');
+            if (w) w.focus();
+        }
+
+        // Có màn khách thì QR chỉ hiện ở màn khách; chưa mở thì hiện ngay trên màn nhân viên
+        function capNhatTrangThaiManKhach() {
+            const mo = manKhachDangMo();
+            const cham = document.getElementById('chamManHinhKhach');
+            if (cham) cham.className = 'w-2 h-2 rounded-full ' + (mo ? 'bg-emerald-500' : 'bg-neutral-300');
+            const laQr = phuongThucHienTai === 'QR_PAY' || phuongThucHienTai === 'SHOPEEPAY';
+            document.getElementById('boxChuyenKhoanQr').classList.toggle('hidden', !laQr || mo);
+            document.getElementById('boxQrManKhach').classList.toggle('hidden', !laQr || !mo);
+        }
+
+        function soTienHienTai() {
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
+            let diemDung = 0;
+            const chk = document.getElementById('chkDungDiem');
+            if (chk && chk.checked) {
+                diemDung = Math.min(Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0), soDiemKhachCo, Math.max(0, tongTienHang - giamGia));
+            }
+            return { tongTienHang, giamGia, diemDung, phiShip: phiShipPos, tongThanhToan: Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos };
+        }
+
+        function guiManHinhKhach() {
+            clearTimeout(henGuiManKhach);
+            henGuiManKhach = setTimeout(guiManHinhKhachNgay, 60);
+        }
+
+        let manKhachDaGui = '';
+        function guiManHinhKhachNgay(batBuoc) {
+            const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
+            const items = ((hdc && hdc.danhSachMatHang) || []).map(it => ({
+                key: it.id, ten: it.tenSanPham, phanLoai: [it.tenMauSac, it.tenKichThuoc].filter(Boolean).join(' · '),
+                soLuong: it.soLuong, donGia: Number(it.donGia) || 0, thanhTien: Number(it.thanhTien) || 0, anh: it.anhDaiDienUrl || ''
+            }));
+            const st = soTienHienTai();
+            const tienKhachDua = Math.max(0, Number(document.getElementById('inputTienKhachDua').value) || 0);
+            const laQr = phuongThucHienTai === 'QR_PAY' || phuongThucHienTai === 'SHOPEEPAY';
+            const tin = Object.assign({
+                loai: 'trang-thai',
+                maHoaDon: hdc ? hdc.maHoaDon : '',
+                tenKhach: khachHangDangChon ? khachHangDangChon.hoTen : '',
+                items,
+                maVoucher: voucherPos ? voucherPos.maCode : '',
+                phuongThuc: phuongThucHienTai,
+                qr: laQr ? qrHienTai : null,
+                tienKhachDua,
+                tienThua: tienKhachDua - st.tongThanhToan
+            }, st);
+            const json = JSON.stringify(tin);
+            if (!batBuoc && json === manKhachDaGui) return;
+            manKhachDaGui = json;
+            ManHinhKhach.gui(tin);
+        }
+
+        ManHinhKhach.nghe(function (tin) {
+            if (tin.loai === 'xin-chao' || tin.loai === 'con-song') {
+                const truoc = manKhachDangMo();
+                manKhachLanCuoi = Date.now();
+                guiManHinhKhachNgay(tin.loai === 'xin-chao' || !truoc);
+                if (!truoc) capNhatTrangThaiManKhach();
+            } else if (tin.loai === 'tam-biet') {
+                manKhachLanCuoi = 0;
+                capNhatTrangThaiManKhach();
+            }
+        });
+        setInterval(function () {
+            const mo = manKhachDangMo();
+            const cham = document.getElementById('chamManHinhKhach');
+            if (cham && cham.classList.contains('bg-emerald-500') !== mo) capNhatTrangThaiManKhach();
+        }, 3000);
 
         let danhSachKhachHangTimDuoc = [];
 
@@ -2054,7 +2133,7 @@
                             <div class="p-3 text-center text-slate-500 text-xs space-y-2">
                                 <div>Không tìm thấy khách hàng nào khớp với "<b>${tuKhoa}</b>".</div>
                                 <button type="button" onclick="moModalThemKhachNhanh('${sdtLoc}')"
-                                        class="px-3 py-1.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
+                                        class="px-3 py-1.5 rounded bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-xs transition cursor-pointer inline-flex items-center gap-1.5 shadow-sm">
                                     <i class="fa-solid fa-user-plus text-xs"></i> Thêm mới khách hàng với SĐT này
                                 </button>
                             </div>
@@ -2069,15 +2148,15 @@
                         const sdt = (k.soDienThoai || '').replace(/"/g, '&quot;');
                         html += `
                             <div onclick="chonKhachHang(${k.id}, '${ten.replace(/'/g, "\\'")}', '${sdt}')"
-                                 class="p-2.5 hover:bg-blue-50 transition cursor-pointer flex items-center justify-between group">
+                                 class="p-2.5 hover:bg-orange-50 transition cursor-pointer flex items-center justify-between group">
                                 <div class="min-w-0 pr-2">
-                                    <div class="font-semibold text-slate-800 text-xs truncate group-hover:text-blue-600 transition">${ten}</div>
+                                    <div class="font-semibold text-slate-800 text-xs truncate group-hover:text-[#C2410C] transition">${ten}</div>
                                     <div class="text-xs text-slate-500 font-mono flex items-center gap-2 mt-0.5">
                                         <span><i class="fa-solid fa-phone text-xs text-neutral-500"></i> ${sdt || 'Chưa có SĐT'}</span>
                                         <span class="text-xs text-neutral-500 font-mono">#${k.maKhachHang || ''}</span>
                                     </div>
                                 </div>
-                                <span class="text-xs font-mono text-blue-600 bg-blue-50 group-hover:bg-blue-600 group-hover:text-white px-2 py-0.5 rounded-lg font-semibold shrink-0 border border-blue-200 transition">
+                                <span class="text-xs font-mono text-[#C2410C] bg-orange-50 group-hover:bg-[#C2410C] group-hover:text-white px-2 py-0.5 rounded-lg font-semibold shrink-0 border border-orange-200 transition">
                                     Chọn
                                 </span>
                             </div>
@@ -2466,7 +2545,7 @@
             let html = `
                 <span class="text-[11px] font-semibold text-slate-400 shrink-0 mr-1">Danh mục con:</span>
                 <button type="button" onclick="chonDanhMucConModal(${chaId}, this)"
-                        class="btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white">
+                        class="btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-[#161615] text-white">
                     Tất cả ${chaTen || ''}
                 </button>
             `;
@@ -2520,7 +2599,7 @@
                 b.className = 'btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200';
             });
             if (btn) {
-                btn.className = 'btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white';
+                btn.className = 'btn-chip-dm-con px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-[#161615] text-white';
             }
             const kw = document.getElementById('inputModalSearchSp')?.value?.trim() || '';
             taiSanPhamModal(kw, currentModalDanhMucId);
@@ -2566,7 +2645,7 @@
                             : `<div class="w-14 h-14 rounded bg-slate-100 flex items-center justify-center text-neutral-500 text-lg shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
 
                         html += `
-                            <div class="bg-white p-3 rounded-lg border border-slate-200 hover:border-blue-400 transition flex items-start gap-2.5 ${hetHang ? 'opacity-60 bg-slate-50' : ''}">
+                            <div class="bg-white p-3 rounded-lg border border-slate-200 hover:border-[#C2410C] transition flex items-start gap-2.5 ${hetHang ? 'opacity-60 bg-slate-50' : ''}">
                                 ${imgTag}
                                 <div class="flex-1 min-w-0">
                                     <div class="font-semibold text-slate-900 text-xs truncate" title="${it.tenSanPham}">${it.tenSanPham}</div>
@@ -2576,13 +2655,13 @@
                                         <span class="w-2.5 h-2.5 rounded-full inline-block border border-slate-300" style="background-color: ${it.maMauHex || '#000'}"></span>
                                     </div>
                                     <div class="flex items-center justify-between mt-2">
-                                        <div class="font-mono font-semibold text-blue-600 text-xs">${donGiaFmt}</div>
+                                        <div class="font-mono font-semibold text-[#C2410C] text-xs">${donGiaFmt}</div>
                                         <div data-kho-bien-the="${it.maBienTheId}" class="text-xs ${hetHang ? 'text-rose-500 font-semibold' : 'text-slate-500 font-mono'}">
                                             ${hetHang ? 'Hết hàng' : 'Kho: ' + tonKho}
                                         </div>
                                     </div>
                                     <button type="button" data-nut-them-bien-the="${it.maBienTheId}" ${hetHang ? 'disabled' : ''} onclick="themBienTheTuModal(${it.maBienTheId})"
-                                            class="w-full mt-2 py-1.5 rounded-lg ${hetHang ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'} text-xs font-semibold flex items-center justify-center gap-1 transition">
+                                            class="w-full mt-2 py-1.5 rounded-lg ${hetHang ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-[#C2410C] hover:bg-[#9A3412] text-white cursor-pointer'} text-xs font-semibold flex items-center justify-center gap-1 transition">
                                         <i class="fa-solid fa-plus text-xs"></i> Thêm vào giỏ
                                     </button>
                                 </div>
@@ -2615,7 +2694,7 @@
                     const nut = grid.querySelector('[data-nut-them-bien-the="' + it.maBienTheId + '"]');
                     if (nut) {
                         nut.disabled = het;
-                        nut.className = 'w-full mt-2 py-1.5 rounded-lg ' + (het ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer') + ' text-xs font-semibold flex items-center justify-center gap-1 transition';
+                        nut.className = 'w-full mt-2 py-1.5 rounded-lg ' + (het ? 'bg-slate-200 text-neutral-500 cursor-not-allowed' : 'bg-[#C2410C] hover:bg-[#9A3412] text-white cursor-pointer') + ' text-xs font-semibold flex items-center justify-center gap-1 transition';
                     }
                 });
             }).catch(() => {});
@@ -2828,6 +2907,11 @@
 
                 pendingPosPayload = null;
                 dongModal('modalXacNhanThanhToanPos');
+
+                const soTienVuaTra = soTienHienTai();
+                const tienKhachDuaVuaTra = phuongThucHienTai === 'TIEN_MAT' ? Math.max(0, Number(document.getElementById('inputTienKhachDua').value) || 0) : 0;
+                ManHinhKhach.gui({ loai: 'da-thanh-toan', maDonHang: data.maDonHang, tongThanhToan: soTienVuaTra.tongThanhToan,
+                                   tienThua: Math.max(0, tienKhachDuaVuaTra - soTienVuaTra.tongThanhToan) });
 
                 // Điền dữ liệu vào mẫu in hóa đơn 80mm
                 napDuLieuVaoMauIn(data);

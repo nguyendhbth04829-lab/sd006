@@ -170,6 +170,15 @@ public class BanHangTaiQuayController {
         return "admin/ban-hang-tai-quay/index";
     }
 
+    /**
+     * Màn hình khách: mở trên màn thứ 2 ở quầy. Dữ liệu (giỏ hàng, tổng tiền, QR) do màn nhân viên
+     * gửi sang qua trình duyệt (BroadcastChannel/localStorage), nên trang không cần dữ liệu từ máy chủ.
+     */
+    @GetMapping("/admin/ban-hang-tai-quay/man-hinh-khach")
+    public String manHinhKhach() {
+        return "admin/ban-hang-tai-quay/man-hinh-khach";
+    }
+
     // =========================================================================
     // REST APIs CHO GIAO DIỆN POS THỜI GIAN THỰC (AJAX / FETCH)
     // =========================================================================
