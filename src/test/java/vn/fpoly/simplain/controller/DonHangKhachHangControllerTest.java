@@ -392,7 +392,7 @@ class DonHangKhachHangControllerTest {
         mockMvc.perform(get("/khach-hang/don-hang/" + maDh).cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/don-hang/chi-tiet"))
-                .andExpect(content().string(containsString("Toàn bộ mặt hàng đã đặt")))
+                .andExpect(content().string(containsString("Mặt hàng đã đặt")))
                 .andExpect(content().string(containsString("Áo Thun Polo Simplain")))
                 .andExpect(content().string(containsString("Quần Short Kaki Nam")))
                 .andExpect(content().string(containsString("2 loại sản phẩm")))
@@ -819,5 +819,100 @@ class DonHangKhachHangControllerTest {
                 .andExpect(model().attribute("totalElements", is(1L)))
                 .andExpect(model().attribute("danhSachDonHang",
                         hasProperty("content", contains(hasProperty("donHang", hasProperty("maDonHang", is(dhActive.getMaDonHang())))))));
+    }
+
+    @Test
+    @org.springframework.transaction.annotation.Transactional
+    @DisplayName("Đơn hàng mua tại quầy (TAI_QUAY) không hiển thị các bước trạng thái đơn, chỉ hiển thị Đã hoàn thành")
+    void testDonHangTaiQuay_ChiHienThiDaHoanThanhVaAnCacBuocTrangThai() throws Exception {
+        long ts = System.nanoTime();
+        String maPos = "DH-POS-" + ts;
+        String maOnline = "DH-ONL-" + ts;
+
+        DonHang dhPos = donHangRepository.save(DonHang.builder()
+                .maDonHang(maPos)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttHoanThanh)
+                .phuongThucThanhToan(ptttTest)
+                .loaiDonHang("TAI_QUAY")
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
+                .tongTienHang(new BigDecimal("300000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tienGiamGia(BigDecimal.ZERO)
+                .tienCoolcashDung(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("300000"))
+                .tenNguoiNhan(khachHangA.getHoTen())
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE")
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhPos.getId())
+                .maBienTheId(bienTheTest.getId())
+                .tenSanPham("Áo Sơ Mi Mua Tại Quầy")
+                .maSku(bienTheTest.getMaSku())
+                .soLuong(1)
+                .donGia(new BigDecimal("300000"))
+                .thanhTien(new BigDecimal("300000"))
+                .build());
+
+        lichSuTrangThaiDonHangRepository.save(LichSuTrangThaiDonHang.builder()
+                .donHang(dhPos)
+                .trangThaiMoi(ttHoanThanh)
+                .ngayChuyen(LocalDateTime.now())
+                .ghiChu("Bán hàng tại quầy thu ngân")
+                .build());
+
+        DonHang dhOnline = donHangRepository.save(DonHang.builder()
+                .maDonHang(maOnline)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttHoanThanh)
+                .phuongThucThanhToan(ptttTest)
+                .loaiDonHang("ONLINE")
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
+                .tongTienHang(new BigDecimal("300000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tienGiamGia(BigDecimal.ZERO)
+                .tienCoolcashDung(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("300000"))
+                .tenNguoiNhan(khachHangA.getHoTen())
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Cầu Giấy, Hà Nội")
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhOnline.getId())
+                .maBienTheId(bienTheTest.getId())
+                .tenSanPham("Áo Sơ Mi Giao Hàng Online")
+                .maSku(bienTheTest.getMaSku())
+                .soLuong(1)
+                .donGia(new BigDecimal("300000"))
+                .thanhTien(new BigDecimal("300000"))
+                .build());
+
+        // 1. Chi tiết đơn TAI_QUAY: ẩn hoàn toàn 4 bước & lịch sử trạng thái, chỉ hiện "Đã hoàn thành"
+        mockMvc.perform(get("/khach-hang/don-hang/" + maPos).cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mua tại quầy")))
+                .andExpect(content().string(containsString("Đã hoàn thành")))
+                .andExpect(content().string(not(containsString("Chuẩn bị hàng"))))
+                .andExpect(content().string(not(containsString("Đang giao hàng"))))
+                .andExpect(content().string(not(containsString("Lịch sử trạng thái đơn hàng"))))
+                .andExpect(content().string(not(containsString("Bạn đã nhận hàng"))));
+
+        // 2. Danh sách đơn hàng hiển thị "Đã hoàn thành" cho đơn mua tại quầy
+        mockMvc.perform(get("/khach-hang/don-hang").cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(maPos)))
+                .andExpect(content().string(containsString("Đã hoàn thành")));
+
+        // 3. Đơn ONLINE vẫn giữ nguyên thanh tiến trình 4 bước và lịch sử trạng thái
+        mockMvc.perform(get("/khach-hang/don-hang/" + maOnline).cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chuẩn bị hàng")))
+                .andExpect(content().string(containsString("Đang giao hàng")))
+                .andExpect(content().string(containsString("Lịch sử trạng thái đơn hàng")));
     }
 }

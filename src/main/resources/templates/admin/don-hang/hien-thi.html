@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Đơn hàng | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -644,28 +644,33 @@
 
                     <!-- Chưa hoàn tiền -->
                     <div id="modalRefundActionBox" class="space-y-2 hidden">
-                        <form id="formAdminXacNhanHoanTien" action="" method="post" enctype="multipart/form-data" class="bg-amber-50 p-3 rounded space-y-2">
+                        <form id="formAdminXacNhanHoanTien" action="" method="post" enctype="multipart/form-data"
+                              onsubmit="return kiemTraBillHoanTienDonHang(this)"
+                              class="bg-amber-50 p-3 rounded space-y-2">
                             <div class="font-semibold text-amber-900 text-xs flex items-center gap-1.5">
                                 <i class="fa-solid fa-arrow-right-arrow-left text-amber-700" aria-hidden="true"></i>
                                 <span>Xác nhận đã chuyển khoản &amp; Gửi bill cho khách:</span>
                             </div>
                             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                                 <div>
-                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Mã giao dịch / Mã tham chiếu ngân hàng:</label>
+                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Mã giao dịch / Mã tham chiếu ngân hàng: <span class="text-rose-600">*</span></label>
                                     <input type="text" name="maGiaoDichHoanTien" placeholder="VD: FT241026888..." required
                                            class="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-white text-xs font-mono" />
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Upload ảnh Bill / Biên lai chuyển khoản:</label>
+                                    <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Upload ảnh Bill / Biên lai chuyển khoản: <span class="text-rose-600">*</span></label>
                                     <input type="file" name="anhBillFile" accept="image/*"
+                                           onchange="anLoiBillHoanTienDonHang()"
                                            class="w-full text-xs file:mr-2 file:py-1 file:px-2.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-neutral-100 file:text-neutral-700" />
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Hoặc dán URL ảnh Bill (nếu có):</label>
+                                <label class="block text-xs font-semibold text-neutral-700 mb-0.5">Hoặc dán URL ảnh Bill (nếu upload chưa tiện):</label>
                                 <input type="text" name="anhBillUrl" placeholder="https://..."
+                                       oninput="anLoiBillHoanTienDonHang()"
                                        class="w-full px-2.5 py-1.5 rounded border border-neutral-300 bg-white text-xs" />
                             </div>
+                            <p id="loiBillHoanTienDonHang" class="hidden text-xs font-semibold text-rose-600"></p>
                             <div class="pt-1 flex justify-end">
                                 <button type="submit" class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold text-xs rounded cursor-pointer">
                                     Xác nhận hoàn tiền &amp; Lưu bill
@@ -2058,6 +2063,33 @@
                     return false;
                 }
             }
+            return true;
+        }
+
+        function anLoiBillHoanTienDonHang() {
+            const loiEl = document.getElementById('loiBillHoanTienDonHang');
+            if (loiEl) {
+                loiEl.textContent = '';
+                loiEl.classList.add('hidden');
+            }
+        }
+
+        function kiemTraBillHoanTienDonHang(form) {
+            if (!form) return true;
+            const fileInp = form.querySelector('input[name="anhBillFile"]');
+            const urlInp = form.querySelector('input[name="anhBillUrl"]');
+            const coFile = fileInp && fileInp.files && fileInp.files.length > 0;
+            const coUrl = urlInp && urlInp.value.trim() !== '';
+            if (!coFile && !coUrl) {
+                const loiEl = document.getElementById('loiBillHoanTienDonHang');
+                if (loiEl) {
+                    loiEl.textContent = 'Vui lòng tải lên ảnh biên lai hoặc dán URL ảnh biên lai chuyển tiền hoàn cho khách hàng!';
+                    loiEl.classList.remove('hidden');
+                }
+                if (fileInp) fileInp.focus();
+                return false;
+            }
+            anLoiBillHoanTienDonHang();
             return true;
         }
 

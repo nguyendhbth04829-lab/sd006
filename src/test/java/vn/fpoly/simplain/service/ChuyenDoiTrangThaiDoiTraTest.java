@@ -323,6 +323,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ghiChuAdmin("Đã nhận lại hàng và chuyển khoản hoàn tiền thành công")
                 .maGiaoDichNganHang("TXN-MB-99998888")
+                .hinhAnhBill("/uploads/bills/test-bill-1.jpg")
                 .build();
 
         doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor);
@@ -539,10 +540,11 @@ class ChuyenDoiTrangThaiDoiTraTest {
                         .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Kiểm định đạt chuẩn 100%")
                         .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor));
 
-        // Hoàn tất HON_HOP có mã GD ngân hàng + QC đạt chuẩn -> trừ 1 cái btDoi, cộng 2 cái btGoc, trừ 200k vào tongThanhToan
+        // Hoàn tất HON_HOP có mã GD ngân hàng + ảnh bill + QC đạt chuẩn -> trừ 1 cái btDoi, cộng 2 cái btGoc, trừ 200k vào tongThanhToan
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Kiểm định đạt chuẩn, đã hoàn tiền 200k")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-HONHOP-01").build(), cskhActor);
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-HONHOP-01")
+                .hinhAnhBill("/uploads/bills/test-honhop.jpg").build(), cskhActor);
 
         entityManager.flush();
         entityManager.clear();
@@ -631,7 +633,8 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đang kiểm tra kho").build(), cskhActor);
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất trả hàng hoàn tiền")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-LOYALTY-01").build(), cskhActor);
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-LOYALTY-01")
+                .hinhAnhBill("/uploads/bills/test-loyalty.jpg").build(), cskhActor);
 
         HoSoHoiVien hsSauTra = hoSoHoiVienRepository.findByMaKhachHangId(khachHang.getId()).orElseThrow();
         assertEquals(0, BigDecimal.ZERO.compareTo(hsSauTra.getSoDuCoolcash()), "Điểm Coolcash tích từ đơn trả phải bị thu hồi");
@@ -659,7 +662,8 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đã nhận hàng lần 1").build(), cskhActor);
         doiTraService.xetDuyetYeuCauRma(rma1.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tiền phần 1 thành công")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-PARTIAL-01").build(), cskhActor);
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-PARTIAL-01")
+                .hinhAnhBill("/uploads/bills/test-partial.jpg").build(), cskhActor);
 
         entityManager.flush();
         entityManager.clear();
@@ -819,7 +823,8 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Kiểm định kho").build(), cskhActor);
         doiTraService.xetDuyetYeuCauRma(rmaHonHop.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất hỗn hợp")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-360K").build(), cskhActor);
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-360K")
+                .hinhAnhBill("/uploads/bills/test-360k.jpg").build(), cskhActor);
 
         entityManager.flush();
         entityManager.clear();

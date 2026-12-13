@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lịch sử đơn hàng của tôi | SIMPLAIN STORE</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         body { 
@@ -61,6 +61,16 @@
                 <span class="font-medium" th:text="${thongBaoThanhCong}">Thao tác thành công!</span>
             </div>
             <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-700 text-sm p-1">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div th:if="${param.hanChe != null}" class="mb-5 p-4 bg-rose-50 border border-rose-200 text-rose-800 flex items-center justify-between">
+            <div class="flex items-center space-x-3 text-xs sm:text-sm">
+                <i class="fa-solid fa-lock text-rose-600"></i>
+                <span class="font-medium">Tài khoản đang ở chế độ <strong>Hạn chế hậu mãi</strong>: tạm chặn mua hàng mới hoặc truy cập các mục khác, bạn chỉ có thể theo dõi đơn hàng và xử lý đổi/trả tại đây.</span>
+            </div>
+            <button onclick="this.parentElement.remove()" class="text-rose-600 hover:text-rose-800 text-sm p-1">
                 <i class="fa-solid fa-xmark"></i>
             </button>
         </div>
@@ -218,7 +228,7 @@
                               th:style="${dhDto.donHang.trangThaiDonHang.maMauHex != null ? 'background-color: ' + dhDto.donHang.trangThaiDonHang.maMauHex + '15; color: ' + dhDto.donHang.trangThaiDonHang.maMauHex + '; border-color: ' + dhDto.donHang.trangThaiDonHang.maMauHex + '30' : ''}"
                               class="h-[22px] px-2 rounded font-semibold text-xs border flex items-center gap-1.5">
                             <span class="w-2 h-2 rounded-full" th:style="${'background-color: ' + (dhDto.donHang.trangThaiDonHang.maMauHex != null ? dhDto.donHang.trangThaiDonHang.maMauHex : '#4A6655')}"></span>
-                            <span th:text="${dhDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
+                            <span th:text="${(dhDto.donHang.loaiDonHang == 'TAI_QUAY' and dhDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : dhDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
                         </span>
 
                         <!-- Refund Status Badge -->

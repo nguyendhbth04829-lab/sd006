@@ -61,7 +61,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             if (page < 0) page = 0;
             if (size <= 0) size = 10;
@@ -110,7 +110,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             DonHangDoiTraInfoDto donHangInfo = doiTraService.layThongTinDonHangDeDoiTra(
                     maDonHang, thongTin.getId(), thongTin.getSoDienThoai());
@@ -196,7 +196,7 @@ public class DoiTraKhachHangController {
 
         ThongTinKhachHangResponse thongTin;
         try {
-            thongTin = khachHangService.layThongTinTuToken(token);
+            thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên đăng nhập đã hết hạn");
             return "redirect:/khach-hang/dang-nhap";
@@ -306,7 +306,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             YeuCauDoiTraDetailDto rmaDetail = doiTraService.layChiTietYeuCauDoiTra(maRma, thongTin.getId());
 
@@ -340,7 +340,7 @@ public class DoiTraKhachHangController {
             return "redirect:/khach-hang/dang-nhap";
         }
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
             doiTraService.huyYeuCauDoiTraCuaKhach(maRma, thongTin.getId(), lyDoHuy);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Đã hủy yêu cầu đổi/trả #" + maRma + " thành công. Đơn hàng của bạn đã được mở khóa lại!");

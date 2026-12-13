@@ -316,10 +316,12 @@ public class GioHangService {
         }
 
         // Kiểm tra tồn kho từng biến thể trong combo (tính tổng số lượng cần cho mỗi biến thể)
+        // Đồng thời đảm bảo mỗi sản phẩm trong gói combo chỉ được chọn tối đa 1 biến thể (tránh chọn trùng nhiều SKU của 1 sản phẩm)
         Map<Long, Integer> skuCount = new java.util.HashMap<>();
         for (Long bienTheId : req.getDanhSachBienTheIds()) {
             skuCount.put(bienTheId, skuCount.getOrDefault(bienTheId, 0) + 1);
         }
+        java.util.Set<Long> sanPhamDaChon = new java.util.HashSet<>();
         for (Map.Entry<Long, Integer> entry : skuCount.entrySet()) {
             Long bienTheId = entry.getKey();
             int soLuongCan = entry.getValue() * soLuongCombo;
@@ -327,6 +329,12 @@ public class GioHangService {
             if (bt.getMaSanPhamId() == null || !sanPhamHopLe.contains(bt.getMaSanPhamId())) {
                 throw new IllegalArgumentException("Sản phẩm [" + (bt.getTenSanPham() != null ? bt.getTenSanPham() : bt.getMaSku())
                         + "] không thuộc danh sách áp dụng của gói Combo [" + combo.getTenCombo() + "]!");
+            }
+            if (entry.getValue() > 1 || !sanPhamDaChon.add(bt.getMaSanPhamId())) {
+                throw new IllegalArgumentException("Mỗi sản phẩm trong gói Combo [" + combo.getTenCombo()
+                        + "] chỉ được chọn tối đa 1 biến thể (trùng sản phẩm: "
+                        + (bt.getTenSanPham() != null ? bt.getTenSanPham() : bt.getMaSku())
+                        + "). Vui lòng chọn " + soMonQuyDinh + " sản phẩm khác nhau!");
             }
             if (bt.getKichHoat() != null && !bt.getKichHoat()) {
                 throw new IllegalArgumentException("Sản phẩm [" + bt.getTenSanPham() + " - " + bt.getTenKichThuoc() + "] trong combo đang tạm ngừng kinh doanh!");

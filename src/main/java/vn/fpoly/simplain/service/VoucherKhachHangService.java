@@ -473,9 +473,9 @@ public class VoucherKhachHangService {
                 continue;
             }
             boolean daLuu = setVoucherDaLuu.contains(m.getId());
-            // Đã dùng hết lượt cho phép của riêng khách hàng thì không hiển thị nữa
+            // Đã dùng hết lượt cho phép của riêng khách hàng (kể cả nhập mã trực tiếp không qua ví) thì không hiển thị nữa
             boolean daDungHetLuot = false;
-            if (!daLuu && khachHangId != null && setVoucherDaDung.contains(m.getId())) {
+            if (!daLuu && khachHangId != null) {
                 int gioiHan = m.getGioiHanMoiUser() != null ? m.getGioiHanMoiUser() : 1;
                 daDungHetLuot = donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHangId, m.getId()) >= gioiHan;
             }

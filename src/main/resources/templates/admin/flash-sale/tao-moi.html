@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${isEditMode ? 'Chỉnh sửa đợt Flash Sale #' + req.id : 'Thiết lập Khung Giờ Flash Sale Mới'} + ' | SIMPLAIN CMS'">Thiết lập Flash Sale | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -314,8 +314,8 @@
     <!-- ========================================================================= -->
     <div id="modalChonBienThe" data-modal
          onclick="if (event.target === this) dongModalChonBienThe()"
-         class="fixed inset-0 z-[70] hidden bg-slate-900/60 items-center justify-center p-2 sm:p-4">
-        <div class="bg-white rounded-lg shadow-2xl w-[96vw] max-w-[1440px] h-[92vh] flex flex-col overflow-hidden">
+         class="fixed inset-0 z-[70] hidden bg-slate-900/60 items-center justify-center p-2 sm:p-3">
+        <div class="bg-white rounded-lg shadow-2xl w-[96vw] max-w-none h-[94vh] flex flex-col overflow-hidden">
             <!-- Header Modal -->
             <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0 bg-slate-50">
                 <div class="min-w-0">
@@ -413,9 +413,9 @@
             </div>
 
             <!-- Thân 2 cột: Bước 1 (Sản phẩm chung) -> Bước 2 (Màu sắc) -> Bước 3 (Size) -->
-            <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
+            <div class="flex-1 min-h-0 flex flex-col lg:flex-row divide-y lg:divide-y-0 lg:divide-x divide-slate-200 overflow-hidden">
                 <!-- Cột trái: Bước 1 - Danh sách Sản phẩm chung -->
-                <div class="lg:col-span-4 min-h-0 flex flex-col bg-white">
+                <div class="w-full lg:w-[360px] xl:w-[400px] shrink-0 min-h-0 flex flex-col bg-white">
                     <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-600 uppercase flex items-center justify-between shrink-0">
                         <span>1. Sản phẩm chung</span>
                         <span id="lblDemSpChinhFs" class="font-mono text-slate-700">0 SP</span>
@@ -428,7 +428,7 @@
                 </div>
 
                 <!-- Cột phải: Bước 2 (Chọn Màu sắc) -> Bước 3 (Danh sách Size) -->
-                <div class="lg:col-span-8 min-h-0 flex flex-col bg-white">
+                <div class="flex-1 min-w-0 min-h-0 flex flex-col bg-white">
                     <!-- Header Sản phẩm đang chọn + Giá Flash Sale chung cả SP -->
                     <div class="px-5 py-3 bg-white border-b border-slate-200 space-y-2.5 shrink-0">
                         <div class="flex flex-wrap items-center justify-between gap-3">
@@ -460,7 +460,7 @@
                                     <input type="number" id="inputGiaFsChungSp" min="1000" step="1000"
                                            placeholder="Giá sale chung SP (₫)"
                                            onkeydown="if(event.key==='Enter'){event.preventDefault();apDungGiaFsChungChoSanPham();}"
-                                           class="w-44 h-8 px-2.5 rounded border border-neutral-300 bg-white text-xs sm:text-sm font-mono font-semibold text-right text-rose-600 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                           class="w-52 h-8 px-2.5 rounded border border-neutral-300 bg-white text-xs sm:text-sm font-mono font-semibold text-right text-rose-600 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
                                     <button type="button" onclick="apDungGiaFsChungChoSanPham()"
                                             class="h-8 px-3 rounded bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1">
                                         <i class="fa-solid fa-check"></i>
@@ -473,7 +473,7 @@
                     </div>
 
                     <!-- Bước 2: Danh sách Màu sắc của sản phẩm đang chọn -->
-                    <div class="px-5 py-3.5 bg-slate-50/80 border-b border-slate-200 shrink-0 max-h-[42%] overflow-y-auto">
+                    <div class="px-5 py-3 bg-slate-50/80 border-b border-slate-200 shrink-0 max-h-[34%] overflow-y-auto">
                         <div class="flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wide text-slate-700">2. Chọn màu sắc</span>
@@ -481,7 +481,7 @@
                             </div>
                             <span class="text-xs text-slate-500">Chọn 1 màu để xem các Size bên dưới</span>
                         </div>
-                        <div id="gridMauSacFsModal" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-2.5 mt-2.5">
+                        <div id="gridMauSacFsModal" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-2.5 mt-2">
                             <div class="col-span-full py-4 text-center text-slate-400 text-xs sm:text-sm">
                                 Hãy chọn một sản phẩm chung ở cột bên trái để xem các màu sắc hiện có.
                             </div>
@@ -514,7 +514,7 @@
                                         <input type="number" id="inputGiaFsChungMau" min="1000" step="1000"
                                                placeholder="Giá sale màu này (₫)"
                                                onkeydown="if(event.key==='Enter'){event.preventDefault();apDungGiaFsChungChoMau();}"
-                                               class="w-44 h-8 px-2.5 rounded border border-blue-300 bg-white text-xs sm:text-sm font-mono font-semibold text-right text-rose-600 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
+                                               class="w-52 h-8 px-2.5 rounded border border-blue-300 bg-white text-xs sm:text-sm font-mono font-semibold text-right text-rose-600 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100" />
                                         <button type="button" onclick="apDungGiaFsChungChoMau()"
                                                 class="h-8 px-3 rounded bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1">
                                             <i class="fa-solid fa-check"></i>
@@ -526,7 +526,7 @@
                             </div>
                         </div>
 
-                        <div id="gridModalSkuFs" class="flex-1 min-h-0 overflow-y-auto bg-white">
+                        <div id="gridModalSkuFs" class="flex-1 min-h-0 overflow-auto bg-white">
                             <div class="h-full flex flex-col items-center justify-center text-slate-400 text-sm text-center px-6 py-8">
                                 <i class="fa-solid fa-palette text-3xl mb-2.5 text-slate-300"></i>
                                 <p class="font-medium text-slate-600">Chọn một màu sắc ở Bước 2 phía trên để hiển thị danh sách Size.</p>
@@ -1057,13 +1057,14 @@
 
                 rowsHtml += `
                     <tr id="card-fs-sku-${btId}" class="${daChon ? 'bg-emerald-50/50' : 'hover:bg-slate-50'} transition border-b border-slate-100 last:border-b-0">
-                        <td class="py-3 px-4">
+                        <td class="py-3 px-4 min-w-[200px]">
                             <div class="flex items-center gap-2.5 flex-wrap">
                                 <span class="px-3 py-1 rounded-md bg-slate-900 text-white text-sm font-mono font-bold">${escapeHtmlFs(bt.tenKichThuoc || 'FS')}</span>
                             </div>
-                            <div class="text-xs text-slate-500 font-mono truncate mt-1">
-                                SKU: ${escapeHtmlFs(bt.maSku || '')}${coBarcodeRieng ? ' • BC: ' + escapeHtmlFs(bt.maVach) : ''}
+                            <div class="text-xs text-slate-500 font-mono truncate max-w-[260px] xl:max-w-[340px] mt-1" title="${escapeHtmlFs(bt.maSku || '')}">
+                                SKU: ${escapeHtmlFs(bt.maSku || '')}
                             </div>
+                            ${coBarcodeRieng ? `<div class="text-xs text-slate-400 font-mono truncate max-w-[260px] xl:max-w-[340px]" title="${escapeHtmlFs(bt.maVach)}">BC: ${escapeHtmlFs(bt.maVach)}</div>` : ''}
                         </td>
                         <td class="py-3 px-3 text-center whitespace-nowrap">${badgeTonHtml}</td>
                         <td class="py-3 px-3 text-right whitespace-nowrap">
@@ -1074,7 +1075,7 @@
                             <div class="inline-flex items-center gap-1.5 justify-end">
                                 <input type="number" min="1" step="1000" value="${giaFsHienThi}"
                                        onchange="capNhatGiaFsTuModal(${btId}, this.value)"
-                                       class="w-32 h-8 px-2 rounded border border-neutral-300 bg-white text-sm font-mono font-bold text-right text-rose-600 outline-none focus:border-blue-600" />
+                                       class="w-28 sm:w-32 h-8 px-2 rounded border border-neutral-300 bg-white text-sm font-mono font-bold text-right text-rose-600 outline-none focus:border-blue-600" />
                             </div>
                             <div class="text-[11px] font-semibold mt-0.5 ${pct > 0 ? 'text-emerald-600' : 'text-rose-600'}">
                                 ${pct > 0 ? '-' + pct + '%' : 'Cần &lt; giá thường'}

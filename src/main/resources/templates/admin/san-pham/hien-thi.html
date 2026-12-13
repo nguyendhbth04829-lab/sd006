@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Sản phẩm | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -92,7 +92,7 @@
             <form id="boLocContent" action="/admin/san-pham/hien-thi" method="get" class="space-y-3">
                 <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                     <!-- Tìm kiếm từ khóa -->
-                    <div class="sm:col-span-5">
+                    <div class="sm:col-span-3">
                         <label class="block text-xs font-medium text-neutral-500 mb-1">Tìm kiếm (SP &amp; Biến thể SKU)</label>
                         <input type="text" name="tuKhoa" th:value="${tuKhoa}"
                                placeholder="Tên sản phẩm, Mã SKU, Barcode..."
@@ -100,7 +100,7 @@
                     </div>
 
                     <!-- Chuyên mục (Danh mục) -->
-                    <div class="sm:col-span-3">
+                    <div class="sm:col-span-2">
                         <label class="block text-xs font-medium text-neutral-500 mb-1">Chuyên mục</label>
                         <select name="maDanhMucId" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
                             <option value="">Tất cả chuyên mục</option>
@@ -109,6 +109,18 @@
                                     th:selected="${maDanhMucLoc != null and maDanhMucLoc == dm.id}"
                                     th:text="${dm.tenDanhMuc}"></option>
                         </select>
+                    </div>
+
+                    <!-- Khoảng giá bán SKU -->
+                    <div class="sm:col-span-3">
+                        <label class="block text-xs font-medium text-neutral-500 mb-1">Khoảng giá bán (đ)</label>
+                        <div class="flex items-center gap-1.5">
+                            <input type="number" name="giaTu" th:value="${giaTuLoc}" min="0" step="1000" placeholder="Từ..."
+                                   class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                            <span class="text-neutral-400">-</span>
+                            <input type="number" name="giaDen" th:value="${giaDenLoc}" min="0" step="1000" placeholder="Đến..."
+                                   class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
+                        </div>
                     </div>
 
                     <!-- Trạng thái -->
@@ -135,14 +147,14 @@
 
                 <!-- Bộ lọc nâng cao thu gọn (Progressive Disclosure) -->
                 <details class="ops-disclosure border-t border-neutral-100 pt-2.5"
-                         th:open="${maBoSuuTapLoc != null or (formDangLoc != null and !formDangLoc.isEmpty()) or maChatLieuLoc != null or giaTuLoc != null or giaDenLoc != null}">
+                         th:open="${maBoSuuTapLoc != null or (formDangLoc != null and !formDangLoc.isEmpty()) or maChatLieuLoc != null}">
                     <summary class="inline-flex items-center gap-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 cursor-pointer select-none">
                         <i class="fa-solid fa-sliders text-neutral-400" aria-hidden="true"></i>
-                        <span>Bộ lọc nâng cao (Bộ sưu tập, Form dáng, Chất liệu, Khoảng giá)</span>
+                        <span>Bộ lọc nâng cao (Bộ sưu tập, Form dáng, Chất liệu)</span>
                         <i class="fa-solid fa-chevron-down text-[10px] ops-disclosure-chevron transition-transform" aria-hidden="true"></i>
                     </summary>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5 pt-3">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-3">
                         <div>
                             <label class="block text-xs font-medium text-neutral-500 mb-1">Bộ sưu tập</label>
                             <select name="maBoSuuTapId" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
@@ -174,17 +186,6 @@
                                         th:text="${cl.tenChatLieu}"
                                         th:selected="${maChatLieuLoc != null and maChatLieuLoc == cl.id}"></option>
                             </select>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-medium text-neutral-500 mb-1">Khoảng giá cơ bản</label>
-                            <div class="flex items-center gap-1.5">
-                                <input type="number" name="giaTu" th:value="${giaTuLoc}" placeholder="Từ..."
-                                       class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
-                                <span class="text-neutral-400">-</span>
-                                <input type="number" name="giaDen" th:value="${giaDenLoc}" placeholder="Đến..."
-                                       class="w-1/2 px-2.5 h-9 rounded border border-neutral-300 bg-white text-sm text-neutral-900">
-                            </div>
                         </div>
                     </div>
                 </details>
@@ -235,7 +236,7 @@
                                 <th class="py-3 px-2.5">Sản phẩm</th>
                                 <th class="py-3 px-2.5">Chuyên mục</th>
                                 <th class="py-3 px-2.5">Bộ sưu tập</th>
-                                <th class="py-3 px-2.5 text-right">Giá cơ bản</th>
+                                <th class="py-3 px-2.5 text-right">Giá bán</th>
                                 <th class="py-3 px-2.5 text-right">Tồn kho</th>
                                 <th class="py-3 px-2.5 text-center whitespace-nowrap">Trạng thái bán</th>
                                 <th class="hidden 2xl:table-cell py-3 px-2.5">Ngày tạo</th>
@@ -322,9 +323,24 @@
                                         </span>
                                     </td>
 
-                                    <!-- Cột Giá cơ bản -->
-                                    <td class="py-3 px-2.5 text-right whitespace-nowrap font-mono tabular-nums text-neutral-900"
-                                        th:text="${sp.giaCoBan != null ? #numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}">0 đ</td>
+                                    <!-- Cột Giá bán (tổng hợp từ SKU hoặc giá mặc định nếu chưa có SKU) -->
+                                    <td th:id="'gia-sp-' + ${sp.id}" class="py-3 px-2.5 text-right whitespace-nowrap font-mono tabular-nums text-neutral-900">
+                                        <th:block th:if="${sp.soBienThe > 0 and sp.giaThapNhat != null}">
+                                            <span th:if="${sp.giaCaoNhat == null or sp.giaThapNhat.compareTo(sp.giaCaoNhat) == 0}"
+                                                  th:text="${#numbers.formatDecimal(sp.giaThapNhat, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                                            <span th:if="${sp.giaCaoNhat != null and sp.giaThapNhat.compareTo(sp.giaCaoNhat) != 0}"
+                                                  th:text="${#numbers.formatDecimal(sp.giaThapNhat, 0, 'POINT', 0, 'COMMA')} + ' – ' + ${#numbers.formatDecimal(sp.giaCaoNhat, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                                        </th:block>
+                                        <th:block th:if="${sp.soBienThe == 0 or sp.giaThapNhat == null}">
+                                            <span th:if="${sp.giaCoBan != null and sp.giaCoBan.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
+                                                  class="inline-flex flex-col items-end">
+                                                <span th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</span>
+                                                <span class="font-sans text-[10px] text-neutral-400 font-normal">Mặc định (chưa có SKU)</span>
+                                            </span>
+                                            <span th:if="${sp.giaCoBan == null or sp.giaCoBan.compareTo(T(java.math.BigDecimal).ZERO) <= 0}"
+                                                  class="font-sans text-xs text-neutral-400">Chưa đặt giá</span>
+                                        </th:block>
+                                    </td>
 
                                     <!-- Cột Tồn kho & Cảnh báo -->
                                     <td class="py-3 px-2.5 text-right whitespace-nowrap">
@@ -485,10 +501,11 @@
                         </div>
 
                         <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán cơ bản (VNĐ) <span class="text-red-500">*</span></label>
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán mặc định (VNĐ)</label>
                             <input type="number" th:field="*{giaCoBan}" min="0" step="any"
-                                   placeholder="VD: 299000"
+                                   placeholder="VD: 299000 (không bắt buộc)"
                                    class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-[#C2410C] focus:ring-1 focus:ring-[#C2410C] outline-none text-sm font-mono transition">
+                            <p class="text-[11px] text-slate-500 mt-1">Tự điền sẵn khi tạo biến thể SKU; có thể để trống nếu từng SKU giá khác nhau.</p>
                             <span class="error" th:if="${#fields.hasErrors('giaCoBan')}" th:errors="*{giaCoBan}"></span>
                         </div>
                     </div>
@@ -1324,15 +1341,9 @@
                             </div>
                         </div>
 
-                        <!-- Tồn kho ban đầu -->
-                        <div class="lg:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Tồn kho <span class="text-rose-500">*</span></label>
-                            <input type="number" id="qlbtInputSoLuongTon" min="0" value="0" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                        </div>
-
                         <!-- Giá bán -->
-                        <div class="lg:col-span-1">
-                            <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán <span class="text-rose-500">*</span></label>
+                        <div class="lg:col-span-2">
+                            <label class="block text-xs font-bold text-slate-700 mb-1">Giá bán (₫) <span class="text-rose-500">*</span></label>
                             <input type="number" id="qlbtInputGiaBan" min="0" step="1000" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                         </div>
 
@@ -1367,6 +1378,10 @@
                             </button>
                         </div>
                     </form>
+                    <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-blue-600"></i>
+                        <span>Biến thể mới khởi tạo tồn kho = <strong>0</strong> và giá vốn = <strong>0 đ</strong> — tự động cập nhật khi lập Phiếu nhập kho.</span>
+                    </div>
                     <div id="qlbtAlertMsg" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
                 </div>
 
@@ -1436,7 +1451,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white text-neutral-900 flex-shrink-0">
                 <div>
                     <h3 class="font-semibold text-sm text-neutral-900">Gán &amp; Đổi Ảnh Cho Biến Thể SKU</h3>
-                    <p class="text-xs text-slate-300 font-mono mt-0.5" id="modalDoiAnhSkuTitle">SKU: ...</p>
+                    <p class="text-xs text-slate-500 font-mono mt-0.5" id="modalDoiAnhSkuTitle">SKU: ...</p>
                 </div>
                 <button type="button" onclick="dongModal('modalDoiAnhBienThe')" class="text-neutral-500 hover:text-neutral-900 px-3 py-1 rounded-xl text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
                     Đóng
@@ -1515,7 +1530,7 @@
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white text-neutral-900 flex-shrink-0">
                 <div>
                     <h3 class="font-semibold text-sm text-neutral-900">Thêm Biến Thể SKU Mới</h3>
-                    <p class="text-xs text-slate-300 font-mono mt-0.5" id="themNhanhTenSpTitle">Sản phẩm: ...</p>
+                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1" id="themNhanhTenSpTitle">Sản phẩm: ...</p>
                 </div>
                 <button type="button" onclick="dongModal('modalThemBienTheNhanh')" class="text-neutral-500 hover:text-neutral-900 px-3 py-1 rounded-xl text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
                     Đóng
@@ -1577,19 +1592,13 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Giá bán (₫) <span class="text-rose-500">*</span></label>
-                        <input type="number" id="themNhanhInputGiaBan" min="0" step="1000" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                    </div>
-                    <div>
-                        <label class="block font-bold text-slate-700 mb-1">Tồn kho ban đầu <span class="text-rose-500">*</span></label>
-                        <input type="number" id="themNhanhInputSoLuongTon" min="0" value="0" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                    </div>
+                <div>
+                    <label class="block font-bold text-slate-700 mb-1">Giá bán (₫) <span class="text-rose-500">*</span></label>
+                    <input type="number" id="themNhanhInputGiaBan" min="0" step="1000" required class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                 </div>
                 <div class="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-[11px] text-slate-600 flex items-center gap-2">
                     <i class="fa-solid fa-circle-info text-blue-600"></i>
-                    <span>Giá vốn mặc định là <strong>0 đ</strong> khi tạo mới và sẽ được hệ thống tự động tính theo <strong>Bình quân gia quyền (AVCO)</strong> khi hoàn tất Phiếu nhập kho.</span>
+                    <span>Tồn kho mặc định là <strong>0</strong> và giá vốn là <strong>0 đ</strong> khi tạo mới — cả hai sẽ tự động cập nhật khi hoàn tất Phiếu nhập kho.</span>
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -1621,12 +1630,12 @@
          MODAL 8: THÊM NHANH HÀNG LOẠT BIẾN THỂ (MA TRẬN MÀU x SIZE)
          ========================================================================= -->
     <div id="modalMaTranBienThe" class="fixed inset-0 z-50 bg-slate-900/60 hidden items-center justify-center p-3 sm:p-5 overflow-y-auto">
-        <div class="relative w-full max-w-4xl bg-white rounded-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
+        <div class="relative w-full max-w-6xl bg-white rounded-3xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh] animate-in fade-in zoom-in-95 duration-150">
             <!-- Header -->
             <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-white text-neutral-900 flex-shrink-0">
                 <div>
                     <h3 class="font-semibold text-sm sm:text-base text-neutral-900">Thêm Nhanh Hàng Loạt Biến Thể Cho Sản Phẩm</h3>
-                    <p class="text-xs text-slate-300 font-mono mt-0.5" id="maTranTenSpTitle">Sản phẩm: ...</p>
+                    <p class="text-xs text-slate-500 mt-0.5 line-clamp-1" id="maTranTenSpTitle">Sản phẩm: ...</p>
                 </div>
                 <button type="button" onclick="dongModal('modalMaTranBienThe')" class="text-neutral-500 hover:text-neutral-900 px-3 py-2 rounded-xl text-xs font-bold hover:bg-neutral-100 transition cursor-pointer">
                     Đóng
@@ -1690,14 +1699,10 @@
                         <span class="font-semibold text-xs text-blue-900">Thiết lập thông số chung (Áp dụng hàng loạt cho tất cả dòng)</span>
                         <span class="text-xs text-blue-600 font-medium">Nhập thông số và bấm Áp dụng để đồng bộ xuống bảng</span>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
                         <div>
                             <label class="block font-bold text-slate-700 mb-1">Giá bán chung (₫) <span class="text-rose-500">*</span></label>
                             <input type="number" id="maTranInputGiaBan" min="0" step="1000" placeholder="250000" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
-                        </div>
-                        <div>
-                            <label class="block font-bold text-slate-700 mb-1">Tồn kho ban đầu <span class="text-rose-500">*</span></label>
-                            <input type="number" id="maTranInputSoLuongTon" min="0" value="0" class="w-full px-3 h-9 rounded border border-neutral-300 bg-white text-sm font-mono focus:border-blue-600 outline-none">
                         </div>
                         <div>
                             <button type="button" onclick="apDungThongSoChungChoBangMaTran()" class="w-full h-9 px-3 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
@@ -1707,19 +1712,25 @@
                     </div>
                     <div class="text-[11px] text-slate-600 flex items-center gap-1.5">
                         <i class="fa-solid fa-circle-info text-blue-600"></i>
-                        <span>Giá vốn (BQ) không nhập tay tại đây — biến thể mới khởi tạo giá vốn <strong>0 đ</strong> và tự cập nhật khi hoàn tất Phiếu nhập kho.</span>
+                        <span>Tồn kho và Giá vốn (BQ) không nhập tay tại đây — biến thể mới khởi tạo tồn kho <strong>0</strong>, giá vốn <strong>0 đ</strong> và tự động cập nhật khi hoàn tất Phiếu nhập kho.</span>
                     </div>
                 </div>
 
                 <!-- BƯỚC 3: BẢNG XEM TRƯỚC DANH SÁCH SKU ĐƯỢC TẠO -->
                 <div class="space-y-2">
                     <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div class="flex items-center gap-2">
+                        <div class="flex items-center gap-2 flex-wrap">
                             <span class="font-semibold text-xs text-slate-900">Danh sách biến thể SKU sẽ được tạo</span>
-                            <span id="maTranBadgeSoLuong" class="px-3 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800">0 biến thể</span>
+                            <span id="maTranBadgeSoLuong" class="px-3 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-800 whitespace-nowrap">0 biến thể</span>
+                            <button type="button" id="btnBoNhanhBienTheDaCo" onclick="boTatCaDongDaCoMaTran()" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition cursor-pointer whitespace-nowrap">
+                                <i class="fa-solid fa-filter-circle-xmark"></i>
+                                <span>Bỏ nhanh biến thể đã có</span>
+                            </button>
                         </div>
-                        <span class="text-xs text-slate-500">Cho phép chỉnh sửa trực tiếp SKU, mã vạch, giá bán và tồn kho từng dòng</span>
+                        <span class="text-xs text-slate-500">Cho phép chỉnh sửa trực tiếp SKU, mã vạch và giá bán từng dòng</span>
                     </div>
+
+                    <div id="maTranAlertBox" class="hidden p-3 rounded-xl text-xs font-semibold"></div>
 
                     <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white max-h-72 overflow-y-auto">
                         <table class="w-full text-left border-collapse text-xs">
@@ -1731,9 +1742,9 @@
                                     <th class="px-3 py-2">Mã SKU</th>
                                     <th class="px-3 py-2">Mã vạch</th>
                                     <th class="px-3 py-2 w-28">Giá bán (₫)</th>
-                                    <th class="px-3 py-2 w-20 text-center">Tồn kho</th>
-                                    <th class="px-3 py-2 text-center">Trạng thái</th>
-                                    <th class="px-3 py-2 text-right w-16">Bỏ qua</th>
+                                    <th class="px-3 py-2 text-center whitespace-nowrap">Tồn kho</th>
+                                    <th class="px-3 py-2 text-center whitespace-nowrap">Trạng thái</th>
+                                    <th class="px-3 py-2 text-right whitespace-nowrap">Thao tác</th>
                                 </tr>
                             </thead>
                             <tbody id="maTranTbodyDanhSachPreview" class="divide-y divide-slate-100">
@@ -1904,7 +1915,7 @@
 
                                 tr.innerHTML = `
                                     <td class="py-3 px-3 font-mono font-bold text-slate-900">${bt.maSku || '-'}</td>
-                                    <td class="py-3 px-3 font-mono text-slate-500 text-xs">${bt.maVachBarcode || '<span class="text-slate-300 italic">Chưa có</span>'}</td>
+                                    <td class="py-3 px-3 font-mono text-slate-500 text-xs">${bt.maVachBarcode || '<span class="text-slate-400 italic">Chưa có</span>'}</td>
                                     <td class="py-3 px-3">
                                         <span class="inline-flex items-center gap-2 font-medium">
                                             <span class="w-3.5 h-3.5 rounded-full border border-slate-300 inline-block" style="background-color: ${bt.maMauHex || '#ccc'}"></span>
@@ -2128,7 +2139,7 @@
             const spId = document.getElementById('qlbtInputSanPhamId').value;
             const mauId = document.getElementById('qlbtSelectMauSac').value;
             const sizeId = document.getElementById('qlbtSelectKichThuoc').value;
-            const tonKho = document.getElementById('qlbtInputSoLuongTon').value;
+            const tonKho = 0;
             const giaBan = document.getElementById('qlbtInputGiaBan').value;
             const barcode = document.getElementById('qlbtInputBarcode').value;
             const sku = document.getElementById('qlbtInputSku').value;
@@ -2175,6 +2186,7 @@
                     } else {
                         alertBox.className = 'p-2.5 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
                         alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation mr-2 text-rose-600"></i> ${data.message}`;
+                        if (typeof showToast === 'function') showToast(data.message, 'error', 6000);
                     }
                 }
             })
@@ -3090,6 +3102,21 @@
                 }
                 elCanhBao.innerHTML = html;
             }
+            const elGiaSp = document.getElementById(`gia-sp-${spId}`);
+            if (elGiaSp && list.length > 0) {
+                const dsGiaActive = list.filter(bt => bt.kichHoat && bt.giaBan != null).map(bt => Number(bt.giaBan));
+                const dsGia = dsGiaActive.length > 0
+                    ? dsGiaActive
+                    : list.filter(bt => bt.giaBan != null).map(bt => Number(bt.giaBan));
+                if (dsGia.length > 0) {
+                    const giaMin = Math.min(...dsGia);
+                    const giaMax = Math.max(...dsGia);
+                    const fmt = new Intl.NumberFormat('vi-VN');
+                    elGiaSp.textContent = (giaMin === giaMax)
+                        ? `${fmt.format(giaMin)} đ`
+                        : `${fmt.format(giaMin)} – ${fmt.format(giaMax)} đ`;
+                }
+            }
         }
 
         // Bảng biến thể nằm trong 1 ô gộp cột của bảng có cuộn ngang: giữ khung đúng bằng phần bảng đang nhìn thấy
@@ -3255,7 +3282,17 @@
                                     <i class="fa-regular fa-images text-xs text-neutral-500"></i> Album ảnh
                                 </button>
                             </div>
-                            <div class="flex items-center gap-2">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <div class="inline-flex items-center rounded border border-neutral-300 bg-white h-9 overflow-hidden"
+                                     title="Đặt cùng 1 giá bán cho toàn bộ SKU của sản phẩm này (không đụng giá vốn)">
+                                    <input type="number" id="input-dong-gia-sp-${spId}" min="0" step="1000"
+                                           placeholder="Đặt đồng giá..."
+                                           class="w-32 px-2.5 h-full text-xs font-mono outline-none text-neutral-800 border-r border-neutral-200">
+                                    <button type="button" onclick="datDongGiaTatCaBienTheInline(${spId})"
+                                            class="px-2.5 h-full bg-neutral-100 hover:bg-neutral-200 text-neutral-800 text-xs font-semibold transition cursor-pointer whitespace-nowrap">
+                                        Áp tất cả
+                                    </button>
+                                </div>
                                 <button type="button" onclick="moModalThemBienTheNhanh(${spId}, '${(data.tenSanPham || '').replace(/'/g, "\\'")}', ${giaCoBanSp})"
                                         class="px-3 h-9 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm transition cursor-pointer">
                                     + Thêm 1 SKU
@@ -3271,7 +3308,30 @@
                                     <span>Lưu thay đổi</span>
                                     <span id="so-sua-bt-${spId}" class="hidden px-1.5 rounded-full bg-white/20 text-xs font-mono"></span>
                                 </button>
+                                <button type="button" id="btn-huy-bt-${spId}" onclick="huyThayDoiBienThe(${spId})" disabled
+                                        class="px-3.5 h-9 rounded border border-rose-300 bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold text-sm transition cursor-pointer whitespace-nowrap inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
+                                        title="Hủy bỏ tất cả thay đổi chưa lưu và khôi phục giá ban đầu">
+                                    <i class="fa-solid fa-rotate-left text-xs"></i>
+                                    <span>Hủy</span>
+                                </button>
                             </div>
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-slate-100 text-xs">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-semibold text-slate-600"><i class="fa-solid fa-filter mr-1 text-slate-400"></i>Lọc SKU theo khoảng giá:</span>
+                                <input type="number" id="loc-giatu-bt-${spId}" min="0" step="1000" placeholder="Từ (đ)..."
+                                       oninput="locBienTheTheoKhoangGiaInline(${spId})"
+                                       class="w-28 px-2 h-8 rounded border border-neutral-300 bg-white text-xs font-mono text-neutral-800 outline-none focus:border-blue-500">
+                                <span class="text-slate-400">-</span>
+                                <input type="number" id="loc-giaden-bt-${spId}" min="0" step="1000" placeholder="Đến (đ)..."
+                                       oninput="locBienTheTheoKhoangGiaInline(${spId})"
+                                       class="w-28 px-2 h-8 rounded border border-neutral-300 bg-white text-xs font-mono text-neutral-800 outline-none focus:border-blue-500">
+                                <button type="button" onclick="xoaLocGiaBienTheInline(${spId})"
+                                        class="px-2 h-8 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-600 text-xs transition cursor-pointer">
+                                    Xóa lọc
+                                </button>
+                            </div>
+                            <span id="ketqua-loc-gia-bt-${spId}" class="text-slate-500 font-medium">Hiển thị ${list.length} / ${list.length} SKU</span>
                         </div>
                         <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
                             <table class="w-full text-left border-collapse">
@@ -3340,7 +3400,12 @@
         function danhDauSuaBienThe(input, spId) {
             const tr = input.closest('tr');
             if (!tr) return;
-            const daSua = [...tr.querySelectorAll('.o-sua-bt')].some(i => String(i.value) !== String(i.dataset.goc));
+            const daSua = [...tr.querySelectorAll('.o-sua-bt')].some(i => {
+                if (i.type === 'number') {
+                    return String(i.value).trim() === '' || Number(i.value) !== Number(i.dataset.goc);
+                }
+                return String(i.value) !== String(i.dataset.goc);
+            });
             tr.classList.toggle('bg-amber-50', daSua);
             tr.dataset.daSua = daSua ? '1' : '';
             const btId = tr.dataset.btId;
@@ -3359,21 +3424,96 @@
             capNhatNutLuuBienThe(spId);
         }
 
+        function locBienTheTheoKhoangGiaInline(spId) {
+            const container = document.getElementById(`container-bien-the-${spId}`);
+            if (!container) return;
+            const rawTu = document.getElementById(`loc-giatu-bt-${spId}`)?.value.trim() ?? '';
+            const rawDen = document.getElementById(`loc-giaden-bt-${spId}`)?.value.trim() ?? '';
+            let giaTu = rawTu !== '' ? Number(rawTu) : null;
+            let giaDen = rawDen !== '' ? Number(rawDen) : null;
+            if (giaTu !== null && giaDen !== null && giaTu > giaDen) {
+                const tmp = giaTu; giaTu = giaDen; giaDen = tmp;
+            }
+            const rows = [...container.querySelectorAll('tr.hang-bien-the')];
+            let hien = 0;
+            rows.forEach(tr => {
+                const btId = tr.dataset.btId;
+                const gia = Number(document.getElementById(`giaBan-bt-${btId}`)?.value || 0);
+                const khop = (giaTu === null || isNaN(giaTu) || gia >= giaTu)
+                    && (giaDen === null || isNaN(giaDen) || gia <= giaDen);
+                tr.classList.toggle('hidden', !khop);
+                if (khop) hien++;
+            });
+            const lbl = document.getElementById(`ketqua-loc-gia-bt-${spId}`);
+            if (lbl) lbl.textContent = `Hiển thị ${hien} / ${rows.length} SKU`;
+        }
+
+        function xoaLocGiaBienTheInline(spId) {
+            const elTu = document.getElementById(`loc-giatu-bt-${spId}`);
+            const elDen = document.getElementById(`loc-giaden-bt-${spId}`);
+            if (elTu) elTu.value = '';
+            if (elDen) elDen.value = '';
+            locBienTheTheoKhoangGiaInline(spId);
+        }
+
         function capNhatNutLuuBienThe(spId) {
             const container = document.getElementById(`container-bien-the-${spId}`);
             const n = container ? container.querySelectorAll('tr.hang-bien-the[data-da-sua="1"]').length : 0;
             const nut = document.getElementById(`btn-luu-bt-${spId}`);
+            const nutHuy = document.getElementById(`btn-huy-bt-${spId}`);
             const dem = document.getElementById(`so-sua-bt-${spId}`);
             if (nut) nut.disabled = n === 0;
+            if (nutHuy) nutHuy.disabled = n === 0;
             if (dem) { dem.textContent = n; dem.classList.toggle('hidden', n === 0); }
         }
 
-        // Lưu tất cả các dòng đã sửa (mỗi dòng gọi API sửa biến thể như trước, máy chủ vẫn kiểm tra hợp lệ)
+        function huyThayDoiBienThe(spId) {
+            const container = document.getElementById(`container-bien-the-${spId}`);
+            if (!container) return;
+            const rows = [...container.querySelectorAll('tr.hang-bien-the[data-da-sua="1"]')];
+            if (!rows.length) return;
+            if (!confirm(`Hủy bỏ thay đổi chưa lưu của ${rows.length} biến thể SKU và khôi phục về giá trị ban đầu?`)) {
+                return;
+            }
+            rows.forEach(tr => {
+                tr.querySelectorAll('.o-sua-bt').forEach(inp => {
+                    inp.value = inp.dataset.goc ?? '';
+                    danhDauSuaBienThe(inp, spId);
+                });
+            });
+            const inpDongGia = document.getElementById(`input-dong-gia-sp-${spId}`);
+            if (inpDongGia) inpDongGia.value = '';
+            const msg = `Đã hủy thay đổi và khôi phục giá trị ban đầu cho ${rows.length} biến thể SKU.`;
+            if (typeof showToast === 'function') showToast(msg, 'info');
+            else alert(msg);
+        }
+
+        // Lưu tất cả các dòng đã sửa (yêu cầu xác nhận đầy đủ trước khi gửi lên máy chủ)
         async function luuTatCaBienThe(spId) {
             const container = document.getElementById(`container-bien-the-${spId}`);
             if (!container) return;
             const rows = [...container.querySelectorAll('tr.hang-bien-the[data-da-sua="1"]')];
             if (!rows.length) return;
+
+            for (const tr of rows) {
+                const btId = tr.dataset.btId;
+                const inpGb = document.getElementById(`giaBan-bt-${btId}`);
+                const rawGb = inpGb ? String(inpGb.value).trim() : '';
+                const numGb = Number(rawGb);
+                if (rawGb === '' || isNaN(numGb) || numGb < 0 || numGb > 999999999) {
+                    if (typeof showToast === 'function') showToast('Có biến thể nhập giá bán không hợp lệ (0 - 999.999.999 đ)!', 'error');
+                    else alert('Có biến thể nhập giá bán không hợp lệ (0 - 999.999.999 đ)!');
+                    if (inpGb) inpGb.focus();
+                    return;
+                }
+            }
+
+            const giaVals = rows.map(tr => Number(document.getElementById(`giaBan-bt-${tr.dataset.btId}`)?.value || 0));
+            const giaMinLuu = Math.min(...giaVals);
+            const giaMaxLuu = Math.max(...giaVals);
+            const moTaGia = (giaMinLuu === giaMaxLuu)
+                ? formatTienVnd(giaMinLuu)
+                : `${formatTienVnd(giaMinLuu)} – ${formatTienVnd(giaMaxLuu)}`;
 
             const dongDuoiGiaVon = rows.filter(tr => {
                 if (tr.dataset.xemgiavon !== '1') return false;
@@ -3381,10 +3521,13 @@
                 const gb = parseFloat(document.getElementById(`giaBan-bt-${tr.dataset.btId}`)?.value) || 0;
                 return gv > 0 && gb < gv;
             });
+
+            let confirmMsg = `Xác nhận lưu thay đổi cho ${rows.length} biến thể SKU (giá bán: ${moTaGia})?\n(Giá vốn bình quân & tồn kho sẽ được giữ nguyên)`;
             if (dongDuoiGiaVon.length > 0) {
-                if (!confirm(`Cảnh báo: Có ${dongDuoiGiaVon.length} SKU đang đặt giá bán thấp hơn giá vốn bình quân. Bạn có chắc chắn muốn lưu thay đổi?`)) {
-                    return;
-                }
+                confirmMsg += `\n\n⚠ CẢNH BÁO: Có ${dongDuoiGiaVon.length} SKU đang đặt giá bán thấp hơn giá vốn bình quân!\nBạn có chắc chắn muốn lưu các thay đổi này không?`;
+            }
+            if (!confirm(confirmMsg)) {
+                return;
             }
 
             const nut = document.getElementById(`btn-luu-bt-${spId}`);
@@ -3403,12 +3546,50 @@
                     if (data.success) ok++; else loi.push((tr.querySelector('.font-mono')?.firstChild?.textContent || ('#' + btId)).trim() + ': ' + (data.message || 'lỗi'));
                 } catch (e) { loi.push('#' + btId + ': lỗi kết nối'); }
             }
-            if (ok && typeof showToast === 'function') showToast(`Đã lưu ${ok} biến thể SKU.`, 'success');
+            if (ok && typeof showToast === 'function') showToast(`Đã lưu thành công ${ok} biến thể SKU.`, 'success');
+            else if (ok) alert(`Đã lưu thành công ${ok} biến thể SKU.`);
             if (loi.length) {
                 if (typeof showToast === 'function') showToast('Chưa lưu được: ' + loi.join('; '), 'error', 8000);
                 else alert('Chưa lưu được: ' + loi.join('\n'));
             }
             taiVaRenderInlineBienThe(spId);
+        }
+
+        function datDongGiaTatCaBienTheInline(spId) {
+            const inp = document.getElementById(`input-dong-gia-sp-${spId}`);
+            const rawVal = inp ? inp.value.trim() : '';
+            const giaBanMoi = Number(rawVal);
+            if (rawVal === '' || isNaN(giaBanMoi) || giaBanMoi < 0 || giaBanMoi > 999999999) {
+                if (typeof showToast === 'function') showToast('Vui lòng nhập giá bán hợp lệ (0 - 999.999.999 đ)!', 'error');
+                else alert('Vui lòng nhập giá bán hợp lệ (0 - 999.999.999 đ)!');
+                if (inp) inp.focus();
+                return;
+            }
+            const container = document.getElementById(`container-bien-the-${spId}`);
+            const rows = container ? [...container.querySelectorAll('tr.hang-bien-the:not(.hidden)')] : [];
+            if (rows.length === 0) {
+                if (typeof showToast === 'function') showToast('Không có biến thể SKU nào đang hiển thị để áp dụng!', 'error');
+                else alert('Không có biến thể SKU nào đang hiển thị để áp dụng!');
+                return;
+            }
+            rows.forEach(tr => {
+                const btId = tr.dataset.btId;
+                const inpGb = document.getElementById(`giaBan-bt-${btId}`);
+                if (inpGb) {
+                    inpGb.value = giaBanMoi;
+                    danhDauSuaBienThe(inpGb, spId);
+                }
+            });
+            const soDongSua = container.querySelectorAll('tr.hang-bien-the[data-da-sua="1"]').length;
+            if (soDongSua > 0) {
+                const msg = `Đã điền tạm giá ${formatTienVnd(giaBanMoi)} cho ${rows.length} biến thể SKU (chưa lưu). Vui lòng kiểm tra và bấm "Lưu thay đổi" để xác nhận!`;
+                if (typeof showToast === 'function') showToast(msg, 'info', 6000);
+                else alert(msg);
+            } else {
+                const msg = 'Các biến thể SKU đang hiển thị đã có sẵn mức giá này.';
+                if (typeof showToast === 'function') showToast(msg, 'info');
+                else alert(msg);
+            }
         }
 
         function doiTrangThaiBienTheInline(btId, spId) {
@@ -4356,8 +4537,6 @@
             if (titleSp) titleSp.innerText = (tenSp ? ('Sản phẩm: ' + tenSp) : ('Sản phẩm #' + spId));
             const inputGia = document.getElementById('themNhanhInputGiaBan');
             if (inputGia) inputGia.value = (giaBan && giaBan > 0 ? giaBan : '');
-            const inputTon = document.getElementById('themNhanhInputSoLuongTon');
-            if (inputTon) inputTon.value = '0';
             const inputSku = document.getElementById('themNhanhInputSku');
             if (inputSku) inputSku.value = '';
             const inputBarcode = document.getElementById('themNhanhInputBarcode');
@@ -4385,7 +4564,7 @@
             const mauId = document.getElementById('themNhanhSelectMauSac')?.value;
             const sizeId = document.getElementById('themNhanhSelectKichThuoc')?.value;
             const giaBan = document.getElementById('themNhanhInputGiaBan')?.value;
-            const soLuong = document.getElementById('themNhanhInputSoLuongTon')?.value || 0;
+            const soLuong = 0;
             const sku = document.getElementById('themNhanhInputSku')?.value || '';
             const barcode = document.getElementById('themNhanhInputBarcode')?.value || '';
 
@@ -4398,6 +4577,12 @@
                 alert('Vui lòng chọn Kích cỡ (Size) từ danh sách gợi ý!');
                 document.getElementById('input-themNhanh-size')?.focus();
                 return;
+            }
+
+            const alertBox = document.getElementById('themNhanhAlertBox');
+            if (alertBox) {
+                alertBox.classList.add('hidden');
+                alertBox.innerHTML = '';
             }
 
             const btn = document.getElementById('btnSubmitThemNhanh');
@@ -4426,14 +4611,31 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert(data.message || 'Thêm biến thể SKU thành công!');
+                    if (typeof showToast === 'function') showToast(data.message || 'Thêm biến thể SKU thành công!', 'success');
+                    else alert(data.message || 'Thêm biến thể SKU thành công!');
                     dongModal('modalThemBienTheNhanh');
                     taiVaRenderInlineBienThe(spId);
                 } else {
-                    alert(data.message || 'Lỗi thêm biến thể!');
+                    const errMsg = data.message || 'Lỗi thêm biến thể!';
+                    if (alertBox) {
+                        alertBox.classList.remove('hidden');
+                        alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-start gap-2';
+                        alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 flex-shrink-0"></i><span>${errMsg}</span>`;
+                    }
+                    if (typeof showToast === 'function') showToast(errMsg, 'error', 6000);
+                    else alert(errMsg);
                 }
             })
-            .catch(err => alert('Lỗi kết nối: ' + err.message))
+            .catch(err => {
+                const errMsg = 'Lỗi kết nối: ' + err.message;
+                if (alertBox) {
+                    alertBox.classList.remove('hidden');
+                    alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-start gap-2';
+                    alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 flex-shrink-0"></i><span>${errMsg}</span>`;
+                }
+                if (typeof showToast === 'function') showToast(errMsg, 'error', 6000);
+                else alert(errMsg);
+            })
             .finally(() => {
                 if (btn) {
                     btn.disabled = false;
@@ -4566,16 +4768,15 @@
                 `;
                 if (badgeCount) badgeCount.innerText = '0 biến thể';
                 if (summaryText) summaryText.innerText = 'Chưa chọn biến thể nào.';
+                capNhatTrangThaiCanhBaoMaTran();
                 return;
             }
 
             const giaBanChung = parseFloat(document.getElementById('maTranInputGiaBan')?.value) || 0;
-            const soLuongChung = parseInt(document.getElementById('maTranInputSoLuongTon')?.value) || 0;
+            const soLuongChung = 0;
 
             let html = '';
             let stt = 0;
-            let countMoi = 0;
-            let countTrung = 0;
 
             checkedMaus.forEach(mau => {
                 checkedSizes.forEach(size => {
@@ -4592,46 +4793,48 @@
                     let badgeTrangThai = '';
 
                     if (existing) {
-                        countTrung++;
                         skuGoiY = existing.maSku || '';
                         barcodeGoiY = existing.maVach || existing.maVachBarcode || '';
                         rowGiaBan = (existing.giaBan !== undefined && existing.giaBan !== null) ? existing.giaBan : giaBanChung;
-                        rowSoLuong = (existing.soLuongTon !== undefined && existing.soLuongTon !== null) ? existing.soLuongTon : ((existing.soLuong !== undefined) ? existing.soLuong : soLuongChung);
-                        badgeTrangThai = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">Đã có (Cập nhật)</span>`;
+                        rowSoLuong = (existing.soLuongTon !== undefined && existing.soLuongTon !== null) ? existing.soLuongTon : ((existing.soLuong !== undefined) ? existing.soLuong : 0);
+                        badgeTrangThai = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800 border border-rose-200" title="Biến thể đã tồn tại trên sản phẩm — cần bỏ qua trước khi lưu">Đã có</span>`;
                     } else {
-                        countMoi++;
                         const slugMau = (mau.ma || mau.ten).toUpperCase().replace(/[^A-Z0-9]/g, '');
                         const slugSize = (size.ma || size.ten).toUpperCase().replace(/[^A-Z0-9]/g, '');
                         skuGoiY = 'SP' + spId + '-' + slugMau + '-' + slugSize;
                         barcodeGoiY = '893' + String(spId).padStart(4, '0') + String(mau.id).padStart(2, '0') + String(size.id).padStart(2, '0');
-                        badgeTrangThai = `<span class="px-2 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Mới</span>`;
+                        badgeTrangThai = `<span class="inline-flex items-center whitespace-nowrap px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">Mới</span>`;
                     }
 
+                    const tonKhoCellHtml = existing
+                        ? `<span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 font-mono font-semibold" title="Giữ nguyên tồn kho hiện có">${rowSoLuong}</span>`
+                        : `<span class="inline-flex items-center whitespace-nowrap px-2 py-0.5 rounded bg-slate-100 text-slate-500 font-mono font-semibold" title="Khởi tạo 0 — nhập kho qua Phiếu nhập kho">0</span>`;
+
                     html += `
-                        <tr class="hover:bg-slate-50 transition preview-row" data-mau-id="${mau.id}" data-size-id="${size.id}">
+                        <tr class="${existing ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-slate-50'} transition preview-row" data-mau-id="${mau.id}" data-size-id="${size.id}" data-existing="${existing ? 'true' : 'false'}" data-mau-ten="${mau.ten}" data-size-ten="${size.ten}">
                             <td class="px-3 py-2 text-center text-slate-400 font-bold text-xs">${stt}</td>
-                            <td class="px-3 py-2 font-semibold text-slate-800">
-                                <span class="inline-flex items-center gap-2">
-                                    <span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background-color: ${mau.ma || '#ccc'};"></span>
+                            <td class="px-3 py-2 font-semibold text-slate-800 whitespace-nowrap">
+                                <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                                    <span class="w-2.5 h-2.5 rounded-full border border-black/10 flex-shrink-0" style="background-color: ${mau.ma || '#ccc'};"></span>
                                     <span>${mau.ten}</span>
                                 </span>
                             </td>
-                            <td class="px-3 py-2 font-bold text-slate-900">${size.ten}</td>
+                            <td class="px-3 py-2 font-bold text-slate-900 whitespace-nowrap">${size.ten}</td>
                             <td class="px-3 py-2">
-                                <input type="text" class="row-sku font-mono uppercase px-2 h-9 rounded border border-neutral-300 w-36 text-sm focus:border-blue-600 outline-none" value="${skuGoiY}" placeholder="Mã SKU">
-                            </td>
-                            <td class="px-3 py-2">
-                                <input type="text" class="row-barcode font-mono px-2 h-9 rounded border border-neutral-300 w-32 text-sm focus:border-blue-600 outline-none" value="${barcodeGoiY}" placeholder="Mã Barcode">
+                                <input type="text" class="row-sku font-mono uppercase px-2 h-9 rounded border border-neutral-300 w-40 text-sm focus:border-blue-600 outline-none" value="${skuGoiY}" placeholder="Mã SKU">
                             </td>
                             <td class="px-3 py-2">
-                                <input type="number" min="0" step="1000" class="row-giaban font-mono px-2 h-9 rounded border border-neutral-300 w-24 text-sm text-slate-900 focus:border-blue-600 outline-none" value="${rowGiaBan}">
+                                <input type="text" class="row-barcode font-mono px-2 h-9 rounded border border-neutral-300 w-36 text-sm focus:border-blue-600 outline-none" value="${barcodeGoiY}" placeholder="Mã Barcode">
                             </td>
-                            <td class="px-3 py-2 text-center">
-                                <input type="number" min="0" class="row-soluong font-mono px-2 h-9 rounded border border-neutral-300 w-20 text-sm text-center text-slate-900 focus:border-blue-600 outline-none" value="${rowSoLuong}">
+                            <td class="px-3 py-2">
+                                <input type="number" min="0" step="1000" class="row-giaban font-mono px-2 h-9 rounded border border-neutral-300 w-28 text-sm text-slate-900 focus:border-blue-600 outline-none" value="${rowGiaBan}">
                             </td>
-                            <td class="px-3 py-2 text-center">${badgeTrangThai}</td>
-                            <td class="px-3 py-2 text-right">
-                                <button type="button" onclick="xoaDongMaTranPreview(this)" class="px-2 py-1 rounded font-bold text-xs text-rose-600 hover:bg-rose-50 transition cursor-pointer">
+                            <td class="px-3 py-2 text-center whitespace-nowrap">
+                                ${tonKhoCellHtml}
+                            </td>
+                            <td class="px-3 py-2 text-center whitespace-nowrap">${badgeTrangThai}</td>
+                            <td class="px-3 py-2 text-right whitespace-nowrap">
+                                <button type="button" onclick="xoaDongMaTranPreview(this)" class="inline-flex items-center whitespace-nowrap px-2.5 py-1 rounded font-semibold text-xs text-rose-600 hover:bg-rose-50 transition cursor-pointer">
                                     Bỏ qua
                                 </button>
                             </td>
@@ -4641,15 +4844,73 @@
             });
 
             tbody.innerHTML = html;
-            if (badgeCount) badgeCount.innerText = `${stt} biến thể`;
-            if (summaryText) {
-                summaryText.innerHTML = `Tổng cộng: <strong>${stt}</strong> tổ hợp biến thể (Tạo mới: <strong class="text-emerald-700">${countMoi}</strong>, Cập nhật: <strong class="text-amber-700">${countTrung}</strong>).`;
+            capNhatTrangThaiCanhBaoMaTran();
+        }
+
+        function capNhatTrangThaiCanhBaoMaTran() {
+            const rows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row');
+            const existingRows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row[data-existing="true"]');
+            const badgeCount = document.getElementById('maTranBadgeSoLuong');
+            const summaryText = document.getElementById('maTranTongKetText');
+            const btnBoNhanh = document.getElementById('btnBoNhanhBienTheDaCo');
+            const alertBox = document.getElementById('maTranAlertBox');
+
+            const countTotal = rows.length;
+            const countTrung = existingRows.length;
+            const countMoi = countTotal - countTrung;
+
+            if (badgeCount) badgeCount.innerText = `${countTotal} biến thể`;
+            if (summaryText && countTotal > 0) {
+                summaryText.innerHTML = `Tổng cộng: <strong>${countTotal}</strong> tổ hợp (Tạo mới: <strong class="text-emerald-700">${countMoi}</strong>, Trùng đã có: <strong class="${countTrung > 0 ? 'text-rose-700' : 'text-slate-500'}">${countTrung}</strong>).`;
             }
+
+            if (btnBoNhanh) {
+                if (countTrung > 0) {
+                    btnBoNhanh.classList.remove('hidden');
+                    const span = btnBoNhanh.querySelector('span');
+                    if (span) span.innerText = `Bỏ nhanh ${countTrung} biến thể đã có`;
+                } else {
+                    btnBoNhanh.classList.add('hidden');
+                }
+            }
+
+            if (alertBox) {
+                if (countTrung > 0) {
+                    const names = Array.from(existingRows).slice(0, 5).map(r => `${r.getAttribute('data-mau-ten')} - ${r.getAttribute('data-size-ten')}`);
+                    const extra = countTrung > 5 ? ` và ${countTrung - 5} biến thể khác` : '';
+                    alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 flex items-start gap-2';
+                    alertBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation text-amber-600 mt-0.5 flex-shrink-0"></i><span>Có <strong>${countTrung}</strong> biến thể đã tồn tại (${names.join(', ')}${extra}). Vui lòng bấm <strong>Bỏ qua</strong> hoặc <strong>Bỏ nhanh</strong> trước khi lưu!</span>`;
+                    alertBox.classList.remove('hidden');
+                } else {
+                    alertBox.classList.add('hidden');
+                    alertBox.innerHTML = '';
+                }
+            }
+        }
+
+        function boTatCaDongDaCoMaTran() {
+            const existingRows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row[data-existing="true"]');
+            existingRows.forEach(tr => tr.remove());
+            const rows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row');
+            if (rows.length === 0) {
+                const tbody = document.getElementById('maTranTbodyDanhSachPreview');
+                if (tbody) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="9" class="text-center py-8 text-slate-400">
+                                Đã bỏ qua tất cả biến thể trùng lặp. Vui lòng chọn thêm màu sắc hoặc kích cỡ mới ở trên.
+                            </td>
+                        </tr>
+                    `;
+                }
+                const summaryText = document.getElementById('maTranTongKetText');
+                if (summaryText) summaryText.innerText = 'Không còn biến thể mới nào để tạo.';
+            }
+            capNhatTrangThaiCanhBaoMaTran();
         }
 
         function apDungThongSoChungChoBangMaTran() {
             const giaBanChung = parseFloat(document.getElementById('maTranInputGiaBan')?.value) || 0;
-            const soLuongChung = parseInt(document.getElementById('maTranInputSoLuongTon')?.value) || 0;
 
             const rows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row');
             if (rows.length === 0) {
@@ -4660,8 +4921,6 @@
             rows.forEach(tr => {
                 const inpGiaBan = tr.querySelector('.row-giaban');
                 if (inpGiaBan && giaBanChung > 0) inpGiaBan.value = giaBanChung;
-                const inpSoLuong = tr.querySelector('.row-soluong');
-                if (inpSoLuong) inpSoLuong.value = soLuongChung;
             });
         }
 
@@ -4670,9 +4929,7 @@
             if (tr) {
                 tr.remove();
                 const rows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row');
-                const badgeCount = document.getElementById('maTranBadgeSoLuong');
                 const summaryText = document.getElementById('maTranTongKetText');
-                if (badgeCount) badgeCount.innerText = `${rows.length} biến thể`;
                 if (summaryText) summaryText.innerText = `Đã chọn ${rows.length} biến thể sẵn sàng lưu.`;
                 if (rows.length === 0) {
                     const tbody = document.getElementById('maTranTbodyDanhSachPreview');
@@ -4686,6 +4943,7 @@
                         `;
                     }
                 }
+                capNhatTrangThaiCanhBaoMaTran();
             }
         }
 
@@ -4702,6 +4960,22 @@
                 return;
             }
 
+            const alertBox = document.getElementById('maTranAlertBox');
+            const existingRows = document.querySelectorAll('#maTranTbodyDanhSachPreview tr.preview-row[data-existing="true"]');
+            if (existingRows.length > 0) {
+                const dupNames = Array.from(existingRows).map(r => `${r.getAttribute('data-mau-ten')} - ${r.getAttribute('data-size-ten')}`);
+                const errMsg = `Không thể lưu vì có ${existingRows.length} biến thể đã tồn tại: ${dupNames.join(', ')}. Vui lòng bấm "Bỏ qua" hoặc "Bỏ nhanh" các biến thể đã có!`;
+                if (alertBox) {
+                    alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-start gap-2';
+                    alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 flex-shrink-0"></i><span>${errMsg}</span>`;
+                    alertBox.classList.remove('hidden');
+                    alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                }
+                if (typeof showToast === 'function') showToast(errMsg, 'error', 6000);
+                else alert(errMsg);
+                return;
+            }
+
             const danhSachBienThe = [];
             rows.forEach(tr => {
                 const mauId = parseInt(tr.getAttribute('data-mau-id'));
@@ -4709,7 +4983,6 @@
                 const sku = tr.querySelector('.row-sku')?.value?.trim() || null;
                 const barcode = tr.querySelector('.row-barcode')?.value?.trim() || null;
                 const giaBan = parseFloat(tr.querySelector('.row-giaban')?.value) || 0;
-                const soLuongTon = parseInt(tr.querySelector('.row-soluong')?.value) || 0;
 
                 danhSachBienThe.push({
                     maMauSacId: mauId,
@@ -4718,8 +4991,8 @@
                     maVachBarcode: barcode,
                     maVach: barcode,
                     giaBan: giaBan,
-                    soLuong: soLuongTon,
-                    soLuongTon: soLuongTon
+                    soLuong: 0,
+                    soLuongTon: 0
                 });
             });
 
@@ -4741,7 +5014,8 @@
             .then(res => res.json())
             .then(data => {
                 if (data.success) {
-                    alert(data.message || 'Đã lưu hàng loạt biến thể thành công!');
+                    if (typeof showToast === 'function') showToast(data.message || 'Đã lưu hàng loạt biến thể thành công!', 'success');
+                    else alert(data.message || 'Đã lưu hàng loạt biến thể thành công!');
                     dongModal('modalMaTranBienThe');
                     if (typeof taiVaRenderInlineBienThe === 'function') {
                         taiVaRenderInlineBienThe(spId);
@@ -4749,10 +5023,27 @@
                         window.location.reload();
                     }
                 } else {
-                    alert(data.message || 'Có lỗi xảy ra khi lưu hàng loạt biến thể!');
+                    const errMsg = data.message || 'Có lỗi xảy ra khi lưu hàng loạt biến thể!';
+                    if (alertBox) {
+                        alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-start gap-2';
+                        alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 flex-shrink-0"></i><span>${errMsg}</span>`;
+                        alertBox.classList.remove('hidden');
+                        alertBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                    if (typeof showToast === 'function') showToast(errMsg, 'error', 6000);
+                    else alert(errMsg);
                 }
             })
-            .catch(err => alert('Lỗi kết nối máy chủ: ' + err.message))
+            .catch(err => {
+                const errMsg = 'Lỗi kết nối máy chủ: ' + err.message;
+                if (alertBox) {
+                    alertBox.className = 'p-3 rounded-xl text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200 flex items-start gap-2';
+                    alertBox.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-600 mt-0.5 flex-shrink-0"></i><span>${errMsg}</span>`;
+                    alertBox.classList.remove('hidden');
+                }
+                if (typeof showToast === 'function') showToast(errMsg, 'error', 6000);
+                else alert(errMsg);
+            })
             .finally(() => {
                 if (btn) {
                     btn.disabled = false;

@@ -94,9 +94,8 @@ public class SanPham {
     @Column(name = "video_url", length = 500)
     private String videoUrl;
 
-    @NotNull(message = "Giá cơ bản không được để trống")
-    @DecimalMin(value = "0.0", inclusive = true, message = "Giá cơ bản không được nhỏ hơn 0 VNĐ")
-    @DecimalMax(value = "999999999.0", message = "Giá cơ bản không được vượt quá 999.999.999 VNĐ")
+    @DecimalMin(value = "0.0", inclusive = true, message = "Giá mặc định không được nhỏ hơn 0 VNĐ")
+    @DecimalMax(value = "999999999.0", message = "Giá mặc định không được vượt quá 999.999.999 VNĐ")
     @Builder.Default
     @Column(name = "gia_co_ban", nullable = false, precision = 18, scale = 2)
     private BigDecimal giaCoBan = BigDecimal.ZERO;

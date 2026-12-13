@@ -25,6 +25,7 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
     @Autowired private DonHangService donHangService;
     @Autowired private QuanLyVanDonService quanLyVanDonService;
     @Autowired private DoiTraService doiTraService;
+    @Autowired private VoucherKhachHangService voucherKhachHangService;
 
     @Autowired private DonHangRepository donHangRepository;
     @Autowired private ChiTietDonHangRepository chiTietDonHangRepository;
@@ -66,6 +67,7 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
         ensureTrangThai("HANG_THAT_LAC", "Hàng thất lạc", "#DC2626");
         ensureTrangThai("DANG_DOI_TRA", "Đang đổi / trả", "#D97706");
         ensureTrangThai("DA_TRA_HANG", "Đã trả hàng (Hoàn tiền)", "#E11D48");
+        ensureTrangThai("DA_DOI_HANG", "Đã đổi hàng", "#0EA5E9");
 
         khachHang = khachHangRepository.save(KhachHang.builder()
                 .maKhachHang("KH-HT-" + ts)
@@ -320,8 +322,8 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
     }
 
     @Test
-    @DisplayName("4. Trả hàng hoàn tiền (DA_TRA_HANG) phải hoàn Voucher, Flash Sale và toàn bộ Combo khi hàng còn bán được")
-    void testTraHangHoanTien_HoanVoucherFlashSaleVaCombo() {
+    @DisplayName("4. Trả hàng hoàn tiền sau HOAN_THANH (DA_TRA_HANG): vẫn hoàn Flash Sale & Combo, nhưng KHÔNG hoàn lượt Voucher 1 lần/khách")
+    void testTraHangHoanTien_HoanFlashSaleVaCombo_KhongHoanVoucher() {
         DonHang dh = taoDonMauDayDu("DH-RMA-" + System.nanoTime(), "HOAN_THANH");
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dh.getId());
 
@@ -353,21 +355,119 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
                 .ketQuaKiemDinh("CON_DUNG_DUOC")
                 .nhapLaiKho(true)
                 .maGiaoDichNganHang("TXN-REF-HT-01")
+                .hinhAnhBill("/uploads/bills/test-ht-1.jpg")
                 .ghiChuAdmin("Kiểm định đạt chuẩn, hoàn tất trả hàng")
                 .build(), adminActor);
 
         entityManager.flush();
         entityManager.clear();
 
+        // Flash Sale và Combo vẫn được hoàn lại khi kiểm định đạt chuẩn
         assertEquals(0, chiTietFlashSaleRepository.findById(ctFlashSale.getId()).orElseThrow().getSoLuongDaBan());
         assertEquals(12, bienTheSanPhamRepository.findById(btFlashSale.getId()).orElseThrow().getSoLuong());
         assertEquals(11, bienTheSanPhamRepository.findById(btComboMon1.getId()).orElseThrow().getSoLuong());
         assertEquals(11, bienTheSanPhamRepository.findById(btComboMon2.getId()).orElseThrow().getSoLuong());
 
+        // Đơn đã HOAN_THANH mới trả hàng -> KHÔNG hoàn lại lượt/ngân sách Voucher
         MaGiamGia vSau = maGiamGiaRepository.findById(voucherFreeship.getId()).orElseThrow();
-        assertEquals(0, vSau.getSoLuongDaDung());
-        assertEquals(0, BigDecimal.ZERO.compareTo(vSau.getNganSachDaDung()));
-        assertFalse(Boolean.TRUE.equals(voucherSoHuuRepository.findById(voucherTrongVi.getId()).orElseThrow().getDaSuDung()));
-        assertEquals(0, donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHang.getId(), voucherFreeship.getId()));
+        assertEquals(1, vSau.getSoLuongDaDung(), "Đơn đã hoàn thành sau đó trả hàng không được hoàn lượt voucher");
+        assertEquals(0, new BigDecimal("30000").compareTo(vSau.getNganSachDaDung()), "Không hoàn ngân sách voucher khi trả hàng sau hoàn thành");
+        assertTrue(Boolean.TRUE.equals(voucherSoHuuRepository.findById(voucherTrongVi.getId()).orElseThrow().getDaSuDung()),
+                "Voucher trong ví khách hàng phải giữ nguyên trạng thái đã sử dụng");
+        assertEquals(1, donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHang.getId(), voucherFreeship.getId()),
+                "Đơn DA_TRA_HANG vẫn phải được tính là đã sử dụng 1 lượt của khách hàng");
+
+        // Khách hàng không thể dùng lại, thu thập lại hoặc nhìn thấy voucher 1 lượt trong ví/sàn khả dụng
+        ValidateVoucherResultDto kqOnline = voucherKhachHangService.kiemTraVoucherOnline(
+                voucherFreeship.getMaCode(), new BigDecimal("500000"), khachHang.getId(), true, new BigDecimal("30000"));
+        assertFalse(kqOnline.isHopLe());
+        assertTrue(kqOnline.getThongBao().contains("hết số lượt"));
+
+        ValidateVoucherResultDto kqPos = voucherKhachHangService.kiemTraVoucherTaiQuay(
+                voucherFreeship.getMaCode(), new BigDecimal("500000"), khachHang.getId(), true, new BigDecimal("30000"));
+        assertFalse(kqPos.isHopLe());
+
+        assertThrows(IllegalArgumentException.class,
+                () -> voucherKhachHangService.luuVoucherVaoVi(khachHang.getId(), voucherFreeship.getId()));
+
+        assertTrue(voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG").stream()
+                .noneMatch(v -> voucherFreeship.getId().equals(v.getVoucherId())));
+        assertTrue(voucherKhachHangService.layDanhSachVoucherSanCoChoKhachHang(khachHang.getId()).stream()
+                .noneMatch(v -> voucherFreeship.getId().equals(v.getVoucherId())));
+    }
+
+    @Test
+    @DisplayName("5. Đổi hàng sau HOAN_THANH (DA_DOI_HANG): KHÔNG hoàn lượt Voucher và chặn khách dùng lại ở đơn sau")
+    void testDoiHangSauHoanThanh_KhongHoanVoucher() {
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH").orElseThrow();
+        DonHang dh = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH-DOI-" + System.nanoTime())
+                .khachHang(khachHang)
+                .trangThaiDonHang(ttHoanThanh)
+                .maGiamGiaId(voucherFreeship.getId())
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("250000"))
+                .tienGiamGia(new BigDecimal("30000"))
+                .phiVanChuyen(new BigDecimal("30000"))
+                .tongThanhToan(new BigDecimal("250000"))
+                .tenNguoiNhan(khachHang.getHoTen())
+                .soDienThoaiNhan(khachHang.getSoDienThoai())
+                .diaChiGiaoHang("123 Phố Huế, Hà Nội")
+                .ngayTao(LocalDateTime.now().minusMinutes(15))
+                .build());
+
+        ChiTietDonHang itemThuong = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dh.getId())
+                .maBienTheId(btComboMon1.getId())
+                .maSku(btComboMon1.getMaSku())
+                .tenSanPham("Áo thường áp voucher")
+                .donGia(new BigDecimal("250000"))
+                .soLuong(1)
+                .thanhTien(new BigDecimal("250000"))
+                .build());
+
+        YeuCauDoiTra rma = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(dh.getMaDonHang())
+                .loaiDoiTra("DOI_HANG")
+                .lyDo("Đổi sang phân loại khác")
+                .tenNguoiNhan(khachHang.getHoTen())
+                .soDienThoaiNhan(khachHang.getSoDienThoai())
+                .diaChiNhanHang("123 Phố Huế")
+                .items(List.of(ChiTietDoiTraItemRequest.builder()
+                        .chiTietDonHangId(itemThuong.getId())
+                        .selected(true)
+                        .soLuongTra(1)
+                        .maBienTheMoiId(btComboMon2.getId())
+                        .tinhTrangSanPham("Còn nguyên tem mác")
+                        .build()))
+                .build(), khachHang.getId(), null);
+
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DA_TIEP_NHAN").ghiChuAdmin("Duyệt tiếp nhận đổi hàng").build(), adminActor);
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đã nhận hàng cũ về kho").build(), adminActor);
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH")
+                .ketQuaKiemDinh("CON_DUNG_DUOC")
+                .nhapLaiKho(true)
+                .ghiChuAdmin("Hoàn tất đổi sang phân loại mới")
+                .build(), adminActor);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        DonHang dhSau = donHangRepository.findById(dh.getId()).orElseThrow();
+        assertEquals("DA_DOI_HANG", dhSau.getTrangThaiDonHang().getMaTrangThai());
+
+        MaGiamGia vSau = maGiamGiaRepository.findById(voucherFreeship.getId()).orElseThrow();
+        assertEquals(1, vSau.getSoLuongDaDung());
+        assertTrue(Boolean.TRUE.equals(voucherSoHuuRepository.findById(voucherTrongVi.getId()).orElseThrow().getDaSuDung()));
+        assertEquals(1, donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHang.getId(), voucherFreeship.getId()));
+
+        ValidateVoucherResultDto kqOnline = voucherKhachHangService.kiemTraVoucherOnline(
+                voucherFreeship.getMaCode(), new BigDecimal("500000"), khachHang.getId(), true, new BigDecimal("30000"));
+        assertFalse(kqOnline.isHopLe());
+        assertThrows(IllegalArgumentException.class,
+                () -> voucherKhachHangService.luuVoucherVaoVi(khachHang.getId(), voucherFreeship.getId()));
     }
 }

@@ -217,6 +217,31 @@
         </div>
     </header>
 
+    <!-- Banner Chế độ Hạn chế hậu mãi khi tài khoản đang bị tạm khóa nhưng còn đơn hàng cần theo dõi / đổi trả -->
+    <div th:if="${taiKhoanBiKhoaHanChe == true or (thongTin != null and thongTin.trangThai == 0)}"
+         id="bannerTaiKhoanBiKhoaHanChe"
+         class="bg-rose-50 border-b border-rose-200 text-rose-900 text-xs sm:text-sm">
+        <div class="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="flex items-start sm:items-center gap-2.5">
+                <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 sm:mt-0 shrink-0"></i>
+                <div>
+                    <strong class="font-semibold">Tài khoản đang bị tạm khóa (Chế độ hạn chế hậu mãi)</strong>
+                    <span class="block sm:inline sm:ml-1 text-rose-800">
+                        — Tạm chặn đặt đơn mới, giỏ hàng, voucher và đánh giá. Bạn vẫn có thể theo dõi đơn hàng hiện có và xử lý đổi/trả.
+                    </span>
+                    <span th:if="${moTaHauMaiKhachHang != null}"
+                          th:text="'(' + ${moTaHauMaiKhachHang} + ')'"
+                          class="block sm:inline sm:ml-1 font-medium text-rose-700"></span>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0 text-xs font-semibold">
+                <a href="/khach-hang/don-hang" class="px-2.5 py-1 rounded bg-white border border-rose-300 text-rose-800 hover:bg-rose-100 transition">Đơn hàng</a>
+                <a href="/khach-hang/doi-tra" class="px-2.5 py-1 rounded bg-white border border-rose-300 text-rose-800 hover:bg-rose-100 transition">Đổi/Trả</a>
+                <a href="/khach-hang/dang-xuat" class="px-2.5 py-1 rounded bg-rose-700 text-white hover:bg-rose-800 transition">Đăng xuất</a>
+            </div>
+        </div>
+    </div>
+
     <!-- Drawer menu cho mobile / tablet -->
     <div id="mobileMenuDrawer" class="fixed inset-0 z-[60] bg-black/40 hidden" onclick="if (event.target === this) dongMenuMobile()">
         <div class="fixed inset-y-0 left-0 w-4/5 max-w-sm bg-white shadow-[0_8px_24px_rgba(22,22,21,0.12)] flex flex-col p-5 overflow-y-auto" role="dialog" aria-label="Menu">
@@ -405,6 +430,7 @@
 
             // Đồng bộ số lượng thật từ máy chủ (mọi trang đều đúng, kể cả khi controller không nạp)
             function dongBo() {
+                if (document.getElementById('bannerTaiKhoanBiKhoaHanChe')) return;
                 fetch('/gio-hang/api/dem-so-luong', { headers: { 'Accept': 'application/json' } })
                     .then(function (r) { return r.ok ? r.json() : null; })
                     .then(function (d) { if (d && d.tongSoLuong !== undefined) window.datBadgeHeader('badgeGioHangHeader', d.tongSoLuong); })

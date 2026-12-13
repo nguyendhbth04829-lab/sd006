@@ -149,10 +149,15 @@ public class SanPhamController {
         }
         for (SanPham sp : sanPhamPage.getContent()) {
             Object[] dong = thongKeKho.get(sp.getId());
-            sp.setSoBienThe(dong != null ? ((Number) dong[1]).longValue() : 0L);
+            long soBt = dong != null ? ((Number) dong[1]).longValue() : 0L;
+            sp.setSoBienThe(soBt);
             sp.setTongTonKho(dong != null ? ((Number) dong[2]).intValue() : 0);
             sp.setSoBienTheSapHet(dong != null && dong[3] != null ? ((Number) dong[3]).longValue() : 0L);
             sp.setSoBienTheHetHang(dong != null && dong.length > 4 && dong[4] != null ? ((Number) dong[4]).longValue() : 0L);
+            if (dong != null && soBt > 0 && dong.length > 8) {
+                sp.setGiaThapNhat(toBigDecimalOrNull(dong[5] != null ? dong[5] : dong[7]));
+                sp.setGiaCaoNhat(toBigDecimalOrNull(dong[6] != null ? dong[6] : dong[8]));
+            }
         }
 
         model.addAttribute("listSanPham", sanPhamPage.getContent());
@@ -301,6 +306,7 @@ public class SanPhamController {
             model.addAttribute("danhSachAnhPhu", dsAnhPhu);
             model.addAttribute("danhSachHinhAnh", tatCaAnh);
             model.addAttribute("listBienThe", dsBienThe);
+            napThongTinGiaSkuChoView(model, dsBienThe);
             model.addAttribute("coQuyenXemGiaVon", coQuyenXemGiaVon);
             model.addAttribute("coQuyenDieuChinhGiaVon", coQuyenDieuChinhGiaVon);
             model.addAttribute("giaVonCaoNhat", giaVonCaoNhat);
@@ -376,9 +382,45 @@ public class SanPhamController {
             model.addAttribute("anhDaiDien", sanPhamService.layAnhDaiDienSanPham(sanPhamId));
             model.addAttribute("danhSachAnhPhu", sanPhamService.layDanhSachAnhPhuSanPham(sanPhamId));
             model.addAttribute("listBienThe", dsBienThe);
+            napThongTinGiaSkuChoView(model, dsBienThe);
             model.addAttribute("listMauSac", mauSacRepository.findByKichHoatTrueOrderByTenMauAsc());
             model.addAttribute("listKichThuoc", kichThuocRepository.findByKichHoatTrueOrderByThuTuHienThiAsc());
+        } else {
+            napThongTinGiaSkuChoView(model, java.util.Collections.emptyList());
         }
+    }
+
+    private BigDecimal toBigDecimalOrNull(Object val) {
+        if (val == null) {
+            return null;
+        }
+        if (val instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (val instanceof Number num) {
+            return BigDecimal.valueOf(num.doubleValue());
+        }
+        return new BigDecimal(val.toString());
+    }
+
+    private void napThongTinGiaSkuChoView(Model model, List<BienTheSanPham> dsBienThe) {
+        boolean coBienThe = dsBienThe != null && !dsBienThe.isEmpty();
+        BigDecimal giaThapNhatSku = null;
+        BigDecimal giaCaoNhatSku = null;
+        if (coBienThe) {
+            List<BigDecimal> dsGiaActive = dsBienThe.stream()
+                    .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                    .map(BienTheSanPham::getGiaBan)
+                    .toList();
+            List<BigDecimal> dsGiaNguon = !dsGiaActive.isEmpty()
+                    ? dsGiaActive
+                    : dsBienThe.stream().map(BienTheSanPham::getGiaBan).filter(java.util.Objects::nonNull).toList();
+            giaThapNhatSku = dsGiaNguon.stream().min(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+            giaCaoNhatSku = dsGiaNguon.stream().max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
+        }
+        model.addAttribute("coBienThe", coBienThe);
+        model.addAttribute("giaThapNhatSku", giaThapNhatSku);
+        model.addAttribute("giaCaoNhatSku", giaCaoNhatSku);
     }
 
     /**
@@ -949,18 +991,31 @@ public class SanPhamController {
             boolean daCo = bienTheSanPhamRepository.findByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(
                     sanPhamId, maMauSacId, maKichThuocId).isPresent();
             if (daCo) {
+                String tenMau = mauSacRepository.findById(maMauSacId)
+                        .map(vn.fpoly.simplain.entity.MauSac::getTenMau)
+                        .orElse("Màu #" + maMauSacId);
+                String tenSize = kichThuocRepository.findById(maKichThuocId)
+                        .map(kt -> kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : kt.getMaKichThuoc())
+                        .orElse("Size #" + maKichThuocId);
                 resp.put("success", false);
-                resp.put("message", "Biến thể với Màu sắc và Kích cỡ này đã tồn tại trong sản phẩm!");
+                resp.put("message", "Biến thể Màu [" + tenMau + "] - Size [" + tenSize + "] đã tồn tại trên sản phẩm!");
                 return ResponseEntity.badRequest().body(resp);
             }
 
-            // Sinh mã SKU tự động nếu chưa có
-            String sku = (maSku != null && !maSku.trim().isEmpty())
-                    ? maSku.trim().toUpperCase()
-                    : bienTheSanPhamService.sinhMaSkuTuDong(sanPhamId, maMauSacId, maKichThuocId);
-
-            if (bienTheSanPhamRepository.existsByMaSku(sku)) {
-                sku = sku + "-" + System.currentTimeMillis() % 1000;
+            // Nếu người dùng tự nhập SKU mà đã tồn tại -> báo lỗi rõ ràng; nếu để trống -> tự sinh
+            String sku;
+            if (maSku != null && !maSku.trim().isEmpty()) {
+                sku = maSku.trim().toUpperCase();
+                if (bienTheSanPhamRepository.existsByMaSkuIgnoreCase(sku)) {
+                    resp.put("success", false);
+                    resp.put("message", "Mã SKU [" + sku + "] đã tồn tại trên hệ thống!");
+                    return ResponseEntity.badRequest().body(resp);
+                }
+            } else {
+                sku = bienTheSanPhamService.sinhMaSkuTuDong(sanPhamId, maMauSacId, maKichThuocId);
+                if (bienTheSanPhamRepository.existsByMaSku(sku)) {
+                    sku = sku + "-" + System.currentTimeMillis() % 1000;
+                }
             }
 
             // Sinh mã Barcode nếu chưa có & kiểm tra trùng barcode
@@ -983,8 +1038,9 @@ public class SanPhamController {
                     .maSku(sku)
                     .maVachBarcode(barcode)
                     .giaBan(giaBan)
-                    .giaGoc(giaGoc != null ? giaGoc : java.math.BigDecimal.ZERO)
-                    .soLuong(soLuongTon)
+                    // Biến thể mới luôn khởi tạo tồn kho = 0 và giá vốn = 0 đ; cập nhật qua Phiếu nhập kho
+                    .giaGoc(java.math.BigDecimal.ZERO)
+                    .soLuong(0)
                     .kichHoat(true)
                     .build();
 
@@ -1019,6 +1075,11 @@ public class SanPhamController {
             if (giaBan == null || giaBan.compareTo(java.math.BigDecimal.ZERO) < 0) {
                 resp.put("success", false);
                 resp.put("message", "Giá bán biến thể không được nhỏ hơn 0 VNĐ!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+            if (soLuongTon != null && soLuongTon < 0) {
+                resp.put("success", false);
+                resp.put("message", "Số lượng tồn kho không hợp lệ! Tồn kho chỉ được điều chỉnh qua Phiếu nhập kho.");
                 return ResponseEntity.badRequest().body(resp);
             }
 
@@ -1057,6 +1118,42 @@ public class SanPhamController {
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", "Lỗi cập nhật: " + e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
+    }
+
+    /**
+     * API JSON Đặt đồng giá bán cho toàn bộ biến thể SKU của một sản phẩm (giữ nguyên giá vốn AVCO)
+     * và đồng bộ luôn giá đại diện trên sản phẩm cha.
+     */
+    @PostMapping("/api/dat-dong-gia-tat-ca-bien-the")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDatDongGiaTatCaBienThe(
+            @RequestParam Long sanPhamId,
+            @RequestParam BigDecimal giaBanMoi) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            if (giaBanMoi == null || giaBanMoi.compareTo(BigDecimal.ZERO) < 0
+                    || giaBanMoi.compareTo(new BigDecimal("999999999")) > 0) {
+                resp.put("success", false);
+                resp.put("message", "Giá bán mới phải từ 0 đến 999.999.999 VNĐ!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+            int soCapNhat = sanPhamService.apDungGiaBanChoTatCaBienThe(sanPhamId, giaBanMoi);
+            if (soCapNhat == 0) {
+                resp.put("success", false);
+                resp.put("message", "Sản phẩm chưa có biến thể SKU nào để đặt đồng giá!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+            String giaFormatted = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN")).format(giaBanMoi);
+            resp.put("success", true);
+            resp.put("soBienTheCapNhat", soCapNhat);
+            resp.put("giaBanMoi", giaBanMoi);
+            resp.put("message", "Đã đặt đồng giá " + giaFormatted + " đ cho toàn bộ " + soCapNhat + " biến thể SKU!");
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", "Lỗi đặt đồng giá: " + e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
     }
@@ -1243,15 +1340,25 @@ public class SanPhamController {
                 resp.put("message", "Mã sản phẩm không được để trống!");
                 return ResponseEntity.badRequest().body(resp);
             }
-            Integer sl = (soLuongTon != null) ? soLuongTon : (soLuong != null ? soLuong : 0);
+            if ((soLuongTon != null && soLuongTon < 0) || (soLuong != null && soLuong < 0)) {
+                resp.put("success", false);
+                resp.put("message", "Số lượng tồn kho không được nhỏ hơn 0!");
+                return ResponseEntity.badRequest().body(resp);
+            }
+            if (giaGoc != null && giaGoc.compareTo(java.math.BigDecimal.ZERO) < 0) {
+                resp.put("success", false);
+                resp.put("message", "Giá gốc biến thể không được nhỏ hơn 0 VNĐ!");
+                return ResponseEntity.badRequest().body(resp);
+            }
 
             BienTheSanPham bt = BienTheSanPham.builder()
                     .maSanPhamId(spId)
                     .maMauSacId(maMauSacId)
                     .maKichThuocId(maKichThuocId)
                     .giaBan(giaBan)
-                    .giaGoc(giaGoc != null ? giaGoc : java.math.BigDecimal.ZERO)
-                    .soLuong(sl)
+                    // Biến thể mới luôn khởi tạo tồn kho = 0 và giá vốn = 0 đ; cập nhật qua Phiếu nhập kho
+                    .giaGoc(java.math.BigDecimal.ZERO)
+                    .soLuong(0)
                     .maSku(maSku)
                     .maVachBarcode(maVachBarcode)
                     .kichHoat(true)
@@ -1261,6 +1368,10 @@ public class SanPhamController {
             resp.put("message", "Đã thêm biến thể SKU [" + saved.getMaSku() + "] thành công!");
             resp.put("bienThe", saved);
             return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", "Lỗi tạo biến thể: " + e.getMessage());
@@ -1299,12 +1410,24 @@ public class SanPhamController {
                 java.math.BigDecimal giaBan = body.get("giaBanChung") != null
                         ? new java.math.BigDecimal(body.get("giaBanChung").toString())
                         : (body.get("giaBan") != null ? new java.math.BigDecimal(body.get("giaBan").toString()) : java.math.BigDecimal.ZERO);
-                java.math.BigDecimal giaGoc = body.get("giaGocChung") != null
+                Integer soLuongTruyenVao = body.get("soLuongTonChung") != null
+                        ? Integer.valueOf(body.get("soLuongTonChung").toString())
+                        : (body.get("soLuong") != null ? Integer.valueOf(body.get("soLuong").toString()) : 0);
+                if (soLuongTruyenVao < 0) {
+                    resp.put("success", false);
+                    resp.put("message", "Số lượng tồn kho không được nhỏ hơn 0!");
+                    return ResponseEntity.badRequest().body(resp);
+                }
+                java.math.BigDecimal giaGocTruyenVao = body.get("giaGocChung") != null
                         ? new java.math.BigDecimal(body.get("giaGocChung").toString())
                         : (body.get("giaGoc") != null ? new java.math.BigDecimal(body.get("giaGoc").toString()) : java.math.BigDecimal.ZERO);
-                Integer soLuong = body.get("soLuongTonChung") != null
-                        ? Integer.valueOf(body.get("soLuongTonChung").toString())
-                        : (body.get("soLuong") != null ? Integer.valueOf(body.get("soLuong").toString()) : 50);
+                if (giaGocTruyenVao.compareTo(java.math.BigDecimal.ZERO) < 0) {
+                    resp.put("success", false);
+                    resp.put("message", "Giá gốc của biến thể không được nhỏ hơn 0 VNĐ!");
+                    return ResponseEntity.badRequest().body(resp);
+                }
+                java.math.BigDecimal giaGoc = java.math.BigDecimal.ZERO;
+                Integer soLuong = 0;
 
                 for (Object m : maus) {
                     Long mId = Long.valueOf(m.toString());
@@ -1341,6 +1464,10 @@ public class SanPhamController {
             resp.put("soLuong", ketQua.size());
             resp.put("message", "Đã tạo thành công " + ketQua.size() + " biến thể phân loại cho sản phẩm!");
             return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", "Lỗi thêm ma trận biến thể: " + e.getMessage());

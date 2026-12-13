@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Khách hàng | SIMPLAIN CMS</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <!-- Font Awesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -228,19 +228,37 @@
                             </td>
 
                             <!-- Trạng thái hoạt động -->
-                            <td class="py-4 px-4 text-center">
-                                <span th:if="${kh.trangThai != null && kh.trangThai == 1}"
-                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
-                                    <span>Hoạt động</span>
-                                </span>
-                                <span th:unless="${kh.trangThai != null && kh.trangThai == 1}"
-                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700">
-                                    <span>Đã khóa</span>
-                                </span>
+                            <td class="py-4 px-4 text-center"
+                                th:with="hauMai=${mapHauMaiKhachHang != null ? mapHauMaiKhachHang[kh.id] : null}">
+                                <th:block th:if="${kh.trangThai != null && kh.trangThai == 1}">
+                                    <span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
+                                        <span>Hoạt động</span>
+                                    </span>
+                                    <div th:if="${hauMai != null and (hauMai.soDonDangXuLy() > 0 or hauMai.soPhieuDoiTraDangMo() > 0)}"
+                                         th:text="${hauMai.moTaNgan()}"
+                                         class="text-[11px] text-amber-700 font-medium mt-1">
+                                    </div>
+                                </th:block>
+                                <th:block th:unless="${kh.trangThai != null && kh.trangThai == 1}">
+                                    <span th:if="${hauMai != null and hauMai.coQuyenHauMai()}"
+                                          class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"
+                                          title="Khách bị khóa mua mới nhưng vẫn xem được đơn đang xử lý và đổi/trả">
+                                        <span>Khóa (Hạn chế hậu mãi)</span>
+                                    </span>
+                                    <span th:unless="${hauMai != null and hauMai.coQuyenHauMai()}"
+                                          class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700">
+                                        <span>Đã khóa</span>
+                                    </span>
+                                    <div th:if="${hauMai != null and hauMai.coQuyenHauMai()}"
+                                         th:text="${hauMai.moTaNgan()}"
+                                         class="text-[11px] text-slate-500 mt-1">
+                                    </div>
+                                </th:block>
                             </td>
 
                             <!-- Thao tác -->
-                            <td class="py-4 px-4 text-right">
+                            <td class="py-4 px-4 text-right"
+                                th:with="hauMai=${mapHauMaiKhachHang != null ? mapHauMaiKhachHang[kh.id] : null}">
                                 <div class="flex items-center justify-end gap-2">
                                     <!-- Nút Xem chi tiết Modal -->
                                     <button type="button"
@@ -251,7 +269,14 @@
                                     </button>
 
                                     <!-- Nút Toggle Khóa / Mở Khóa -->
-                                    <form th:action="@{/admin/khach-hang/doi-trang-thai/{id}(id=${kh.id})}" method="post" class="inline">
+                                    <form th:action="@{/admin/khach-hang/doi-trang-thai/{id}(id=${kh.id})}"
+                                          method="post"
+                                          class="inline"
+                                          th:data-ten="${kh.hoTen}"
+                                          th:data-hoat-dong="${kh.trangThai != null and kh.trangThai == 1}"
+                                          th:data-co-haumai="${hauMai != null and hauMai.coQuyenHauMai()}"
+                                          th:data-mota-haumai="${hauMai != null ? hauMai.moTaNgan() : ''}"
+                                          onsubmit="return xacNhanDoiTrangThaiKhach(this)">
                                         <button type="submit"
                                                 th:classappend="${kh.trangThai != null && kh.trangThai == 1} ? 'hover:bg-red-50 text-slate-600 hover:text-red-600' : 'hover:bg-emerald-50 text-slate-600 hover:text-emerald-600'"
                                                 class="w-8 h-8 rounded border border-neutral-300 bg-white flex items-center justify-center transition cursor-pointer"
@@ -616,6 +641,28 @@
 
         function dongModalChiTietKhach() {
             document.getElementById('modalChiTietKhach').classList.add('hidden');
+        }
+
+        function xacNhanDoiTrangThaiKhach(form) {
+            if (!form) return true;
+            const ten = form.getAttribute('data-ten') || 'khách hàng này';
+            const dangHoatDong = form.getAttribute('data-hoat-dong') === 'true';
+            const coHauMai = form.getAttribute('data-co-haumai') === 'true';
+            const moTaHauMai = form.getAttribute('data-mota-haumai') || '';
+
+            if (!dangHoatDong) {
+                return confirm(`Xác nhận MỞ KHÓA lại tài khoản của khách hàng [${ten}]?`);
+            }
+            if (coHauMai) {
+                return confirm(
+                    `CẢNH BÁO: Khách hàng [${ten}] hiện vẫn còn ${moTaHauMai}.\n\n` +
+                    `Nếu tạm khóa ngay bây giờ, tài khoản sẽ tự động vào CHẾ ĐỘ HẠN CHẾ HẬU MÃI:\n` +
+                    `• CHẶN mua đơn mới, thêm giỏ hàng, thanh toán, dùng voucher và gửi đánh giá.\n` +
+                    `• VẪN CHO PHÉP đăng nhập để theo dõi đơn đang giao và gửi yêu cầu đổi/trả cho tới khi hoàn tất.\n\n` +
+                    `Bạn có chắc chắn muốn tạm khóa tài khoản này?`
+                );
+            }
+            return confirm(`Xác nhận KHÓA HOÀN TOÀN tài khoản của khách hàng [${ten}]?\n(Khách hiện không còn đơn đang xử lý hoặc trong hạn đổi/trả nên sẽ không thể đăng nhập.)`);
         }
     </script>
 </body>

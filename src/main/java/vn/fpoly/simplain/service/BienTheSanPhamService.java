@@ -233,9 +233,11 @@ public class BienTheSanPhamService {
         hienTai.setMaKichThuocId(duLieuMoi.getMaKichThuocId());
         hienTai.setMaSku(duLieuMoi.getMaSku());
         hienTai.setMaVachBarcode(duLieuMoi.getMaVachBarcode());
-        hienTai.setSoLuong(duLieuMoi.getSoLuong());
+        // Bảo vệ tồn kho và giá vốn bình quân (AVCO): chỉ thay đổi qua Phiếu nhập kho / luồng kho
+        if (hienTai.getSoLuong() == null) {
+            hienTai.setSoLuong(0);
+        }
         hienTai.setGiaBan(duLieuMoi.getGiaBan());
-        // Bảo vệ giá vốn bình quân (AVCO): không ghi đè giaGoc khi sửa biến thể thông thường
         if (hienTai.getGiaGoc() == null) {
             hienTai.setGiaGoc(BigDecimal.ZERO);
         }
@@ -909,87 +911,122 @@ public class BienTheSanPhamService {
         List<BienTheSanPham> ketQua = new ArrayList<>();
         Set<Long> sanPhamIdsCanDongBoGia = new LinkedHashSet<>();
         Map<String, String> anhTheoMauMap = new HashMap<>();
+        List<BienTheHangLoatItemRequest> itemsHopLe = new ArrayList<>();
+        Set<String> seenInBatch = new HashSet<>();
+        Set<String> seenManualSkus = new HashSet<>();
+        Set<String> seenManualBarcodes = new HashSet<>();
+        List<String> dsTrungDb = new ArrayList<>();
+        Map<Long, MauSac> cacheMauSac = new HashMap<>();
+        Map<Long, KichThuoc> cacheKichThuoc = new HashMap<>();
 
-        // Thu thập trước các ảnh được gán theo cặp (Sản phẩm + Màu) trong request để tránh trộn ảnh giữa 2 SP khác nhau
+        // Thu thập trước các ảnh được gán theo cặp (Sản phẩm + Màu) và kiểm tra hợp lệ/trùng lặp toàn bộ danh sách
         for (BienTheHangLoatItemRequest it : request.getDanhSachBienThe()) {
             Long itSpId = it.getMaSanPhamId() != null ? it.getMaSanPhamId() : request.getMaSanPhamId();
             if (itSpId != null && it.getMaMauSacId() != null && it.getHinhAnhUrl() != null && !it.getHinhAnhUrl().isBlank()) {
                 anhTheoMauMap.putIfAbsent(itSpId + ":" + it.getMaMauSacId(), it.getHinhAnhUrl().trim());
             }
-        }
 
-        for (BienTheHangLoatItemRequest item : request.getDanhSachBienThe()) {
-            if (item.getMaMauSacId() == null || item.getMaKichThuocId() == null) {
+            if (it.getMaMauSacId() == null || it.getMaKichThuocId() == null) {
+                continue;
+            }
+            if (it.getGiaBan() != null && it.getGiaBan().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Giá bán của biến thể không được nhỏ hơn 0 VNĐ!");
+            }
+            if (it.getGiaGoc() != null && it.getGiaGoc().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Giá gốc của biến thể không được nhỏ hơn 0 VNĐ!");
+            }
+            if (it.getSoLuong() != null && it.getSoLuong() < 0) {
+                throw new IllegalArgumentException("Số lượng tồn kho của biến thể không được âm!");
+            }
+            if (itSpId == null) {
+                throw new IllegalArgumentException("Vui lòng chọn sản phẩm gốc cho từng biến thể!");
+            }
+            sanPhamRepository.findById(itSpId)
+                    .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc không tồn tại trên hệ thống (ID: " + itSpId + ")!"));
+
+            MauSac ms = cacheMauSac.computeIfAbsent(it.getMaMauSacId(),
+                    id -> mauSacRepository.findById(id).orElse(null));
+            KichThuoc kt = cacheKichThuoc.computeIfAbsent(it.getMaKichThuocId(),
+                    id -> kichThuocRepository.findById(id).orElse(null));
+            String tenMau = (ms != null && ms.getTenMau() != null) ? ms.getTenMau() : ("Màu #" + it.getMaMauSacId());
+            String tenSize = (kt != null && kt.getTenKichThuoc() != null)
+                    ? kt.getTenKichThuoc()
+                    : ((kt != null && kt.getMaKichThuoc() != null) ? kt.getMaKichThuoc() : ("Size #" + it.getMaKichThuocId()));
+            String nhanBienThe = "Màu " + tenMau + " - Size " + tenSize;
+
+            String comboKey = itSpId + ":" + it.getMaMauSacId() + ":" + it.getMaKichThuocId();
+            if (!seenInBatch.add(comboKey)) {
+                throw new IllegalArgumentException("Danh sách thêm hàng loạt bị trùng lặp biến thể: " + nhanBienThe + "!");
+            }
+
+            boolean daCoTrongDb = !bienTheRepository
+                    .findAllByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(itSpId, it.getMaMauSacId(), it.getMaKichThuocId())
+                    .isEmpty();
+            if (daCoTrongDb) {
+                dsTrungDb.add(nhanBienThe);
                 continue;
             }
 
-            if (item.getGiaBan() != null && item.getGiaBan().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("Giá bán của biến thể không được nhỏ hơn 0 VNĐ!");
-            }
-            if (item.getGiaGoc() != null && item.getGiaGoc().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("Giá gốc của biến thể không được nhỏ hơn 0 VNĐ!");
-            }
-            if (item.getSoLuong() != null && item.getSoLuong() < 0) {
-                throw new IllegalArgumentException("Số lượng tồn kho của biến thể không được âm!");
+            if (it.getMaSku() != null && !it.getMaSku().isBlank()) {
+                String skuNhap = it.getMaSku().trim().toUpperCase();
+                if (!seenManualSkus.add(skuNhap)) {
+                    throw new IllegalArgumentException("Mã SKU [" + skuNhap + "] bị trùng lặp trong danh sách thêm hàng loạt!");
+                }
+                if (bienTheRepository.existsByMaSkuIgnoreCase(skuNhap)) {
+                    throw new IllegalArgumentException("Mã SKU [" + skuNhap + "] đã tồn tại trên hệ thống!");
+                }
             }
 
+            if (it.getMaVachBarcode() != null && !it.getMaVachBarcode().isBlank()) {
+                String barcodeNhap = it.getMaVachBarcode().trim().toUpperCase();
+                if (!seenManualBarcodes.add(barcodeNhap)) {
+                    throw new IllegalArgumentException("Mã vạch Barcode [" + barcodeNhap + "] bị trùng lặp trong danh sách thêm hàng loạt!");
+                }
+                if (bienTheRepository.existsByMaVachBarcodeIgnoreCase(barcodeNhap)) {
+                    throw new IllegalArgumentException("Mã vạch Barcode [" + barcodeNhap + "] đã tồn tại trên hệ thống!");
+                }
+            }
+
+            itemsHopLe.add(it);
+        }
+
+        if (!dsTrungDb.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "Không thể thêm vì biến thể đã tồn tại trên sản phẩm: "
+                            + String.join(", ", dsTrungDb)
+                            + ". Vui lòng bỏ qua các biến thể đã có!");
+        }
+
+        for (BienTheHangLoatItemRequest item : itemsHopLe) {
             Long targetSpId = item.getMaSanPhamId() != null ? item.getMaSanPhamId() : request.getMaSanPhamId();
-            if (targetSpId == null) {
-                throw new IllegalArgumentException("Vui lòng chọn sản phẩm gốc cho từng biến thể!");
-            }
-
             SanPham sp = sanPhamRepository.findById(targetSpId)
                     .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc không tồn tại trên hệ thống (ID: " + targetSpId + ")!"));
 
-            // Kiểm tra xem cặp (Sản phẩm + Màu + Size) đã có trên hệ thống chưa
-            // Truy vấn đúng 1 tổ hợp thay vì nạp toàn bộ bảng biến thể cho mỗi ô (O(N×M))
-            Optional<BienTheSanPham> btOpt = bienTheRepository
-                    .findAllByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId())
-                    .stream().findFirst();
-
-            if (btOpt.isPresent()) {
-                BienTheSanPham btCu = btOpt.get();
-                // Đã tồn tại -> Chỉ cập nhật giá bán và barcode (giữ nguyên tồn kho và giá vốn AVCO hiện có)
-                if (item.getGiaBan() != null) {
-                    btCu.setGiaBan(item.getGiaBan());
+            // Tạo mới biến thể (chỉ tự sinh mã SKU khi người dùng để trống)
+            String sku = item.getMaSku();
+            if (sku == null || sku.isBlank()) {
+                sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
+            } else {
+                sku = sku.trim().toUpperCase();
+                if (bienTheRepository.existsByMaSkuIgnoreCase(sku)) {
+                    throw new IllegalArgumentException("Mã SKU [" + sku + "] đã tồn tại trên hệ thống!");
                 }
-                if (item.getMaVachBarcode() != null && !item.getMaVachBarcode().isBlank()) {
-                    String bcMoi = item.getMaVachBarcode().trim().toUpperCase();
-                    if (bienTheRepository.existsByMaVachBarcodeIgnoreCaseAndIdNot(bcMoi, btCu.getId())) {
-                        throw new IllegalArgumentException("Mã vạch Barcode [" + bcMoi + "] đã được sử dụng bởi biến thể khác!");
-                    }
-                    btCu.setMaVachBarcode(bcMoi);
-                }
-                BienTheSanPham updated = bienTheRepository.save(btCu);
-                sanPhamIdsCanDongBoGia.add(targetSpId);
-                ketQua.add(updated);
-                continue;
             }
 
-            // Tạo mới biến thể
-            String sku = item.getMaSku();
-                if (sku == null || sku.isBlank()) {
-                    sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
-                } else {
-                    sku = sku.trim().toUpperCase();
-                    if (bienTheRepository.existsByMaSkuIgnoreCase(sku)) {
-                        sku = sinhMaSkuTuDong(targetSpId, item.getMaMauSacId(), item.getMaKichThuocId());
-                    }
+            String barcode = item.getMaVachBarcode();
+            if (barcode == null || barcode.isBlank()) {
+                barcode = sinhMaVachBarcodeTuDong(sku);
+            } else {
+                barcode = barcode.trim().toUpperCase();
+                if (bienTheRepository.existsByMaVachBarcodeIgnoreCase(barcode)) {
+                    throw new IllegalArgumentException("Mã vạch Barcode [" + barcode + "] đã tồn tại trên hệ thống!");
                 }
+            }
 
-                String barcode = item.getMaVachBarcode();
-                if (barcode == null || barcode.isBlank()) {
-                    barcode = sinhMaVachBarcodeTuDong(sku);
-                } else {
-                    barcode = barcode.trim().toUpperCase();
-                    if (bienTheRepository.existsByMaVachBarcodeIgnoreCase(barcode)) {
-                        throw new IllegalArgumentException("Mã vạch Barcode [" + barcode + "] đã tồn tại trên hệ thống!");
-                    }
-                }
-
-                BigDecimal giaBan = item.getGiaBan() != null ? item.getGiaBan() : (sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
-                BigDecimal giaGoc = item.getGiaGoc() != null ? item.getGiaGoc() : BigDecimal.ZERO;
-                Integer soLuong = item.getSoLuong() != null ? item.getSoLuong() : 0;
+            BigDecimal giaBan = item.getGiaBan() != null ? item.getGiaBan() : (sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
+            // Biến thể mới luôn khởi tạo tồn kho = 0 và giá vốn = 0 đ; cập nhật qua Phiếu nhập kho
+            BigDecimal giaGoc = BigDecimal.ZERO;
+            Integer soLuong = 0;
 
                 BienTheSanPham btMoi = BienTheSanPham.builder()
                         .maSanPhamId(targetSpId)

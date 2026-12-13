@@ -73,12 +73,21 @@ public class BienTheSanPhamController {
      */
     @GetMapping("/hien-thi")
     public String hienThi(@RequestParam(required = false) String tuKhoa,
-                          @RequestParam(required = false) Long maSanPhamId) {
-        String url = "/admin/san-pham/hien-thi";
+                          @RequestParam(required = false) Long maSanPhamId,
+                          @RequestParam(required = false) java.math.BigDecimal giaTu,
+                          @RequestParam(required = false) java.math.BigDecimal giaDen) {
+        org.springframework.web.util.UriComponentsBuilder builder =
+                org.springframework.web.util.UriComponentsBuilder.fromPath("/admin/san-pham/hien-thi");
         if (tuKhoa != null && !tuKhoa.isBlank()) {
-            url += "?tuKhoa=" + java.net.URLEncoder.encode(tuKhoa, java.nio.charset.StandardCharsets.UTF_8);
+            builder.queryParam("tuKhoa", tuKhoa);
         }
-        return "redirect:" + url;
+        if (giaTu != null) {
+            builder.queryParam("giaTu", giaTu);
+        }
+        if (giaDen != null) {
+            builder.queryParam("giaDen", giaDen);
+        }
+        return "redirect:" + builder.build().encode().toUriString();
     }
 
     /**

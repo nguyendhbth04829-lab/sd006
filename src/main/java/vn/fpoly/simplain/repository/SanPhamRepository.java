@@ -38,8 +38,9 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            "(:formDang IS NULL OR :formDang = '' OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
            "(:chatLieu IS NULL OR :chatLieu = '' OR LOWER(sp.chatLieu) LIKE LOWER(CONCAT('%', :chatLieu, '%'))) AND " +
            "(:maChatLieuId IS NULL OR sp.maChatLieuId = :maChatLieuId) AND " +
-           "(:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND " +
-           "(:giaDen IS NULL OR sp.giaCoBan <= :giaDen) AND " +
+           "((:giaTu IS NULL AND :giaDen IS NULL) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
+           " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
            "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat)")
     Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
                                    @Param("maDanhMucId") Long maDanhMucId,

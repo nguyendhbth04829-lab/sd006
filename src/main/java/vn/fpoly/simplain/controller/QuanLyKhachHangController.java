@@ -17,6 +17,7 @@ import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.GiaoDichThanhToanRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
+import vn.fpoly.simplain.service.KiemTraHauMaiKhachHangService;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 
 import java.math.BigDecimal;
@@ -40,6 +41,7 @@ public class QuanLyKhachHangController {
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final PasswordEncoder passwordEncoder;
+    private final KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService;
 
     /**
      * Màn hình danh sách và lọc khách hàng theo nguồn (Online / POS) và trạng thái.
@@ -59,6 +61,13 @@ public class QuanLyKhachHangController {
         PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(5, size));
         Page<KhachHang> pageData = khachHangRepository.locKhachHangAdmin(tuKhoaChuan, nguonChuan, trangThai, pageable);
 
+        Map<Long, KiemTraHauMaiKhachHangService.ThongTinHauMai> mapHauMaiKhachHang = new HashMap<>();
+        for (KhachHang khItem : pageData.getContent()) {
+            if (khItem != null && khItem.getId() != null) {
+                mapHauMaiKhachHang.put(khItem.getId(), kiemTraHauMaiKhachHangService.thongKeHauMai(khItem));
+            }
+        }
+
         // Thống kê số lượng theo nhóm
         long tongTatCa = khachHangRepository.count();
         long tongOnline = khachHangRepository.countKhachHangOnline();
@@ -67,6 +76,7 @@ public class QuanLyKhachHangController {
         long tongKhoa = khachHangRepository.countByTrangThai(0);
 
         model.addAttribute("danhSachKhachHang", pageData);
+        model.addAttribute("mapHauMaiKhachHang", mapHauMaiKhachHang);
         model.addAttribute("tongTatCa", tongTatCa);
         model.addAttribute("tongOnline", tongOnline);
         model.addAttribute("tongPos", tongPos);
@@ -99,6 +109,17 @@ public class QuanLyKhachHangController {
         int trangThaiMoi = (kh.getTrangThai() != null && kh.getTrangThai() == 1) ? 0 : 1;
         kh.setTrangThai(trangThaiMoi);
         khachHangRepository.save(kh);
+
+        if (trangThaiMoi == 0) {
+            KiemTraHauMaiKhachHangService.ThongTinHauMai hauMai = kiemTraHauMaiKhachHangService.thongKeHauMai(kh);
+            if (hauMai.coQuyenHauMai()) {
+                redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                        "Đã tạm khóa tài khoản [" + kh.getHoTen() + "] (Chế độ Hạn chế hậu mãi: khách hiện có "
+                                + hauMai.moTaNgan()
+                                + " nên bị chặn mua hàng mới nhưng vẫn được theo dõi đơn & đổi/trả cho tới khi hoàn tất).");
+                return "redirect:/admin/khach-hang/hien-thi";
+            }
+        }
 
         String trangThaiText = (trangThaiMoi == 1) ? "KÍCH HOẠT" : "TẠM KHÓA";
         redirectAttributes.addFlashAttribute("thongBaoThanhCong",

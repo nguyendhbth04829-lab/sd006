@@ -300,7 +300,15 @@ public class QuanLyDonHangController {
                 billPath = "/uploads/refunds/" + fileName;
             }
 
-            donHang.setAnhBillHoanTien(billPath);
+            if (billPath == null && (donHang.getAnhBillHoanTien() == null || donHang.getAnhBillHoanTien().isBlank())) {
+                redirectAttributes.addFlashAttribute("thongBaoLoi",
+                        "Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách hàng trước khi xác nhận đã hoàn tiền!");
+                return "redirect:/admin/don-hang/hien-thi";
+            }
+
+            if (billPath != null) {
+                donHang.setAnhBillHoanTien(billPath);
+            }
             donHang.setMaGiaoDichHoanTien(maGiaoDich != null ? maGiaoDich.trim() : null);
             donHang.setNgayHoanTien(LocalDateTime.now());
             donHang.setTrangThaiHoanTien("DA_HOAN_TIEN");

@@ -45,6 +45,10 @@ public class ItemDoiTraFormDto {
     private boolean coBienTheFlashSaleKhaDung = true;
     private Integer soLuongMonTrongCombo;
 
+    // Trạng thái gói Combo có bị khóa hoàn tiền trọn gói hay không (vd: đã từng đổi lẻ 1 món, có món đã đánh giá hoặc thất lạc)
+    private boolean comboKhongTheHoanTien;
+    private String lyDoComboKhongTheHoanTien;
+
     /**
      * Danh sách các biến thể SKU cùng sản phẩm còn hàng trong kho để khách hàng chọn đổi sang.
      */

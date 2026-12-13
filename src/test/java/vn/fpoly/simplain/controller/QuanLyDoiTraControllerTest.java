@@ -368,6 +368,7 @@ class QuanLyDoiTraControllerTest {
         mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyHoanTien.getId())
                         .param("trangThaiMoi", "HOAN_THANH")
                         .param("maGiaoDichNganHang", "FT261027998877")
+                        .param("hinhAnhBill", "/uploads/bills/test-tc10.jpg")
                         .param("ghiChuAdmin", "Đã chuyển khoản hoàn 250.000đ cho khách hàng thành công."))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyHoanTien.getId()))
@@ -599,5 +600,39 @@ class QuanLyDoiTraControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/doi-tra/chi-tiet"))
                 .andExpect(content().string(containsString("Hoàn tất kiểm định &amp; đóng phiếu Đổi/Trả")));
+    }
+
+    @Test
+    @DisplayName("TC22: Chặn hoàn tất phiếu hoàn tiền nếu Admin chưa gửi ảnh biên lai chuyển tiền")
+    void testChanHoanTat_ThieuAnhBienLaiChuyenTien() throws Exception {
+        rmaChoXuLyHoanTien.setTrangThai("DANG_XU_LY");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyHoanTien);
+        entityManager.clear();
+
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyHoanTien.getId())
+                        .param("trangThaiMoi", "HOAN_THANH")
+                        .param("maGiaoDichNganHang", "FT261027998899")
+                        .param("ghiChuAdmin", "Đã chuyển khoản"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyHoanTien.getId()))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("ảnh biên lai chuyển tiền")));
+
+        YeuCauDoiTra rmaSau = yeuCauDoiTraRepository.findById(rmaChoXuLyHoanTien.getId()).orElseThrow();
+        assertEquals("DANG_XU_LY", rmaSau.getTrangThai());
+    }
+
+    @Test
+    @DisplayName("TC23: Chặn xác nhận hoàn tiền đơn hàng nếu thiếu ảnh biên lai chuyển tiền")
+    void testChanXacNhanHoanTienDonHang_ThieuAnhBienLai() throws Exception {
+        Long donHangId = rmaChoXuLyHoanTien.getMaDonHangId();
+
+        mockMvc.perform(post("/admin/don-hang/xac-nhan-hoan-tien/" + donHangId)
+                        .param("maGiaoDichHoanTien", "FT261027000111"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/don-hang/hien-thi"))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("ảnh biên lai chuyển tiền")));
+
+        DonHang dhSau = donHangRepository.findById(donHangId).orElseThrow();
+        assertNotEquals("DA_HOAN_TIEN", dhSau.getTrangThaiHoanTien());
     }
 }

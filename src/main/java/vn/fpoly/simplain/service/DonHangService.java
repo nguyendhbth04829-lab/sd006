@@ -774,7 +774,7 @@ public class DonHangService {
             moTa = "Đơn hàng bị đơn vị vận chuyển làm thất lạc toàn bộ kiện hàng. Shop đang xử lý đền bù / hoàn tiền cho bạn!";
         } else if ("HOAN_THANH".equalsIgnoreCase(maTt)) {
             stepperIndex = 4;
-            moTa = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang()) ? "Bạn đã nhận hàng" : "Đơn hàng đã được giao thành công";
+            moTa = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang()) ? "Đã hoàn thành" : "Đơn hàng đã được giao thành công";
         } else if ("DA_HUY".equalsIgnoreCase(maTt)) {
             stepperIndex = -1;
             moTa = "Đơn hàng đã hủy";
