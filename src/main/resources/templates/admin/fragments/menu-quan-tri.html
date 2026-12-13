@@ -333,6 +333,28 @@
         html.dark .sp-subtabs { background:#1A1A18; border-color:#2E2E2A; }
         html.dark .sp-subtab { color:#A1A19A; }
         html.dark .sp-subtab.is-active, html.dark .sp-subtab:hover { color:#F5F5F2; }
+        /* ===== Chuyển trang mượt (View Transitions giữa các trang cùng site) ===== */
+        @view-transition { navigation: auto; }
+        #adminSidebar { view-transition-name: qt-sidebar; }
+        header.sticky { view-transition-name: qt-topbar; }
+        .sp-subtabs { view-transition-name: qt-subtabs; }
+        ::view-transition-group(qt-sidebar), ::view-transition-group(qt-topbar) { animation: none; }
+        ::view-transition-old(qt-sidebar), ::view-transition-new(qt-sidebar),
+        ::view-transition-old(qt-topbar), ::view-transition-new(qt-topbar) { animation: none; mix-blend-mode: normal; }
+        ::view-transition-group(qt-subtabs) { animation-duration: 200ms; animation-timing-function: cubic-bezier(.2,.8,.2,1); }
+        ::view-transition-old(root) { animation: qt-ra 120ms ease-in both; }
+        ::view-transition-new(root) { animation: qt-vao 220ms cubic-bezier(.2,.8,.2,1) both; }
+        @keyframes qt-ra { to { opacity: 0; } }
+        @keyframes qt-vao { from { opacity: 0; transform: translateY(6px); } }
+        /* Đổi tab / lọc trong trang */
+        @keyframes qt-hien { from { opacity: 0; transform: translateY(4px); } }
+        [data-vung-loc].vua-tai > * { animation: qt-hien 200ms cubic-bezier(.2,.8,.2,1) both; }
+        .sp-tab::after { transition: transform 200ms cubic-bezier(.2,.8,.2,1), opacity 150ms; }
+        @media (prefers-reduced-motion: reduce) {
+            @view-transition { navigation: none; }
+            ::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+            [data-vung-loc].vua-tai > * { animation: none; }
+        }
     </style>
 
     <!-- 1. LEFT SIDEBAR: Điều hướng chính (Swiss Utility) -->
@@ -1208,6 +1230,20 @@
     </script>
 
     <!-- Thông báo flash dự phòng: trang nào không có băng thông báo riêng vẫn hiện thông báo giữa màn hình -->
+    <!-- Tải trước trang khi rê chuột lên menu, giữ vị trí cuộn của menu trái khi chuyển trang -->
+    <script type="speculationrules">
+    {"prefetch": [{"where": {"selector_matches": ".sp-nav-link, .sp-subtab"}, "eagerness": "moderate"}]}
+    </script>
+    <script>
+    (function () {
+        var nav = document.querySelector('#adminSidebar nav');
+        if (!nav) return;
+        var khoa = 'simplain-qt-cuon-menu';
+        var y = sessionStorage.getItem(khoa);
+        if (y) nav.scrollTop = +y;
+        window.addEventListener('pagehide', function () { sessionStorage.setItem(khoa, nav.scrollTop); });
+    })();
+    </script>
     <div hidden th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success"></div>
     <div hidden th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"></div>
     <!-- Hệ thống thông báo trực tiếp trên màn hình Simplain Toast (thay thế toàn bộ alert) -->

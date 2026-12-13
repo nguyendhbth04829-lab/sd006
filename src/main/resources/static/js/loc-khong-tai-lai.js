@@ -38,6 +38,9 @@
 
             const cuonX = window.scrollX, cuonY = window.scrollY;
             khung.innerHTML = khungMoi.innerHTML;
+            khung.classList.remove('vua-tai');
+            void khung.offsetWidth; // chạy lại hiệu ứng hiện dần
+            khung.classList.add('vua-tai');
             if (tai.title) document.title = tai.title;
             if (ghiLichSu) history.pushState({ locNhanh: true }, '', urlCuoi);
             window.scrollTo(cuonX, cuonY);
