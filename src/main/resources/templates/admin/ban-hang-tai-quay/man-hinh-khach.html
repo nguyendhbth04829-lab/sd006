@@ -85,6 +85,8 @@
                 <div class="flex justify-between gap-4"><dt class="text-neutral-400">Chủ tài khoản</dt><dd id="qrChuTk" class="font-medium text-right"></dd></div>
                 <div class="flex justify-between gap-4"><dt class="text-neutral-400">Nội dung</dt><dd id="qrNoiDung" class="font-semibold text-right"></dd></div>
             </dl>
+            <div id="qrDaNhan" class="an text-xl font-semibold text-[#86EFAC]">Đã nhận chuyển khoản. Cảm ơn quý khách!</div>
+            <button type="button" id="nutGiaLapCk" class="text-xs text-neutral-500 hover:text-neutral-300 underline underline-offset-2">Giả lập đã chuyển khoản (thử nghiệm)</button>
         </div>
 
         <!-- Tiền mặt -->
@@ -189,6 +191,8 @@
             $('qrSoTk').textContent = qr.soTk || '';
             $('qrChuTk').textContent = qr.chuTk || '';
             $('qrNoiDung').textContent = qr.noiDung || '';
+            $('qrDaNhan').classList.toggle('an', !s.daNhanCk);
+            $('nutGiaLapCk').classList.toggle('an', !!s.daNhanCk);
         }
 
         const coTienMat = s.phuongThuc === 'TIEN_MAT' && s.tienKhachDua > 0;
@@ -229,6 +233,11 @@
     setInterval(() => {
         if (Date.now() - nvLanCuoi > 12000 && Date.now() >= camOnDen) { hienMan('manCho'); soDongTruoc = {}; }
     }, 2000);
+
+    $('nutGiaLapCk').addEventListener('click', () => {
+        if (!trangThaiCuoi) return;
+        ManHinhKhach.gui({ loai: 'da-chuyen-khoan', maHoaDon: trangThaiCuoi.maHoaDon, soTien: trangThaiCuoi.tongThanhToan });
+    });
 
     // Màn hình khách không tự tắt / chuyển chế độ chờ
     let khoaManHinh = null;
