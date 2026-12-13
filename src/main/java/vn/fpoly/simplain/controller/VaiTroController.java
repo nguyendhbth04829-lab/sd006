@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -47,7 +48,7 @@ public class VaiTroController {
             @RequestParam(name = "tuKhoa", required = false) String tuKhoa,
             @RequestParam(name = "trangThai", required = false) Integer trangThai,
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "5") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             Model model) {
 
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
@@ -134,7 +135,8 @@ public class VaiTroController {
                            RedirectAttributes redirectAttributes,
                            Model model) {
         if (result.hasErrors()) {
-            return hienThiDanhSach(null, null, 0, 5, model);
+            model.addAttribute("moModalThem", true);
+            return hienThiDanhSach(null, null, 0, 10, model);
         }
 
         try {
@@ -144,6 +146,7 @@ public class VaiTroController {
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
             redirectAttributes.addFlashAttribute("vaiTroRequest", request);
+            redirectAttributes.addFlashAttribute("moModalThem", true);
             return "redirect:/admin/vai-tro/hien-thi";
         }
     }
@@ -230,6 +233,24 @@ public class VaiTroController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/vai-tro/hien-thi";
+    }
+
+    /**
+     * Bật / tắt vai trò không tải lại trang (công tắc trong danh sách), trả về JSON.
+     */
+    @PostMapping("/api/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@PathVariable("id") Long id) {
+        try {
+            VaiTro vt = vaiTroService.doiTrangThai(id);
+            boolean hoatDong = vt.getTrangThai() != null && vt.getTrangThai() == 1;
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "hoatDong", hoatDong,
+                    "message", hoatDong ? "Đã bật vai trò " + vt.getTenVaiTro() : "Đã tắt vai trò " + vt.getTenVaiTro()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", String.valueOf(e.getMessage())));
+        }
     }
 
     /**

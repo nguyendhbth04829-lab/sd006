@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+  Lưới chọn quyền theo trang, gộp theo nhóm menu quản trị. Dùng chung cho cửa sổ "Thêm vai trò" (hien-thi.html) và trang sửa (view.html).
+  Tham số: daChon = danh sách mã quyền đang chọn (có thể null); khoa = true thì chỉ xem, không sửa; tatCa = true thì mặc định chọn hết (ADMIN).
+  Nhóm lạ (chưa có trong bảng gộp) vẫn được hiện theo tên gốc để không có quyền nào bị mất khỏi form.
+-->
+<div th:fragment="maTranQuyen(daChon, khoa, tatCa)" data-ma-tran class="space-y-2"
+     th:with="tenNhom=${ {'TỔNG QUAN &amp; BÁO CÁO':'Tổng quan', 'BÁN HÀNG &amp; ĐƠN HÀNG':'Bán hàng', 'HÀNG HÓA &amp; KHO':'Hàng hóa', 'KHÁCH HÀNG &amp; CHĂM SÓC':'Khách hàng', 'KHUYẾN MÃI &amp; MARKETING':'Khách hàng', 'NỘI DUNG WEBSITE':'Cửa hàng online', 'THANH TOÁN &amp; ĐỐI SOÁT':'Hệ thống', 'HỆ THỐNG &amp; NHÂN SỰ':'Hệ thống'} },
+              thuTuNhom=${ {'Tổng quan', 'Bán hàng', 'Hàng hóa', 'Khách hàng', 'Cửa hàng online', 'Hệ thống'} }">
+
+    <div class="flex items-center justify-between gap-2 flex-wrap">
+        <span class="text-sm text-neutral-600"><strong class="tabular-nums text-neutral-900" data-dem>0</strong> / <span class="tabular-nums" data-tong>0</span> trang được phép truy cập</span>
+        <div th:unless="${khoa}" class="flex items-center gap-1">
+            <button type="button" class="sp-nut" data-chon="het">Chọn hết</button>
+            <button type="button" class="sp-nut" data-chon="bo">Bỏ hết</button>
+        </div>
+    </div>
+
+    <!-- Các nhóm theo thứ tự menu -->
+    <section class="ql-quyen-nhom" th:each="g : ${thuTuNhom}">
+        <header>
+            <span th:text="${g}">Nhóm</span>
+            <button th:unless="${khoa}" type="button" class="text-xs font-medium text-[#C2410C] hover:text-[#9A3412]" data-chon-nhom>Chọn nhóm</button>
+        </header>
+        <div class="ql-quyen-luoi">
+            <th:block th:each="entry : ${chucNangNhomMap}" th:if="${tenNhom[entry.key] == g}">
+                <label th:each="cn : ${entry.value}" th:title="${cn.moTa}">
+                    <input type="checkbox" name="danhSachQuyen" th:value="${cn.maQuyen}"
+                           th:checked="${tatCa or (daChon != null and daChon.contains(cn.maQuyen))}" th:disabled="${khoa}">
+                    <span class="truncate" th:text="${cn.tenChucNang}">Tên trang</span>
+                </label>
+            </th:block>
+        </div>
+    </section>
+
+    <!-- Nhóm chưa có trong bảng gộp: giữ nguyên tên gốc -->
+    <section class="ql-quyen-nhom" th:each="entry : ${chucNangNhomMap}" th:if="${tenNhom[entry.key] == null}">
+        <header>
+            <span th:text="${entry.key}">Nhóm</span>
+            <button th:unless="${khoa}" type="button" class="text-xs font-medium text-[#C2410C] hover:text-[#9A3412]" data-chon-nhom>Chọn nhóm</button>
+        </header>
+        <div class="ql-quyen-luoi">
+            <label th:each="cn : ${entry.value}" th:title="${cn.moTa}">
+                <input type="checkbox" name="danhSachQuyen" th:value="${cn.maQuyen}"
+                       th:checked="${tatCa or (daChon != null and daChon.contains(cn.maQuyen))}" th:disabled="${khoa}">
+                <span class="truncate" th:text="${cn.tenChucNang}">Tên trang</span>
+            </label>
+        </div>
+    </section>
+
+    <script>
+    (function () {
+        'use strict';
+        // Mỗi lưới tự gắn một lần; chạy ở lần render cuối cùng của trang nên dùng document.currentScript.
+        const goc = document.currentScript.parentElement;
+        const ds = () => Array.from(goc.querySelectorAll('input[name="danhSachQuyen"]:not(:disabled)'));
+        function dem() {
+            const tatCa = goc.querySelectorAll('input[name="danhSachQuyen"]');
+            goc.querySelector('[data-dem]').textContent = goc.querySelectorAll('input[name="danhSachQuyen"]:checked').length;
+            goc.querySelector('[data-tong]').textContent = tatCa.length;
+        }
+        goc.addEventListener('change', e => { if (e.target.name === 'danhSachQuyen') dem(); });
+        goc.addEventListener('click', e => {
+            const het = e.target.closest('[data-chon]');
+            if (het) { ds().forEach(o => { o.checked = het.dataset.chon === 'het'; }); dem(); return; }
+            const nhom = e.target.closest('[data-chon-nhom]');
+            if (nhom) {
+                const o = Array.from(nhom.closest('.ql-quyen-nhom').querySelectorAll('input[name="danhSachQuyen"]:not(:disabled)'));
+                const tatCaDaChon = o.every(x => x.checked);
+                o.forEach(x => { x.checked = !tatCaDaChon; });
+                dem();
+            }
+        });
+        dem();
+    })();
+    </script>
+</div>
+</body>
+</html>

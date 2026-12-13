@@ -3,245 +3,131 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Bài viết Blog (SEO Friendly - US30) | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
-    <!-- Font Awesome 6 -->
+    <title>Blog | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        body { 
-            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213a">
 </head>
-<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
-    <!-- Thanh Menu Điều hướng Quản trị -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('blog')}"></div>
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('blog')}"></div>
 
-    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+<main class="lg:pl-64 flex-grow min-w-0 w-full">
+  <div class="p-4 sm:p-6 space-y-4">
 
-        <!-- Thông báo Thành công / Lỗi -->
-        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded flex items-center justify-between">
-            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
-                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+    <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="hidden"></div>
+    <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="hidden"></div>
+
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+        <h1 class="text-2xl font-semibold text-neutral-900">Blog</h1>
+        <a href="/admin/noi-dung/blog/tao-moi" class="h-9 px-4 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-sm inline-flex items-center gap-2 transition">
+            <i class="fa-solid fa-plus"></i>Viết bài
+        </a>
+    </div>
+
+    <!-- Bộ lọc: đổi là lọc ngay, không tải lại trang -->
+    <form id="boLoc" th:action="@{/admin/noi-dung/blog}" method="get" data-loc-nhanh class="bg-white border border-neutral-200 rounded-lg p-3" role="search">
+        <input type="hidden" name="page" value="0">
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[240px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+                <input type="search" name="tuKhoa" th:value="${tuKhoa}" autocomplete="off" placeholder="Tìm theo tiêu đề, chuyên mục"
+                       class="sp-o w-full pl-8" aria-label="Tìm bài viết">
             </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            <select name="chuyenMuc" class="sp-o w-56" aria-label="Chuyên mục">
+                <option value="">Mọi chuyên mục</option>
+                <option th:each="cm : ${danhSachChuyenMuc}" th:value="${cm}" th:text="${cm}" th:selected="${chuyenMucHienTai == cm}">Chuyên mục</option>
+            </select>
+        </div>
+    </form>
+
+    <!-- Vùng kết quả: được thay tại chỗ khi lọc -->
+    <section data-vung-loc class="space-y-3" th:with="coLoc=${tuKhoa != '' or (chuyenMucHienTai != null and chuyenMucHienTai != 'TAT_CA')}">
+        <div th:if="${coLoc}" class="flex justify-end">
+            <button type="button" data-xoa-loc class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Xóa lọc</button>
         </div>
 
-        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-rose-50 border border-rose-200 text-rose-700 px-5 py-4 rounded flex items-center justify-between">
-            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-triangle-exclamation text-rose-600 text-base"></i>
-                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-rose-500 hover:text-rose-800 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-
-        <!-- 1. TABS ĐIỀU HƯỚNG MODULE NỘI DUNG -->
-        <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
-            <a href="/admin/noi-dung/blog"
-               class="px-4 py-2 text-xs font-bold text-slate-900 border-b-2 border-slate-900 flex items-center gap-2">
-                <i class="fa-solid fa-newspaper text-slate-600"></i>
-                <span>Bài viết Blog</span>
-            </a>
-            <a href="/admin/noi-dung/banner"
-               class="px-4 py-2 text-xs font-semibold text-slate-500 hover:text-slate-900 transition flex items-center gap-2">
-                <i class="fa-solid fa-images text-slate-400"></i>
-                <span>Banner Quảng cáo</span>
-            </a>
-        </div>
-
-        <!-- 2. PAGE HEADER & NÚT TẠO MỚI -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div class="flex items-center gap-3">
-                <div>
-                    <h1 class="text-2xl font-semibold text-neutral-900">
-                        Quản Lý Bài Viết Blog
-                    </h1>
-                    <p class="text-sm text-neutral-500 mt-1">
-                        Quản lý bài viết, chuyên mục, nội dung bài viết và đường dẫn URL thân thiện cho công cụ tìm kiếm
-                    </p>
-                </div>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a href="/admin/noi-dung/blog/tao-moi"
-                   class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm bg-blue-600 hover:bg-blue-700 text-white border border-blue-600">
-                    <i class="fa-solid fa-plus"></i>
-                    <span>Viết bài Blog mới</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- 3. BỘ LỌC TÌM KIẾM -->
-        <div class="p-4 sm:p-5 rounded bg-white border border-slate-200">
-            <form th:action="@{/admin/noi-dung/blog}" method="get" class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-                <!-- Tìm kiếm từ khóa -->
-                <div class="sm:col-span-5 space-y-1">
-                    <label class="text-xs font-bold text-slate-500">Từ khóa tìm kiếm</label>
-                    <div class="relative">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-                        <input type="text" name="tuKhoa" th:value="${tuKhoa}"
-                               placeholder="Tìm theo tiêu đề, chuyên mục..."
-                               class="w-full pl-8 pr-3 h-9 text-sm rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600">
-                    </div>
-                </div>
-
-                <!-- Lọc theo chuyên mục -->
-                <div class="sm:col-span-4 space-y-1">
-                    <label class="text-xs font-bold text-slate-500">Chuyên mục bài viết</label>
-                    <select name="chuyenMuc"
-                            class="w-full px-3 h-9 text-sm rounded border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white">
-                        <option value="TAT_CA" th:selected="${chuyenMucHienTai == null || chuyenMucHienTai == 'TAT_CA'}">-- Tất cả chuyên mục --</option>
-                        <option th:each="cm : ${danhSachChuyenMuc}"
-                                th:value="${cm}"
-                                th:text="${cm}"
-                                th:selected="${chuyenMucHienTai == cm}">Chuyên mục</option>
-                    </select>
-                </div>
-
-                <!-- Nút bấm Lọc & Reset -->
-                <div class="sm:col-span-3 flex items-center gap-2">
-                    <button type="submit"
-                            class="w-full h-9 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded transition flex items-center justify-center gap-2 cursor-pointer">
-                        <i class="fa-solid fa-filter text-xs"></i>
-                        <span>Lọc kết quả</span>
-                    </button>
-                    <a th:href="@{/admin/noi-dung/blog}"
-                       class="px-2 h-9 inline-flex items-center text-blue-600 hover:text-blue-700 text-sm font-semibold transition"
-                       title="Đặt lại bộ lọc">
-                        Đặt lại
-                    </a>
-                </div>
-            </form>
-        </div>
-
-        <!-- 4. BẢNG DANH SÁCH BÀI VIẾT BLOG -->
-        <div class="rounded bg-white border border-slate-200 overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 bg-neutral-50 flex items-center justify-between">
-                <span class="text-xs font-bold text-slate-700">
-                    Danh sách Bài viết Blog (<span th:text="${trangBlog.totalElements}">0</span> bài viết)
-                </span>
-                <span class="text-xs font-semibold text-slate-400">
-                    Trang <span th:text="${currentPage + 1}">1</span> / <span th:text="${trangBlog.totalPages == 0 ? 1 : trangBlog.totalPages}">1</span>
-                </span>
-            </div>
-
-            <div class="overflow-x-auto">
-                <table class="w-full text-left border-collapse text-xs">
+        <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden">
+            <div class="overflow-x-auto ops-table-wrap">
+                <table class="sp-bang">
                     <thead>
-                        <tr class="border-b border-slate-200 bg-slate-50 text-xs font-semibold text-slate-500">
-                            <th class="py-3 px-4 w-12 text-center">ID</th>
-                            <th class="py-3 px-4 w-24 text-center">Ảnh bìa</th>
-                            <th class="py-3 px-4 min-w-[260px]">Tiêu đề bài viết &amp; Slug SEO</th>
-                            <th class="py-3 px-4 w-36">Chuyên mục</th>
-                            <th class="py-3 px-4 w-44">Tác giả &amp; Xuất bản</th>
-                            <th class="py-3 px-4 w-36 text-center">Thao tác</th>
-                        </tr>
+                    <tr>
+                        <th class="w-24">Ảnh bìa</th>
+                        <th>Bài viết</th>
+                        <th>Chuyên mục</th>
+                        <th>Tác giả</th>
+                        <th class="w-px"></th>
+                    </tr>
                     </thead>
-                    <tbody class="divide-y divide-slate-100 font-medium">
-                        <tr th:if="${trangBlog.empty}">
-                            <td colspan="6" class="text-center py-12 text-slate-400">
-                                <i class="fa-solid fa-newspaper text-3xl mb-2 text-slate-300 block"></i>
-                                Chưa có bài viết blog nào phù hợp tiêu chí tìm kiếm.
-                            </td>
-                        </tr>
-
-                        <tr th:each="blog : ${trangBlog.content}" class="hover:bg-neutral-50 transition group">
-                            <!-- ID -->
-                            <td class="py-3 px-4 text-center font-bold text-slate-400" th:text="${blog.id}">1</td>
-
-                            <!-- Ảnh đại diện -->
-                            <td class="py-3 px-4 text-center">
-                                <div class="w-16 h-12 rounded bg-slate-100 border border-slate-200 overflow-hidden mx-auto flex items-center justify-center">
-                                    <img th:if="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank()}"
-                                         th:src="${blog.anhDaiDienUrl}"
-                                         alt="Thumbnail"
-                                         class="w-full h-full object-cover"
-                                         onerror="this.onerror=null; this.src='https://placehold.co/120x90?text=No+Image';">
-                                    <i th:unless="${blog.anhDaiDienUrl != null && !blog.anhDaiDienUrl.isBlank()}"
-                                       class="fa-solid fa-image text-slate-300 text-lg"></i>
-                                </div>
-                            </td>
-
-                            <!-- Tiêu đề & Slug SEO -->
-                            <td class="py-3 px-4 space-y-1">
-                                <div class="font-semibold text-slate-900 group-hover:text-blue-600 transition text-sm leading-snug line-clamp-1"
-                                     th:text="${blog.tieuDe}">
-                                    Mẹo phối đồ công sở nam lịch lãm 2026
-                                </div>
-                                <div class="flex items-center gap-2 flex-wrap">
-                                    <span class="inline-flex items-center gap-1 px-2 py-1 rounded bg-emerald-50 text-emerald-700 font-mono text-xs border border-emerald-200 font-semibold"
-                                          title="Đường dẫn tĩnh chuẩn SEO (Friendly URL Slug)">
-                                        <i class="fa-solid fa-link text-xs"></i>
-                                        /<span th:text="${blog.duongDanSlug}">meo-phoi-do-cong-so-nam</span>
-                                    </span>
-                                </div>
-                                <div th:if="${blog.moTaNgan != null && !blog.moTaNgan.isBlank()}"
-                                     class="text-xs text-slate-500 line-clamp-1"
-                                     th:text="${blog.moTaNgan}">
-                                    Mô tả ngắn hiển thị trên Google meta description...
-                                </div>
-                            </td>
-
-                            <!-- Chuyên mục -->
-                            <td class="py-3 px-4">
-                                <span class="inline-block px-3 py-1 rounded bg-slate-100 text-slate-700 font-bold text-xs border border-slate-200"
-                                      th:text="${blog.chuyenMuc}">
-                                    Thời trang nam
-                                </span>
-                            </td>
-
-                            <!-- Tác giả & Ngày xuất bản -->
-                            <td class="py-3 px-4 space-y-1">
-                                <div class="flex items-center gap-2 text-slate-700 font-semibold text-xs">
-                                    <i class="fa-solid fa-user-pen text-slate-400 text-xs"></i>
-                                    <span th:text="${blog.tenTacGia != null ? blog.tenTacGia : 'Admin'}">Nguyễn Văn A</span>
-                                </div>
-                                <div class="text-xs text-slate-400 flex items-center gap-1 font-mono">
-                                    <i class="fa-regular fa-clock text-xs"></i>
-                                    <span th:text="${blog.ngayXuatBan != null ? #temporals.format(blog.ngayXuatBan, 'dd/MM/yyyy HH:mm') : '-'}">27/10/2026 20:00</span>
-                                </div>
-                            </td>
-
-                            <!-- Thao tác -->
-                            <td class="py-3 px-4 text-center whitespace-nowrap">
-                                <div class="inline-flex items-center justify-center gap-2">
-                                    <!-- Nút Sửa -->
-                                    <a th:href="@{'/admin/noi-dung/blog/chinh-sua/' + ${blog.id}}"
-                                       class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700"
-                                       title="Chỉnh sửa bài viết">
-                                        <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                        <span>Sửa</span>
-                                    </a>
-
-                                    <!-- Nút Xóa (Đỏ rõ ràng) -->
-                                    <form th:action="@{'/admin/noi-dung/blog/xoa/' + ${blog.id}}"
-                                          method="post"
-                                          onsubmit="return confirm('Bạn có chắc chắn muốn xóa bài viết này không? Hành động này không thể hoàn tác!');"
-                                          class="inline">
-                                        <button type="submit"
-                                                class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-8 px-3 text-xs border border-red-200 bg-white hover:bg-red-50 text-red-700"
-                                                title="Xóa bài viết vĩnh viễn">
-                                            <i class="fa-solid fa-trash-can text-xs"></i>
-                                            <span>Xóa</span>
-                                        </button>
+                    <tbody>
+                    <tr class="sp-dong" th:each="blog : ${trangBlog.content}">
+                        <td>
+                            <a th:href="@{'/admin/noi-dung/blog/chinh-sua/' + ${blog.id}}" class="flex items-center justify-center w-20 h-14 rounded-md overflow-hidden bg-neutral-100 border border-neutral-200">
+                                <img th:if="${blog.anhDaiDienUrl != null and !blog.anhDaiDienUrl.isBlank()}" th:src="${blog.anhDaiDienUrl}" alt="" loading="lazy" decoding="async"
+                                     class="w-full h-full object-cover" onerror="this.style.visibility='hidden'">
+                                <i th:unless="${blog.anhDaiDienUrl != null and !blog.anhDaiDienUrl.isBlank()}" class="fa-regular fa-image text-neutral-300 text-lg"></i>
+                            </a>
+                        </td>
+                        <td class="min-w-[260px]">
+                            <a th:href="@{'/admin/noi-dung/blog/chinh-sua/' + ${blog.id}}" class="sp-ten font-medium text-neutral-900 hover:text-[#C2410C] line-clamp-1" th:text="${blog.tieuDe}">Tiêu đề</a>
+                            <div class="sp-mono text-xs text-neutral-500 mt-0.5 truncate max-w-md" th:text="'/' + ${blog.duongDanSlug}">/slug</div>
+                        </td>
+                        <td class="whitespace-nowrap"><span class="ql-nhan" th:if="${blog.chuyenMuc != null and !blog.chuyenMuc.isBlank()}" th:text="${blog.chuyenMuc}">Chuyên mục</span></td>
+                        <td class="whitespace-nowrap">
+                            <div class="text-sm" th:text="${blog.tenTacGia != null ? blog.tenTacGia : 'Admin'}">Tác giả</div>
+                            <div class="text-xs text-neutral-500 sp-mono" th:text="${blog.ngayXuatBan != null ? #temporals.format(blog.ngayXuatBan, 'dd/MM/yyyy HH:mm') : '-'}">01/01/2026 08:00</div>
+                        </td>
+                        <td class="whitespace-nowrap text-right">
+                            <details class="relative inline-block">
+                                <summary class="sp-nut-icon" aria-label="Thao tác khác"><i class="fa-solid fa-ellipsis"></i></summary>
+                                <div class="sp-menu absolute right-0 mt-1 z-30">
+                                    <a th:href="@{'/admin/noi-dung/blog/chinh-sua/' + ${blog.id}}"><i class="fa-solid fa-pen"></i>Sửa bài viết</a>
+                                    <form th:action="@{'/admin/noi-dung/blog/xoa/' + ${blog.id}}" method="post" onsubmit="return confirm('Xóa bài viết này? Không thể hoàn tác.');">
+                                        <button type="submit" class="!text-red-700"><i class="fa-solid fa-trash-can"></i>Xóa</button>
                                     </form>
                                 </div>
-                            </td>
-                        </tr>
+                            </details>
+                        </td>
+                    </tr>
+                    <tr th:if="${trangBlog.empty}">
+                        <td colspan="5" class="py-16 text-center text-neutral-500" th:text="${coLoc} ? 'Không tìm thấy bài viết nào phù hợp' : 'Chưa có bài viết'">Chưa có bài viết</td>
+                    </tr>
                     </tbody>
                 </table>
             </div>
-
-            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
             <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
         </div>
+    </section>
+  </div>
+</main>
 
-    </main>
-
+<script>
+(function () {
+    'use strict';
+    const f = document.getElementById('boLoc');
+    let hen;
+    const loc = () => { f.page.value = 0; f.requestSubmit(); };
+    f.addEventListener('input', e => { if (e.target.type === 'search') { clearTimeout(hen); hen = setTimeout(loc, 350); } });
+    f.addEventListener('change', e => { if (e.target.type !== 'search') loc(); });
+    window.chuyenTrang = function (n) {
+        if (window.event) window.event.preventDefault();
+        if (n == null || n < 0) return;
+        f.page.value = n; f.requestSubmit();
+    };
+    window.addEventListener('simplain:loc-da-tai', () => {
+        const q = new URLSearchParams(location.search);
+        Array.from(f.elements).forEach(el => { if (el.name && document.activeElement !== el) el.value = q.get(el.name) || (el.name === 'page' ? '0' : ''); });
+    });
+    document.addEventListener('click', e => {
+        if (!e.target.closest('[data-xoa-loc]')) return;
+        Array.from(f.elements).forEach(el => { if (el.name && el.name !== 'page') el.value = ''; });
+        loc();
+    });
+})();
+</script>
+<script src="/js/loc-khong-tai-lai.js"></script>
 </body>
 </html>

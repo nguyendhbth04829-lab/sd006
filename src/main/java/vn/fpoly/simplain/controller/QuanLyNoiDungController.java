@@ -460,6 +460,23 @@ public class QuanLyNoiDungController {
     }
 
     /**
+     * Bật / tắt kích hoạt Banner không tải lại trang (công tắc trong danh sách), trả về JSON.
+     */
+    @PostMapping("/banner/api/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThaiBanner(@PathVariable("id") Long id) {
+        try {
+            boolean kichHoat = bannerQuangCaoService.chuyenTrangThaiKichHoat(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "kichHoat", kichHoat,
+                    "message", kichHoat ? "Đã bật hiển thị banner" : "Đã tắt hiển thị banner"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", String.valueOf(e.getMessage())));
+        }
+    }
+
+    /**
      * Xử lý xóa Banner Quảng Cáo.
      */
     @PostMapping("/banner/xoa/{id}")
