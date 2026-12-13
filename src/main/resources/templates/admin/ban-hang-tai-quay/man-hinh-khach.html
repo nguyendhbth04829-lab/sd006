@@ -18,6 +18,8 @@
         @keyframes hienDan { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         #nutToanManHinh { transition: opacity .3s; }
         body.yen #nutToanManHinh { opacity: 0; pointer-events: none; }
+        .tien-doi { animation: tienDoi 1.2s ease-out; }
+        @keyframes tienDoi { 0%, 40% { color: #FDBA74; } 100% { color: #fff; } }
         @media (prefers-reduced-motion: reduce) { .dong-moi, .hien-dan { animation: none; } }
     </style>
 </head>
@@ -68,6 +70,7 @@
         <div class="mt-6 pt-6 border-t border-white/15">
             <div class="text-lg text-neutral-300">Tổng thanh toán</div>
             <div id="tongThanhToan" class="text-[64px] leading-none font-bold mt-2"></div>
+            <div id="tienVuaDoi" class="an mt-3 text-base text-[#FDBA74]">Số tiền vừa thay đổi, quý khách vui lòng kiểm tra lại</div>
         </div>
 
         <!-- Chuyển khoản / ví: QR -->
@@ -109,6 +112,9 @@
     let trangThaiCho = null;   // trạng thái mới nhận trong lúc hiện màn cảm ơn
     let soDongTruoc = {};      // key -> số lượng, để tô sáng dòng vừa thêm/đổi
     let henCamOn = null;
+    let tongTruoc = null, henTienDoi = null;
+    let nvLanCuoi = Date.now();     // lần cuối nghe từ màn nhân viên
+    let trangThaiCuoi = null;
 
     function hienMan(id) {
         ['manCho', 'manCamOn', 'manBan'].forEach(m => $(m).classList.toggle('an', m !== id));
@@ -159,6 +165,15 @@
         $('dongShip').classList.toggle('an', !(s.phiShip > 0));
         $('tienShip').textContent = tien(s.phiShip);
         $('tongThanhToan').textContent = tien(s.tongThanhToan);
+        // Khách có thể đã quét QR với số cũ: báo rõ khi tổng tiền đổi trong lúc đang hiện QR
+        if (tongTruoc !== null && tongTruoc !== s.tongThanhToan && s.phuongThuc !== 'TIEN_MAT' && s.maHoaDon === (trangThaiCuoi && trangThaiCuoi.maHoaDon)) {
+            const el = $('tongThanhToan');
+            el.classList.remove('tien-doi'); void el.offsetWidth; el.classList.add('tien-doi');
+            $('tienVuaDoi').classList.remove('an');
+            clearTimeout(henTienDoi);
+            henTienDoi = setTimeout(() => $('tienVuaDoi').classList.add('an'), 6000);
+        }
+        tongTruoc = s.tongThanhToan;
 
         const qr = s.phuongThuc !== 'TIEN_MAT' ? s.qr : null;
         $('khungQr').classList.toggle('an', !qr);
@@ -199,16 +214,50 @@
 
     function xuLy(tin) {
         if (!tin || !tin.loai) return;
-        if (tin.loai === 'trang-thai') veTrangThai(tin);
-        else if (tin.loai === 'da-thanh-toan') veCamOn(tin);
+        if (tin.loai === 'trang-thai' || tin.loai === 'da-thanh-toan' || tin.loai === 'nv-song') {
+            const truoc = nvLanCuoi;
+            nvLanCuoi = Date.now();
+            // Màn nhân viên vừa quay lại sau khi vắng: vẽ lại trạng thái cuối
+            if (Date.now() - truoc > 12000 && tin.loai === 'nv-song' && trangThaiCuoi) veTrangThai(trangThaiCuoi);
+        }
+        if (tin.loai === 'trang-thai') { veTrangThai(tin); trangThaiCuoi = tin; }
+        else if (tin.loai === 'da-thanh-toan') { veCamOn(tin); tongTruoc = null; }
+        else if (tin.loai === 'nv-roi') { nvLanCuoi = 0; hienMan('manCho'); }
     }
+
+    // Không nghe gì từ màn nhân viên quá 12 giây (đóng trang, mất kết nối): về màn chào, không để giỏ cũ treo trước mặt khách
+    setInterval(() => {
+        if (Date.now() - nvLanCuoi > 12000 && Date.now() >= camOnDen) { hienMan('manCho'); soDongTruoc = {}; }
+    }, 2000);
+
+    // Màn hình khách không tự tắt / chuyển chế độ chờ
+    let khoaManHinh = null;
+    async function giuSang() {
+        try { if ('wakeLock' in navigator && !document.hidden) khoaManHinh = await navigator.wakeLock.request('screen'); } catch (e) { /* bỏ qua */ }
+    }
+    giuSang();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) giuSang(); });
+
+    // Cửa sổ này lỡ giữ bàn phím: mã từ máy quét được chuyển về màn nhân viên
+    let boDem = '', lanGo = 0;
+    document.addEventListener('keydown', e => {
+        if (e.key === 'F11') return;
+        const bay = Date.now(); if (bay - lanGo > 80) boDem = ''; lanGo = bay;
+        if (e.key === 'Enter') {
+            if (boDem.length >= 3) ManHinhKhach.gui({ loai: 'quet-ma', ma: boDem });
+            boDem = '';
+            try { if (window.opener) window.opener.focus(); } catch (err) { /* bỏ qua */ }
+        } else if (e.key.length === 1) boDem += e.key;
+    });
 
     ManHinhKhach.nghe(xuLy);
     const cuoi = ManHinhKhach.trangThaiCuoi();
-    if (cuoi && cuoi.loai === 'trang-thai') veTrangThai(cuoi);
+    if (cuoi && cuoi.loai === 'trang-thai' && Date.now() - (cuoi.t || 0) < 12000) { veTrangThai(cuoi); trangThaiCuoi = cuoi; }
 
     // Báo cho màn nhân viên biết màn khách đang mở
     ManHinhKhach.gui({ loai: 'xin-chao' });
+    // Trả bàn phím về màn nhân viên ngay khi cửa sổ khách vừa mở
+    try { if (window.opener) window.opener.focus(); } catch (e) { /* bỏ qua */ }
     setInterval(() => ManHinhKhach.gui({ loai: 'con-song' }), 3000);
     window.addEventListener('pagehide', () => ManHinhKhach.gui({ loai: 'tam-biet' }));
 
