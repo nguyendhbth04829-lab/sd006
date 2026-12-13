@@ -29,6 +29,7 @@ import vn.fpoly.simplain.repository.MauSacRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.service.FlashSaleService;
 import vn.fpoly.simplain.service.NhanVienService;
+import vn.fpoly.simplain.util.ThongBaoLoiAnToan;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -84,6 +85,14 @@ public class QuanLyFlashSaleController {
 
         Page<FlashSale> trangFlashSale = flashSaleService.layDanhSachFlashSale(tuKhoa, kichHoat, pageable);
 
+        // Số lượng hiển thị trên các tab trạng thái (không phụ thuộc bộ lọc)
+        Pageable motDong = PageRequest.of(0, 1);
+        Map<String, Long> soLuongTab = new java.util.LinkedHashMap<>();
+        soLuongTab.put("TAT_CA", flashSaleService.layDanhSachFlashSale(null, null, motDong).getTotalElements());
+        soLuongTab.put("DANG_HOAT_DONG", flashSaleService.layDanhSachFlashSale(null, true, motDong).getTotalElements());
+        soLuongTab.put("TAM_DUNG", flashSaleService.layDanhSachFlashSale(null, false, motDong).getTotalElements());
+
+        model.addAttribute("soLuongTab", soLuongTab);
         model.addAttribute("trangFlashSale", trangFlashSale);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("trangThaiHienTai", trangThai);
@@ -296,6 +305,25 @@ public class QuanLyFlashSaleController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", "Không thể cập nhật trạng thái: " + e.getMessage());
         }
         return "redirect:/admin/flash-sale/hien-thi";
+    }
+
+    /**
+     * Bật / Tắt đợt Flash Sale bằng công tắc trên danh sách (không tải lại trang, trả về JSON kèm trạng thái hiển thị).
+     */
+    @PostMapping("/api/toggle/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiToggleKichHoat(@PathVariable("id") Long id) {
+        try {
+            boolean active = flashSaleService.toggleKichHoat(id);
+            FlashSale fs = flashSaleService.layTheoId(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "kichHoat", active,
+                    "trangThai", fs.getTrangThai(),
+                    "message", active ? "Đã kích hoạt đợt Flash Sale" : "Đã tạm dừng đợt Flash Sale"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ThongBaoLoiAnToan.tu(e, "Không đổi được trạng thái Flash Sale. Vui lòng thử lại.")));
+        }
     }
 
     /**

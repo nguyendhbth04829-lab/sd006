@@ -12,6 +12,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import vn.fpoly.simplain.entity.KichThuoc;
 import vn.fpoly.simplain.repository.KichThuocRepository;
 import vn.fpoly.simplain.repository.MauSacRepository;
@@ -48,7 +51,7 @@ public class KichThuocController {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 6;
+        int size = 20;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<KichThuoc> kichThuocPage = kichThuocService.layDanhSachPhanTrang(tuKhoa, kichHoat, pageable);
 
@@ -169,6 +172,27 @@ public class KichThuocController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/kich-thuoc/hien-thi";
+    }
+
+    /**
+     * Bật/tắt dùng kích thước ngay trên danh sách (JSON, không tải lại trang).
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            KichThuoc kt = kichThuocService.doiTrangThai(id);
+            boolean bat = Boolean.TRUE.equals(kt.getKichHoat());
+            resp.put("success", true);
+            resp.put("kichHoat", bat);
+            resp.put("message", (bat ? "Đã bật sử dụng kích thước " : "Đã ngừng sử dụng kích thước ") + kt.getTenKichThuoc());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
     }
 
     /**

@@ -113,9 +113,12 @@ public class NhapHangController {
         }
 
         model.addAttribute("listNhaCungCap", listNhaCungCap);
-        model.addAttribute("listSanPham", sanPhamService.layTatCa());
         model.addAttribute("nccDuocChon", nccId);
         model.addAttribute("sanPhamKhoiTao", sanPhamId);
+        // Vào từ nút "Nhập kho" của một sản phẩm (chưa chọn biến thể): trang tự mở hộp thêm sản phẩm, lọc sẵn theo mã sản phẩm đó
+        if (bienTheKhoiTao == null && sanPhamId != null) {
+            sanPhamRepository.findById(sanPhamId).ifPresent(sp -> model.addAttribute("sanPhamKhoiTaoMa", sp.getMaSanPham()));
+        }
         model.addAttribute("skuKhoiTao", sku);
         model.addAttribute("bienTheIdKhoiTao", bienTheKhoiTao != null ? bienTheKhoiTao.getId() : bienTheId);
 

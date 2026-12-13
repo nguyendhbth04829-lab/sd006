@@ -12,6 +12,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.service.DanhMucService;
 
@@ -165,6 +168,27 @@ public class DanhMucController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/danh-muc/hien-thi";
+    }
+
+    /**
+     * Bật/tắt dùng danh mục ngay trên danh sách (JSON, không tải lại trang).
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            DanhMuc dm = danhMucService.doiTrangThai(id);
+            boolean bat = Boolean.TRUE.equals(dm.getKichHoat());
+            resp.put("success", true);
+            resp.put("kichHoat", bat);
+            resp.put("message", (bat ? "Đã bật sử dụng danh mục " : "Đã ngừng sử dụng danh mục ") + dm.getTenDanhMuc());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
     }
 
     /**

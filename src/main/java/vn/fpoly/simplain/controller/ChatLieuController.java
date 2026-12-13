@@ -15,6 +15,9 @@ import vn.fpoly.simplain.entity.ChatLieu;
 import vn.fpoly.simplain.service.ChatLieuService;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Controller MVC Quản lý Chất liệu vải [chat_lieu] trong CMS Admin.
@@ -47,7 +50,7 @@ public class ChatLieuController {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 5;
+        int size = 20;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<ChatLieu> pageData = chatLieuService.layDanhSachPhanTrang(tuKhoa, kichHoat, pageable);
 
@@ -142,6 +145,27 @@ public class ChatLieuController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/chat-lieu/hien-thi";
+    }
+
+    /**
+     * Bật/tắt dùng chất liệu ngay trên danh sách (JSON, không tải lại trang).
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            ChatLieu cl = chatLieuService.doiTrangThai(id);
+            boolean bat = Boolean.TRUE.equals(cl.getKichHoat());
+            resp.put("success", true);
+            resp.put("kichHoat", bat);
+            resp.put("message", (bat ? "Đã bật sử dụng chất liệu " : "Đã ngừng sử dụng chất liệu ") + cl.getTenChatLieu());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
     }
 
     /**

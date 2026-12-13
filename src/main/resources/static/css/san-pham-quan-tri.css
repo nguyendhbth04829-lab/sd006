@@ -70,3 +70,149 @@ select.sp-o { appearance: none; padding-right: 30px; background-image: url("data
 @media (min-width: 1024px) { .sp-thanh-chon { left: calc(50% + 128px); } }
 .bt-o[data-truong="giaBan"] { min-width: 104px; }
 .bt-o[data-truong="maVachBarcode"] { min-width: 150px; }
+
+/* ===== Nhập hàng: phiếu nhập, tạo phiếu, chi tiết, nhà cung cấp ===== */
+@keyframes nh-nhay { from { background-color: rgba(194,65,12,.16); } to { background-color: transparent; } }
+.nh-vua-them > td { animation: nh-nhay 1.2s ease-out; }
+.nh-modal { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(22,22,21,.5); overflow-y: auto; }
+.nh-modal.mo { display: flex; }
+.nh-modal-hop { background: #fff; border-radius: 10px; width: 100%; box-shadow: 0 16px 48px rgba(0,0,0,.2); }
+.nh-o-so { text-align: right; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .nh-vua-them > td { animation: none; } }
+
+/* ===== Đơn hàng + Đổi/Trả (danh sách, chi tiết, cửa sổ chuyển trạng thái) ===== */
+.dh-nhan { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; background: #EFEFEC; color: #3D3D39; }
+.dh-nhan.cho { background: #FEF3C7; color: #92400E; }
+.dh-nhan.dang { background: #FFEDD5; color: #9A3412; }
+.dh-nhan.tot { background: #DCFCE7; color: #166534; }
+.dh-nhan.loi { background: #FEE2E2; color: #991B1B; }
+.dh-nut-chinh { height: 32px; padding: 0 12px; border-radius: 6px; background: #C2410C; color: #fff; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; transition: background .15s; }
+.dh-nut-chinh:hover { background: #9A3412; }
+.dh-nut-chinh.nguy { background: #B91C1C; }
+.dh-nut-chinh.nguy:hover { background: #991B1B; }
+.dh-nut-chinh:disabled { opacity: .5; cursor: not-allowed; }
+.dh-buoc { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.dh-buoc > span { padding: 4px 10px; border-radius: 999px; background: #F4F4F2; color: #8A8A84; white-space: nowrap; }
+.dh-buoc > span.xong { background: #EFEFEC; color: #3D3D39; }
+.dh-buoc > span.hien { background: #161615; color: #fff; font-weight: 600; }
+.dh-buoc > span.ke { background: #FFF7ED; color: #9A3412; font-weight: 600; box-shadow: inset 0 0 0 1px #C2410C; }
+.dh-buoc > span.loi { background: #FEE2E2; color: #991B1B; font-weight: 600; }
+.dh-buoc > i { font-size: 10px; color: #CACAC4; }
+.dh-hd { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 9px 12px; border: 1px solid #D4D4D0; border-radius: 8px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, background .15s; }
+.dh-hd:hover { border-color: #8A8A84; }
+.dh-hd[aria-checked="true"] { border-color: #C2410C; background: #FFF7ED; box-shadow: 0 0 0 1px #C2410C; }
+.dh-hd .tt { font-size: 13px; font-weight: 600; color: #161615; }
+.dh-hd .mt { font-size: 12px; color: #6E6E68; margin-top: 1px; }
+.dh-hd .ico { width: 28px; height: 28px; border-radius: 6px; background: #F4F4F2; color: #6E6E68; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 13px; }
+.dh-hd[aria-checked="true"] .ico { background: #C2410C; color: #fff; }
+.dh-hd.nguy[aria-checked="true"] { border-color: #B91C1C; background: #FEF2F2; box-shadow: 0 0 0 1px #B91C1C; }
+.dh-hd.nguy[aria-checked="true"] .ico { background: #B91C1C; }
+.dh-moc { position: relative; padding-left: 16px; border-left: 2px solid #E2E2DE; }
+.dh-moc::before { content: ''; position: absolute; left: -6px; top: 5px; width: 10px; height: 10px; border-radius: 50%; background: #CACAC4; border: 2px solid #fff; }
+.dh-moc:first-child::before { background: #C2410C; }
+.dh-modal-chip { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid #E2E2DE; background: #FAFAF9; font-size: 12px; color: #3D3D39; cursor: pointer; transition: border-color .15s, background .15s; }
+.dh-modal-chip:hover { border-color: #C2410C; background: #FFF7ED; color: #9A3412; }
+@media (prefers-reduced-motion: reduce) { .dh-nut-chinh, .dh-hd, .dh-modal-chip { transition: none; } }
+
+/* ===== Khách hàng · Đánh giá · Voucher · Combo · Flash sale (danh sách + trang tạo/sửa) ===== */
+.km-tt { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; border-radius: 6px; font-size: 12px; font-weight: 500; white-space: nowrap; background: #EFEFEC; color: #3D3D39; }
+.km-tt.xanh { background: #DCFCE7; color: #166534; }
+.km-tt.vang { background: #FEF3C7; color: #92400E; }
+.km-tt.do { background: #FEE2E2; color: #991B1B; }
+.km-tt.cam { background: #FFEDD5; color: #9A3412; }
+.km-tien-do { height: 6px; border-radius: 999px; background: #EFEFEC; overflow: hidden; }
+.km-tien-do > span { display: block; height: 100%; background: #C2410C; border-radius: 999px; }
+.km-chu-nhat { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; background: #F4F4F2; color: #161615; padding: 2px 8px; border-radius: 6px; }
+
+.sp-o.loi { border-color: #DC2626; }
+textarea.sp-o { height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.55; }
+
+.km-khung { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (min-width: 1280px) { .km-khung { grid-template-columns: minmax(0, 1fr) 360px; } .km-ben-phai { position: sticky; top: 72px; } }
+.km-panel { background: #fff; border: 1px solid #E2E2DE; border-radius: 8px; }
+.km-panel > h2 { font-size: 14px; font-weight: 600; color: #161615; padding: 16px 20px 0; }
+.km-than { padding: 16px 20px 20px; }
+.km-nhan { display: block; font-size: 12px; font-weight: 500; color: #3D3D39; margin-bottom: 6px; }
+.km-nhan .bb { color: #C2410C; margin-left: 2px; }
+.km-nhan .tc { color: #8A8A84; font-weight: 400; margin-left: 4px; }
+.km-loi { display: block; font-size: 12px; color: #B91C1C; margin-top: 5px; }
+.km-ghi-chu { display: block; font-size: 12px; color: #6E6E68; margin-top: 5px; }
+.km-don-vi { position: absolute; top: 0; bottom: 0; right: 12px; display: flex; align-items: center; font-size: 12px; color: #8A8A84; pointer-events: none; }
+
+.km-chon { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px solid #CACAC4; border-radius: 8px; background: #fff; cursor: pointer; transition: border-color .15s, background .15s; }
+.km-chon:hover { border-color: #6E6E68; }
+.km-chon:has(input:checked) { border-color: #C2410C; background: #FFF7ED; }
+.km-chon:has(input:focus-visible) { outline: 2px solid #C2410C; outline-offset: 2px; }
+.km-chon > i { width: 20px; text-align: center; color: #8A8A84; }
+.km-chon:has(input:checked) > i { color: #C2410C; }
+
+.km-switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; display: inline-block; }
+.km-switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.km-switch > span { position: absolute; inset: 0; border-radius: 999px; background: #CACAC4; transition: background .15s; pointer-events: none; }
+.km-switch > span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s ease-out; }
+.km-switch input:checked + span { background: #C2410C; }
+.km-switch input:checked + span::after { transform: translateX(16px); }
+.km-switch input:focus-visible + span { outline: 2px solid #C2410C; outline-offset: 2px; }
+
+.km-btn { height: 38px; padding: 0 16px; border-radius: 6px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s; cursor: pointer; }
+.km-btn:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
+.km-btn-chinh { background: #C2410C; color: #fff; }
+.km-btn-chinh:hover { background: #9A3412; }
+.km-btn-chinh:disabled { opacity: .6; cursor: wait; }
+.km-btn-phu { border: 1px solid #CACAC4; background: #fff; color: #2A2A27; }
+.km-btn-phu:hover { border-color: #6E6E68; }
+
+.km-bang { width: 100%; border-collapse: collapse; font-size: 13px; }
+.km-bang th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 8px 12px; border-bottom: 1px solid #E2E2DE; background: #FAFAF9; white-space: nowrap; }
+.km-bang td { padding: 8px 12px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
+.km-bang tbody tr:last-child td { border-bottom: 0; }
+.km-bang tbody tr:hover > td { background: #FAFAF9; }
+.km-xoa { width: 30px; height: 30px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; color: #8A8A84; transition: background .15s, color .15s; cursor: pointer; }
+.km-xoa:hover { background: #FEE2E2; color: #B91C1C; }
+
+.km-chip { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border: 1px solid #CACAC4; border-radius: 6px; font-size: 12px; font-weight: 500; color: #2A2A27; background: #fff; white-space: nowrap; cursor: pointer; transition: border-color .15s, background .15s, color .15s; }
+.km-chip:hover { border-color: #6E6E68; }
+.km-chip[aria-pressed="true"] { background: #161615; border-color: #161615; color: #fff; }
+.km-the { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid #E2E2DE; border-radius: 8px; background: #fff; transition: border-color .15s; }
+.km-the:hover { border-color: #8A8A84; }
+.km-the.da-chon { border-color: #C2410C; background: #FFF7ED; }
+.km-them { width: 100%; height: 30px; margin-top: 8px; border-radius: 6px; font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; background: #C2410C; color: #fff; transition: background .15s; }
+.km-them:hover { background: #9A3412; }
+.km-them.da-chon { background: #fff; color: #C2410C; border: 1px solid #C2410C; }
+.km-them.da-chon:hover { background: #FEE2E2; color: #B91C1C; border-color: #B91C1C; }
+.km-modal { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; padding: 16px; background: rgba(22,22,21,.5); }
+.km-modal.mo { display: flex; }
+.km-modal-hop { background: #fff; border-radius: 10px; width: 100%; box-shadow: 0 16px 48px rgba(0,0,0,.2); display: flex; flex-direction: column; overflow: hidden; max-height: 88vh; }
+
+/* ===== Thuộc tính: danh mục, màu sắc, kích thước, chất liệu, form dáng ===== */
+.sp-nhan { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 500; color: #3D3D39; }
+.sp-loi { display: block; margin-top: 4px; font-size: 12px; color: #B91C1C; }
+.sp-goi-y { height: 28px; padding: 0 10px; border: 1px solid #D4D4D0; border-radius: 999px; background: #fff; font-size: 12px; color: #2A2A27; display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: border-color .15s, color .15s; }
+.sp-goi-y:hover { border-color: #C2410C; color: #C2410C; }
+.dm-nhanh { display: inline-block; flex-shrink: 0; width: 12px; height: 12px; margin-top: -10px; border-left: 1.5px solid #CACAC4; border-bottom: 1.5px solid #CACAC4; border-bottom-left-radius: 4px; }
+.nut-cay i { transition: transform .15s; }
+.nut-cay[aria-expanded="false"] i { transform: rotate(-90deg); }
+.sp-nut[aria-pressed="true"] { background: #161615; border-color: #161615; color: #fff; }
+.sp-nut[aria-pressed="true"] i { color: #fff !important; }
+
+/* ===== Nội dung / Thanh toán / Nhân sự: banner, blog, bộ sưu tập, cổng thanh toán, giao dịch, nhân viên, vai trò ===== */
+.ql-nhan { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 999px; background: #EFEFEC; font-size: 12px; color: #2A2A27; white-space: nowrap; }
+.ql-nhan.cam { background: #FFEDD5; color: #9A3412; }
+.ql-nhan.xanh { background: #DCFCE7; color: #166534; }
+.ql-nhan.do { background: #FEE2E2; color: #B91C1C; }
+textarea.sp-o { height: auto; padding: 8px 12px; line-height: 1.5; }
+.sp-o:disabled, .sp-o[readonly] { background: #F4F4F2; color: #6E6E68; cursor: not-allowed; }
+.sp-switch[aria-disabled="true"] { opacity: .4; cursor: not-allowed; pointer-events: none; }
+.ql-modal-hop { background: #fff; border-radius: 10px; width: 100%; max-height: calc(100vh - 32px); overflow-y: auto; box-shadow: 0 16px 48px rgba(0,0,0,.2); }
+.ql-modal-dau { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 20px; background: #fff; border-bottom: 1px solid #E2E2DE; }
+.ql-modal-chan { position: sticky; bottom: 0; display: flex; justify-content: flex-end; gap: 8px; padding: 12px 20px; background: #fff; border-top: 1px solid #E2E2DE; }
+.ql-quyen-nhom { border: 1px solid #E2E2DE; border-radius: 8px; overflow: hidden; }
+.ql-quyen-nhom > header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px; background: #F7F7F5; border-bottom: 1px solid #E2E2DE; font-size: 13px; font-weight: 600; color: #2A2A27; }
+.ql-quyen-luoi { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 2px; padding: 6px; }
+.ql-quyen-luoi label { display: flex; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 6px; font-size: 13px; color: #2A2A27; cursor: pointer; }
+.ql-quyen-luoi label:hover { background: #F4F4F2; }
+.ql-quyen-luoi input { accent-color: #C2410C; width: 15px; height: 15px; flex-shrink: 0; }
+.ql-quyen-luoi input:disabled + span { color: #8A8A84; }
+
+/* Khách hàng · Đánh giá · Voucher · Combo · Flash sale: ẩn/hiện bằng class hidden */
+.km-ghi-chu.hidden, .km-loi.hidden, .km-tt.hidden, .km-panel.hidden { display: none; }

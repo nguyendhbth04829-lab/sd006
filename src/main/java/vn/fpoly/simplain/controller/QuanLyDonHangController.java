@@ -33,7 +33,6 @@ import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.NhanVienService;
 import vn.fpoly.simplain.service.QuanLyVanDonService;
 
-import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -107,14 +106,18 @@ public class QuanLyDonHangController {
 
         List<TrangThaiDonHang> dsTrangThai = trangThaiDonHangRepository.findAll();
 
-        // Thống kê nhanh đa kênh (Omnichannel Online & POS)
-        long tongDonHang = donHangRepository.count();
-        long soDonCho = donHangRepository.demTheoMaTrangThai("CHO_XAC_NHAN");
-        long soDonHoanThanh = donHangRepository.demTheoMaTrangThai("HOAN_THANH");
-        long soDonOnline = donHangRepository.countByLoaiDonHang("ONLINE");
-        long soDonPos = donHangRepository.countByLoaiDonHang("TAI_QUAY");
-        long soDonChoHoanTien = donHangRepository.countByTrangThaiHoanTien("CHO_HOAN_TIEN");
-        BigDecimal tongDoanhThu = donHangRepository.tinhTongDoanhThuToanHeThong();
+        // Số đơn ở từng tab trạng thái, tính theo cùng bộ lọc (từ khóa, loại đơn, khoảng ngày) trừ chính trạng thái
+        final String kwLoc = kw;
+        final String ldhLoc = ldh;
+        final LocalDateTime tuLoc = tuThoiDiem;
+        final LocalDateTime denLoc = denTruocThoiDiem;
+        java.util.function.Function<String, Long> dem = ma -> donHangRepository
+                .timKiemPhanTrang(kwLoc, ma, ldhLoc, tuLoc, denLoc, PageRequest.of(0, 1)).getTotalElements();
+        Map<String, Long> soLuongTab = new HashMap<>();
+        soLuongTab.put("tat-ca", dem.apply(null));
+        for (String ma : new String[]{"CHO_XAC_NHAN", "DANG_XU_LY", "DANG_GIAO", "HOAN_THANH", "DA_HUY", "CHO_HOAN_TIEN"}) {
+            soLuongTab.put(ma, dem.apply(ma));
+        }
 
         model.addAttribute("trangDonHang", trangDonHang);
         model.addAttribute("dsTrangThai", dsTrangThai);
@@ -125,14 +128,8 @@ public class QuanLyDonHangController {
         model.addAttribute("denNgay", ngayKetThuc != null ? ngayKetThuc.toString() : "");
         model.addAttribute("currentPage", page);
         model.addAttribute("pageSize", size);
-
-        model.addAttribute("tongDonHang", tongDonHang);
-        model.addAttribute("soDonCho", soDonCho);
-        model.addAttribute("soDonHoanThanh", soDonHoanThanh);
-        model.addAttribute("soDonOnline", soDonOnline);
-        model.addAttribute("soDonPos", soDonPos);
-        model.addAttribute("soDonChoHoanTien", soDonChoHoanTien);
-        model.addAttribute("tongDoanhThu", tongDoanhThu != null ? tongDoanhThu : BigDecimal.ZERO);
+        model.addAttribute("soLuongTab", soLuongTab);
+        model.addAttribute("tongDonHang", soLuongTab.get("tat-ca"));
 
         return "admin/don-hang/hien-thi";
     }

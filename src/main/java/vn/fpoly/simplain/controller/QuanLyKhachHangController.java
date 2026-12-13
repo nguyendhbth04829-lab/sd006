@@ -107,6 +107,25 @@ public class QuanLyKhachHangController {
     }
 
     /**
+     * Khóa / mở khóa tài khoản khách hàng bằng công tắc trên danh sách (không tải lại trang, trả về JSON).
+     */
+    @PostMapping("/api/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThaiApi(@PathVariable("id") Long id) {
+        KhachHang kh = khachHangRepository.findById(id).orElse(null);
+        if (kh == null) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không tìm thấy khách hàng cần đổi trạng thái!"));
+        }
+        boolean hoatDongMoi = !(kh.getTrangThai() != null && kh.getTrangThai() == 1);
+        kh.setTrangThai(hoatDongMoi ? 1 : 0);
+        khachHangRepository.save(kh);
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "hoatDong", hoatDongMoi,
+                "message", (hoatDongMoi ? "Đã mở khóa " : "Đã khóa ") + kh.getHoTen()));
+    }
+
+    /**
      * Thêm nhanh khách hàng mới từ trang quản trị CMS.
      */
     @PostMapping("/them-nhanh")

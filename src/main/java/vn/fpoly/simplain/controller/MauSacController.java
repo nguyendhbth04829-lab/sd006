@@ -12,6 +12,9 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.repository.KichThuocRepository;
 import vn.fpoly.simplain.repository.MauSacRepository;
@@ -48,7 +51,7 @@ public class MauSacController {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 6;
+        int size = 20;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<MauSac> mauSacPage = mauSacService.layDanhSachPhanTrang(tuKhoa, kichHoat, pageable);
 
@@ -169,6 +172,27 @@ public class MauSacController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/mau-sac/hien-thi";
+    }
+
+    /**
+     * Bật/tắt dùng màu ngay trên danh sách (JSON, không tải lại trang).
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            MauSac ms = mauSacService.doiTrangThai(id);
+            boolean bat = Boolean.TRUE.equals(ms.getKichHoat());
+            resp.put("success", true);
+            resp.put("kichHoat", bat);
+            resp.put("message", (bat ? "Đã bật sử dụng màu " : "Đã ngừng sử dụng màu ") + ms.getTenMau());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
     }
 
     /**
