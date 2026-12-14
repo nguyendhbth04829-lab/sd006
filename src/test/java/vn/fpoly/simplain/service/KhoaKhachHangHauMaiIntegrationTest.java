@@ -162,7 +162,7 @@ class KhoaKhachHangHauMaiIntegrationTest {
     }
 
     @Test
-    @DisplayName("2. Bị khóa có đơn HOAN_THANH trong 15 ngày -> Vẫn mở được form tạo & danh sách Đổi/Trả")
+    @DisplayName("2. Bị khóa có đơn HOAN_THANH trong 7 ngày -> Vẫn mở được form tạo & danh sách Đổi/Trả")
     void biKhoaCoDonMoiHoanThanh_DuocTaoVaTheoDoiDoiTra() throws Exception {
         DonHang dhHoanThanh = taoDonHang("DH-HM-HT-" + System.nanoTime(), ttHoanThanh);
         Cookie cookie = new Cookie(KhachHangController.COOKIE_TOKEN, jwtUtil.generateToken(khachHang));
@@ -177,12 +177,12 @@ class KhoaKhachHangHauMaiIntegrationTest {
     }
 
     @Test
-    @DisplayName("3. Đơn đã quá hạn 15 ngày (không còn quyền hậu mãi) -> Bị khóa cứng hoàn toàn như mặc định")
+    @DisplayName("3. Đơn đã quá hạn 7 ngày (không còn quyền hậu mãi) -> Bị khóa cứng hoàn toàn như mặc định")
     void biKhoaVaDonQuaHanDoiTra_KhoaCungHoanToan() throws Exception {
         DonHang dhCu = taoDonHang("DH-HM-OLD-" + System.nanoTime(), ttHoanThanh);
-        LocalDateTime haiMuoiNgayTruoc = LocalDateTime.now().minusDays(20);
+        LocalDateTime tamNgayTruoc = LocalDateTime.now().minusDays(8);
         jdbcTemplate.update("UPDATE don_hang SET ngay_tao = ?, ngay_cap_nhat = ? WHERE id = ?",
-                haiMuoiNgayTruoc, haiMuoiNgayTruoc, dhCu.getId());
+                tamNgayTruoc, tamNgayTruoc, dhCu.getId());
 
         // Đăng nhập bị từ chối
         mockMvc.perform(post("/khach-hang/dang-nhap")

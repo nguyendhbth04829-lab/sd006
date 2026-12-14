@@ -13,7 +13,7 @@ import java.util.List;
 
 /**
  * Kiểm tra quyền lợi hậu mãi còn hiệu lực của khách hàng (đơn đang giao/xử lý,
- * đơn vừa hoàn thành trong hạn đổi trả 15 ngày, phiếu đổi trả đang mở, đơn chờ hoàn tiền).
+ * đơn vừa hoàn thành trong hạn đổi trả 7 ngày, phiếu đổi trả đang mở, đơn chờ hoàn tiền).
  * Khi tài khoản bị tạm khóa (trangThai = 0) nhưng vẫn còn quyền hậu mãi, hệ thống cho phép
  * đăng nhập ở "Chế độ Hạn chế hậu mãi" để khách theo dõi đơn và xử lý đổi/trả, thay vì khóa mù thông tin.
  */
@@ -21,7 +21,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class KiemTraHauMaiKhachHangService {
 
-    public static final int SO_NGAY_HAN_DOI_TRA = 15;
+    public static final int SO_NGAY_HAN_DOI_TRA = DoiTraService.SO_NGAY_DOI_HANG;
     public static final List<String> TRANG_THAI_RMA_DANG_MO = List.of("CHO_XU_LY", "DA_TIEP_NHAN", "DANG_XU_LY", "DANG_GIAO_MOI");
 
     private final DonHangRepository donHangRepository;

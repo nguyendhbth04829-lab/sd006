@@ -20,7 +20,9 @@ import vn.fpoly.simplain.service.KhachHangService;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.SanPhamYeuThichService;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -135,18 +137,28 @@ public class DoiTraKhachHangController {
                         tatCaLaFlashSale = false;
                     }
                     String loaiItemMacDinh = isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG";
+                    BigDecimal giaGoc = itemDto.getDonGia();
+                    Long bienTheCuId = itemDto.getMaBienTheId();
+                    Long macDinhBienTheMoiId = isFlashSale ? null : itemDto.getDanhSachBienTheDoi().stream()
+                            .filter(b -> b.getGiaBan() == null || giaGoc == null || b.getGiaBan().compareTo(giaGoc) <= 0)
+                            .filter(b -> bienTheCuId != null && bienTheCuId.equals(b.getId()))
+                            .map(BienTheDoiTraDto::getId)
+                            .findFirst()
+                            .orElseGet(() -> itemDto.getDanhSachBienTheDoi().stream()
+                                    .filter(b -> b.getGiaBan() == null || giaGoc == null || b.getGiaBan().compareTo(giaGoc) <= 0)
+                                    .map(BienTheDoiTraDto::getId)
+                                    .findFirst()
+                                    .orElse(null));
                     ChiTietDoiTraItemRequest itemReq = ChiTietDoiTraItemRequest.builder()
                             .selected(false)
                             .chiTietDonHangId(itemDto.getChiTietDonHangId())
                             .soLuongTra(1)
                             .tinhTrangSanPham("")
                             .loaiYeuCauItem(loaiItemMacDinh)
-                            .maBienTheMoiId(isFlashSale || itemDto.getDanhSachBienTheDoi().isEmpty()
-                                    ? null : itemDto.getDanhSachBienTheDoi().get(0).getId())
+                            .maBienTheMoiId(macDinhBienTheMoiId)
                             .build();
                     itemRequests.add(itemReq);
                 }
-                formReq.setNhomLyDo("LOI_SAN_PHAM");
                 formReq.setPhuongThucGuiTra("SHIPPER_LAY_HANG");
                 if (tatCaLaFlashSale && donHangInfo.isCoTheHoanTien()) {
                     formReq.setLoaiDoiTra("TRA_HANG_HOAN_TIEN");
@@ -234,6 +246,14 @@ public class DoiTraKhachHangController {
         }
         if (req.getTenChuTaiKhoan() == null || req.getTenChuTaiKhoan().trim().length() < 3) {
             bindingResult.rejectValue("tenChuTaiKhoan", "error.tenChuTaiKhoan", "Vui lòng nhập tên chủ tài khoản nhận hoàn tiền (tối thiểu 3 ký tự)!");
+        }
+
+        // Bắt buộc ít nhất 1 ảnh hoặc video minh chứng lỗi
+        boolean coFileMinhChung = hinhAnhFiles != null
+                && Arrays.stream(hinhAnhFiles).anyMatch(f -> f != null && !f.isEmpty());
+        boolean coLinkMinhChung = req.getHinhAnhMinhChung() != null && !req.getHinhAnhMinhChung().isBlank();
+        if (!coFileMinhChung && !coLinkMinhChung) {
+            bindingResult.rejectValue("hinhAnhMinhChung", "error.hinhAnhMinhChung", "Vui lòng tải lên ít nhất 1 ảnh hoặc video minh chứng sản phẩm lỗi!");
         }
 
         if (bindingResult.hasErrors()) {

@@ -45,7 +45,7 @@ import java.util.stream.Collectors;
 public class DoiTraService {
 
     public static final int SO_NGAY_HOAN_TIEN = 7;
-    public static final int SO_NGAY_DOI_HANG = 15;
+    public static final int SO_NGAY_DOI_HANG = 7;
     public static final int SO_NGAY_HAN_GUI_HANG = 5;
     public static final String TEN_KHO_NHAN_HOAN = "Kho Trung Tâm SIMPLAIN STORE";
     public static final String SDT_KHO_NHAN_HOAN = "1900 636 888";
@@ -64,7 +64,6 @@ public class DoiTraService {
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
-    private final LichSuDoiTraRepository lichSuDoiTraRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final FlashSaleService flashSaleService;
     private final VoucherKhachHangService voucherKhachHangService;
@@ -161,11 +160,11 @@ public class DoiTraService {
             throw new IllegalStateException("Đơn hàng #" + maDonHang + " chưa hoàn thành (giao thành công) hoặc đã hoàn tất đổi/trả toàn bộ. Bạn chỉ có thể tạo yêu cầu Đổi/Trả đối với đơn đã nhận hàng còn sản phẩm khả dụng.");
         }
 
-        // Kiểm tra thời hạn Đổi/Trả (7 ngày Hoàn tiền, 15 ngày Đổi màu/size) kể từ ngày nhận hàng (HOAN_THANH)
+        // Kiểm tra thời hạn Đổi/Trả (7 ngày cho cả Đổi hàng lỗi & Hoàn tiền) kể từ ngày nhận hàng (HOAN_THANH)
         LocalDateTime ngayHoanThanh = layNgayHoanThanhDonHang(dh);
         long soNgayDaQua = Math.max(0L, ChronoUnit.DAYS.between(ngayHoanThanh.toLocalDate(), LocalDate.now()));
         if (soNgayDaQua > SO_NGAY_DOI_HANG) {
-            throw new IllegalStateException("Đơn hàng #" + maDonHang + " đã quá thời hạn Đổi/Trả ("
+            throw new IllegalStateException("Đơn hàng #" + maDonHang + " đã quá thời hạn Đổi/Trả hàng lỗi ("
                     + SO_NGAY_DOI_HANG + " ngày kể từ ngày nhận hàng "
                     + ngayHoanThanh.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ").");
         }
@@ -213,18 +212,18 @@ public class DoiTraService {
             for (ChiTietDonHang mon : monCungCombo) {
                 if (daDoiTraMap.getOrDefault(mon.getId(), 0) > 0) {
                     khoa = true;
-                    lyDoKhoa = "Gói Combo đã có sản phẩm từng thực hiện đổi hàng trước đó nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi màu/size cho các sản phẩm còn lại).";
+                    lyDoKhoa = "Gói Combo đã có sản phẩm từng thực hiện đổi hàng trước đó nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi hàng lỗi cho các sản phẩm còn lại).";
                     break;
                 }
                 if ("MAT_HANG".equalsIgnoreCase(mon.getTrangThaiItem())) {
                     khoa = true;
-                    lyDoKhoa = "Gói Combo có sản phẩm đã thất lạc khi giao nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi màu/size cho các sản phẩm còn lại).";
+                    lyDoKhoa = "Gói Combo có sản phẩm đã thất lạc khi giao nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi hàng lỗi cho các sản phẩm còn lại).";
                     break;
                 }
                 if (danhGiaSanPhamRepository != null && mon.getId() != null
                         && danhGiaSanPhamRepository.existsByMaChiTietDonHangId(mon.getId())) {
                     khoa = true;
-                    lyDoKhoa = "Gói Combo có sản phẩm đã được gửi đánh giá nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi màu/size cho các sản phẩm chưa đánh giá).";
+                    lyDoKhoa = "Gói Combo có sản phẩm đã được gửi đánh giá nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi hàng lỗi cho các sản phẩm chưa đánh giá).";
                     break;
                 }
             }
@@ -627,19 +626,19 @@ public class DoiTraService {
             if (coMonHoanTrongCombo) {
                 for (ChiTietDonHang mon : monInCombo) {
                     if (daDoiTraMap.getOrDefault(mon.getId(), 0) > 0) {
-                        throw new IllegalArgumentException("Gói Combo này đã có sản phẩm từng thực hiện đổi hàng trước đó nên không còn đủ điều kiện Trả hàng & Hoàn tiền trọn gói. Bạn chỉ có thể tiếp tục đổi màu/size cho các sản phẩm còn lại trong gói!");
+                        throw new IllegalArgumentException("Gói Combo này đã có sản phẩm từng thực hiện đổi hàng trước đó nên không còn đủ điều kiện Trả hàng & Hoàn tiền trọn gói. Bạn chỉ có thể tiếp tục đổi hàng lỗi cho các sản phẩm còn lại trong gói!");
                     }
                     if ("MAT_HANG".equalsIgnoreCase(mon.getTrangThaiItem())) {
                         throw new IllegalArgumentException("Gói Combo này có sản phẩm đã thất lạc trong quá trình vận chuyển nên không thể Trả hàng & Hoàn tiền trọn gói!");
                     }
                     if (danhGiaSanPhamRepository != null && danhGiaSanPhamRepository.existsByMaChiTietDonHangId(mon.getId())) {
-                        throw new IllegalArgumentException("Sản phẩm '" + mon.getTenSanPham() + "' trong gói Combo đã được bạn gửi đánh giá chất lượng. Do Trả hàng & Hoàn tiền gói Combo bắt buộc phải trọn bộ, gói Combo này không đủ điều kiện hoàn tiền (bạn vẫn có thể đổi màu/size cho các món chưa đánh giá)!");
+                        throw new IllegalArgumentException("Sản phẩm '" + mon.getTenSanPham() + "' trong gói Combo đã được bạn gửi đánh giá chất lượng. Do Trả hàng & Hoàn tiền gói Combo bắt buộc phải trọn bộ, gói Combo này không đủ điều kiện hoàn tiền (bạn vẫn có thể đổi hàng lỗi cho các món chưa đánh giá)!");
                     }
                 }
 
                 if (selectedInCombo.size() < monInCombo.size()) {
                     throw new IllegalArgumentException("Trả hàng & Hoàn tiền đối với gói Combo bắt buộc phải trả trọn bộ tất cả các món trong Combo ("
-                            + monInCombo.size() + " món, bạn mới chọn " + selectedInCombo.size() + " món). Vui lòng tick chọn đầy đủ tất cả sản phẩm của gói Combo này (hoặc chọn 'Đổi màu/size' nếu bạn chỉ muốn đổi lẻ từng món)!");
+                            + monInCombo.size() + " món, bạn mới chọn " + selectedInCombo.size() + " món). Vui lòng tick chọn đầy đủ tất cả sản phẩm của gói Combo này (hoặc chọn Đổi hàng lỗi nếu bạn chỉ muốn đổi lẻ từng món)!");
                 }
 
                 ChiTietDoiTraItemRequest firstReq = selectedItemMap.get(monInCombo.get(0).getId());
@@ -672,14 +671,12 @@ public class DoiTraService {
 
         if (coItemHoan && !coTheHoanTienTheoHan) {
             throw new IllegalArgumentException("Đã quá thời hạn " + SO_NGAY_HOAN_TIEN
-                    + " ngày để Trả hàng & Hoàn tiền kể từ ngày nhận hàng. Bạn vẫn còn "
-                    + Math.max(0L, SO_NGAY_DOI_HANG - soNgayDaQua)
-                    + " ngày để Đổi màu/size (áp dụng cho sản phẩm thường).");
+                    + " ngày để Trả hàng & Hoàn tiền kể từ ngày nhận hàng.");
         }
 
-        String nhomLyDo = (req.getNhomLyDo() != null && "NHU_CAU_CA_NHAN".equalsIgnoreCase(req.getNhomLyDo().trim()))
-                ? "NHU_CAU_CA_NHAN"
-                : "LOI_SAN_PHAM";
+        String nhomLyDo = (req.getNhomLyDo() != null && !req.getNhomLyDo().isBlank())
+                ? ("NHU_CAU_CA_NHAN".equalsIgnoreCase(req.getNhomLyDo().trim()) ? "NHU_CAU_CA_NHAN" : "LOI_SAN_PHAM")
+                : null;
         String phuongThucRaw = req.getPhuongThucGuiTra() != null
                 ? req.getPhuongThucGuiTra().trim().toUpperCase(Locale.ROOT)
                 : "";
@@ -815,7 +812,10 @@ public class DoiTraService {
                 }
             }
         }
-        String chuoiAnhMinhChung = dsAnhMinhChung.isEmpty() ? null : String.join(",", dsAnhMinhChung);
+        if (dsAnhMinhChung.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng cung cấp ít nhất 1 ảnh hoặc video minh chứng sản phẩm lỗi!");
+        }
+        String chuoiAnhMinhChung = String.join(",", dsAnhMinhChung);
 
         // 6. Xử lý Địa chỉ nhận hàng / thu hồi hàng (Chuẩn Shopee)
         String tenNguoiNhan = (req.getTenNguoiNhan() != null && !req.getTenNguoiNhan().trim().isBlank())
@@ -889,15 +889,6 @@ public class DoiTraService {
             chiTietSanPhamDoiTraRepository.save(ctDoiTra);
         }
 
-        // Ghi Timeline lịch sử RMA đầu tiên
-        String tenKhach = (dh.getTenNguoiNhan() != null && !dh.getTenNguoiNhan().isBlank())
-                ? dh.getTenNguoiNhan() : "Khách hàng";
-        String nhanNhomLyDo = "NHU_CAU_CA_NHAN".equals(nhomLyDo) ? "Đổi size/màu theo nhu cầu" : "Lỗi sản phẩm / Giao sai";
-        ghiLichSuRma(saved.getId(), null, "CHO_XU_LY",
-                "Khách hàng gửi yêu cầu Đổi/Trả",
-                nhanNhomLyDo + ": " + req.getLyDo().trim(),
-                tenKhach, "KHACH_HANG");
-
         // 8. Chuyển đổi trạng thái đơn hàng sang DANG_DOI_TRA (Chuẩn Shopee Workflow)
         TrangThaiDonHang ttDangDoiTra = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
                 .orElse(dh.getTrangThaiDonHang());
@@ -945,9 +936,6 @@ public class DoiTraService {
         String ghiChuHuy = (lyDoHuy != null && !lyDoHuy.isBlank()) ? lyDoHuy.trim() : "Khách hàng chủ động hủy yêu cầu Đổi/Trả";
         rma.setTrangThai("DA_HUY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
-
-        String tenKhach = (rma.getTenNguoiNhan() != null && !rma.getTenNguoiNhan().isBlank()) ? rma.getTenNguoiNhan() : "Khách hàng";
-        ghiLichSuRma(rma.getId(), trangThaiCu, "DA_HUY", "Khách hàng tự hủy yêu cầu", ghiChuHuy, tenKhach, "KHACH_HANG");
 
         // Khôi phục đơn hàng về HOAN_THANH (hoặc trạng thái trước nếu vẫn còn sản phẩm đã đổi/trả)
         if (rma.getMaDonHangId() != null) {
@@ -1201,21 +1189,33 @@ public class DoiTraService {
             if (req.getGhiChuAdmin() == null || req.getGhiChuAdmin().trim().isBlank()) {
                 req.setGhiChuAdmin("Xuất kho SKU mới và bàn giao vận chuyển cho khách.");
             }
+            if ("DANG_XU_LY".equalsIgnoreCase(cur) && "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())) {
+                if (req.getMaGiaoDichNganHang() == null || req.getMaGiaoDichNganHang().trim().isBlank()) {
+                    throw new IllegalArgumentException("Vui lòng nhập Mã giao dịch ngân hàng hoàn tiền cho phần hàng trả trước khi xuất kho giao đổi!");
+                }
+                boolean daCoAnhBill = coFileBillMoi
+                        || (req.getHinhAnhBill() != null && !req.getHinhAnhBill().trim().isBlank())
+                        || (rma.getHinhAnhBill() != null && !rma.getHinhAnhBill().trim().isBlank());
+                if (!daCoAnhBill) {
+                    throw new IllegalArgumentException("Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho phần hàng trả trước khi xuất kho giao đổi!");
+                }
+            }
         }
 
         if ("HOAN_THANH".equalsIgnoreCase(target)) {
             if (req.getGhiChuAdmin() == null || req.getGhiChuAdmin().trim().isBlank()) {
                 req.setGhiChuAdmin("Đã kiểm định và hoàn tất xử lý đổi/trả.");
             }
-            if ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())
-                    || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
-                    || chuyenHoanTien) {
+            boolean laHoanTienTrucTiep = "TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra());
+            if (laHoanTienTrucTiep || chuyenHoanTien) {
                 if (req.getMaGiaoDichNganHang() == null || req.getMaGiaoDichNganHang().trim().isBlank()) {
                     throw new IllegalArgumentException("Vui lòng nhập Mã giao dịch ngân hàng / Ủy nhiệm chi hoàn tiền để xác thực thanh toán hoàn tất cho khách hàng!");
                 }
-                boolean daCoAnhBill = coFileBillMoi
-                        || (req.getHinhAnhBill() != null && !req.getHinhAnhBill().trim().isBlank())
-                        || (rma.getHinhAnhBill() != null && !rma.getHinhAnhBill().trim().isBlank());
+                boolean coBillMoiGuiLen = coFileBillMoi
+                        || (req.getHinhAnhBill() != null && !req.getHinhAnhBill().trim().isBlank());
+                boolean daCoAnhBill = coBillMoiGuiLen
+                        || (!(chuyenHoanTien && "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))
+                            && rma.getHinhAnhBill() != null && !rma.getHinhAnhBill().trim().isBlank());
                 if (!daCoAnhBill) {
                     throw new IllegalArgumentException("Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách hàng trước khi xác nhận hoàn tất!");
                 }
@@ -1425,7 +1425,9 @@ public class DoiTraService {
                     || "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()))) {
                 coMonHoanTien = true;
             }
-            if (coMonHoanTien && "HOAN_THANH".equalsIgnoreCase(trangThaiMoi)
+            boolean dangGiaiNganHoan = "HOAN_THANH".equalsIgnoreCase(trangThaiMoi)
+                    || (vuaXuatKhoDoiHang && "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()));
+            if (coMonHoanTien && dangGiaiNganHoan
                     && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
                 ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
             }
@@ -1477,19 +1479,19 @@ public class DoiTraService {
             if (!chiTiets.isEmpty()) {
                 chiTietSanPhamDoiTraRepository.saveAll(chiTiets);
             }
+            BigDecimal soTienHoanTruocDo = rma.getSoTienHoan() != null ? rma.getSoTienHoan() : BigDecimal.ZERO;
             loaiDoiTraMoi = "TRA_HANG_HOAN_TIEN";
             soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc);
+            BigDecimal soTienHoanBoSung = soTienHoanMoi.subtract(soTienHoanTruocDo).max(BigDecimal.ZERO);
             if (req.getThongTinNganHang() != null && !req.getThongTinNganHang().isBlank()) {
                 thongTinNganHangMoi = req.getThongTinNganHang().trim();
             }
             ghiChuMoi = "[Giao đổi thất bại — Chuyển hoàn tiền] " + ghiChuMoi;
+            if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra()) && soTienHoanBoSung.compareTo(BigDecimal.ZERO) > 0) {
+                ghiChuMoi += " | Hoàn bổ sung phần đổi thất bại: " + soTienHoanBoSung.setScale(0, RoundingMode.HALF_UP) + " đ";
+            }
             if (req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
                 ghiChuMoi += " | Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
-            }
-        } else if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi) && "DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu)) {
-            if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
-                    && req.getMaGiaoDichNganHang() != null && !req.getMaGiaoDichNganHang().isBlank()) {
-                ghiChuMoi += (ghiChuMoi.isBlank() ? "" : " | ") + "Mã GD hoàn tiền: " + req.getMaGiaoDichNganHang().trim();
             }
         }
 
@@ -1525,28 +1527,6 @@ public class DoiTraService {
 
         YeuCauDoiTra saved = yeuCauDoiTraRepository.saveAndFlush(entityToSave);
         rma = saved;
-
-        // Ghi Timeline lịch sử RMA (không ghi đè lịch sử bước trước)
-        String tenActorLog = actor != null ? (actor.getHoTen() != null && !actor.getHoTen().isBlank() ? actor.getHoTen() : actor.getTenDangNhap()) : "CSKH";
-        String hanhDongRma;
-        if (chuyenHoanTuKiemDinh) {
-            hanhDongRma = "Hết hàng đổi — Chuyển sang hoàn tiền";
-        } else if (chuyenHoanTuGiaoDoi) {
-            hanhDongRma = "Giao hàng đổi thất bại — Chuyển sang hoàn tiền";
-        } else if ("DANG_GIAO_MOI".equalsIgnoreCase(trangThaiMoi)) {
-            hanhDongRma = "DANG_GIAO_MOI".equalsIgnoreCase(trangThaiCu)
-                    ? "Cập nhật tiến trình giao hàng đổi"
-                    : "Kiểm định đạt, xuất kho SKU mới & đang giao hàng đổi";
-        } else {
-            hanhDongRma = switch (trangThaiMoi.toUpperCase(Locale.ROOT)) {
-                case "DA_TIEP_NHAN" -> "CSKH duyệt tiếp nhận yêu cầu (chờ gửi hàng về kho)";
-                case "DANG_XU_LY" -> "Kho đã nhận hàng & bắt đầu kiểm định chất lượng";
-                case "HOAN_THANH" -> "Hoàn tất kiểm định & đóng phiếu Đổi/Trả";
-                case "TU_CHOI" -> "CSKH từ chối yêu cầu Đổi/Trả";
-                default -> "Cập nhật xử lý RMA";
-            };
-        }
-        ghiLichSuRma(saved.getId(), trangThaiCu, trangThaiMoi, hanhDongRma, ghiChuMoi, tenActorLog, "ADMIN");
 
         // 4. Đồng bộ trạng thái đơn hàng tương ứng với tiến trình xét duyệt RMA (Chuẩn Shopee)
         try {
@@ -1853,17 +1833,19 @@ public class DoiTraService {
         BigDecimal tongTienUocTinh = rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0
                 ? rma.getSoTienHoan() : tongTien;
 
-        List<LichSuDoiTra> danhSachLichSu = (lichSuDoiTraRepository != null && rma.getId() != null)
-                ? lichSuDoiTraRepository.findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rma.getId())
-                : new ArrayList<>();
-
         boolean coTheKhachHuy = "CHO_XU_LY".equalsIgnoreCase(rma.getTrangThai())
                 || "DA_TIEP_NHAN".equalsIgnoreCase(rma.getTrangThai());
         boolean quaHanGuiHang = "DA_TIEP_NHAN".equalsIgnoreCase(rma.getTrangThai())
                 && rma.getHanGuiHang() != null
                 && rma.getHanGuiHang().isBefore(LocalDateTime.now());
 
-        BigDecimal soTienHoanDuKien = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangDuKienHoan, dh, dsChiTietDonGoc);
+        BigDecimal tongHoanNeuChuyenTatCa = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangDuKienHoan, dh, dsChiTietDonGoc);
+        BigDecimal soTienHoanDuKien = tongHoanNeuChuyenTatCa;
+        if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
+                && "DANG_GIAO_MOI".equalsIgnoreCase(rma.getTrangThai())
+                && rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
+            soTienHoanDuKien = tongHoanNeuChuyenTatCa.subtract(rma.getSoTienHoan()).max(BigDecimal.ZERO);
+        }
 
         YeuCauDoiTraDetailDto dto = YeuCauDoiTraDetailDto.builder()
                 .yeuCauDoiTra(rma)
@@ -1876,7 +1858,6 @@ public class DoiTraService {
                 .tongTienUocTinh(tongTienUocTinh)
                 .soTienHoanDuKienNeuChuyenHoan(soTienHoanDuKien)
                 .danhSachSanPhamDoiTra(danhSachItems)
-                .danhSachLichSu(danhSachLichSu)
                 .build();
 
         dienThongTinVietQrHoanTien(dto, rma);
@@ -1900,25 +1881,6 @@ public class DoiTraService {
             }
         }
         return true;
-    }
-
-    private void ghiLichSuRma(Long rmaId, String trangThaiCu, String trangThaiMoi,
-                              String hanhDong, String ghiChu, String nguoiThucHien, String vaiTro) {
-        if (rmaId == null || lichSuDoiTraRepository == null) return;
-        try {
-            lichSuDoiTraRepository.save(LichSuDoiTra.builder()
-                    .maYeuCauDoiTraId(rmaId)
-                    .trangThaiCu(trangThaiCu)
-                    .trangThaiMoi(trangThaiMoi)
-                    .hanhDong(hanhDong)
-                    .ghiChu(ghiChu)
-                    .nguoiThucHien(nguoiThucHien)
-                    .vaiTroNguoiThucHien(vaiTro)
-                    .thoiGian(LocalDateTime.now())
-                    .build());
-        } catch (Exception ex) {
-            log.warn("Không thể lưu lịch sử RMA #{}: {}", rmaId, ex.getMessage());
-        }
     }
 
     private String formatTenPhuongThucGuiTra(String ma) {
@@ -1947,22 +1909,22 @@ public class DoiTraService {
         String noiDung = ("HOAN TIEN " + maRma).trim();
         dto.setNoiDungChuyenKhoanHoan(noiDung);
 
-        BigDecimal soTien = rma.getSoTienHoan() != null ? rma.getSoTienHoan() : BigDecimal.ZERO;
-        if (soTien.compareTo(BigDecimal.ZERO) <= 0
-                && ("DANG_XU_LY".equalsIgnoreCase(rma.getTrangThai()) || "DANG_GIAO_MOI".equalsIgnoreCase(rma.getTrangThai()))
-                && dto.getSoTienHoanDuKienNeuChuyenHoan() != null
-                && dto.getSoTienHoanDuKienNeuChuyenHoan().compareTo(BigDecimal.ZERO) > 0) {
-            soTien = dto.getSoTienHoanDuKienNeuChuyenHoan();
+        BigDecimal soTienHoan = rma.getSoTienHoan() != null ? rma.getSoTienHoan() : BigDecimal.ZERO;
+        dto.setVietQrHoanTienUrl(taoUrlVietQrHoanTien(bin, dto.getSoTaiKhoan(), soTienHoan, noiDung, dto.getTenChuTaiKhoan()));
+        dto.setVietQrChuyenHoanUrl(taoUrlVietQrHoanTien(bin, dto.getSoTaiKhoan(), dto.getSoTienHoanDuKienNeuChuyenHoan(), noiDung, dto.getTenChuTaiKhoan()));
+    }
+
+    private String taoUrlVietQrHoanTien(String bin, String soTaiKhoan, BigDecimal soTien, String noiDung, String tenChuTk) {
+        if (bin == null || soTaiKhoan == null || soTaiKhoan.isBlank()
+                || soTien == null || soTien.compareTo(BigDecimal.ZERO) <= 0) {
+            return null;
         }
-        if (bin != null && dto.getSoTaiKhoan() != null && !dto.getSoTaiKhoan().isBlank() && soTien.compareTo(BigDecimal.ZERO) > 0) {
-            long amount = soTien.setScale(0, RoundingMode.HALF_UP).longValue();
-            String addInfoEnc = URLEncoder.encode(noiDung, StandardCharsets.UTF_8);
-            String accNameEnc = dto.getTenChuTaiKhoan() != null
-                    ? URLEncoder.encode(dto.getTenChuTaiKhoan(), StandardCharsets.UTF_8) : "";
-            dto.setVietQrHoanTienUrl("https://img.vietqr.io/image/" + bin + "-" + dto.getSoTaiKhoan()
-                    + "-compact2.png?amount=" + amount + "&addInfo=" + addInfoEnc
-                    + (!accNameEnc.isEmpty() ? "&accountName=" + accNameEnc : ""));
-        }
+        long amount = soTien.setScale(0, RoundingMode.HALF_UP).longValue();
+        String addInfoEnc = URLEncoder.encode(noiDung, StandardCharsets.UTF_8);
+        String accNameEnc = tenChuTk != null ? URLEncoder.encode(tenChuTk, StandardCharsets.UTF_8) : "";
+        return "https://img.vietqr.io/image/" + bin + "-" + soTaiKhoan
+                + "-qr_only.png?amount=" + amount + "&addInfo=" + addInfoEnc
+                + (!accNameEnc.isEmpty() ? "&accountName=" + accNameEnc : "");
     }
 
     private String timMaBinNganHang(String tenNganHang) {

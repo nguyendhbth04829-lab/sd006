@@ -96,6 +96,14 @@
         <div class="lg:col-span-2 space-y-4">
 
             <section th:if="${rma.thongTinNganHang != null and !#strings.isEmpty(#strings.trim(rma.thongTinNganHang))}"
+                     id="secTaiKhoanHoanTien"
+                     th:with="coTienMacDinh=${rma.soTienHoan != null and rma.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0},
+                              coTienChuyenHoan=${rmaDetail.soTienHoanDuKienNeuChuyenHoan != null and rmaDetail.soTienHoanDuKienNeuChuyenHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0},
+                              hienTienBanDau=${(ketThuc and coTienMacDinh) or (!ketThuc and tt != 'DANG_GIAO_MOI' and (loai == 'TRA_HANG_HOAN_TIEN' or loai == 'HON_HOP') and coTienMacDinh)}"
+                     th:data-tien-mac-dinh="${coTienMacDinh ? #numbers.formatDecimal(rma.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"
+                     th:data-qr-mac-dinh="${rmaDetail.vietQrHoanTienUrl != null ? rmaDetail.vietQrHoanTienUrl : ''}"
+                     th:data-tien-chuyen-hoan="${coTienChuyenHoan ? #numbers.formatDecimal(rmaDetail.soTienHoanDuKienNeuChuyenHoan, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"
+                     th:data-qr-chuyen-hoan="${rmaDetail.vietQrChuyenHoanUrl != null ? rmaDetail.vietQrChuyenHoanUrl : ''}"
                      class="bg-white border border-neutral-200 rounded-lg p-4">
                 <h2 class="text-sm font-semibold text-neutral-900 mb-2">Tài khoản nhận tiền hoàn</h2>
                 <div class="flex flex-col sm:flex-row gap-4">
@@ -104,23 +112,19 @@
                         <dt class="text-xs text-neutral-500">Tài khoản thụ hưởng</dt>
                         <dd class="sp-mono font-semibold text-[13px] text-neutral-900" th:text="${rma.thongTinNganHang}">VCB - 123456 - NGUYEN VAN A</dd>
                     </div>
-                    <div th:if="${rma.soTienHoan != null and rma.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0}">
-                        <dt class="text-xs text-neutral-500">Số tiền cần hoàn</dt>
-                        <dd class="font-semibold text-neutral-900 tabular-nums"
-                            th:text="${#numbers.formatDecimal(rma.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">500.000 đ</dd>
+                    <div id="boxTopSoTienHoan" th:classappend="${!hienTienBanDau} ? 'hidden'">
+                        <dt class="text-xs text-neutral-500" th:text="${ketThuc ? 'Số tiền đã hoàn' : 'Số tiền cần hoàn'}">Số tiền cần hoàn</dt>
+                        <dd id="valTopSoTienHoan" class="font-semibold text-neutral-900 tabular-nums"
+                            th:text="${coTienMacDinh ? #numbers.formatDecimal(rma.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}">500.000 đ</dd>
                     </div>
-                    <div th:if="${(rma.soTienHoan == null or rma.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) <= 0) and rmaDetail.soTienHoanDuKienNeuChuyenHoan != null and rmaDetail.soTienHoanDuKienNeuChuyenHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0 and (tt == 'DANG_XU_LY' or tt == 'DANG_GIAO_MOI')}">
-                        <dt class="text-xs text-neutral-500">Số tiền hoàn dự kiến (nếu chuyển hoàn tiền)</dt>
-                        <dd class="font-semibold text-amber-800 tabular-nums"
-                            th:text="${#numbers.formatDecimal(rmaDetail.soTienHoanDuKienNeuChuyenHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">500.000 đ</dd>
-                    </div>
-                    <div th:if="${rmaDetail.noiDungChuyenKhoanHoan != null}">
+                    <div id="boxTopNoiDungCk" th:if="${rmaDetail.noiDungChuyenKhoanHoan != null}" th:classappend="${!hienTienBanDau} ? 'hidden'">
                         <dt class="text-xs text-neutral-500">Nội dung chuyển khoản</dt>
                         <dd class="sp-mono text-[13px] text-neutral-900" th:text="${rmaDetail.noiDungChuyenKhoanHoan}">HOAN TIEN RMA</dd>
                     </div>
                 </dl>
-                <div th:if="${rmaDetail.vietQrHoanTienUrl != null and !ketThuc}" class="shrink-0 text-center">
-                    <img th:src="${rmaDetail.vietQrHoanTienUrl}" alt="Mã VietQR hoàn tiền cho khách" loading="lazy"
+                <div id="boxTopVietQr" th:classappend="${!(hienTienBanDau and !ketThuc and rmaDetail.vietQrHoanTienUrl != null)} ? 'hidden'" class="shrink-0 text-center">
+                    <img id="imgTopVietQr" th:src="${(hienTienBanDau and !ketThuc and rmaDetail.vietQrHoanTienUrl != null) ? rmaDetail.vietQrHoanTienUrl : null}"
+                         alt="Mã VietQR hoàn tiền cho khách" loading="lazy"
                          class="w-36 h-36 object-contain border border-neutral-200 rounded bg-white">
                     <span class="block text-xs text-neutral-500 mt-1">Quét để chuyển hoàn</span>
                 </div>
@@ -191,8 +195,6 @@
                     <div>
                         <div class="flex items-center gap-2 flex-wrap mb-1">
                             <h2 class="text-sm font-semibold text-neutral-900">Lý do của khách</h2>
-                            <span th:if="${rma.nhomLyDo != null}" class="dh-nhan" th:classappend="${rma.nhomLyDo == 'LOI_SAN_PHAM'} ? 'loi' : ''"
-                                  th:text="${rma.nhomLyDo == 'NHU_CAU_CA_NHAN' ? 'Nhu cầu cá nhân' : 'Lỗi sản phẩm, giao sai'}">Lỗi sản phẩm</span>
                         </div>
                         <p class="text-sm text-neutral-800" th:text="${rma.lyDo}">Lý do...</p>
                         <p th:if="${rma.hanGuiHang != null and tt == 'DA_TIEP_NHAN'}" class="text-[13px] mt-1.5"
@@ -234,23 +236,6 @@
                         </button>
                     </div>
                 </div>
-            </section>
-
-            <section th:if="${rmaDetail.danhSachLichSu != null && !#lists.isEmpty(rmaDetail.danhSachLichSu)}"
-                     class="bg-white border border-neutral-200 rounded-lg p-4">
-                <h2 class="text-sm font-semibold text-neutral-900 mb-3">Lịch sử xử lý</h2>
-                <ol class="space-y-3 border-l border-neutral-200 pl-4 ml-1">
-                    <li th:each="ls : ${rmaDetail.danhSachLichSu}" class="relative text-sm">
-                        <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-neutral-400" aria-hidden="true"></span>
-                        <div class="flex items-baseline justify-between gap-3 flex-wrap">
-                            <span class="font-medium text-neutral-900" th:text="${ls.hanhDong}">Tiếp nhận</span>
-                            <span class="text-xs text-neutral-500 tabular-nums" th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">27/10/2026 14:00</span>
-                        </div>
-                        <div class="text-[13px] text-neutral-600">
-                            <span th:text="${ls.nguoiThucHien}">Admin</span><span th:if="${ls.ghiChu != null && !ls.ghiChu.isBlank()}" th:text="${': ' + ls.ghiChu}"></span>
-                        </div>
-                    </li>
-                </ol>
             </section>
         </div>
 
@@ -309,18 +294,20 @@
                         <label for="txtGhiChuAdmin" id="lblGhiChu" class="block text-xs font-medium text-neutral-600 mb-1">Ghi chú</label>
                         <textarea th:field="*{ghiChuAdmin}" id="txtGhiChuAdmin" rows="3" maxlength="500"
                                   class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-[#C2410C]/15"></textarea>
-                        <div class="flex items-center gap-1.5 flex-wrap pt-2">
-                            <button type="button" class="dh-modal-chip" data-goi-y="Kiểm định xác nhận hàng gửi bị lỗi hỏng nặng, lập biên bản tiêu hủy bỏ luôn (KHÔNG cộng kho). Xuất đổi sản phẩm mới cho khách.">Lỗi hỏng, bỏ luôn (đổi mới)</button>
-                            <button type="button" class="dh-modal-chip" data-goi-y="Kiểm định hàng hoàn về còn tốt nguyên tem mác, nhập lại kho bán tiếp. Xuất đổi sản phẩm mới cho khách.">Không lỗi, nhập kho (đổi mới)</button>
-                            <button type="button" class="dh-modal-chip" data-goi-y="Kiểm định xác nhận hàng lỗi, tiêu hủy phế phẩm bỏ luôn (KHÔNG cộng kho). Giải ngân hoàn tiền cho khách.">Lỗi hỏng, bỏ luôn (hoàn tiền)</button>
-                            <button type="button" class="dh-modal-chip" data-goi-y="Đã nhận kiện hàng về kho trung tâm, bắt đầu mở niêm phong kiểm định chất lượng chi tiết.">Đã nhận kiện về kho</button>
+                        <div th:if="${tt == 'DA_TIEP_NHAN' or tt == 'DANG_XU_LY'}" class="flex items-center gap-1.5 flex-wrap pt-2">
+                            <th:block th:if="${tt == 'DANG_XU_LY'}">
+                                <button type="button" th:if="${coBuocGiaoDoi}" class="dh-modal-chip" data-goi-y="Kiểm định xác nhận hàng gửi bị lỗi hỏng nặng, lập biên bản tiêu hủy bỏ luôn (KHÔNG cộng kho). Xuất đổi sản phẩm mới cho khách.">Lỗi hỏng, bỏ luôn (đổi mới)</button>
+                                <button type="button" th:if="${coBuocGiaoDoi}" class="dh-modal-chip" data-goi-y="Kiểm định hàng hoàn về còn tốt nguyên tem mác, nhập lại kho bán tiếp. Xuất đổi sản phẩm mới cho khách.">Không lỗi, nhập kho (đổi mới)</button>
+                                <button type="button" class="dh-modal-chip" data-goi-y="Kiểm định xác nhận hàng lỗi, tiêu hủy phế phẩm bỏ luôn (KHÔNG cộng kho). Giải ngân hoàn tiền cho khách.">Lỗi hỏng, bỏ luôn (hoàn tiền)</button>
+                            </th:block>
+                            <button type="button" th:if="${tt == 'DA_TIEP_NHAN'}" class="dh-modal-chip" data-goi-y="Đã nhận kiện hàng về kho trung tâm, bắt đầu mở niêm phong kiểm định chất lượng chi tiết.">Đã nhận kiện về kho</button>
                         </div>
                         <span th:if="${#fields.hasErrors('ghiChuAdmin')}" th:errors="*{ghiChuAdmin}"
                               class="text-xs text-red-600 font-medium block mt-1">Lỗi</span>
                     </div>
 
-                    <!-- Kiểm tra hàng hoàn trả (chỉ hiện khi hoàn tất) -->
-                    <div id="khoi-tuy-chon-kho" class="border border-neutral-200 rounded-lg p-3 space-y-3">
+                    <!-- Kiểm tra hàng hoàn trả (chỉ hiện ở Bước 3 - Đang xử lý / Kiểm định kho) -->
+                    <div th:if="${tt == 'DANG_XU_LY'}" id="khoi-tuy-chon-kho" class="border border-neutral-200 rounded-lg p-3 space-y-3 hidden">
                         <div class="text-sm font-semibold text-neutral-900">Kiểm tra hàng hoàn trả</div>
 
                         <div th:if="${rmaDetail.coSanPhamFlashSale}"
@@ -386,15 +373,6 @@
                                 Chuyển sang hoàn tiền
                             </span>
                         </label>
-                        <div id="boxTienHoanDuKien"
-                             th:if="${rmaDetail.soTienHoanDuKienNeuChuyenHoan != null and rmaDetail.soTienHoanDuKienNeuChuyenHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
-                             class="p-2.5 rounded bg-white border border-amber-300 text-xs flex items-center justify-between gap-2 flex-wrap hidden">
-                            <span class="text-amber-950 font-medium">Số tiền cần chuyển khoản hoàn cho khách (đã trừ KM theo tỷ lệ):</span>
-                            <strong class="sp-mono font-bold text-red-700 text-sm tabular-nums"
-                                    th:text="${#numbers.formatDecimal(rmaDetail.soTienHoanDuKienNeuChuyenHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
-                                500.000 đ
-                            </strong>
-                        </div>
                         <div th:if="${rma.thongTinNganHang == null or #strings.isEmpty(#strings.trim(rma.thongTinNganHang))}"
                              id="boxNhapStkDuPhong" class="space-y-1 hidden">
                             <label for="txtThongTinNganHangDuPhong" class="block text-xs font-medium text-neutral-700">Thông tin ngân hàng hoàn tiền (phiếu cũ chưa có):</label>
@@ -475,7 +453,6 @@
     'use strict';
     const $ = id => document.getElementById(id);
     const form = $('formXetDuyetRma');
-    const loaiDoiTra = form ? form.dataset.loai : '';
 
     // ---------- Xem ảnh phóng to ----------
     function dongAnh() {
@@ -561,7 +538,6 @@
         const boxMaGd = $('boxMaGiaoDichNganHang');
         const maGd = $('txtMaGiaoDichNganHang');
         const saoMaGd = $('saoMaGd');
-        const boxTienDuKien = $('boxTienHoanDuKien');
         const boxStk = $('boxNhapStkDuPhong');
         const txtStk = $('txtThongTinNganHangDuPhong');
         const saoBill = $('saoAnhBill');
@@ -570,19 +546,48 @@
             if (ma === 'HOAN_THANH' && !chk.checked) chk.checked = true;
         }
 
-        const canHoanTien = (ma === 'HOAN_THANH') && (
-            loaiDoiTra === 'TRA_HANG_HOAN_TIEN'
-            || loaiDoiTra === 'HON_HOP'
-            || !!(chk && chk.checked)
-        );
+        const laChuyenHoan = !!(chk && chk.checked) && (ma === 'HOAN_THANH');
+        const canHoanTien = (ttHienTai === 'DANG_XU_LY' && ma === 'HOAN_THANH' && (loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || laChuyenHoan))
+            || (ttHienTai === 'DANG_XU_LY' && ma === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP')
+            || (ttHienTai === 'DANG_GIAO_MOI' && laChuyenHoan);
 
         if (boxMaGd) boxMaGd.classList.toggle('hidden', !canHoanTien);
         if (maGd) maGd.required = canHoanTien;
         if (saoMaGd) saoMaGd.classList.toggle('hidden', !canHoanTien);
+        const boxBill = $('boxGuiAnhBill');
+        if (boxBill) boxBill.classList.toggle('hidden', !canHoanTien);
         if (saoBill) saoBill.classList.toggle('hidden', !canHoanTien);
-        if (boxTienDuKien) boxTienDuKien.classList.toggle('hidden', !(chk && chk.checked));
-        if (boxStk) boxStk.classList.toggle('hidden', !(chk && chk.checked));
-        if (txtStk) txtStk.required = !!(chk && chk.checked);
+        if (boxStk) boxStk.classList.toggle('hidden', !laChuyenHoan);
+        if (txtStk) txtStk.required = laChuyenHoan;
+
+        // Cập nhật 1 khung trên cùng cho Số tiền cần hoàn + Nội dung CK + Mã QR
+        const secTk = $('secTaiKhoanHoanTien');
+        const boxTien = $('boxTopSoTienHoan');
+        const valTien = $('valTopSoTienHoan');
+        const boxNd = $('boxTopNoiDungCk');
+        const boxQr = $('boxTopVietQr');
+        const imgQr = $('imgTopVietQr');
+        if (secTk) {
+            let tienHien = '';
+            let qrHien = '';
+            if (laChuyenHoan) {
+                tienHien = secTk.dataset.tienChuyenHoan || '';
+                qrHien = secTk.dataset.qrChuyenHoan || '';
+            } else if (ttHienTai !== 'DANG_GIAO_MOI' && (loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || loaiDoiTra === 'HON_HOP')) {
+                tienHien = secTk.dataset.tienMacDinh || '';
+                qrHien = secTk.dataset.qrMacDinh || '';
+            }
+            const coTien = tienHien !== '';
+            const coQr = coTien && qrHien !== '';
+            if (boxTien) boxTien.classList.toggle('hidden', !coTien);
+            if (valTien) valTien.textContent = tienHien;
+            if (boxNd) boxNd.classList.toggle('hidden', !coTien);
+            if (boxQr) boxQr.classList.toggle('hidden', !coQr);
+            if (imgQr) {
+                if (coQr) imgQr.src = qrHien;
+                else imgQr.removeAttribute('src');
+            }
+        }
     }
 
     function layCauHinhCheDo(ma) {
@@ -590,7 +595,7 @@
             return {
                 nhan: 'Lý do từ chối (gửi cho khách)', batBuoc: true, toiThieu: 5, nguy: true, nut: 'Từ chối yêu cầu',
                 goiY: 'Đơn hàng gốc được khôi phục về Hoàn thành và khách nhận lý do này.',
-                mau: 'Nhập lý do từ chối cụ thể, VD: quá hạn 15 ngày, sản phẩm mất tem mác'
+                mau: 'Nhập lý do từ chối cụ thể, VD: quá hạn 7 ngày, sản phẩm mất tem mác'
             };
         }
         if (ma === 'DANG_XU_LY') {
@@ -602,12 +607,16 @@
         }
         if (ma === 'DANG_GIAO_MOI') {
             const luuTienTrinh = (ttHienTai === 'DANG_GIAO_MOI');
+            const laHonHopBuoc3 = !luuTienTrinh && loaiDoiTra === 'HON_HOP';
             return {
-                nhan: luuTienTrinh ? 'Cập nhật ghi chú giao hàng đổi' : 'Ghi chú kiểm định & xuất kho giao đổi',
-                batBuoc: true, nut: luuTienTrinh ? 'Lưu ghi chú giao đổi' : 'Xuất kho & Giao hàng đổi',
+                nhan: luuTienTrinh ? 'Cập nhật ghi chú giao hàng đổi' : (laHonHopBuoc3 ? 'Ghi chú kiểm định, hoàn tiền & xuất kho giao đổi' : 'Ghi chú kiểm định & xuất kho giao đổi'),
+                batBuoc: true,
+                nut: luuTienTrinh ? 'Lưu ghi chú giao đổi' : (laHonHopBuoc3 ? 'Hoàn tiền & Xuất kho giao đổi' : 'Xuất kho & Giao hàng đổi'),
                 goiY: luuTienTrinh
                     ? 'Cập nhật ghi chú trong quá trình giao hàng đổi. Hàng trả về đã được kiểm định ở bước trước.'
-                    : 'Đánh giá từng món hàng trả về. Hệ thống xử lý tồn kho hàng cũ và trừ tồn kho SKU mới xuất giao cho khách.',
+                    : (laHonHopBuoc3
+                        ? 'Đánh giá từng món, giải ngân hoàn tiền cho món trả hàng và xuất kho SKU mới giao đổi cho khách.'
+                        : 'Đánh giá từng món hàng trả về. Hệ thống xử lý tồn kho hàng cũ và trừ tồn kho SKU mới xuất giao cho khách.'),
                 mau: luuTienTrinh ? 'Nhập ghi chú tiến trình giao hàng đổi cho khách...' : 'Xác nhận kiểm định đạt và xuất kho SKU mới giao cho khách...'
             };
         }
@@ -638,7 +647,8 @@
         if (c.toiThieu) o.setAttribute('minlength', c.toiThieu); else o.removeAttribute('minlength');
 
         const hienKho = (ttHienTai === 'DANG_XU_LY') && (ma === 'DANG_GIAO_MOI' || ma === 'HOAN_THANH');
-        $('khoi-tuy-chon-kho').classList.toggle('hidden', !hienKho);
+        const khoiKho = $('khoi-tuy-chon-kho');
+        if (khoiKho) khoiKho.classList.toggle('hidden', !hienKho);
 
         const boxChuyenHoan = $('boxChuyenSangHoanTien');
         const chk = $('chkChuyenSangHoanTien');
@@ -647,12 +657,6 @@
                 && (loaiDoiTra === 'DOI_HANG' || (loaiDoiTra === 'HON_HOP' && ttHienTai === 'DANG_GIAO_MOI'));
             boxChuyenHoan.classList.toggle('hidden', !hienChuyenHoan);
             if (!hienChuyenHoan && chk) chk.checked = false;
-        }
-
-        const boxBill = $('boxGuiAnhBill');
-        if (boxBill) {
-            const hienBill = (ma === 'HOAN_THANH') || (ma === 'DANG_GIAO_MOI' && ttHienTai === 'DANG_XU_LY');
-            boxBill.classList.toggle('hidden', !hienBill);
         }
 
         nut.textContent = c.nut;
@@ -681,15 +685,18 @@
             }
         }
         const chk = $('chkChuyenSangHoanTien');
-        const canHoanTien = (ma === 'HOAN_THANH') && (
-            loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || loaiDoiTra === 'HON_HOP' || !!(chk && chk.checked)
-        );
-        if (canHoanTien && form.dataset.coBill !== 'true') {
+        const laChuyenHoan = !!(chk && chk.checked) && (ma === 'HOAN_THANH');
+        const canHoanTien = (ttHienTai === 'DANG_XU_LY' && ma === 'HOAN_THANH' && (loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || laChuyenHoan))
+            || (ttHienTai === 'DANG_XU_LY' && ma === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP')
+            || (ttHienTai === 'DANG_GIAO_MOI' && laChuyenHoan);
+        const canBillMoi = (ttHienTai === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP' && laChuyenHoan)
+            || form.dataset.coBill !== 'true';
+        if (canHoanTien && canBillMoi) {
             const coFile = $('inputBillFile').files.length > 0;
             const coLink = $('txtHinhAnhBill').value.trim() !== '';
             if (!coFile && !coLink) {
                 ev.preventDefault();
-                alert('Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách trước khi hoàn tất.');
+                alert('Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách trước khi tiếp tục.');
             }
         }
     });

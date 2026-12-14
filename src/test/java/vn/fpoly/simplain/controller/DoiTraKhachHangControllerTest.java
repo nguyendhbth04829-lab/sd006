@@ -9,7 +9,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.*;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 import vn.fpoly.simplain.util.JwtUtil;
@@ -210,14 +212,25 @@ class DoiTraKhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("TC2: Khách đã đăng nhập mở form Đổi/Trả cho đơn HOÀN THÀNH -> Hiển thị form kèm danh sách sản phẩm và SKU khả dụng")
+    @DisplayName("TC2: Khách đã đăng nhập mở form Đổi/Trả cho đơn HOÀN THÀNH -> Hiển thị form kèm danh sách sản phẩm và mặc định đúng SKU đã mua")
     void testMoFormDoiTra_ThanhCong() throws Exception {
-        mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+        MvcResult res = mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
                 .andExpect(model().attributeExists("donHangInfo", "taoYeuCauRequest"))
-                .andExpect(model().attribute("donHangInfo", hasProperty("danhSachItem", not(empty()))));
+                .andExpect(model().attribute("donHangInfo", hasProperty("danhSachItem", not(empty()))))
+                .andReturn();
+
+        DonHangDoiTraInfoDto info = (DonHangDoiTraInfoDto) res.getModelAndView().getModel().get("donHangInfo");
+        TaoYeuCauDoiTraRequest formReq = (TaoYeuCauDoiTraRequest) res.getModelAndView().getModel().get("taoYeuCauRequest");
+        ItemDoiTraFormDto item0 = info.getDanhSachItem().get(0);
+        boolean coSkuCuTrongDs = item0.getDanhSachBienTheDoi().stream()
+                .anyMatch(b -> b.getId().equals(chiTiet1.getMaBienTheId()));
+        if (coSkuCuTrongDs) {
+            assertEquals(chiTiet1.getMaBienTheId(), formReq.getItems().get(0).getMaBienTheMoiId(),
+                    "Mặc định phải chọn đúng SKU khách đã mua khi còn hàng");
+        }
     }
 
     @Test
@@ -294,13 +307,35 @@ class DoiTraKhachHangControllerTest {
     }
 
     @Test
+    @DisplayName("TC7b: Validate Form - Thiếu ảnh/video minh chứng lỗi -> Báo lỗi validation trường hinhAnhMinhChung")
+    void testValidateForm_ThieuAnhVideoMinhChung_BaoLoi() throws Exception {
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("lyDo", "Sản phẩm bị rách đường may cổ áo")
+                        .param("tenNganHang", "Vietcombank")
+                        .param("soTaiKhoan", "098111223399")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId())))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attributeExists("loiValidation"))
+                .andExpect(model().attributeHasFieldErrors("taoYeuCauRequest", "hinhAnhMinhChung"));
+    }
+
+    @Test
     @DisplayName("TC8: Tạo yêu cầu ĐỔI HÀNG hợp lệ (Tiêu chí 1 & 2) -> Lưu RMA, lưu chi tiết SKU mới, chuyển hướng thành công")
     void testTaoYeuCauDoiTra_DoiHang_ThanhCong() throws Exception {
         mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Sản phẩm bị bung đường may, tôi muốn đổi sang size mới")
+                        .param("lyDo", "Sản phẩm bị bung đường may, tôi muốn đổi sản phẩm mới")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank")
                         .param("soTaiKhoan", "098111223399")
                         .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
@@ -337,6 +372,7 @@ class DoiTraKhachHangControllerTest {
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
                         .param("lyDo", "Giao sai màu sắc so với mô tả, tôi muốn trả hàng hoàn lại tiền")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "MB Bank")
                         .param("soTaiKhoan", "098111223399")
                         .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
@@ -464,7 +500,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Đổi size do mặc bị rộng eo và dài")
+                        .param("lyDo", "Lỗi đường may cần đổi sản phẩm mới")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank")
                         .param("soTaiKhoan", "098111223399")
                         .param("tenChuTaiKhoan", "NGUYEN VAN TEST RMA A")
@@ -543,7 +580,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
-                        .param("lyDo", "Không ưng ý bộ combo")
+                        .param("lyDo", "Sản phẩm Combo bị lỗi đường chỉ")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank (VCB)")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN A")
@@ -610,7 +648,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
-                        .param("lyDo", "Không ưng ý bộ combo")
+                        .param("lyDo", "Sản phẩm Combo bị lỗi đường chỉ")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank (VCB)")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN A")
@@ -664,7 +703,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhFs.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Muốn đổi sang màu khác")
+                        .param("lyDo", "Sản phẩm lỗi muốn đổi sang màu khác")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN TEST")
@@ -715,7 +755,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhFs.getMaDonHang())
                         .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
-                        .param("lyDo", "Sản phẩm không vừa")
+                        .param("lyDo", "Sản phẩm bị lỗi đường may")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Techcombank (TCB)")
                         .param("soTaiKhoan", "19034567890123")
                         .param("tenChuTaiKhoan", "NGUYEN VAN A")
@@ -736,7 +777,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Đổi size thiếu tài khoản ngân hàng")
+                        .param("lyDo", "Hàng lỗi thiếu tài khoản ngân hàng")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("items[0].selected", "true")
                         .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
                         .param("items[0].soLuongTra", "1")
@@ -780,7 +822,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Muốn đổi thử")
+                        .param("lyDo", "Hàng lỗi thử đổi sau đánh giá")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN TEST")
@@ -797,62 +840,37 @@ class DoiTraKhachHangControllerTest {
     @Autowired
     private LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepositoryForRmaTest;
 
-    @Autowired
-    private LichSuDoiTraRepository lichSuDoiTraRepositoryForRmaTest;
-
     @Test
-    @DisplayName("Giới hạn thời gian đổi trả: 7 ngày hoàn tiền & 15 ngày đổi size/màu")
-    void testThoiHanDoiTra_7NgayHoanTien_15NgayDoiHang() throws Exception {
+    @DisplayName("Giới hạn thời gian đổi trả hàng lỗi: thống nhất 7 ngày cho cả Đổi hàng lỗi & Hoàn tiền")
+    void testThoiHanDoiTra_7NgayThongNhat() throws Exception {
         TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(4L).orElseThrow());
 
-        // Mốc 10 ngày sau hoàn thành: hết hạn hoàn tiền (7 ngày), vẫn còn hạn đổi hàng (15 ngày)
+        // Mốc 5 ngày sau hoàn thành: vẫn trong hạn 7 ngày -> cho phép cả Đổi hàng lỗi và Hoàn tiền
         LichSuTrangThaiDonHang logHoanThanh = lichSuTrangThaiDonHangRepositoryForRmaTest.save(LichSuTrangThaiDonHang.builder()
                 .donHang(donHangHoanThanh)
                 .trangThaiMoi(ttHoanThanh)
-                .ghiChu("Hoàn thành test 10 ngày")
-                .ngayChuyen(LocalDateTime.now().minusDays(10))
+                .ghiChu("Hoàn thành test 5 ngày")
+                .ngayChuyen(LocalDateTime.now().minusDays(5))
                 .build());
 
         mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("donHangInfo", allOf(
-                        hasProperty("coTheHoanTien", is(false)),
+                        hasProperty("coTheHoanTien", is(true)),
                         hasProperty("coTheDoiHang", is(true))
                 )));
 
-        // Gửi yêu cầu hoàn tiền lúc 10 ngày -> bị chặn bởi chính sách 7 ngày
-        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
-                        .cookie(cookieKhachA)
-                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
-                        .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
-                        .param("nhomLyDo", "LOI_SAN_PHAM")
-                        .param("lyDo", "Quá hạn 7 ngày vẫn thử hoàn tiền")
-                        .param("tenNganHang", "Vietcombank")
-                        .param("soTaiKhoan", "1234567890")
-                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST")
-                        .param("tenNguoiNhan", "Nguyễn Văn Test")
-                        .param("soDienThoaiNhan", "0981111222")
-                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
-                        .param("items[0].selected", "true")
-                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
-                        .param("items[0].soLuongTra", "1")
-                        .param("items[0].loaiYeuCauItem", "TRA_HANG_HOAN_TIEN")
-                        .param("items[0].tinhTrangSanPham", "Lỗi đường may"))
-                .andExpect(status().isOk())
-                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
-                .andExpect(model().attribute("loiNghiepVu", containsString("7 ngày")));
-
-        // Mốc 16 ngày sau hoàn thành: quá hạn 15 ngày -> chặn mở form
-        logHoanThanh.setNgayChuyen(LocalDateTime.now().minusDays(16));
+        // Mốc 8 ngày sau hoàn thành: quá hạn 7 ngày -> chặn mở form
+        logHoanThanh.setNgayChuyen(LocalDateTime.now().minusDays(8));
         lichSuTrangThaiDonHangRepositoryForRmaTest.saveAndFlush(logHoanThanh);
 
         mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang()))
-                .andExpect(flash().attribute("loiTruyCap", containsString("15 ngày")));
+                .andExpect(flash().attribute("loiTruyCap", containsString("7 ngày")));
     }
 
     @Test
@@ -863,9 +881,9 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("nhomLyDo", "NHU_CAU_CA_NHAN")
                         .param("phuongThucGuiTra", "TU_GUI_BUU_CUC")
-                        .param("lyDo", "Đổi sang size lớn hơn")
+                        .param("lyDo", "Sản phẩm bị lỗi đường may")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
                         .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
                         .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
@@ -877,7 +895,7 @@ class DoiTraKhachHangControllerTest {
                         .param("items[0].soLuongTra", "1")
                         .param("items[0].loaiYeuCauItem", "DOI_HANG")
                         .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
-                        .param("items[0].tinhTrangSanPham", "Nguyên tem mác"))
+                        .param("items[0].tinhTrangSanPham", "Lỗi chỉ may"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
                 .andExpect(model().attribute("loiNghiepVu", containsString("bưu cục")));
@@ -886,9 +904,9 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", donHangHoanThanh.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("nhomLyDo", "NHU_CAU_CA_NHAN")
                         .param("phuongThucGuiTra", "DOI_TAI_CUA_HANG")
-                        .param("lyDo", "Muốn mang ra quầy đổi")
+                        .param("lyDo", "Muốn mang ra quầy đổi hàng lỗi")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
                         .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
                         .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
@@ -900,7 +918,7 @@ class DoiTraKhachHangControllerTest {
                         .param("items[0].soLuongTra", "1")
                         .param("items[0].loaiYeuCauItem", "DOI_HANG")
                         .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
-                        .param("items[0].tinhTrangSanPham", "Nguyên tem mác"))
+                        .param("items[0].tinhTrangSanPham", "Lỗi chỉ may"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
                 .andExpect(model().attribute("loiNghiepVu", containsString("thu hồi & giao đổi tận nơi")));
@@ -912,7 +930,8 @@ class DoiTraKhachHangControllerTest {
                         .param("loaiDoiTra", "DOI_HANG")
                         .param("nhomLyDo", "NHU_CAU_CA_NHAN")
                         .param("phuongThucGuiTra", "SHIPPER_LAY_HANG")
-                        .param("lyDo", "Đổi sang size lớn hơn")
+                        .param("lyDo", "Sản phẩm bị lỗi đường may cần đổi mới")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
                         .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
                         .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
@@ -931,12 +950,12 @@ class DoiTraKhachHangControllerTest {
         assertEquals("NHU_CAU_CA_NHAN", rma.getNhomLyDo());
         assertEquals("SHIPPER_LAY_HANG", rma.getPhuongThucGuiTra());
 
-        // Kiểm tra render chi tiết RMA phía khách (kèm danhSachLichSu không rỗng -> không lỗi trắng màn hình)
+        // Kiểm tra render chi tiết RMA phía khách không lỗi trắng màn hình
         mockMvc.perform(get("/khach-hang/doi-tra/" + rma.getMaYeuCauRma())
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
-                .andExpect(content().string(containsString("Khách hàng gửi yêu cầu Đổi/Trả")));
+                .andExpect(content().string(containsString(rma.getMaYeuCauRma())));
 
         // 3. Khách hủy yêu cầu khi đang CHO_XU_LY -> chuyển DA_HUY và mở khóa đơn hàng về HOAN_THANH
         mockMvc.perform(post("/khach-hang/doi-tra/" + rma.getMaYeuCauRma() + "/huy")
@@ -951,14 +970,11 @@ class DoiTraKhachHangControllerTest {
         DonHang dhSauHuy = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
         assertEquals("HOAN_THANH", dhSauHuy.getTrangThaiDonHang().getMaTrangThai());
 
-        List<LichSuDoiTra> lichSu = lichSuDoiTraRepositoryForRmaTest.findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rma.getId());
-        assertTrue(lichSu.size() >= 2, "Phải ghi đầy đủ timeline TAO_RMA và KHACH_HUY");
-
         mockMvc.perform(get("/khach-hang/doi-tra/" + sauHuy.getMaYeuCauRma())
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
-                .andExpect(content().string(containsString("Khách hàng tự hủy yêu cầu")));
+                .andExpect(content().string(containsString(sauHuy.getMaYeuCauRma())));
 
         // 4. Khi phiếu đang DANG_XU_LY (kho đã nhận) -> chặn khách tự hủy
         sauHuy.setTrangThai("DANG_XU_LY");
@@ -1030,7 +1046,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Món 1 mặc hơi chật, cần đổi size lớn hơn")
+                        .param("lyDo", "Món 1 bị lỗi chỉ may, cần đổi mới")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
                         .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
                         .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
@@ -1105,6 +1122,7 @@ class DoiTraKhachHangControllerTest {
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "HON_HOP")
                         .param("lyDo", "Đổi món 1 và hoàn tiền món 2")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank (VCB)")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN A")
@@ -1199,7 +1217,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
-                        .param("lyDo", "Muốn hoàn tiền món 2")
+                        .param("lyDo", "Muốn hoàn tiền món 2 bị lỗi")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNganHang", "Vietcombank (VCB)")
                         .param("soTaiKhoan", "0123456789")
                         .param("tenChuTaiKhoan", "NGUYEN VAN A")
@@ -1216,7 +1235,8 @@ class DoiTraKhachHangControllerTest {
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
                         .param("loaiDoiTra", "DOI_HANG")
-                        .param("lyDo", "Đổi tiếp size món 2 trong gói")
+                        .param("lyDo", "Đổi tiếp món 2 bị lỗi trong gói")
+                        .param("hinhAnhMinhChung", "/uploads/rma/test-loi.jpg")
                         .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
                         .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
                         .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")

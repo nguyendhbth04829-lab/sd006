@@ -283,6 +283,11 @@ class QuanLyDoiTraControllerTest {
         yeuCauDoiTraRepository.save(rmaChoXuLyDoiHang);
         entityManager.flush();
 
+        // Bước 2 (DA_TIEP_NHAN) chưa được phép hiển thị khối kiểm định kho
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("id=\"khoi-tuy-chon-kho\""))));
+
         // Cập nhật sang DANG_XU_LY kèm ghi chú kiểm định kho
         mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
                         .param("trangThaiMoi", "DANG_XU_LY")
@@ -290,6 +295,11 @@ class QuanLyDoiTraControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        // Bước 3 (DANG_XU_LY) hiển thị khối kiểm định kho
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"khoi-tuy-chon-kho\"")));
 
         entityManager.clear();
 
@@ -603,9 +613,6 @@ class QuanLyDoiTraControllerTest {
         assertEquals(linkBill, updated.getHinhAnhBill());
     }
 
-    @Autowired
-    private LichSuDoiTraRepository lichSuDoiTraRepositoryForAdminTest;
-
     @Test
     @DisplayName("TC20: Chi tiết Admin tự động sinh mã VietQR hoàn tiền chính xác cho ngân hàng Vietcombank")
     void testChiTietAdminHienThiVietQrHoanTienTuDong() throws Exception {
@@ -614,9 +621,21 @@ class QuanLyDoiTraControllerTest {
                 .andExpect(model().attribute("rmaDetail", allOf(
                         hasProperty("maBinNganHang", is("970436")),
                         hasProperty("soTaiKhoan", is("123456789")),
-                        hasProperty("vietQrHoanTienUrl", containsString("https://img.vietqr.io/image/970436-123456789-compact2.png")),
+                        hasProperty("vietQrHoanTienUrl", containsString("https://img.vietqr.io/image/970436-123456789-qr_only.png")),
                         hasProperty("noiDungChuyenKhoanHoan", startsWith("HOAN TIEN "))
                 )));
+
+        // Đối với DOI_HANG ở DANG_GIAO_MOI: ban đầu ẩn số tiền & QR, chỉ giữ sẵn vietQrChuyenHoanUrl khi tích chuyển hoàn
+        rmaChoXuLyDoiHang.setTrangThai("DANG_GIAO_MOI");
+        rmaChoXuLyDoiHang.setThongTinNganHang("Vietcombank - STK: 123456789 - Chủ TK: TEST");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyDoiHang);
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("rmaDetail", allOf(
+                        hasProperty("vietQrHoanTienUrl", nullValue()),
+                        hasProperty("vietQrChuyenHoanUrl", containsString("-qr_only.png"))
+                )))
+                .andExpect(content().string(not(containsString("id=\"boxTienHoanDuKien\""))));
     }
 
     @Test
@@ -671,15 +690,11 @@ class QuanLyDoiTraControllerTest {
         assertEquals(tonCuTruoc, tonCuSau, "Item QC PHE_PHAM_HONG không được cộng lại tồn kho");
         assertEquals(tonMoiTruoc - 1, tonMoiSau, "SKU đổi mới phải trừ đúng 1 cái khỏi tồn kho");
 
-        List<LichSuDoiTra> timeline = lichSuDoiTraRepositoryForAdminTest
-                .findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rmaChoXuLyDoiHang.getId());
-        assertTrue(timeline.size() >= 3, "Audit Timeline phải lưu đủ cả 3 bước xét duyệt");
-
-        // Xác minh render trang chi tiết Admin kèm Audit Timeline không bị lỗi 500
+        // Xác minh render trang chi tiết Admin không bị lỗi 500
         mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/doi-tra/chi-tiet"))
-                .andExpect(content().string(containsString("Hoàn tất kiểm định &amp; đóng phiếu Đổi/Trả")));
+                .andExpect(content().string(containsString(hoanTat.getMaYeuCauRma())));
     }
 
     @Test

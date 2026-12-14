@@ -346,12 +346,6 @@
                 <div class="space-y-1">
                     <div class="flex items-center gap-2 flex-wrap">
                         <span class="text-xs text-neutral-500">Lý do đổi trả đã gửi</span>
-                        <span th:if="${rmaDetail.yeuCauDoiTra.nhomLyDo != null}"
-                              class="px-2 py-0.5 rounded text-[11px] font-semibold"
-                              th:classappend="${rmaDetail.yeuCauDoiTra.nhomLyDo == 'NHU_CAU_CA_NHAN'} ? 'bg-blue-50 text-blue-800' : 'bg-amber-50 text-amber-800'"
-                              th:text="${rmaDetail.yeuCauDoiTra.nhomLyDo == 'NHU_CAU_CA_NHAN' ? 'Nhu cầu cá nhân (Đổi size/màu)' : 'Lỗi sản phẩm / Giao sai (Miễn phí xử lý)'}">
-                            Lỗi sản phẩm
-                        </span>
                     </div>
                     <p class="text-neutral-900 leading-relaxed" th:text="${rmaDetail.yeuCauDoiTra.lyDo}">Lý do...</p>
                 </div>
@@ -390,27 +384,6 @@
                         Phản hồi từ chăm sóc khách hàng
                     </span>
                     <p class="text-sm leading-relaxed" th:text="${rmaDetail.yeuCauDoiTra.ghiChuAdmin}">Ghi chú duyệt...</p>
-                </div>
-
-                <!-- Nhật ký xử lý RMA (Audit Timeline) -->
-                <div th:if="${rmaDetail.danhSachLichSu != null && !#lists.isEmpty(rmaDetail.danhSachLichSu)}"
-                     class="p-4 rounded bg-white border border-neutral-200 space-y-3">
-                    <span class="text-xs font-semibold text-neutral-700 block">
-                        <i class="fa-solid fa-clock-rotate-left mr-1"></i> Nhật ký xử lý yêu cầu
-                    </span>
-                    <div class="space-y-2.5 border-l-2 border-neutral-200 pl-3 ml-1">
-                        <div th:each="ls : ${rmaDetail.danhSachLichSu}" class="text-xs space-y-0.5">
-                            <div class="flex items-center justify-between gap-2 flex-wrap">
-                                <strong class="text-neutral-900" th:text="${ls.hanhDong}">Cập nhật trạng thái</strong>
-                                <span class="text-[11px] font-mono text-neutral-400"
-                                      th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">27/10/2026</span>
-                            </div>
-                            <div class="text-[11px] text-neutral-500">
-                                <span th:text="${ls.nguoiThucHien}">Hệ thống</span>
-                                <span th:if="${ls.ghiChu != null && !ls.ghiChu.isBlank()}" th:text="${' — ' + ls.ghiChu}"></span>
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>
