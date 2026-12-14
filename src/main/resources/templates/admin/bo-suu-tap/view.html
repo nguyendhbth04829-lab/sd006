@@ -3,514 +3,261 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cập nhật &amp; Quản lý Sản phẩm BST | SIMPLAIN CMS</title>
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <title th:text="${boSuuTap.tenBoSuuTap} + ' | Bộ sưu tập | SIMPLAIN CMS'">Bộ sưu tập | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        body { font-family: 'Be Vietnam Pro', sans-serif; }
-        .error { color: #ef4444; font-size: 0.75rem; font-weight: 600; margin-top: 0.25rem; display: block; }
-    </style>
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
-    <!-- Thanh Menu Điều hướng Đa Chức năng dùng chung -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('bo-suu-tap')}"></div>
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('bo-suu-tap')}"></div>
 
-    <main class="lg:pl-64 flex-grow min-w-0 w-full p-4 sm:p-6 lg:p-8 space-y-6">
-        <div class="max-w-4xl mx-auto space-y-6">
+<main class="lg:pl-64 flex-grow min-w-0 w-full">
+  <div class="p-4 sm:p-6 space-y-4">
 
-            <!-- Thông báo Thành công / Lỗi -->
-            <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded flex items-center justify-between">
-                <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                    <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
-                    <span th:text="${thongBaoThanhCong}">Thành công!</span>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded flex items-center justify-between">
-                <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                    <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
-                    <span th:text="${thongBaoLoi}">Dữ liệu chưa hợp lệ!</span>
-                </div>
-                <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
-            </div>
-
-            <!-- =========================================================================
-                 1. CARD THÔNG TIN BỘ SƯU TẬP & BANNER CHIẾN DỊCH
-                 ========================================================================= -->
-            <div class="bg-white p-6 sm:p-8 rounded border border-neutral-200 space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-                    <div class="flex items-center gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="text-xs font-semibold text-blue-700 bg-[#E8EEFC] px-2 rounded h-[22px] inline-flex items-center">
-                                    Chiến dịch tiếp thị
-                                </span>
-                                <span class="text-xs font-semibold text-slate-500 bg-neutral-100 px-2 rounded h-[22px] inline-flex items-center" th:text="'ID: #' + ${boSuuTap.id}">ID: #1</span>
-                            </div>
-                            <h2 class="text-lg sm:text-xl font-semibold text-slate-900 tracking-tight mt-1" th:text="'Cập nhật: ' + ${boSuuTap.tenBoSuuTap}">
-                                Cập nhật Bộ sưu tập
-                            </h2>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-2 self-start sm:self-auto">
-                        <a th:href="@{/bo-suu-tap/{slug}(slug=${boSuuTap.duongDanSlug})}" target="_blank"
-                           class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700">
-                            <i class="fa-solid fa-arrow-up-right-from-square text-xs text-neutral-500"></i>
-                            <span>Xem trang khách</span>
-                        </a>
-                        <a href="/admin/bo-suu-tap/hien-thi" class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700">
-                            <i class="fa-solid fa-arrow-left mr-1"></i>Quay lại danh sách
-                        </a>
-                    </div>
-                </div>
-
-                <form th:object="${boSuuTap}" action="/admin/bo-suu-tap/update" method="post" enctype="multipart/form-data" class="space-y-4.5" novalidate>
-                    <input type="hidden" th:field="*{id}">
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <!-- Tên bộ sưu tập -->
-                        <div>
-                            <label class="block text-xs font-bold text-slate-700 mb-2">Tên bộ sưu tập <span class="text-rose-500 font-bold">*</span></label>
-                            <input type="text" id="tenBoSuuTapInput" th:field="*{tenBoSuuTap}" oninput="tuDongTaoSlugBoSuuTap(this.value)"
-                                   class="w-full rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
-                            <span class="error" th:if="${#fields.hasErrors('tenBoSuuTap')}" th:errors="*{tenBoSuuTap}"></span>
-                        </div>
-
-                        <!-- Slug -->
-                        <div>
-                            <div class="flex items-center justify-between mb-2">
-                                <label class="block text-xs font-bold text-slate-700">Đường dẫn Slug (URL) <span class="text-rose-500 font-bold">*</span></label>
-                                <button type="button" onclick="taiLaiSlugTheoTen()" class="text-xs text-blue-600 hover:text-blue-800 font-semibold cursor-pointer">
-                                    <i class="fa-solid fa-arrows-rotate mr-1"></i>Tạo lại từ tên
-                                </button>
-                            </div>
-                            <input type="text" id="duongDanSlugBstInput" th:field="*{duongDanSlug}"
-                                   class="w-full rounded border border-slate-300 bg-neutral-50 focus:bg-white text-sm font-mono p-3 outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100 text-slate-800 transition">
-                            <span class="error" th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}"></span>
-                        </div>
-                    </div>
-
-                    <!-- Ảnh Banner -->
-                    <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Hình Banner chiến dịch hiện tại</label>
-                        <input type="hidden" th:field="*{hinhBannerUrl}">
-                        <div class="mt-2 mb-3">
-                            <div th:if="${boSuuTap.hinhBannerUrl != null and boSuuTap.hinhBannerUrl != ''}"
-                                 class="relative h-44 w-full rounded overflow-hidden border border-slate-200 group">
-                                <img id="anhBannerHienTai"
-                                     th:src="${boSuuTap.hinhBannerUrl}" alt="Current Banner"
-                                     class="w-full h-full object-cover">
-                                <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-xs font-bold gap-2">
-                                    <i class="fa-solid fa-eye"></i><span>Banner hiển thị trên trang khách</span>
-                                </div>
-                            </div>
-                            <div th:unless="${boSuuTap.hinhBannerUrl != null and boSuuTap.hinhBannerUrl != ''}"
-                                 class="h-28 w-full rounded border-2 border-dashed border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-slate-400 text-xs">
-                                <i class="fa-solid fa-image text-2xl mb-1 text-slate-300"></i>
-                                <span>Chưa có ảnh banner. Hãy tải ảnh lên từ máy tính bên dưới!</span>
-                            </div>
-                        </div>
-
-                        <label class="block text-xs font-bold text-slate-700 mb-2">Chọn ảnh Banner mới từ máy tính (để trống nếu giữ nguyên)</label>
-                        <input type="file" name="fileBanner" accept="image/*"
-                               onchange="xemTruocAnhCapNhat(this)"
-                               class="w-full text-xs text-slate-700 file:mr-3 file:py-2 file:px-3.5 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-neutral-100 file:text-neutral-700 hover:file:bg-blue-600 cursor-pointer border border-slate-300 p-2 rounded bg-neutral-50 transition">
-                    </div>
-
-                    <!-- Trạng thái -->
-                    <div class="p-4 rounded border border-slate-200 flex items-center justify-between">
-                        <div>
-                            <div class="text-xs font-bold text-slate-800">Trạng thái hoạt động</div>
-                            <div class="text-xs text-slate-400">Cho phép hiển thị bộ sưu tập trên Storefront để khách xem và mua</div>
-                        </div>
-                        <div class="flex items-center space-x-6 text-xs font-semibold">
-                            <label class="flex items-center cursor-pointer">
-                                <input type="radio" th:field="*{kichHoat}" value="true" class="text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer">
-                                <span class="ml-2 text-slate-700">Còn hoạt động</span>
-                            </label>
-                            <label class="flex items-center cursor-pointer">
-                                <input type="radio" th:field="*{kichHoat}" value="false" class="text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer">
-                                <span class="ml-2 text-slate-700">Tạm ngưng</span>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Thao tác Lưu thông tin BST -->
-                    <div class="pt-4 flex gap-3 border-t border-slate-100">
-                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-semibold h-9 px-4 rounded text-sm flex items-center justify-center gap-2 cursor-pointer transition">
-                            <i class="fa-solid fa-floppy-disk"></i>
-                            <span>Lưu thông tin bộ sưu tập</span>
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- =========================================================================
-                 2. SECTION QUẢN LÝ SẢN PHẨM TRONG BỘ SƯU TẬP (ADD & REMOVE PRODUCTS)
-                 ========================================================================= -->
-            <div id="sanPhamSection" class="bg-white p-6 sm:p-8 rounded border border-neutral-200 space-y-4">
-                
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-                    <div class="flex items-center gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <h3 class="text-base font-semibold text-neutral-900">
-                                    Sản phẩm trong Bộ sưu tập
-                                </h3>
-                                <span class="bg-blue-600 text-white font-semibold text-xs px-3 py-1 rounded-full"
-                                      th:text="${#lists.size(danhSachSanPhamTrongBST)}">0</span>
-                            </div>
-                            <p class="text-xs text-slate-400">Các sản phẩm này sẽ được hiển thị khi khách truy cập vào trang Bộ sưu tập</p>
-                        </div>
-                    </div>
-
-                    <!-- Nút mở Modal "+ Thêm sản phẩm vào BST" -->
-                    <button type="button"
-                            onclick="moModal('modalThemSanPhamVaoBST')"
-                            class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 h-9 rounded flex items-center gap-2 cursor-pointer transition self-start sm:self-auto">
-                        <i class="fa-solid fa-plus"></i>
-                        <span>+ Thêm sản phẩm vào BST</span>
-                    </button>
-                </div>
-
-                <!-- Bảng danh sách sản phẩm hiện có trong BST -->
-                <div class="overflow-x-auto">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-200 bg-slate-50 text-slate-600 font-semibold text-xs">
-                                <th class="py-3 px-3">Sản phẩm</th>
-                                <th class="py-3 px-3">Danh mục</th>
-                                <th class="py-3 px-3 text-right">Giá cơ bản</th>
-                                <th class="py-3 px-3 text-center">Tồn kho</th>
-                                <th class="py-3 px-3 text-center">Trạng thái</th>
-                                <th class="py-3 px-3 text-right">Hành động</th>
-                            </tr>
-                        </thead>
-                        <tbody class="divide-y divide-slate-100 text-slate-700">
-                            <tr th:each="sp : ${danhSachSanPhamTrongBST}" class="hover:bg-slate-50 transition">
-                                
-                                <!-- Sản phẩm (Hình + Mã + Tên) -->
-                                <td class="py-3 px-3">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-11 h-11 rounded bg-slate-100 overflow-hidden border border-slate-200 flex-shrink-0">
-                                            <img th:src="${sp.anhDaiDienUrl}" th:alt="${sp.tenSanPham}" class="w-full h-full object-cover">
-                                        </div>
-                                        <div class="min-w-0 max-w-xs">
-                                            <div class="text-xs font-mono text-slate-400 font-semibold" th:text="${sp.maSanPham}">SP-001</div>
-                                            <div class="font-bold text-slate-900 truncate hover:text-blue-600" th:text="${sp.tenSanPham}">Tên sản phẩm</div>
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <!-- Danh mục -->
-                                <td class="py-3 px-3 whitespace-nowrap">
-                                    <span class="bg-slate-100 text-slate-700 px-2 py-1 rounded text-xs font-semibold"
-                                          th:text="${sp.tenDanhMuc != null ? sp.tenDanhMuc : 'Chưa phân loại'}">
-                                        Áo Polo
-                                    </span>
-                                </td>
-
-                                <!-- Giá -->
-                                <td class="py-3 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap"
-                                    th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">
-                                    299.000 ₫
-                                </td>
-
-                                <!-- Tồn kho -->
-                                <td class="py-3 px-3 text-center whitespace-nowrap">
-                                    <span th:if="${sp.tongTonKho > 0}" class="text-emerald-800 bg-emerald-50 h-[22px] inline-flex items-center px-2 rounded font-semibold text-xs">
-                                        <span th:text="${sp.tongTonKho}">45</span> SP
-                                    </span>
-                                    <span th:unless="${sp.tongTonKho > 0}" class="text-amber-800 bg-amber-50 h-[22px] inline-flex items-center px-2 rounded font-semibold text-xs">
-                                        Hết hàng
-                                    </span>
-                                </td>
-
-                                <!-- Trạng thái -->
-                                <td class="py-3 px-3 text-center whitespace-nowrap">
-                                    <span th:if="${sp.kichHoat}" class="status-badge-active text-xs">Đang bán</span>
-                                    <span th:unless="${sp.kichHoat}" class="status-badge-inactive text-xs">Tạm ngưng</span>
-                                </td>
-
-                                <!-- Nút Gỡ khỏi BST -->
-                                <td class="py-3 px-3 text-right whitespace-nowrap">
-                                    <div class="inline-flex items-center gap-2">
-                                        <a th:href="@{/admin/san-pham/view(id=${sp.id})}" target="_blank"
-                                           class="text-blue-600 hover:text-blue-800 font-bold text-xs" title="Xem chi tiết sản phẩm">
-                                            Sửa
-                                        </a>
-                                        <a th:href="@{/admin/bo-suu-tap/xoa-san-pham(boSuuTapId=${boSuuTap.id}, sanPhamId=${sp.id})}"
-                                           onclick="return confirm('Bạn có chắc chắn muốn gỡ sản phẩm này khỏi bộ sưu tập?');"
-                                           class="px-3 py-1 rounded bg-rose-50 text-rose-600 hover:bg-rose-100 border border-rose-200 text-xs font-bold transition flex items-center gap-1">
-                                            <i class="fa-solid fa-xmark text-xs"></i>
-                                            <span>Gỡ khỏi BST</span>
-                                        </a>
-                                    </div>
-                                </td>
-
-                            </tr>
-
-                            <tr th:if="${#lists.isEmpty(danhSachSanPhamTrongBST)}">
-                                <td colspan="6" class="py-10 text-center text-slate-400">
-                                    <i class="fa-solid fa-shirt text-3xl mb-2 block text-slate-300"></i>
-                                    Chưa có sản phẩm nào trong bộ sưu tập này.<br>
-                                    Bấm nút <strong>"+ Thêm sản phẩm vào BST"</strong> ở trên để bắt đầu thêm sản phẩm cho khách xem và mua!
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-            </div>
-
-        </div>
-    </main>
-
-    <!-- =========================================================================
-         3. MODAL POPUP: THÊM SẢN PHẨM VÀO BỘ SƯU TẬP
-         ========================================================================= -->
-    <div id="modalThemSanPhamVaoBST"
-         data-modal
-         class="fixed inset-0 z-50 bg-black/60 hidden items-center justify-center p-4 overflow-y-auto">
-        
-        <div class="bg-white rounded-lg max-w-3xl w-full my-8 overflow-hidden border border-neutral-200 flex flex-col max-h-[90vh]">
-            
-            <!-- Modal Header -->
-            <div class="px-6 py-4.5 border-b border-slate-100 flex items-center justify-between bg-neutral-50">
-                <div class="flex items-center gap-3">
-                    <div>
-                        <h3 class="text-base font-semibold text-neutral-900">
-                            Thêm sản phẩm vào Bộ sưu tập
-                        </h3>
-                        <p class="text-xs text-slate-500" th:text="'Gán sản phẩm cho: ' + ${boSuuTap.tenBoSuuTap}">Gán sản phẩm</p>
-                    </div>
-                </div>
-                <button type="button"
-                        onclick="dongModal('modalThemSanPhamVaoBST')"
-                        class="text-slate-400 hover:text-slate-900 p-2 rounded hover:bg-slate-100 transition focus:outline-none">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-
-            <!-- Form Thêm sản phẩm -->
-            <form action="/admin/bo-suu-tap/them-san-pham" method="post" class="flex flex-col flex-1 overflow-hidden">
-                <input type="hidden" name="boSuuTapId" th:value="${boSuuTap.id}">
-
-                <!-- Thanh tìm kiếm & lọc nhanh trong Modal -->
-                <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row items-center gap-3">
-                    <div class="relative flex-1 w-full">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
-                        <input type="text" id="modalTimKiemSpInput" onkeyup="locDanhSachModalSp()"
-                               placeholder="Tìm theo mã hoặc tên sản phẩm..."
-                               class="w-full pl-8 pr-3 h-9 rounded border border-slate-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-100 text-slate-800 transition">
-                    </div>
-
-                    <div class="w-full sm:w-56">
-                        <select id="modalLocDanhMucSelect" onchange="locDanhSachModalSp()"
-                                class="w-full px-3 h-9 rounded border border-slate-300 bg-white text-sm outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-100 text-slate-800 transition">
-                            <option value="">Tất cả danh mục</option>
-                            <option th:each="dm : ${danhSachDanhMuc}" th:value="${dm.id}" th:text="${dm.tenDanhMuc}"></option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Danh sách sản phẩm dạng bảng cuộn được -->
-                <div class="flex-1 overflow-y-auto p-4">
-                    <table class="w-full text-left text-xs border-collapse">
-                        <thead>
-                            <tr class="border-b border-slate-200 bg-neutral-100 text-slate-600 font-bold text-xs">
-                                <th class="py-3 px-3 w-10 text-center">
-                                    <input type="checkbox" id="checkAllModalSp" onchange="toggleSelectAllModal(this)"
-                                           class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer">
-                                </th>
-                                <th class="py-3 px-3">Sản phẩm</th>
-                                <th class="py-3 px-3">Danh mục</th>
-                                <th class="py-3 px-3">BST hiện tại</th>
-                                <th class="py-3 px-3 text-right">Giá cơ bản</th>
-                            </tr>
-                        </thead>
-                        <tbody id="modalSpTbody" class="divide-y divide-slate-100 text-slate-700">
-                            <tr th:each="sp : ${danhSachSanPhamKhaDung}"
-                                class="modal-sp-row hover:bg-blue-50/40 transition cursor-pointer"
-                                th:data-ten="${#strings.toLowerCase(sp.tenSanPham)}"
-                                th:data-ma="${#strings.toLowerCase(sp.maSanPham)}"
-                                th:data-danhmuc="${sp.maDanhMucId}"
-                                onclick="toggleDongSpCheckbox(event, this)">
-                                
-                                <td class="py-3 px-3 text-center">
-                                    <input type="checkbox" name="sanPhamIds" th:value="${sp.id}"
-                                           class="modal-sp-checkbox rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                           onchange="capNhatSoLuongChonModal()">
-                                </td>
-
-                                <td class="py-3 px-3">
-                                    <div class="flex items-center gap-3">
-                                        <div class="w-9 h-9 rounded bg-slate-100 overflow-hidden border border-slate-200 flex-shrink-0">
-                                            <img th:src="${sp.anhDaiDienUrl}" th:alt="${sp.tenSanPham}" class="w-full h-full object-cover">
-                                        </div>
-                                        <div class="min-w-0 max-w-xs">
-                                            <div class="text-xs font-mono text-slate-400 font-semibold" th:text="${sp.maSanPham}">SP-001</div>
-                                            <div class="font-bold text-slate-900 truncate" th:text="${sp.tenSanPham}">Áo Polo</div>
-                                        </div>
-                                    </div>
-                                </td>
-
-                                <td class="py-3 px-3 whitespace-nowrap">
-                                    <span class="text-slate-600 text-xs" th:text="${sp.tenDanhMuc}">Danh mục</span>
-                                </td>
-
-                                <td class="py-3 px-3 whitespace-nowrap">
-                                    <span th:if="${sp.tenBoSuuTap != null}"
-                                          class="text-amber-700 bg-amber-50 border border-amber-200 px-2 py-1 rounded text-xs font-semibold"
-                                          th:text="${sp.tenBoSuuTap}">
-                                        BST Cũ
-                                    </span>
-                                    <span th:unless="${sp.tenBoSuuTap != null}" class="text-slate-400 text-xs italic">
-                                        Chưa gán BST
-                                    </span>
-                                </td>
-
-                                <td class="py-3 px-3 text-right font-mono font-bold text-slate-900 whitespace-nowrap"
-                                    th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">
-                                    299.000 ₫
-                                </td>
-
-                            </tr>
-
-                            <tr th:if="${#lists.isEmpty(danhSachSanPhamKhaDung)}">
-                                <td colspan="5" class="py-8 text-center text-slate-400">
-                                    Không có sản phẩm nào khả dụng để thêm.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <!-- Modal Footer -->
-                <div class="px-6 py-4 border-t border-slate-100 bg-slate-50 flex items-center justify-between gap-3">
-                    <div class="text-xs font-bold text-slate-700">
-                        Đã chọn: <span id="soSpDaChonText" class="text-blue-600 font-semibold text-sm">0</span> sản phẩm
-                    </div>
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="dongModal('modalThemSanPhamVaoBST')"
-                                class="inline-flex items-center justify-center gap-2 font-semibold rounded transition cursor-pointer h-9 px-4 text-sm border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700">
-                            Hủy bỏ
-                        </button>
-                        <button type="submit" id="btnSubmitThemSp" disabled
-                                class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm px-4 h-9 rounded flex items-center gap-2 opacity-50 cursor-not-allowed transition">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Xác nhận thêm vào BST</span>
-                        </button>
-                    </div>
-                </div>
-
-            </form>
-
-        </div>
-
+    <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="hidden"></div>
+    <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"
+         class="bg-red-50 border border-red-200 text-red-700 text-sm px-4 py-3 rounded-lg flex items-center gap-2">
+        <i class="fa-solid fa-triangle-exclamation"></i><span th:text="${thongBaoLoi}">Có lỗi xảy ra</span>
     </div>
 
-    <!-- JAVASCRIPT HỖ TRỢ XEM TRƯỚC BANNER, AUTO SLUG & LỌC MODAL SP -->
-    <script>
-        function xemTruocAnhCapNhat(input) {
-            if (input.files && input.files[0]) {
-                const reader = new FileReader();
-                reader.onload = function(e) {
-                    let img = document.getElementById('anhBannerHienTai');
-                    if (img) {
-                        img.src = e.target.result;
-                    }
-                };
-                reader.readAsDataURL(input.files[0]);
-            }
-        }
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+        <div class="flex items-center gap-3 min-w-0">
+            <a href="/admin/bo-suu-tap/hien-thi" class="sp-nut-icon" aria-label="Quay lại danh sách bộ sưu tập"><i class="fa-solid fa-arrow-left"></i></a>
+            <h1 class="text-2xl font-semibold text-neutral-900 truncate" th:text="${boSuuTap.tenBoSuuTap}">Bộ sưu tập</h1>
+            <span class="ql-nhan" th:classappend="${boSuuTap.kichHoat == true} ? 'xanh'" th:text="${boSuuTap.kichHoat == true} ? 'Đang hiển thị' : 'Đã ẩn'">Đang hiển thị</span>
+        </div>
+        <div class="flex items-center gap-2">
+            <a th:href="@{/bo-suu-tap/{slug}(slug=${boSuuTap.duongDanSlug})}" target="_blank" rel="noopener" class="sp-nut"><i class="fa-solid fa-arrow-up-right-from-square text-neutral-500"></i>Xem trên website</a>
+            <button type="submit" form="formBst" class="h-9 px-4 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-sm inline-flex items-center gap-2 transition">
+                <i class="fa-solid fa-check"></i>Lưu thay đổi
+            </button>
+        </div>
+    </div>
 
-        function tuDongTaoSlugBoSuuTap(str) {
-            const slugInput = document.getElementById('duongDanSlugBstInput');
-            if (!slugInput || slugInput.dataset.daSuaThuCong === 'true') return;
-            slugInput.value = taoSlug(str);
-        }
+    <!-- Thông tin bộ sưu tập -->
+    <form id="formBst" th:object="${boSuuTap}" action="/admin/bo-suu-tap/update" method="post" enctype="multipart/form-data" novalidate
+          class="bg-white border border-neutral-200 rounded-lg p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <input type="hidden" th:field="*{id}">
+        <input type="hidden" th:field="*{hinhBannerUrl}">
 
-        function taiLaiSlugTheoTen() {
-            const ten = document.getElementById('tenBoSuuTapInput')?.value || '';
-            const slugInput = document.getElementById('duongDanSlugBstInput');
-            if (slugInput) {
-                slugInput.dataset.daSuaThuCong = 'false';
-                slugInput.value = taoSlug(ten);
-            }
-        }
+        <div class="lg:col-span-7 space-y-4">
+            <div>
+                <label for="tenBoSuuTapInput" class="sp-nhan">Tên bộ sưu tập <span class="text-red-600">*</span></label>
+                <input type="text" id="tenBoSuuTapInput" th:field="*{tenBoSuuTap}" class="sp-o w-full">
+                <p th:if="${#fields.hasErrors('tenBoSuuTap')}" th:errors="*{tenBoSuuTap}" class="sp-loi"></p>
+            </div>
+            <div>
+                <div class="flex items-center justify-between">
+                    <label for="duongDanSlugBstInput" class="sp-nhan">Đường dẫn <span class="text-red-600">*</span></label>
+                    <button type="button" id="nutTaoLaiSlug" class="text-xs font-medium text-[#C2410C] hover:text-[#9A3412] mb-1">Tạo lại từ tên</button>
+                </div>
+                <input type="text" id="duongDanSlugBstInput" th:field="*{duongDanSlug}" class="sp-o w-full sp-mono">
+                <p th:if="${#fields.hasErrors('duongDanSlug')}" th:errors="*{duongDanSlug}" class="sp-loi"></p>
+            </div>
+            <label class="flex items-center gap-2 text-sm cursor-pointer">
+                <input type="checkbox" th:field="*{kichHoat}" class="accent-[#C2410C] w-4 h-4">
+                <span>Hiển thị trên cửa hàng</span>
+            </label>
+        </div>
 
-        function taoSlug(str) {
-            return str.toLowerCase()
-                .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                .replace(/đ/g, 'd').replace(/Đ/g, 'd')
-                .replace(/[^a-z0-9\s-]/g, '')
-                .trim()
-                .replace(/\s+/g, '-')
-                .replace(/-+/g, '-');
-        }
+        <div class="lg:col-span-5 space-y-2">
+            <div class="sp-nhan">Ảnh banner</div>
+            <div class="w-full h-36 rounded-md border border-dashed border-neutral-300 bg-neutral-50 overflow-hidden flex items-center justify-center">
+                <img id="anhBannerHienTai" alt="Banner bộ sưu tập" class="w-full h-full object-cover"
+                     th:src="${boSuuTap.hinhBannerUrl != null and boSuuTap.hinhBannerUrl != ''} ? ${boSuuTap.hinhBannerUrl} : ''"
+                     th:classappend="${boSuuTap.hinhBannerUrl != null and boSuuTap.hinhBannerUrl != ''} ? '' : 'hidden'">
+                <div id="khungTrong" class="text-center text-neutral-400 text-sm" th:classappend="${boSuuTap.hinhBannerUrl != null and boSuuTap.hinhBannerUrl != ''} ? 'hidden' : ''">
+                    <i class="fa-regular fa-image text-2xl block mb-1"></i>Chưa có ảnh banner
+                </div>
+            </div>
+            <input type="file" id="fileBanner" name="fileBanner" accept="image/*" aria-label="Chọn ảnh banner mới"
+                   class="block w-full text-xs text-neutral-500 file:mr-3 file:h-8 file:px-3 file:rounded-md file:border file:border-neutral-300 file:bg-white file:text-xs file:font-medium file:text-neutral-700 hover:file:bg-neutral-50 cursor-pointer">
+        </div>
+    </form>
 
-        document.getElementById('duongDanSlugBstInput')?.addEventListener('input', function() {
-            this.dataset.daSuaThuCong = 'true';
+    <!-- Sản phẩm trong bộ sưu tập -->
+    <section id="sanPhamSection" class="space-y-3">
+        <div class="flex items-center justify-between gap-3 flex-wrap">
+            <h2 class="text-base font-semibold text-neutral-900 flex items-center gap-2">
+                Sản phẩm trong bộ sưu tập <span class="ql-nhan tabular-nums" th:text="${#lists.size(danhSachSanPhamTrongBST)}">0</span>
+            </h2>
+            <button type="button" onclick="moModal('modalThemSanPhamVaoBST')" class="sp-nut"><i class="fa-solid fa-plus"></i>Thêm sản phẩm</button>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden">
+            <div class="overflow-x-auto ops-table-wrap">
+                <table class="sp-bang">
+                    <thead>
+                    <tr>
+                        <th>Sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th class="text-right">Giá cơ bản</th>
+                        <th class="text-right">Tồn kho</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="w-px"></th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr class="sp-dong" th:each="sp : ${danhSachSanPhamTrongBST}" th:classappend="${sp.kichHoat != true} ? 'ngung'">
+                        <td class="min-w-[240px]">
+                            <div class="flex items-center gap-3">
+                                <div class="w-11 h-11 rounded-md bg-neutral-100 overflow-hidden border border-neutral-200 flex-shrink-0">
+                                    <img th:src="${sp.anhDaiDienUrl}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.visibility='hidden'">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="sp-ten font-medium text-neutral-900 truncate max-w-xs" th:text="${sp.tenSanPham}">Tên sản phẩm</div>
+                                    <div class="sp-mono text-xs text-neutral-500" th:text="${sp.maSanPham}">SP-001</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap text-neutral-600" th:text="${sp.tenDanhMuc != null ? sp.tenDanhMuc : 'Chưa phân loại'}">Danh mục</td>
+                        <td class="text-right whitespace-nowrap tabular-nums" th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">299.000 ₫</td>
+                        <td class="text-right whitespace-nowrap tabular-nums" th:classappend="${sp.tongTonKho > 0} ? '' : 'text-red-600'" th:text="${sp.tongTonKho > 0} ? ${sp.tongTonKho} : 'Hết hàng'">45</td>
+                        <td class="text-center whitespace-nowrap"><span class="ql-nhan" th:classappend="${sp.kichHoat == true} ? 'xanh'" th:text="${sp.kichHoat == true} ? 'Đang bán' : 'Ngừng bán'">Đang bán</span></td>
+                        <td class="whitespace-nowrap text-right">
+                            <details class="relative inline-block">
+                                <summary class="sp-nut-icon" aria-label="Thao tác khác"><i class="fa-solid fa-ellipsis"></i></summary>
+                                <div class="sp-menu absolute right-0 mt-1 z-30">
+                                    <a th:href="@{/admin/san-pham/view(id=${sp.id})}" target="_blank" rel="noopener"><i class="fa-solid fa-pen"></i>Sửa sản phẩm</a>
+                                    <a th:href="@{/admin/bo-suu-tap/xoa-san-pham(boSuuTapId=${boSuuTap.id}, sanPhamId=${sp.id})}"
+                                       onclick="return confirm('Gỡ sản phẩm này khỏi bộ sưu tập?');" class="!text-red-700"><i class="fa-solid fa-xmark"></i>Gỡ khỏi bộ sưu tập</a>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(danhSachSanPhamTrongBST)}">
+                        <td colspan="6" class="py-16 text-center text-neutral-500">Chưa có sản phẩm nào trong bộ sưu tập</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+  </div>
+</main>
+
+<!-- Thêm sản phẩm vào bộ sưu tập -->
+<div id="modalThemSanPhamVaoBST" class="fixed inset-0 z-50 bg-neutral-900/60 hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeModalSp">
+    <div class="ql-modal-hop max-w-3xl">
+        <div class="ql-modal-dau">
+            <h2 id="tieuDeModalSp" class="text-base font-semibold text-neutral-900">Thêm sản phẩm vào bộ sưu tập</h2>
+            <button type="button" onclick="dongModal('modalThemSanPhamVaoBST')" class="sp-nut-icon" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form action="/admin/bo-suu-tap/them-san-pham" method="post">
+            <input type="hidden" name="boSuuTapId" th:value="${boSuuTap.id}">
+            <div class="px-5 py-3 border-b border-neutral-200 flex flex-col sm:flex-row items-center gap-2">
+                <div class="relative flex-1 w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+                    <input type="search" id="modalTimKiemSp" placeholder="Tìm theo mã hoặc tên sản phẩm" class="sp-o w-full pl-8" aria-label="Tìm sản phẩm">
+                </div>
+                <select id="modalLocDanhMuc" class="sp-o w-full sm:w-56" aria-label="Danh mục">
+                    <option value="">Mọi danh mục</option>
+                    <option th:each="dm : ${danhSachDanhMuc}" th:value="${dm.id}" th:text="${dm.tenDanhMuc}"></option>
+                </select>
+            </div>
+            <div class="max-h-[50vh] overflow-y-auto">
+                <table class="sp-bang">
+                    <thead>
+                    <tr>
+                        <th class="w-10 text-center"><input type="checkbox" id="chonTatCaSp" class="rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer" aria-label="Chọn tất cả sản phẩm đang hiện"></th>
+                        <th>Sản phẩm</th>
+                        <th>Danh mục</th>
+                        <th>Bộ sưu tập hiện tại</th>
+                        <th class="text-right">Giá cơ bản</th>
+                    </tr>
+                    </thead>
+                    <tbody id="modalSpTbody">
+                    <tr class="sp-dong modal-sp-row cursor-pointer" th:each="sp : ${danhSachSanPhamKhaDung}"
+                        th:data-ten="${#strings.toLowerCase(sp.tenSanPham)}" th:data-ma="${#strings.toLowerCase(sp.maSanPham)}" th:data-danhmuc="${sp.maDanhMucId}">
+                        <td class="text-center"><input type="checkbox" name="sanPhamIds" th:value="${sp.id}" class="o-chon-sp rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer" th:aria-label="'Chọn ' + ${sp.tenSanPham}"></td>
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <div class="w-9 h-9 rounded-md bg-neutral-100 overflow-hidden border border-neutral-200 flex-shrink-0">
+                                    <img th:src="${sp.anhDaiDienUrl}" alt="" loading="lazy" decoding="async" class="w-full h-full object-cover" onerror="this.style.visibility='hidden'">
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-medium text-neutral-900 truncate max-w-xs" th:text="${sp.tenSanPham}">Tên sản phẩm</div>
+                                    <div class="sp-mono text-xs text-neutral-500" th:text="${sp.maSanPham}">SP-001</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="whitespace-nowrap text-neutral-600" th:text="${sp.tenDanhMuc}">Danh mục</td>
+                        <td class="whitespace-nowrap">
+                            <span th:if="${sp.tenBoSuuTap != null}" class="ql-nhan cam" th:text="${sp.tenBoSuuTap}">BST cũ</span>
+                            <span th:unless="${sp.tenBoSuuTap != null}" class="text-neutral-400 text-xs">Chưa thuộc bộ sưu tập nào</span>
+                        </td>
+                        <td class="text-right whitespace-nowrap tabular-nums" th:text="${#numbers.formatDecimal(sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">299.000 ₫</td>
+                    </tr>
+                    <tr th:if="${#lists.isEmpty(danhSachSanPhamKhaDung)}">
+                        <td colspan="5" class="py-10 text-center text-neutral-500">Không còn sản phẩm nào để thêm</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+            <div class="ql-modal-chan !justify-between items-center">
+                <span class="text-sm text-neutral-600">Đã chọn <strong id="soSpDaChon" class="tabular-nums text-neutral-900">0</strong> sản phẩm</span>
+                <button type="submit" id="nutThemSp" disabled class="h-9 px-4 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-sm inline-flex items-center gap-2 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fa-solid fa-plus"></i>Thêm vào bộ sưu tập
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const taoSlug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd')
+        .replace(/[^a-z0-9\s-]/g, '').trim().replace(/\s+/g, '-').replace(/-+/g, '-');
+
+    // Tên -> đường dẫn (chỉ tự điền khi chưa sửa tay)
+    const ten = $('tenBoSuuTapInput'), slug = $('duongDanSlugBstInput');
+    let slugTuTay = true;
+    slug.addEventListener('input', () => { slugTuTay = true; });
+    ten.addEventListener('input', () => { if (!slugTuTay) slug.value = taoSlug(ten.value); });
+    $('nutTaoLaiSlug').addEventListener('click', () => { slugTuTay = false; slug.value = taoSlug(ten.value); });
+
+    // Xem trước banner mới chọn
+    $('fileBanner').addEventListener('change', e => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const r = new FileReader();
+        r.onload = ev => { const img = $('anhBannerHienTai'); img.src = ev.target.result; img.classList.remove('hidden'); $('khungTrong').classList.add('hidden'); };
+        r.readAsDataURL(f);
+    });
+
+    // Cửa sổ chọn sản phẩm: lọc tại chỗ, chọn nhiều
+    const dong = () => Array.from(document.querySelectorAll('.modal-sp-row'));
+    function loc() {
+        const tk = $('modalTimKiemSp').value.trim().toLowerCase(), dm = $('modalLocDanhMuc').value;
+        dong().forEach(r => {
+            const khop = (!tk || (r.dataset.ten || '').includes(tk) || (r.dataset.ma || '').includes(tk)) && (!dm || r.dataset.danhmuc === dm);
+            r.classList.toggle('hidden', !khop);
         });
-
-        // Xử lý Modal chọn Sản phẩm vào BST
-        function toggleSelectAllModal(master) {
-            const visibleCheckboxes = document.querySelectorAll('.modal-sp-row:not(.hidden) .modal-sp-checkbox');
-            visibleCheckboxes.forEach(cb => cb.checked = master.checked);
-            capNhatSoLuongChonModal();
-        }
-
-        function toggleDongSpCheckbox(event, row) {
-            if (event.target.tagName === 'INPUT' || event.target.tagName === 'LABEL') {
-                return;
-            }
-            const cb = row.querySelector('.modal-sp-checkbox');
-            if (cb) {
-                cb.checked = !cb.checked;
-                capNhatSoLuongChonModal();
-            }
-        }
-
-        function capNhatSoLuongChonModal() {
-            const count = document.querySelectorAll('.modal-sp-checkbox:checked').length;
-            const text = document.getElementById('soSpDaChonText');
-            const btn = document.getElementById('btnSubmitThemSp');
-            if (text) text.innerText = count;
-            if (btn) {
-                if (count > 0) {
-                    btn.disabled = false;
-                    btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                } else {
-                    btn.disabled = true;
-                    btn.classList.add('opacity-50', 'cursor-not-allowed');
-                }
-            }
-        }
-
-        function locDanhSachModalSp() {
-            const tk = (document.getElementById('modalTimKiemSpInput')?.value || '').trim().toLowerCase();
-            const dmId = document.getElementById('modalLocDanhMucSelect')?.value || '';
-            const rows = document.querySelectorAll('.modal-sp-row');
-
-            rows.forEach(row => {
-                const ten = row.getAttribute('data-ten') || '';
-                const ma = row.getAttribute('data-ma') || '';
-                const danhmuc = row.getAttribute('data-danhmuc') || '';
-
-                const matchText = !tk || ten.includes(tk) || ma.includes(tk);
-                const matchDm = !dmId || danhmuc === dmId;
-
-                if (matchText && matchDm) {
-                    row.classList.remove('hidden');
-                } else {
-                    row.classList.add('hidden');
-                }
-            });
-        }
-    </script>
-
+    }
+    function capNhat() {
+        const n = document.querySelectorAll('.o-chon-sp:checked').length;
+        $('soSpDaChon').textContent = n;
+        $('nutThemSp').disabled = n === 0;
+    }
+    $('modalTimKiemSp').addEventListener('input', loc);
+    $('modalLocDanhMuc').addEventListener('change', loc);
+    $('chonTatCaSp').addEventListener('change', e => {
+        document.querySelectorAll('.modal-sp-row:not(.hidden) .o-chon-sp').forEach(o => { o.checked = e.target.checked; });
+        capNhat();
+    });
+    $('modalSpTbody').addEventListener('click', e => {
+        const hang = e.target.closest('.modal-sp-row');
+        if (!hang) return;
+        if (e.target.tagName !== 'INPUT') { const o = hang.querySelector('.o-chon-sp'); o.checked = !o.checked; }
+        capNhat();
+    });
+})();
+</script>
 </body>
 </html>

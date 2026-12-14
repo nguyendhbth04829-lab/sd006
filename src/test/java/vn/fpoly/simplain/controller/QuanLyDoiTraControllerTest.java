@@ -143,7 +143,7 @@ class QuanLyDoiTraControllerTest {
                 .maKichThuocId(btCu.getMaKichThuocId() != null ? btCu.getMaKichThuocId() : 1L)
                 .maSku("SKU-NEW-EXCHANGE-" + timestamp)
                 .soLuong(50) // Có 50 cái tồn kho
-                .giaBan(new BigDecimal("250000"))
+                .giaBan(btCu.getGiaBan() != null ? btCu.getGiaBan() : new BigDecimal("250000"))
                 .giaGoc(new BigDecimal("300000"))
                 .kichHoat(true)
                 .build());
@@ -383,6 +383,7 @@ class QuanLyDoiTraControllerTest {
                         .param("trangThaiMoi", "HOAN_THANH")
                         .param("chuyenSangHoanTien", "true")
                         .param("maGiaoDichNganHang", "FT_CONVERT_EX_01")
+                        .param("hinhAnhBill", "/uploads/bills/test-convert.jpg")
                         .param("ghiChuAdmin", "Size khách cần đổi vừa hết hàng, chuyển khoản hoàn tiền."))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
@@ -417,6 +418,7 @@ class QuanLyDoiTraControllerTest {
                         .param("trangThaiMoi", "HOAN_THANH")
                         .param("chuyenSangHoanTien", "true")
                         .param("maGiaoDichNganHang", "FT_CONVERT_FAIL_02")
+                        .param("hinhAnhBill", "/uploads/bills/test-convert.jpg")
                         .param("ghiChuAdmin", "Shipper giao hàng đổi thất bại, hoàn kho SKU mới và hoàn tiền khách."))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
@@ -440,6 +442,7 @@ class QuanLyDoiTraControllerTest {
         mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyHoanTien.getId())
                         .param("trangThaiMoi", "HOAN_THANH")
                         .param("maGiaoDichNganHang", "FT261027998877")
+                        .param("hinhAnhBill", "/uploads/bills/test-tc10.jpg")
                         .param("ghiChuAdmin", "Đã chuyển khoản hoàn 250.000đ cho khách hàng thành công."))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyHoanTien.getId()))
@@ -598,5 +601,118 @@ class QuanLyDoiTraControllerTest {
         YeuCauDoiTra updated = yeuCauDoiTraRepository.findById(rmaChoXuLyHoanTien.getId()).orElseThrow();
         assertEquals("HOAN_THANH", updated.getTrangThai());
         assertEquals(linkBill, updated.getHinhAnhBill());
+    }
+
+    @Autowired
+    private LichSuDoiTraRepository lichSuDoiTraRepositoryForAdminTest;
+
+    @Test
+    @DisplayName("TC20: Chi tiết Admin tự động sinh mã VietQR hoàn tiền chính xác cho ngân hàng Vietcombank")
+    void testChiTietAdminHienThiVietQrHoanTienTuDong() throws Exception {
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyHoanTien.getId()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("rmaDetail", allOf(
+                        hasProperty("maBinNganHang", is("970436")),
+                        hasProperty("soTaiKhoan", is("123456789")),
+                        hasProperty("vietQrHoanTienUrl", containsString("https://img.vietqr.io/image/970436-123456789-compact2.png")),
+                        hasProperty("noiDungChuyenKhoanHoan", startsWith("HOAN TIEN "))
+                )));
+    }
+
+    @Test
+    @DisplayName("TC21: Admin kiểm định QC từng sản phẩm (PHE_PHAM_HONG), ghi Audit Timeline & render trang chi tiết không lỗi")
+    void testKiemDinhTheoTungItem_VaRenderTimelineAdmin() throws Exception {
+        ChiTietSanPhamDoiTra ctRma = chiTietSanPhamDoiTraRepository
+                .findByMaYeuCauDoiTraId(rmaChoXuLyDoiHang.getId()).get(0);
+        int tonCuTruoc = bienTheSanPhamRepository.findById(btCu.getId()).orElseThrow().getSoLuong();
+        int tonMoiTruoc = bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong();
+
+        // Bước 1 -> 2: DA_TIEP_NHAN (đặt hanGuiHang tự động)
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DA_TIEP_NHAN")
+                        .param("ghiChuAdmin", "Chấp nhận đổi size"))
+                .andExpect(status().is3xxRedirection());
+
+        // Bước 2 -> 3: DANG_XU_LY
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DANG_XU_LY")
+                        .param("ghiChuAdmin", "Kho đã nhận kiện hàng trả về"))
+                .andExpect(status().is3xxRedirection());
+
+        // Bước 3 -> 4: DANG_GIAO_MOI với QC PHE_PHAM_HONG theo item
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DANG_GIAO_MOI")
+                        .param("ghiChuAdmin", "Đã kiểm định phế phẩm, xuất giao SKU mới cho khách")
+                        .param("ketQuaKiemDinh", "PHE_PHAM_HONG")
+                        .param("nhapLaiKho", "false")
+                        .param("ketQuaKiemDinhTheoMon[" + ctRma.getId() + "]", "PHE_PHAM_HONG")
+                        .param("ghiChuKiemDinhTheoMon[" + ctRma.getId() + "]", "Rách đường may lớn, tiêu hủy"))
+                .andExpect(status().is3xxRedirection());
+
+        // Bước 4 -> 5: HOAN_THANH (Giao hàng đổi thành công)
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "HOAN_THANH")
+                        .param("ghiChuAdmin", "Đã giao hàng đổi thành công cho khách"))
+                .andExpect(status().is3xxRedirection());
+
+        entityManager.flush();
+        entityManager.clear();
+
+        YeuCauDoiTra hoanTat = yeuCauDoiTraRepository.findById(rmaChoXuLyDoiHang.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", hoanTat.getTrangThai());
+        assertNotNull(hoanTat.getHanGuiHang());
+
+        ChiTietSanPhamDoiTra ctSauQc = chiTietSanPhamDoiTraRepository.findById(ctRma.getId()).orElseThrow();
+        assertEquals("PHE_PHAM_HONG", ctSauQc.getKetQuaKiemDinh());
+        assertEquals("Rách đường may lớn, tiêu hủy", ctSauQc.getGhiChuKiemDinh());
+
+        int tonCuSau = bienTheSanPhamRepository.findById(btCu.getId()).orElseThrow().getSoLuong();
+        int tonMoiSau = bienTheSanPhamRepository.findById(btMoi.getId()).orElseThrow().getSoLuong();
+        assertEquals(tonCuTruoc, tonCuSau, "Item QC PHE_PHAM_HONG không được cộng lại tồn kho");
+        assertEquals(tonMoiTruoc - 1, tonMoiSau, "SKU đổi mới phải trừ đúng 1 cái khỏi tồn kho");
+
+        List<LichSuDoiTra> timeline = lichSuDoiTraRepositoryForAdminTest
+                .findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rmaChoXuLyDoiHang.getId());
+        assertTrue(timeline.size() >= 3, "Audit Timeline phải lưu đủ cả 3 bước xét duyệt");
+
+        // Xác minh render trang chi tiết Admin kèm Audit Timeline không bị lỗi 500
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("admin/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Hoàn tất kiểm định &amp; đóng phiếu Đổi/Trả")));
+    }
+
+    @Test
+    @DisplayName("TC22: Chặn hoàn tất phiếu hoàn tiền nếu Admin chưa gửi ảnh biên lai chuyển tiền")
+    void testChanHoanTat_ThieuAnhBienLaiChuyenTien() throws Exception {
+        rmaChoXuLyHoanTien.setTrangThai("DANG_XU_LY");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyHoanTien);
+        entityManager.clear();
+
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyHoanTien.getId())
+                        .param("trangThaiMoi", "HOAN_THANH")
+                        .param("maGiaoDichNganHang", "FT261027998899")
+                        .param("ghiChuAdmin", "Đã chuyển khoản"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyHoanTien.getId()))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("ảnh biên lai chuyển tiền")));
+
+        YeuCauDoiTra rmaSau = yeuCauDoiTraRepository.findById(rmaChoXuLyHoanTien.getId()).orElseThrow();
+        assertEquals("DANG_XU_LY", rmaSau.getTrangThai());
+    }
+
+    @Test
+    @DisplayName("TC23: Chặn xác nhận hoàn tiền đơn hàng nếu thiếu ảnh biên lai chuyển tiền")
+    void testChanXacNhanHoanTienDonHang_ThieuAnhBienLai() throws Exception {
+        Long donHangId = rmaChoXuLyHoanTien.getMaDonHangId();
+
+        mockMvc.perform(post("/admin/don-hang/xac-nhan-hoan-tien/" + donHangId)
+                        .param("maGiaoDichHoanTien", "FT261027000111"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/don-hang/hien-thi"))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("ảnh biên lai chuyển tiền")));
+
+        DonHang dhSau = donHangRepository.findById(donHangId).orElseThrow();
+        assertNotEquals("DA_HOAN_TIEN", dhSau.getTrangThaiHoanTien());
     }
 }

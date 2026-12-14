@@ -9,6 +9,9 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * DTO biểu mẫu Xét duyệt Yêu cầu Đổi/Trả (RMA) dành cho CSKH & Quản trị kho (US25 - Form Validation).
  * - Tiêu chí 2: Đổi trạng thái (Approve / Reject / Hoàn thành).
@@ -22,7 +25,7 @@ import lombok.NoArgsConstructor;
 public class XetDuyetRmaRequest {
 
     @NotBlank(message = "Vui lòng chọn trạng thái cập nhật")
-    @Pattern(regexp = "^(DA_TIEP_NHAN|DANG_XU_LY|DANG_GIAO_MOI|HOAN_THANH|TU_CHOI)$", 
+    @Pattern(regexp = "^(DA_TIEP_NHAN|DANG_XU_LY|DANG_GIAO_MOI|HOAN_THANH|TU_CHOI)$",
              message = "Trạng thái không hợp lệ. Chỉ chấp nhận: DA_TIEP_NHAN, DANG_XU_LY, DANG_GIAO_MOI, HOAN_THANH, TU_CHOI")
     @Schema(description = "Trạng thái mới: DA_TIEP_NHAN, DANG_XU_LY, DANG_GIAO_MOI, HOAN_THANH, TU_CHOI", example = "DA_TIEP_NHAN")
     private String trangThaiMoi;
@@ -58,11 +61,24 @@ public class XetDuyetRmaRequest {
     @Schema(description = "Link URL ảnh biên lai chuyển khoản / hóa đơn xuất đổi (khi gửi lại ảnh bill cho khách qua link)")
     private String hinhAnhBill;
 
+    /** Ghi chú kiểm định riêng từng món, cùng khóa với {@link #ketQuaKiemDinhTheoMon}. */
     @Builder.Default
-    @Schema(description = "Chuyển phiếu đổi hàng sang hoàn tiền khi hết hàng đổi hoặc giao đổi thất bại")
+    @Schema(description = "Ghi chú kiểm định QC riêng cho từng dòng sản phẩm đổi/trả")
+    private Map<Long, String> ghiChuKiemDinhTheoMon = new HashMap<>();
+
+    @Size(max = 100)
+    @Schema(description = "Đơn vị vận chuyển chiều gửi hàng đổi mới cho khách")
+    private String donViVanChuyenGuiDi;
+
+    @Size(max = 100)
+    @Schema(description = "Mã vận đơn chiều gửi hàng đổi mới cho khách")
+    private String maVanDonGuiDi;
+
+    @Builder.Default
+    @Schema(description = "Chuyển phiếu đổi hàng sang hoàn tiền (khi hết hàng đổi ở kiểm định hoặc giao đổi thất bại)")
     private Boolean chuyenSangHoanTien = false;
 
-    @Size(max = 255, message = "Thông tin ngân hàng hoàn tiền không được vượt quá 255 ký tự")
-    @Schema(description = "Thông tin ngân hàng hoàn tiền bổ sung (dự phòng cho phiếu đổi cũ chưa có STK)")
+    @Size(max = 300)
+    @Schema(description = "Thông tin tài khoản ngân hàng dự phòng (nhập bổ sung nếu phiếu đổi cũ chưa có)")
     private String thongTinNganHang;
 }

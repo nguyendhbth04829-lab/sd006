@@ -3,1046 +3,749 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title th:text="${isEditMode ? 'Chỉnh sửa đợt Flash Sale #' + req.id : 'Thiết lập Khung Giờ Flash Sale Mới'} + ' | SIMPLAIN CMS'">Thiết lập Flash Sale | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
-    <!-- Font Awesome 6 -->
+    <title th:text="${isEditMode ? 'Sửa flash sale #' + req.id : 'Tạo flash sale'} + ' | SIMPLAIN CMS'">Tạo flash sale | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
     <style>
-        body { 
-            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            text-rendering: optimizeLegibility;
-        }
-        * {
-            -webkit-font-smoothing: subpixel-antialiased;
-            text-rendering: optimizeLegibility;
-        }
-        .input-error { border-color: #ef4444 !important; background-color: #fef2f2 !important; }
-        /* Cố định layout bảng và tắt triệt để transition/animation gây giật font */
-        table {
-            table-layout: fixed !important;
-        }
-        table tr, table td, table th, table button, table input, table select {
-            transition: none !important;
-            animation: none !important;
-            transform: none !important;
-        }
+        #formFlashSale input[type=number]::-webkit-outer-spin-button,
+        #formFlashSale input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        #formFlashSale input[type=number] { -moz-appearance: textfield; appearance: textfield; }
     </style>
 </head>
-<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('flash-sale')}"></div>
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('flash-sale')}"></div>
 
-    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+<main class="lg:pl-64 flex-grow min-w-0 w-full">
+  <div class="p-4 sm:p-6 space-y-4">
 
-        <!-- Thông báo Lỗi Chung -->
-        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded flex items-center justify-between">
-            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                
-                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-red-600 hover:text-red-700 cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-
-        <!-- 1. PAGE HEADER -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                    <h1 class="text-2xl font-semibold text-neutral-900"
-                        th:text="${isEditMode ? 'Chỉnh Sửa Khung Giờ Flash Sale' : 'Thiết Lập Khung Giờ Flash Sale Mới'}">
-                        Thiết Lập Khung Giờ Flash Sale
-                    </h1>
-                    <p class="text-sm text-neutral-500 mt-1">
-                        Thiết lập khung giờ bắt đầu, kết thúc và gán giá ưu đãi, số lượng mở bán cho từng biến thể SKU.
-                    </p>
-                </div>
-
-            <div class="flex items-center gap-2">
-                <a href="/admin/flash-sale/hien-thi"
-                   class="h-9 px-4 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition">
-                    Quay lại
-                </a>
-                <button type="submit" form="formFlashSale"
-                        class="h-9 px-4 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition cursor-pointer">
-                    
-                    <span th:text="${isEditMode ? 'Lưu Thay Đổi' : 'Kích Hoạt Flash Sale'}">Lưu đợt Flash Sale</span>
-                </button>
-            </div>
-        </div>
-
-        <!-- FORM CHÍNH -->
-        <form id="formFlashSale"
-              th:action="${isEditMode} ? @{'/admin/flash-sale/chinh-sua/' + ${req.id}} : @{/admin/flash-sale/tao-moi}"
-              th:object="${req}"
-              method="post"
-              novalidate
-              class="space-y-6">
-
-            <input type="hidden" th:if="${isEditMode}" th:field="*{id}">
-
-            <!-- PHẦN 1: THIẾT LẬP KHUNG GIỜ FLASH SALE (US29 - TIÊU CHÍ 1) -->
-            <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
-                <div class="flex items-center justify-between border-b border-neutral-200 pb-4">
-                    <div>
-                            <h2 class="text-base font-semibold text-neutral-900">Khung giờ flash sale</h2>
-                            <p class="text-xs text-neutral-500">Thiết lập thời gian bắt đầu và kết thúc khung giờ áp dụng giá ưu đãi</p>
-                        </div>
-
-                    <!-- Toggle Kích Hoạt -->
-                    <div class="flex items-center gap-3">
-                        <label for="kichHoatSwitch" class="text-xs font-semibold text-slate-700 cursor-pointer select-none">Kích hoạt ngay</label>
-                        <label class="relative inline-flex items-center cursor-pointer">
-                            <input type="checkbox" th:field="*{kichHoat}" id="kichHoatSwitch" class="sr-only peer">
-                            <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
-                        </label>
-                    </div>
-                </div>
-
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                    <!-- Tiêu đề đợt Flash Sale -->
-                    <div class="space-y-1 md:col-span-2">
-                        <label class="text-xs font-semibold text-neutral-500 flex items-center gap-1 mb-1">
-                            <span>Tiêu đề chương trình</span>
-                            <span class="text-red-600 font-semibold">*</span>
-                        </label>
-                        <input type="text" th:field="*{tieuDe}"
-                               placeholder="Ví dụ: Deal Sốc Giữa Trưa 12h - 14h, Flash Sale Cuối Tuần..."
-                               th:classappend="${#fields.hasErrors('tieuDe')} ? 'input-error' : ''"
-                               class="w-full h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                        <p th:if="${#fields.hasErrors('tieuDe')}" th:errors="*{tieuDe}" class="text-xs text-red-600 font-semibold"></p>
-                    </div>
-
-                    <!-- Thời gian bắt đầu -->
-                    <div class="space-y-1">
-                        <label class="text-xs font-semibold text-neutral-500 flex items-center gap-1 mb-1">
-                            <span>Thời gian bắt đầu</span>
-                            <span class="text-red-600 font-semibold">*</span>
-                        </label>
-                        <input type="datetime-local" th:field="*{thoiGianBatDau}" id="inputThoiGianBatDau"
-                               th:classappend="${#fields.hasErrors('thoiGianBatDau')} ? 'input-error' : ''"
-                               class="w-full font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                        <p th:if="${#fields.hasErrors('thoiGianBatDau')}" th:errors="*{thoiGianBatDau}" class="text-xs text-red-600 font-semibold"></p>
-                    </div>
-
-                    <!-- Thời gian kết thúc -->
-                    <div class="space-y-1">
-                        <label class="text-xs font-semibold text-neutral-500 flex items-center gap-1 mb-1">
-                            <span>Thời gian kết thúc</span>
-                            <span class="text-red-600 font-semibold">*</span>
-                        </label>
-                        <input type="datetime-local" th:field="*{thoiGianKetThuc}" id="inputThoiGianKetThuc"
-                               th:classappend="${#fields.hasErrors('thoiGianKetThuc')} ? 'input-error' : ''"
-                               class="w-full font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                        <p th:if="${#fields.hasErrors('thoiGianKetThuc')}" th:errors="*{thoiGianKetThuc}" class="text-xs text-red-600 font-semibold"></p>
-                    </div>
-
-                    <!-- Tóm tắt thời lượng -->
-                    <div class="space-y-2 flex flex-col justify-end">
-                        <div id="boxThoiLuong" class="p-3 rounded bg-neutral-50 border border-neutral-200 text-neutral-700 text-xs flex items-center gap-2">
-                            
-                            <span>Khung giờ diễn ra chuẩn theo mốc thời gian</span>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PHẦN 2: GÁN GIÁ SỐC & GIỚI HẠN SỐ LƯỢNG BIẾN THỂ (US29 - TIÊU CHÍ 2) -->
-            <div class="bg-white rounded border border-neutral-200 p-6 space-y-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 pb-4">
-                    <div>
-                            <h2 class="text-base font-semibold text-neutral-900">Giá ưu đãi và số lượng theo SKU</h2>
-                            <p class="text-xs text-neutral-500">Chọn các SKU tham gia đợt sale, đặt giá ưu đãi và giới hạn số lượng mở bán (&le; tồn kho)</p>
-                        </div>
-
-                    <!-- Nút Mở Modal Thêm Biến Thể -->
-                    <div class="flex items-center gap-2">
-                        <button type="button" onclick="moModalChonBienThe()"
-                                class="h-9 px-4 border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 rounded text-sm font-semibold transition flex items-center cursor-pointer">
-                            
-                            <span>Chọn biến thể tham gia</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Cảnh báo lỗi nếu chưa chọn biến thể -->
-                <div th:if="${#fields.hasErrors('danhSachChiTiet')}"
-                     class="p-4 rounded bg-red-50 text-red-700 text-xs font-semibold flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation text-base"></i>
-                    <span th:errors="*{danhSachChiTiet}">Vui lòng chọn ít nhất 1 biến thể SKU</span>
-                </div>
-
-                <!-- Bảng Danh Sách Biến Thể Đã Gán Vào Flash Sale -->
-                <div class="border border-neutral-200 rounded overflow-hidden">
-                    <table class="w-full text-left border-collapse text-xs table-fixed">
-                        <thead class="bg-neutral-50 border-b border-neutral-200 text-neutral-500 font-semibold text-xs">
-                            <tr>
-                                <th class="py-3 px-3 w-14 text-center">Ảnh</th>
-                                <th class="py-3 px-3 w-auto min-w-[200px]">Mã SKU và tên sản phẩm</th>
-                                <th class="py-3 px-3 w-36 text-center whitespace-nowrap">Phân loại</th>
-                                <th class="py-3 px-3 w-28 text-right whitespace-nowrap">Giá gốc</th>
-                                <th class="py-3 px-3 w-20 text-center whitespace-nowrap">Tồn kho</th>
-                                <th class="py-3 px-3 text-center w-44 whitespace-nowrap">
-                                    <span>Giá flash sale (đ)</span>
-                                    <span class="text-red-600">*</span>
-                                </th>
-                                <th class="py-3 px-3 text-center w-28 whitespace-nowrap">
-                                    <span>Số lượng mở bán</span>
-                                    <span class="text-red-600">*</span>
-                                </th>
-                                <th class="py-3 px-3 text-center w-12">Xóa</th>
-                            </tr>
-                        </thead>
-                        <tbody id="bangBienTheBody" class="divide-y divide-neutral-200 font-medium text-slate-700">
-                            <!-- Dữ liệu render từ Thymeleaf nếu có sẵn (chế độ edit hoặc reload validation) -->
-                            <tr th:each="item, stat : *{danhSachChiTiet}" th:id="'row-sku-' + ${item.maBienTheId}" class="hover:bg-neutral-50">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maBienTheId}" class="input-ma-bien-the">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maSku}" class="input-ma-sku">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenSanPham}" class="input-ten-san-pham">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenMauSac}">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maMauHex}">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenKichThuoc}">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].giaBanGoc}" class="input-gia-ban-goc">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tonKhoHienTai}" class="input-ton-kho">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].anhDaiDienUrl}">
-                                <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].soLuongDaBan}">
-
-                                <!-- Ảnh đại diện -->
-                                <td class="py-3 px-3 text-center">
-                                    <img th:src="${item.anhDaiDienUrl != null ? item.anhDaiDienUrl : '/images/tam/san-pham.jpg'}"
-                                         class="w-10 h-10 object-cover rounded border border-neutral-200 mx-auto"
-                                         onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
-                                </td>
-
-                                <!-- Mã SKU & Tên sản phẩm -->
-                                <td class="py-3 px-3">
-                                    <div class="font-semibold text-slate-900 truncate" th:text="${item.tenSanPham}">Áo Thun Nam</div>
-                                    <div class="font-mono text-xs text-neutral-500 font-semibold" th:text="${item.maSku}">SP-POLO-DEN-L</div>
-                                </td>
-
-                                <!-- Phân loại Màu / Size: Badge gọn gàng, chuyên nghiệp -->
-                                <td class="py-3 px-3 text-center">
-                                    <div class="inline-flex items-center justify-center gap-2 flex-wrap">
-                                        <span class="inline-flex items-center gap-2 px-2 py-1 rounded bg-neutral-100 text-neutral-800 text-xs font-semibold whitespace-nowrap">
-                                            <span th:if="${item.maMauHex != null}" class="w-2.5 h-2.5 rounded-full border border-black/10 flex-shrink-0"
-                                                  th:style="'background-color: ' + ${item.maMauHex}"></span>
-                                            <span th:text="${item.tenMauSac}">Đen</span>
-                                        </span>
-                                        <span class="inline-flex items-center px-2 py-1 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold whitespace-nowrap"
-                                              th:text="${item.tenKichThuoc}">L</span>
-                                    </div>
-                                </td>
-
-                                <!-- Giá bán thường -->
-                                <td class="py-3 px-3 text-right font-mono font-semibold text-slate-500">
-                                    <span th:text="${#numbers.formatDecimal(item.giaBanGoc, 0, 'POINT', 0, 'COMMA')}">250.000</span> đ
-                                </td>
-
-                                <!-- Tồn kho -->
-                                <td class="py-3 px-3 text-center">
-                                    <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold text-xs"
-                                          th:text="${item.tonKhoHienTai}">50</span>
-                                </td>
-
-                                <!-- Input Giá Sốc Flash Sale -->
-                                <td class="py-3 px-3 text-center">
-                                    <div class="relative">
-                                        <input type="number" step="any" min="1"
-                                               th:field="*{danhSachChiTiet[__${stat.index}__].giaFlashSale}"
-                                               oninput="tinhPhanTramGiamGiaRow(this)"
-                                               placeholder="Nhập giá sốc..."
-                                               class="w-full text-center font-mono font-semibold text-neutral-900 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                                        <div class="text-xs text-red-600 font-semibold mt-1 label-phan-tram-giam min-h-[16px] leading-tight"
-                                             th:text="'-' + ${item.phanTramGiamGia} + '%'">-20%</div>
-                                    </div>
-                                </td>
-
-                                <!-- Input Số Lượng Mở Bán -->
-                                <td class="py-3 px-3 text-center">
-                                    <div class="flex items-center gap-1 justify-center">
-                                        <input type="number" min="1" th:max="${item.tonKhoHienTai}"
-                                               th:field="*{danhSachChiTiet[__${stat.index}__].soLuongMoBan}"
-                                               placeholder="SL"
-                                               class="w-16 text-center font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                                        <button type="button" onclick="dienMaxTonKho(this)"
-                                                class="h-8 px-2 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer"
-                                                title="Điền tối đa tồn kho">Max</button>
-                                    </div>
-                                </td>
-
-                                <!-- Xóa -->
-                                <td class="py-3 px-3 text-center">
-                                    <button type="button" onclick="xoaDongBienThe(this)"
-                                            class="p-2 rounded text-neutral-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
-                                        <i class="fa-regular fa-trash-can"></i>
-                                    </button>
-                                </td>
-                            </tr>
-
-                            <!-- Dòng placeholder khi chưa có biến thể nào -->
-                            <tr id="emptyRowMessage" th:classappend="*{!danhSachChiTiet.empty} ? 'hidden' : ''">
-                                <td colspan="8" class="py-10 text-center text-slate-400">
-                                    <p class="font-semibold text-neutral-900">Chưa có biến thể SKU nào được thêm</p>
-                                    <p class="text-xs text-slate-400 mt-1">Nhấn nút <b>"Chọn biến thể tham gia"</b> để bắt đầu</p>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- NÚT HÀNH ĐỘNG CUỐI TRANG -->
-            <div class="flex items-center justify-end gap-3 pt-3">
-                <a href="/admin/flash-sale/hien-thi"
-                   class="h-10 px-5 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold text-sm text-neutral-700 transition">
-                    Hủy
-                </a>
-                <button type="submit"
-                        class="h-10 px-6 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-semibold transition flex items-center cursor-pointer">
-                    
-                    <span th:text="${isEditMode ? 'Lưu Cập Nhật Flash Sale' : 'Hoàn Tất Thiết Lập Flash Sale'}">Lưu đợt Flash Sale</span>
-                </button>
-            </div>
-
-        </form>
-
-    </main>
-
-    <!-- ========================================================================= -->
-    <!-- MODAL CHỌN BIẾN THỂ SKU THAM GIA FLASH SALE KIỂU POS                       -->
-    <!-- ========================================================================= -->
-    <div id="modalChonBienThe" data-modal
-         onclick="if (event.target === this) dongModalChonBienThe()"
-         class="fixed inset-0 z-[70] hidden bg-slate-900/60 items-center justify-center p-4">
-        <div class="bg-white rounded-lg shadow-2xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
-            <!-- Header Modal -->
-            <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between shrink-0 bg-slate-50">
-                <div>
-                    <div class="flex items-center gap-2 flex-wrap">
-                        <h3 class="text-base font-semibold text-slate-900">Chọn biến thể SKU tham gia Flash Sale</h3>
-                        <span id="badgeSoSkuFsModal"
-                              class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-mono font-semibold"
-                              th:text="${(danhSachBienTheKhaDung != null ? danhSachBienTheKhaDung.size() : 0) + ' biến thể'}">0 biến thể</span>
-                        <span id="badgeDaChonFsModal"
-                              class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">Đã chọn 0 SKU</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-0.5">Tìm theo Tên SP, Mã SP, SKU, Barcode, Màu sắc, Kích thước • Chỉ hiện biến thể đang bán còn tồn (&gt; 0)</p>
-                </div>
-                <button type="button" onclick="dongModalChonBienThe()" class="text-neutral-500 hover:text-slate-700 text-lg p-1 cursor-pointer" title="Đóng">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <!-- Thanh Tìm Kiếm + Chip Danh Mục + Bộ Lọc Chi Tiết -->
-            <div class="p-4 border-b border-slate-200 bg-white shrink-0 space-y-3">
-                <div class="relative">
-                    <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-neutral-500">
-                        <i class="fa-solid fa-magnifying-glass"></i>
-                    </span>
-                    <input type="text" id="inputModalSearchFs"
-                           placeholder="Nhập tên sản phẩm, mã SP, SKU, mã vạch barcode, màu sắc, size..."
-                           autocomplete="off"
-                           oninput="timKiemSkuFsDebounce(this.value)"
-                           class="w-full pl-10 pr-9 h-9 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                    <button type="button" id="btnClearSearchModalFs" onclick="xoaTuKhoaModalFs()"
-                            class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-slate-700 cursor-pointer" title="Xóa từ khóa">
-                        <i class="fa-solid fa-xmark text-sm"></i>
-                    </button>
-                </div>
-
-                <!-- Chip Danh mục cha -->
-                <div class="flex items-center gap-1.5 overflow-x-auto pb-1 select-none">
-                    <button type="button" onclick="chonDanhMucModalFs(null, this)"
-                            class="btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white">
-                        Tất cả
-                    </button>
-                    <button type="button" th:each="dmCha : ${danhSachDanhMucCha}"
-                            th:data-dm-id="${dmCha.id}"
-                            th:data-dm-ten="${dmCha.tenDanhMuc}"
-                            onclick="chonDanhMucModalFs(this.getAttribute('data-dm-id'), this)"
-                            class="btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300">
-                        <span th:text="${dmCha.tenDanhMuc}">Danh mục</span>
-                    </button>
-                </div>
-
-                <!-- Chip Danh mục con động -->
-                <div id="containerDanhMucConFs" class="hidden flex items-center gap-1.5 overflow-x-auto pb-0.5 select-none pt-1 border-t border-slate-100"></div>
-
-                <!-- Dữ liệu danh mục con ẩn -->
-                <div id="dataDanhMucConFs" class="hidden">
-                    <span th:each="dm : ${danhSachDanhMuc}"
-                          th:if="${dm.maDanhMucCha != null}"
-                          th:data-id="${dm.id}"
-                          th:data-cha="${dm.maDanhMucCha}"
-                          th:data-ten="${dm.tenDanhMuc}"></span>
-                </div>
-
-                <!-- Bộ lọc Màu / Size / Khoảng giá / Tồn kho / Hành động -->
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-2.5 pt-1 border-t border-slate-100 items-end text-xs">
-                    <div class="lg:col-span-2">
-                        <label for="filterMauSacFs" class="block font-semibold text-slate-500 mb-1">Màu sắc</label>
-                        <select id="filterMauSacFs" onchange="apDungBoLocModalFs()"
-                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-blue-600">
-                            <option value="">Tất cả màu</option>
-                            <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}">Đen</option>
-                        </select>
-                    </div>
-
-                    <div class="lg:col-span-2">
-                        <label for="filterKichThuocFs" class="block font-semibold text-slate-500 mb-1">Kích thước</label>
-                        <select id="filterKichThuocFs" onchange="apDungBoLocModalFs()"
-                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-blue-600">
-                            <option value="">Tất cả size</option>
-                            <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}">M</option>
-                        </select>
-                    </div>
-
-                    <div class="lg:col-span-2">
-                        <label for="filterMucGiaFs" class="block font-semibold text-slate-500 mb-1">Khoảng giá gốc</label>
-                        <select id="filterMucGiaFs" onchange="apDungBoLocModalFs()"
-                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-blue-600">
-                            <option value="">Tất cả mức giá</option>
-                            <option value="DUOI_200">Dưới 200.000đ</option>
-                            <option value="200_500">200.000đ - 500.000đ</option>
-                            <option value="TREN_500">Trên 500.000đ</option>
-                        </select>
-                    </div>
-
-                    <div class="lg:col-span-2">
-                        <label for="filterTonKhoFs" class="block font-semibold text-slate-500 mb-1">Tồn kho</label>
-                        <select id="filterTonKhoFs" onchange="apDungBoLocModalFs()"
-                                class="w-full h-9 px-2.5 rounded border border-neutral-300 bg-white text-xs text-slate-800 focus:outline-none focus:border-blue-600">
-                            <option value="TAT_CA">Tất cả (còn tồn)</option>
-                            <option value="SAP_HET">Sắp hết (1 - 10)</option>
-                            <option value="TU_10">Từ 10 trở lên</option>
-                            <option value="CON_NHIEU">Dồi dào (&ge; 20)</option>
-                        </select>
-                    </div>
-
-                    <div class="lg:col-span-4 flex items-center justify-end gap-2">
-                        <button type="button" onclick="chonTatCaDangLocFs()"
-                                class="h-9 px-3 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                            <i class="fa-solid fa-check-double"></i>
-                            <span>Chọn hết đang lọc</span>
-                        </button>
-                        <button type="button" onclick="xoaBoLocModalFs()"
-                                class="h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap">
-                            <i class="fa-solid fa-rotate-left"></i>
-                            <span>Đặt lại lọc</span>
-                        </button>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Danh sách kết quả dạng thẻ trực quan kiểu POS -->
-            <div id="gridModalSkuFs" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-slate-50/40">
-                <!-- Render bằng JavaScript -->
-            </div>
-
-            <!-- Footer Modal -->
-            <div class="px-5 py-3 bg-neutral-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3 shrink-0">
-                <div id="txtModalTomTatFs" class="text-xs text-slate-600 font-medium">
-                    Đợt sale hiện có: <b class="text-slate-900">0 biến thể SKU</b>
-                </div>
-                <button type="button" onclick="dongModalChonBienThe()"
-                        class="h-9 px-5 rounded bg-slate-900 hover:bg-blue-600 text-white font-semibold text-sm transition cursor-pointer">
-                    Xong
-                </button>
-            </div>
-        </div>
+    <div class="flex items-center gap-3">
+        <a href="/admin/flash-sale/hien-thi" class="w-9 h-9 rounded-md border border-neutral-300 bg-white flex items-center justify-center text-neutral-600 hover:border-neutral-500" aria-label="Quay lại danh sách flash sale">
+            <i class="fa-solid fa-arrow-left text-sm"></i>
+        </a>
+        <h1 class="text-2xl font-semibold text-neutral-900" th:text="${isEditMode ? 'Sửa flash sale' : 'Tạo flash sale'}">Tạo flash sale</h1>
     </div>
 
-    <!-- SCRIPT CLIENT LOGIC -->
-    <script>
-        let modalFsDanhMucChaId = null;
-        let modalFsDanhMucId = null;
-        let modalFsSearchTimer = null;
-        let modalFsSkuMap = {};
-        let modalFsCurrentList = [];
+    <div th:if="${thongBaoLoi}" class="px-4 py-3 rounded-md border border-red-200 bg-red-50 text-sm text-red-700 flex items-start gap-3" role="alert">
+        <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+        <span th:text="${thongBaoLoi}">Có lỗi xảy ra</span>
+    </div>
+    <div id="flashSaleInlineErrorBox" class="hidden px-4 py-3 rounded-md border border-red-200 bg-red-50 text-sm text-red-700 items-start gap-3" role="alert">
+        <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+        <span id="flashSaleInlineErrorText" class="flex-1"></span>
+        <button type="button" onclick="this.parentElement.classList.add('hidden'); this.parentElement.classList.remove('flex')" class="text-red-500 hover:text-red-800" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
 
-        function escapeHtmlFs(str) {
-            if (str === null || str === undefined) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+    <form id="formFlashSale"
+          th:action="${isEditMode} ? @{'/admin/flash-sale/chinh-sua/' + ${req.id}} : @{/admin/flash-sale/tao-moi}"
+          th:object="${req}" method="post" novalidate class="km-khung">
+
+        <input type="hidden" th:if="${isEditMode}" th:field="*{id}">
+
+        <!-- CỘT TRÁI -->
+        <div class="space-y-4 min-w-0">
+
+            <section class="km-panel">
+                <h2>Khung giờ</h2>
+                <div class="km-than grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="md:col-span-2">
+                        <label for="tieuDe" class="km-nhan">Tiêu đề<span class="bb">*</span></label>
+                        <input type="text" th:field="*{tieuDe}" placeholder="VD: Deal sốc giữa trưa 12h - 14h"
+                               class="sp-o w-full" th:classappend="${#fields.hasErrors('tieuDe')} ? 'loi'">
+                        <span th:if="${#fields.hasErrors('tieuDe')}" th:errors="*{tieuDe}" class="km-loi"></span>
+                    </div>
+                    <div>
+                        <label for="inputThoiGianBatDau" class="km-nhan">Bắt đầu<span class="bb">*</span></label>
+                        <input type="datetime-local" th:field="*{thoiGianBatDau}" id="inputThoiGianBatDau" oninput="capNhatTomTat()" onchange="capNhatTomTat()"
+                               class="sp-o w-full" th:classappend="${#fields.hasErrors('thoiGianBatDau')} ? 'loi'">
+                        <span th:if="${#fields.hasErrors('thoiGianBatDau')}" th:errors="*{thoiGianBatDau}" class="km-loi"></span>
+                    </div>
+                    <div>
+                        <label for="inputThoiGianKetThuc" class="km-nhan">Kết thúc<span class="bb">*</span></label>
+                        <input type="datetime-local" th:field="*{thoiGianKetThuc}" id="inputThoiGianKetThuc" oninput="capNhatTomTat()" onchange="capNhatTomTat()"
+                               class="sp-o w-full" th:classappend="${#fields.hasErrors('thoiGianKetThuc')} ? 'loi'">
+                        <span th:if="${#fields.hasErrors('thoiGianKetThuc')}" th:errors="*{thoiGianKetThuc}" class="km-loi"></span>
+                    </div>
+                </div>
+            </section>
+
+            <section class="km-panel">
+                <div class="flex items-center justify-between gap-3 flex-wrap pr-5">
+                    <h2>Giá và số lượng theo SKU</h2>
+                    <div class="pt-4">
+                        <button type="button" onclick="moModalChonBienThe()"
+                                class="h-9 px-3.5 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-sm inline-flex items-center gap-2 transition">
+                            <i class="fa-solid fa-plus"></i>Chọn SKU
+                        </button>
+                    </div>
+                </div>
+
+                <div class="km-than space-y-3">
+                    <div th:if="${#fields.hasErrors('danhSachChiTiet')}" class="px-3 py-2 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span th:errors="*{danhSachChiTiet}">Vui lòng chọn ít nhất 1 biến thể SKU</span>
+                    </div>
+
+                    <div class="border border-neutral-200 rounded-lg overflow-hidden overflow-x-auto">
+                        <table class="km-bang">
+                            <thead>
+                            <tr>
+                                <th>Sản phẩm</th>
+                                <th class="text-right">Giá gốc</th>
+                                <th class="text-center">Tồn kho</th>
+                                <th>Giá flash sale<span class="text-[#C2410C]"> *</span></th>
+                                <th>Số lượng mở bán<span class="text-[#C2410C]"> *</span></th>
+                                <th class="w-px"><span class="sr-only">Bỏ</span></th>
+                            </tr>
+                            </thead>
+                            <tbody id="bangBienTheBody">
+                            <tr th:each="item, stat : *{danhSachChiTiet}" th:id="'row-sku-' + ${item.maBienTheId}">
+                                <td>
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maBienTheId}" class="input-ma-bien-the">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maSku}" class="input-ma-sku">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenSanPham}" class="input-ten-san-pham">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenMauSac}">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].maMauHex}">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tenKichThuoc}">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].giaBanGoc}" class="input-gia-ban-goc">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].tonKhoHienTai}" class="input-ton-kho">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].anhDaiDienUrl}">
+                                    <input type="hidden" th:field="*{danhSachChiTiet[__${stat.index}__].soLuongDaBan}">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-10 h-10 rounded-md overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
+                                            <img th:src="${item.anhDaiDienUrl != null ? item.anhDaiDienUrl : '/images/tam/san-pham.jpg'}" alt=""
+                                                 class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                                        </div>
+                                        <div class="min-w-0">
+                                            <div class="font-medium text-neutral-900 truncate max-w-[240px]" th:text="${item.tenSanPham}">Áo thun nam</div>
+                                            <div class="flex items-center gap-1.5 text-xs text-neutral-500">
+                                                <span class="sp-mono" th:text="${item.maSku}">SP-POLO-DEN-L</span>
+                                                <span th:if="${item.maMauHex != null}" class="w-2.5 h-2.5 rounded-full border border-black/10 flex-shrink-0" th:style="'background-color: ' + ${item.maMauHex}"></span>
+                                                <span th:text="${item.tenMauSac} + ' · ' + ${item.tenKichThuoc}">Đen · L</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-right tabular-nums whitespace-nowrap text-neutral-600" th:text="${#numbers.formatDecimal(item.giaBanGoc, 0, 'POINT', 0, 'COMMA') + ' đ'}">250.000 đ</td>
+                                <td class="text-center tabular-nums" th:text="${item.tonKhoHienTai}">50</td>
+                                <td>
+                                    <input type="number" step="any" min="1" th:field="*{danhSachChiTiet[__${stat.index}__].giaFlashSale}"
+                                           oninput="tinhPhanTramGiamGiaRow(this)" placeholder="Giá bán"
+                                           class="sp-o w-32 tabular-nums">
+                                    <div class="text-xs text-[#C2410C] mt-1 label-phan-tram-giam min-h-[16px] leading-tight" th:text="'-' + ${item.phanTramGiamGia} + '%'">-20%</div>
+                                </td>
+                                <td>
+                                    <div class="flex items-center gap-1.5">
+                                        <input type="number" min="1" th:max="${item.tonKhoHienTai}" th:field="*{danhSachChiTiet[__${stat.index}__].soLuongMoBan}"
+                                               placeholder="SL" class="sp-o w-20 tabular-nums" oninput="capNhatTomTat()">
+                                        <button type="button" onclick="dienMaxTonKho(this)" class="sp-nut h-9 px-2.5" title="Điền bằng số tồn kho">Max</button>
+                                    </div>
+                                </td>
+                                <td class="text-right">
+                                    <button type="button" onclick="xoaDongBienThe(this)" class="km-xoa" title="Bỏ khỏi đợt sale" aria-label="Bỏ khỏi đợt sale"><i class="fa-regular fa-trash-can"></i></button>
+                                </td>
+                            </tr>
+                            <tr id="emptyRowMessage" th:classappend="*{!danhSachChiTiet.empty} ? 'hidden' : ''">
+                                <td colspan="6" class="py-10 text-center text-neutral-500">Chưa chọn SKU nào</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- CỘT PHẢI -->
+        <aside class="km-ben-phai space-y-4 min-w-0">
+            <section class="km-panel">
+                <div class="km-than flex items-center justify-between gap-3">
+                    <div>
+                        <strong class="block text-sm font-semibold text-neutral-900">Kích hoạt</strong>
+                        <span class="text-xs text-neutral-500">Tự chạy đúng khung giờ đã đặt</span>
+                    </div>
+                    <label class="km-switch">
+                        <input type="checkbox" th:field="*{kichHoat}" id="kichHoatSwitch" aria-label="Kích hoạt flash sale" />
+                        <span></span>
+                    </label>
+                </div>
+            </section>
+
+            <section class="km-panel">
+                <h2>Tóm tắt</h2>
+                <dl class="km-than space-y-2.5 text-sm">
+                    <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Bắt đầu</dt><dd id="tomTatBatDau" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Kết thúc</dt><dd id="tomTatKetThuc" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Thời lượng</dt><dd id="tomTatThoiLuong" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
+                    <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-neutral-100"><dt class="text-neutral-500">Số SKU</dt><dd id="tomTatSoSku" class="font-medium text-neutral-900 tabular-nums">0</dd></div>
+                    <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Tổng số lượng mở bán</dt><dd id="tomTatTongSoLuong" class="font-medium text-neutral-900 tabular-nums">0</dd></div>
+                </dl>
+            </section>
+
+            <div class="flex items-center gap-2">
+                <a href="/admin/flash-sale/hien-thi" class="km-btn km-btn-phu flex-1">Hủy</a>
+                <button type="submit" class="km-btn km-btn-chinh flex-[2]"
+                        th:text="${isEditMode ? 'Lưu thay đổi' : 'Lưu flash sale'}">Lưu flash sale</button>
+            </div>
+        </aside>
+    </form>
+  </div>
+</main>
+
+<!-- Chọn SKU tham gia -->
+<div id="modalChonBienThe" class="fixed inset-0 z-[70] hidden bg-neutral-900/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSku">
+    <div class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
+        <div class="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2 flex-wrap">
+                <h3 id="tieuDeChonSku" class="text-base font-semibold text-neutral-900">Chọn SKU tham gia</h3>
+                <span id="badgeSoSkuFsModal" class="km-tt" th:text="${(danhSachBienTheKhaDung != null ? danhSachBienTheKhaDung.size() : 0) + ' SKU'}">0 SKU</span>
+                <span id="badgeDaChonFsModal" class="km-tt cam">Đã chọn 0</span>
+            </div>
+            <button type="button" onclick="dongModalChonBienThe()" class="w-8 h-8 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center" aria-label="Đóng">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+        </div>
+
+        <div class="p-4 border-b border-neutral-200 shrink-0 space-y-3">
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+                <input type="text" id="inputModalSearchFs" autocomplete="off" oninput="timKiemSkuFsDebounce(this.value)"
+                       placeholder="Tìm theo tên, mã sản phẩm, SKU, mã vạch, màu sắc, kích thước"
+                       class="sp-o w-full pl-8 pr-9">
+                <button type="button" id="btnClearSearchModalFs" onclick="xoaTuKhoaModalFs()"
+                        class="hidden absolute inset-y-0 right-0 pr-3 items-center text-neutral-400 hover:text-neutral-800" aria-label="Xóa từ khóa">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                <button type="button" onclick="chonDanhMucModalFs(null, this)" class="btn-chip-dm-fs km-chip" aria-pressed="true">Tất cả</button>
+                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}"
+                        th:data-dm-id="${dmCha.id}" th:data-dm-ten="${dmCha.tenDanhMuc}"
+                        onclick="chonDanhMucModalFs(this.getAttribute('data-dm-id'), this)"
+                        class="btn-chip-dm-fs km-chip" aria-pressed="false">
+                    <span th:text="${dmCha.tenDanhMuc}">Danh mục</span>
+                </button>
+            </div>
+
+            <div id="containerDanhMucConFs" class="hidden items-center gap-1.5 overflow-x-auto pt-2 border-t border-neutral-100"></div>
+
+            <div id="dataDanhMucConFs" class="hidden">
+                <span th:each="dm : ${danhSachDanhMuc}" th:if="${dm.maDanhMucCha != null}"
+                      th:data-id="${dm.id}" th:data-cha="${dm.maDanhMucCha}" th:data-ten="${dm.tenDanhMuc}"></span>
+            </div>
+
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 items-center">
+                <select id="filterMauSacFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Màu sắc">
+                    <option value="">Mọi màu</option>
+                    <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}">Đen</option>
+                </select>
+                <select id="filterKichThuocFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Kích thước">
+                    <option value="">Mọi kích thước</option>
+                    <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}">M</option>
+                </select>
+                <select id="filterMucGiaFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Khoảng giá gốc">
+                    <option value="">Mọi mức giá</option>
+                    <option value="DUOI_200">Dưới 200.000 đ</option>
+                    <option value="200_500">200.000 - 500.000 đ</option>
+                    <option value="TREN_500">Trên 500.000 đ</option>
+                </select>
+                <select id="filterTonKhoFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Tồn kho">
+                    <option value="TAT_CA">Mọi tồn kho (còn hàng)</option>
+                    <option value="SAP_HET">Sắp hết (1 - 10)</option>
+                    <option value="TU_10">Từ 10 trở lên</option>
+                    <option value="CON_NHIEU">Từ 20 trở lên</option>
+                </select>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="chonTatCaDangLocFs()" class="sp-nut h-9 px-3 flex-1 whitespace-nowrap" title="Chọn tất cả SKU đang lọc">Chọn hết</button>
+                    <button type="button" onclick="xoaBoLocModalFs()" class="sp-nut-icon" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc"><i class="fa-solid fa-rotate-left"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="gridModalSkuFs" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#F7F7F5]"></div>
+
+        <div class="px-5 py-3 border-t border-neutral-200 shrink-0">
+            <div id="txtModalTomTatFs" class="text-sm text-neutral-600">Đã chọn <b class="text-neutral-900 tabular-nums">0</b> SKU</div>
+        </div>
+    </div>
+</div>
+
+<script>
+let modalFsDanhMucChaId = null;
+let modalFsDanhMucId = null;
+let modalFsSearchTimer = null;
+let modalFsSkuMap = {};
+let modalFsCurrentList = [];
+
+const dinhDangSoFs = n => new Intl.NumberFormat('vi-VN').format(n);
+
+function escapeHtmlFs(str) {
+    if (str === null || str === undefined) return '';
+    return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+// ---------- Tóm tắt bên phải ----------
+function dinhDangNgayGio(v) {
+    if (!v) return '—';
+    const d = new Date(v);
+    if (isNaN(d)) return '—';
+    return d.toLocaleString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function capNhatTomTat() {
+    const g = id => document.getElementById(id);
+    const bd = g('inputThoiGianBatDau').value, kt = g('inputThoiGianKetThuc').value;
+    g('tomTatBatDau').textContent = dinhDangNgayGio(bd);
+    g('tomTatKetThuc').textContent = dinhDangNgayGio(kt);
+    const tl = g('tomTatThoiLuong');
+    tl.className = 'font-medium tabular-nums text-neutral-900';
+    if (bd && kt) {
+        const phut = Math.round((new Date(kt) - new Date(bd)) / 60000);
+        if (phut <= 0) {
+            tl.textContent = 'Kết thúc phải sau bắt đầu';
+            tl.className = 'font-medium tabular-nums text-red-600';
+        } else {
+            const ngay = Math.floor(phut / 1440), gio = Math.floor((phut % 1440) / 60), p = phut % 60;
+            tl.textContent = [ngay ? ngay + ' ngày' : '', gio ? gio + ' giờ' : '', p ? p + ' phút' : ''].filter(Boolean).join(' ');
         }
+    } else {
+        tl.textContent = '—';
+    }
 
-        function layDanhSachDanhMucConFsTuDom(chaId) {
-            if (!chaId) return [];
-            const res = [];
-            document.querySelectorAll('#dataDanhMucConFs span').forEach(el => {
-                if (String(el.getAttribute('data-cha')) === String(chaId)) {
-                    res.push({
-                        id: el.getAttribute('data-id'),
-                        ten: el.getAttribute('data-ten')
-                    });
-                }
-            });
-            return res;
-        }
+    const rows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
+    let tong = 0;
+    rows.forEach(r => { const i = r.querySelector('input[name$=".soLuongMoBan"]'); tong += i ? (parseInt(i.value) || 0) : 0; });
+    g('tomTatSoSku').textContent = rows.length;
+    g('tomTatTongSoLuong').textContent = dinhDangSoFs(tong);
+}
 
-        function renderDanhMucConFs(chaId, chaTen) {
-            const box = document.getElementById('containerDanhMucConFs');
-            if (!box) return;
-            const dsCon = layDanhSachDanhMucConFsTuDom(chaId);
-            if (!chaId || dsCon.length === 0) {
-                box.innerHTML = '';
-                box.classList.add('hidden');
+// ---------- Chọn danh mục trong modal ----------
+function layDanhSachDanhMucConFsTuDom(chaId) {
+    if (!chaId) return [];
+    const res = [];
+    document.querySelectorAll('#dataDanhMucConFs span').forEach(el => {
+        if (String(el.getAttribute('data-cha')) === String(chaId)) res.push({ id: el.getAttribute('data-id'), ten: el.getAttribute('data-ten') });
+    });
+    return res;
+}
+
+function renderDanhMucConFs(chaId, chaTen) {
+    const box = document.getElementById('containerDanhMucConFs');
+    const dsCon = layDanhSachDanhMucConFsTuDom(chaId);
+    if (!chaId || dsCon.length === 0) {
+        box.innerHTML = '';
+        box.classList.add('hidden'); box.classList.remove('flex');
+        return;
+    }
+    let html = `<span class="text-xs text-neutral-500 mr-1 shrink-0">Nhóm con</span>`;
+    html += `<button type="button" onclick="chonDanhMucConFs(${chaId}, this)" class="btn-chip-dm-con-fs km-chip" aria-pressed="true">Tất cả ${escapeHtmlFs(chaTen || '')}</button>`;
+    dsCon.forEach(c => {
+        html += `<button type="button" onclick="chonDanhMucConFs(${c.id}, this)" class="btn-chip-dm-con-fs km-chip" aria-pressed="false">${escapeHtmlFs(c.ten)}</button>`;
+    });
+    box.innerHTML = html;
+    box.classList.remove('hidden'); box.classList.add('flex');
+}
+
+function moModalChonBienThe() {
+    const modal = document.getElementById('modalChonBienThe');
+    modal.classList.remove('hidden'); modal.classList.add('flex');
+    taiDanhSachSkuModalFs();
+    setTimeout(() => document.getElementById('inputModalSearchFs').focus(), 60);
+}
+
+function dongModalChonBienThe() {
+    const modal = document.getElementById('modalChonBienThe');
+    modal.classList.add('hidden'); modal.classList.remove('flex');
+}
+
+function timKiemSkuFsDebounce(val) {
+    const btnClear = document.getElementById('btnClearSearchModalFs');
+    const coChu = !!(val && val.trim().length > 0);
+    btnClear.classList.toggle('hidden', !coChu); btnClear.classList.toggle('flex', coChu);
+    if (modalFsSearchTimer) clearTimeout(modalFsSearchTimer);
+    modalFsSearchTimer = setTimeout(() => taiDanhSachSkuModalFs(), 200);
+}
+
+function xoaTuKhoaModalFs() {
+    const inp = document.getElementById('inputModalSearchFs');
+    inp.value = ''; inp.focus();
+    const btnClear = document.getElementById('btnClearSearchModalFs');
+    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
+    taiDanhSachSkuModalFs();
+}
+
+function datChipDuocChonFs(selector, btn) {
+    document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
+}
+
+function chonDanhMucModalFs(dmId, btn) {
+    modalFsDanhMucChaId = dmId || null;
+    modalFsDanhMucId = dmId || null;
+    datChipDuocChonFs('.btn-chip-dm-fs', btn);
+    renderDanhMucConFs(modalFsDanhMucChaId, btn ? btn.getAttribute('data-dm-ten') : '');
+    taiDanhSachSkuModalFs();
+}
+
+function chonDanhMucConFs(dmId, btn) {
+    modalFsDanhMucId = dmId || null;
+    datChipDuocChonFs('.btn-chip-dm-con-fs', btn);
+    taiDanhSachSkuModalFs();
+}
+
+function apDungBoLocModalFs() { taiDanhSachSkuModalFs(); }
+
+function xoaBoLocModalFs() {
+    document.getElementById('inputModalSearchFs').value = '';
+    const btnClear = document.getElementById('btnClearSearchModalFs');
+    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
+    ['filterMauSacFs', 'filterKichThuocFs', 'filterMucGiaFs'].forEach(id => { document.getElementById(id).value = ''; });
+    document.getElementById('filterTonKhoFs').value = 'TAT_CA';
+    modalFsDanhMucChaId = null;
+    modalFsDanhMucId = null;
+    document.querySelectorAll('.btn-chip-dm-fs').forEach((b, idx) => b.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false'));
+    renderDanhMucConFs(null, '');
+    taiDanhSachSkuModalFs();
+}
+
+function layGiaTuDenTuSelect(val) {
+    if (val === 'DUOI_200') return { giaTu: null, giaDen: 199999 };
+    if (val === '200_500') return { giaTu: 200000, giaDen: 500000 };
+    if (val === 'TREN_500') return { giaTu: 500001, giaDen: null };
+    return { giaTu: null, giaDen: null };
+}
+
+function layTapBienTheIdDaChonFs() {
+    const set = new Set();
+    document.querySelectorAll('#bangBienTheBody .input-ma-bien-the').forEach(inp => { if (inp.value) set.add(String(inp.value)); });
+    return set;
+}
+
+function taiDanhSachSkuModalFs() {
+    const grid = document.getElementById('gridModalSkuFs');
+    const badgeSo = document.getElementById('badgeSoSkuFsModal');
+
+    const q = document.getElementById('inputModalSearchFs').value.trim();
+    const mauId = document.getElementById('filterMauSacFs').value;
+    const sizeId = document.getElementById('filterKichThuocFs').value;
+    const mucGia = document.getElementById('filterMucGiaFs').value;
+    const tonKho = document.getElementById('filterTonKhoFs').value || 'TAT_CA';
+    const khoangGia = layGiaTuDenTuSelect(mucGia);
+
+    const params = new URLSearchParams();
+    if (q) params.append('q', q);
+    if (modalFsDanhMucId) params.append('maDanhMucId', modalFsDanhMucId);
+    if (mauId) params.append('maMauSacId', mauId);
+    if (sizeId) params.append('maKichThuocId', sizeId);
+    if (khoangGia.giaTu !== null) params.append('giaTu', khoangGia.giaTu);
+    if (khoangGia.giaDen !== null) params.append('giaDen', khoangGia.giaDen);
+    if (tonKho) params.append('tonKho', tonKho);
+
+    grid.innerHTML = `<div class="col-span-full py-10 text-center text-neutral-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải SKU...</div>`;
+
+    fetch('/admin/flash-sale/api/tim-kiem-bien-the?' + params.toString())
+        .then(res => res.json())
+        .then(items => {
+            modalFsSkuMap = {};
+            modalFsCurrentList = Array.isArray(items) ? items : [];
+            badgeSo.textContent = `${modalFsCurrentList.length} SKU`;
+
+            if (modalFsCurrentList.length === 0) {
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-neutral-500 text-sm">Không tìm thấy SKU nào</div>`;
+                capNhatTrangThaiNutTrongModal();
                 return;
             }
-            let html = `<span class="text-[11px] font-semibold text-slate-400 mr-1 shrink-0">Nhóm con:</span>`;
-            html += `<button type="button" onclick="chonDanhMucConFs(${chaId}, this)"
-                             class="btn-chip-dm-con-fs px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white">
-                        Tất cả ${escapeHtmlFs(chaTen || '')}
-                     </button>`;
-            dsCon.forEach(c => {
-                html += `<button type="button" onclick="chonDanhMucConFs(${c.id}, this)"
-                                 class="btn-chip-dm-con-fs px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-300">
-                            ${escapeHtmlFs(c.ten)}
-                         </button>`;
-            });
-            box.innerHTML = html;
-            box.classList.remove('hidden');
-        }
 
-        function moModalChonBienThe() {
-            const modal = document.getElementById('modalChonBienThe');
-            if (!modal) return;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            taiDanhSachSkuModalFs();
-            setTimeout(() => {
-                const inp = document.getElementById('inputModalSearchFs');
-                if (inp) inp.focus();
-            }, 60);
-        }
+            const addedSet = layTapBienTheIdDaChonFs();
+            let html = '';
+            modalFsCurrentList.forEach(it => {
+                modalFsSkuMap[it.maBienTheId] = it;
+                const daChon = addedSet.has(String(it.maBienTheId));
+                const giaGocFmt = dinhDangSoFs(it.giaBanGoc || 0) + ' đ';
+                const giaFsFmt = dinhDangSoFs(it.giaFlashSale || 0) + ' đ';
+                const ton = it.tonKhoHienTai || 0;
+                const imgTag = it.anhDaiDienUrl
+                    ? `<img loading="lazy" decoding="async" src="${escapeHtmlFs(it.anhDaiDienUrl)}" alt="" class="w-14 h-14 object-cover rounded-md border border-neutral-200 shrink-0" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'" />`
+                    : `<div class="w-14 h-14 rounded-md bg-neutral-100 flex items-center justify-center text-neutral-400 shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
 
-        function dongModalChonBienThe() {
-            const modal = document.getElementById('modalChonBienThe');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function timKiemSkuFsDebounce(val) {
-            const btnClear = document.getElementById('btnClearSearchModalFs');
-            if (btnClear) btnClear.classList.toggle('hidden', !(val && val.trim().length > 0));
-            if (modalFsSearchTimer) clearTimeout(modalFsSearchTimer);
-            modalFsSearchTimer = setTimeout(() => taiDanhSachSkuModalFs(), 200);
-        }
-
-        function xoaTuKhoaModalFs() {
-            const inp = document.getElementById('inputModalSearchFs');
-            if (inp) {
-                inp.value = '';
-                inp.focus();
-            }
-            const btnClear = document.getElementById('btnClearSearchModalFs');
-            if (btnClear) btnClear.classList.add('hidden');
-            taiDanhSachSkuModalFs();
-        }
-
-        function chonDanhMucModalFs(dmId, btn) {
-            modalFsDanhMucChaId = dmId || null;
-            modalFsDanhMucId = dmId || null;
-            document.querySelectorAll('.btn-chip-dm-fs').forEach(b => {
-                b.className = 'btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300';
-            });
-            if (btn) {
-                btn.className = 'btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white';
-            }
-            const chaTen = btn ? btn.getAttribute('data-dm-ten') : '';
-            renderDanhMucConFs(modalFsDanhMucChaId, chaTen);
-            taiDanhSachSkuModalFs();
-        }
-
-        function chonDanhMucConFs(dmId, btn) {
-            modalFsDanhMucId = dmId || null;
-            document.querySelectorAll('.btn-chip-dm-con-fs').forEach(b => {
-                b.className = 'btn-chip-dm-con-fs px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-white text-slate-700 hover:bg-slate-50 border border-slate-300';
-            });
-            if (btn) {
-                btn.className = 'btn-chip-dm-con-fs px-2.5 h-7 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-blue-600 text-white';
-            }
-            taiDanhSachSkuModalFs();
-        }
-
-        function apDungBoLocModalFs() {
-            taiDanhSachSkuModalFs();
-        }
-
-        function xoaBoLocModalFs() {
-            const inp = document.getElementById('inputModalSearchFs');
-            if (inp) inp.value = '';
-            const btnClear = document.getElementById('btnClearSearchModalFs');
-            if (btnClear) btnClear.classList.add('hidden');
-
-            const selMau = document.getElementById('filterMauSacFs');
-            if (selMau) selMau.value = '';
-            const selSize = document.getElementById('filterKichThuocFs');
-            if (selSize) selSize.value = '';
-            const selGia = document.getElementById('filterMucGiaFs');
-            if (selGia) selGia.value = '';
-            const selTon = document.getElementById('filterTonKhoFs');
-            if (selTon) selTon.value = 'TAT_CA';
-
-            modalFsDanhMucChaId = null;
-            modalFsDanhMucId = null;
-            document.querySelectorAll('.btn-chip-dm-fs').forEach((b, idx) => {
-                b.className = idx === 0
-                    ? 'btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-neutral-900 text-white'
-                    : 'btn-chip-dm-fs px-3 h-8 rounded text-xs font-semibold whitespace-nowrap transition cursor-pointer bg-white text-neutral-700 hover:bg-neutral-50 border border-neutral-300';
-            });
-            renderDanhMucConFs(null, '');
-            taiDanhSachSkuModalFs();
-        }
-
-        function layGiaTuDenTuSelect(val) {
-            if (val === 'DUOI_200') return { giaTu: null, giaDen: 199999 };
-            if (val === '200_500') return { giaTu: 200000, giaDen: 500000 };
-            if (val === 'TREN_500') return { giaTu: 500001, giaDen: null };
-            return { giaTu: null, giaDen: null };
-        }
-
-        function layTapBienTheIdDaChonFs() {
-            const set = new Set();
-            document.querySelectorAll('#bangBienTheBody .input-ma-bien-the').forEach(inp => {
-                if (inp.value) set.add(String(inp.value));
-            });
-            return set;
-        }
-
-        function taiDanhSachSkuModalFs() {
-            const grid = document.getElementById('gridModalSkuFs');
-            const badgeSo = document.getElementById('badgeSoSkuFsModal');
-            if (!grid) return;
-
-            const q = document.getElementById('inputModalSearchFs')?.value?.trim() || '';
-            const mauId = document.getElementById('filterMauSacFs')?.value || '';
-            const sizeId = document.getElementById('filterKichThuocFs')?.value || '';
-            const mucGia = document.getElementById('filterMucGiaFs')?.value || '';
-            const tonKho = document.getElementById('filterTonKhoFs')?.value || 'TAT_CA';
-            const khoangGia = layGiaTuDenTuSelect(mucGia);
-
-            const params = new URLSearchParams();
-            if (q) params.append('q', q);
-            if (modalFsDanhMucId) params.append('maDanhMucId', modalFsDanhMucId);
-            if (mauId) params.append('maMauSacId', mauId);
-            if (sizeId) params.append('maKichThuocId', sizeId);
-            if (khoangGia.giaTu !== null) params.append('giaTu', khoangGia.giaTu);
-            if (khoangGia.giaDen !== null) params.append('giaDen', khoangGia.giaDen);
-            if (tonKho) params.append('tonKho', tonKho);
-
-            grid.innerHTML = `<div class="col-span-full py-10 text-center text-slate-400 text-xs">
-                <i class="fa-solid fa-spinner fa-spin mr-1.5"></i> Đang tải danh sách biến thể SKU...
-            </div>`;
-
-            fetch('/admin/flash-sale/api/tim-kiem-bien-the?' + params.toString())
-                .then(res => res.json())
-                .then(items => {
-                    modalFsSkuMap = {};
-                    modalFsCurrentList = Array.isArray(items) ? items : [];
-                    if (badgeSo) badgeSo.innerText = `${modalFsCurrentList.length} biến thể`;
-
-                    if (modalFsCurrentList.length === 0) {
-                        grid.innerHTML = `<div class="col-span-full py-12 text-center text-slate-400 text-xs">
-                            <i class="fa-solid fa-box-open text-2xl mb-2 block text-slate-300"></i>
-                            Không tìm thấy biến thể SKU phù hợp với điều kiện lọc hiện tại.
-                        </div>`;
-                        capNhatTrangThaiNutTrongModal();
-                        return;
-                    }
-
-                    const addedSet = layTapBienTheIdDaChonFs();
-                    let html = '';
-                    modalFsCurrentList.forEach(it => {
-                        modalFsSkuMap[it.maBienTheId] = it;
-                        const daChon = addedSet.has(String(it.maBienTheId));
-                        const giaGocFmt = new Intl.NumberFormat('vi-VN').format(it.giaBanGoc || 0) + ' đ';
-                        const giaFsFmt = new Intl.NumberFormat('vi-VN').format(it.giaFlashSale || 0) + ' đ';
-                        const ton = it.tonKhoHienTai || 0;
-                        const imgTag = it.anhDaiDienUrl
-                            ? `<img loading="lazy" decoding="async" src="${escapeHtmlFs(it.anhDaiDienUrl)}" alt="SKU" class="w-14 h-14 object-cover rounded border border-slate-200 shrink-0" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'" />`
-                            : `<div class="w-14 h-14 rounded bg-slate-100 flex items-center justify-center text-neutral-500 text-lg shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
-
-                        html += `
-                            <div id="card-fs-sku-${it.maBienTheId}"
-                                 class="bg-white p-3 rounded-lg border ${daChon ? 'border-emerald-400 bg-emerald-50/20' : 'border-slate-200'} hover:border-blue-400 transition flex items-start gap-2.5">
-                                ${imgTag}
-                                <div class="flex-1 min-w-0">
-                                    <div class="font-semibold text-slate-900 text-xs truncate" title="${escapeHtmlFs(it.tenSanPham)}">${escapeHtmlFs(it.tenSanPham)}</div>
-                                    <div class="flex items-center flex-wrap gap-1.5 mt-1 text-[11px]">
-                                        <span class="font-mono text-slate-500 font-semibold">${escapeHtmlFs(it.maSku)}</span>
-                                        <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold">${escapeHtmlFs(it.tenKichThuoc)}</span>
-                                        <span class="inline-flex items-center gap-1 text-slate-600">
-                                            <span class="w-2.5 h-2.5 rounded-full inline-block border border-slate-300" style="background-color: ${escapeHtmlFs(it.maMauHex || '#000')}"></span>
-                                            <span>${escapeHtmlFs(it.tenMauSac)}</span>
-                                        </span>
-                                    </div>
-                                    <div class="flex items-center justify-between mt-2 text-xs">
-                                        <div>
-                                            <div class="font-mono font-semibold text-rose-600" title="Giá Flash Sale gợi ý">${giaFsFmt}</div>
-                                            <div class="text-[10px] text-slate-400 font-mono line-through">${giaGocFmt}</div>
-                                        </div>
-                                        <div class="text-right text-[11px]">
-                                            <span class="${ton <= 10 ? 'text-amber-600 font-semibold' : 'text-emerald-700 font-semibold'} font-mono">Kho: ${ton}</span>
-                                            ${it.tenDanhMuc ? `<div class="text-[10px] text-slate-400 truncate max-w-[90px]">${escapeHtmlFs(it.tenDanhMuc)}</div>` : ''}
-                                        </div>
-                                    </div>
-                                    <button type="button"
-                                            id="btn-add-sku-${it.maBienTheId}"
-                                            onclick="toggleBienTheModalFs(${it.maBienTheId})"
-                                            class="w-full mt-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer ${daChon ? 'bg-emerald-600 hover:bg-rose-600 text-white' : 'bg-blue-600 hover:bg-blue-700 text-white'}">
-                                        ${daChon ? '<i class="fa-solid fa-check"></i><span>Đã chọn (Bấm để bỏ)</span>' : '<i class="fa-solid fa-plus text-xs"></i><span>Thêm vào Flash Sale</span>'}
-                                    </button>
+                html += `
+                    <div id="card-fs-sku-${it.maBienTheId}" class="km-the ${daChon ? 'da-chon' : ''}">
+                        ${imgTag}
+                        <div class="flex-1 min-w-0">
+                            <div class="font-medium text-neutral-900 text-sm truncate" title="${escapeHtmlFs(it.tenSanPham)}">${escapeHtmlFs(it.tenSanPham)}</div>
+                            <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-neutral-500">
+                                <span class="sp-mono">${escapeHtmlFs(it.maSku)}</span>
+                                <span>${escapeHtmlFs(it.tenKichThuoc)}</span>
+                                <span class="inline-flex items-center gap-1">
+                                    <span class="w-2.5 h-2.5 rounded-full inline-block border border-neutral-300" style="background-color: ${escapeHtmlFs(it.maMauHex || '#000')}"></span>${escapeHtmlFs(it.tenMauSac)}
+                                </span>
+                            </div>
+                            <div class="flex items-end justify-between mt-2 text-xs">
+                                <div>
+                                    <div class="font-semibold text-[#C2410C] tabular-nums" title="Giá flash sale gợi ý">${giaFsFmt}</div>
+                                    <div class="text-[11px] text-neutral-400 tabular-nums line-through">${giaGocFmt}</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="tabular-nums ${ton <= 10 ? 'text-amber-700' : 'text-neutral-500'}">Kho: ${ton}</div>
+                                    ${it.tenDanhMuc ? `<div class="text-[11px] text-neutral-400 truncate max-w-[90px]">${escapeHtmlFs(it.tenDanhMuc)}</div>` : ''}
                                 </div>
                             </div>
-                        `;
-                    });
-                    grid.innerHTML = html;
-                    capNhatTrangThaiNutTrongModal();
-                })
-                .catch(err => {
-                    grid.innerHTML = `<div class="col-span-full py-8 text-center text-rose-500 text-xs">Lỗi tải danh sách biến thể: ${escapeHtmlFs(err.message || err)}</div>`;
-                });
-        }
-
-        function toggleBienTheModalFs(bienTheId) {
-            const existingRow = document.getElementById(`row-sku-${bienTheId}`);
-            if (existingRow) {
-                existingRow.remove();
-                danhLaiIndexCacDong();
-                const remainingRows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
-                if (remainingRows.length === 0) {
-                    const emptyMsg = document.getElementById('emptyRowMessage');
-                    if (emptyMsg) emptyMsg.classList.remove('hidden');
-                }
-                capNhatTrangThaiNutTrongModal();
-                return;
-            }
-            const cached = modalFsSkuMap[bienTheId];
-            if (cached) {
-                chenDongBienTheVaoBang(cached);
-                capNhatTrangThaiNutTrongModal();
-            } else {
-                themBienTheVaoBang(bienTheId);
-            }
-        }
-
-        function chonTatCaDangLocFs() {
-            if (!modalFsCurrentList || modalFsCurrentList.length === 0) return;
-            modalFsCurrentList.forEach(item => {
-                if (!document.getElementById(`row-sku-${item.maBienTheId}`)) {
-                    chenDongBienTheVaoBang(item);
-                }
+                            <button type="button" id="btn-add-sku-${it.maBienTheId}" onclick="toggleBienTheModalFs(${it.maBienTheId})" class="km-them ${daChon ? 'da-chon' : ''}">
+                                ${daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào flash sale</span>'}
+                            </button>
+                        </div>
+                    </div>`;
             });
+            grid.innerHTML = html;
             capNhatTrangThaiNutTrongModal();
-        }
-
-        function capNhatTrangThaiNutTrongModal() {
-            const addedIds = layTapBienTheIdDaChonFs();
-            const badgeDaChon = document.getElementById('badgeDaChonFsModal');
-            if (badgeDaChon) {
-                badgeDaChon.innerText = `Đã chọn ${addedIds.size} SKU`;
-            }
-            const txtTomTat = document.getElementById('txtModalTomTatFs');
-            if (txtTomTat) {
-                txtTomTat.innerHTML = `Đợt sale hiện có: <b class="text-slate-900 font-mono">${addedIds.size} biến thể SKU</b>`;
-            }
-
-            document.querySelectorAll('[id^="btn-add-sku-"]').forEach(btn => {
-                const id = btn.id.replace('btn-add-sku-', '');
-                const card = document.getElementById(`card-fs-sku-${id}`);
-                if (addedIds.has(id)) {
-                    btn.disabled = false;
-                    btn.className = 'w-full mt-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer bg-emerald-600 hover:bg-rose-600 text-white';
-                    btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Đã chọn (Bấm để bỏ)</span>';
-                    if (card) {
-                        card.classList.remove('border-slate-200');
-                        card.classList.add('border-emerald-400', 'bg-emerald-50/20');
-                    }
-                } else {
-                    btn.disabled = false;
-                    btn.className = 'w-full mt-2 py-1.5 rounded-lg text-xs font-semibold flex items-center justify-center gap-1 transition cursor-pointer bg-blue-600 hover:bg-blue-700 text-white';
-                    btn.innerHTML = '<i class="fa-solid fa-plus text-xs"></i><span>Thêm vào Flash Sale</span>';
-                    if (card) {
-                        card.classList.remove('border-emerald-400', 'bg-emerald-50/20');
-                        card.classList.add('border-slate-200');
-                    }
-                }
-            });
-        }
-
-        function chenDongBienTheVaoBang(item) {
-            if (!item || !item.maBienTheId || document.getElementById(`row-sku-${item.maBienTheId}`)) {
-                return;
-            }
-            const tableBody = document.getElementById('bangBienTheBody');
-            const emptyMsg = document.getElementById('emptyRowMessage');
-            if (emptyMsg) emptyMsg.classList.add('hidden');
-
-            const newIndex = tableBody.querySelectorAll('tr:not(#emptyRowMessage)').length;
-            const giaGocNum = Number(item.giaBanGoc || 0);
-            const giaFsMacDinh = item.giaFlashSale || Math.max(1000, Math.round(giaGocNum * 0.8));
-            const tonKhoNum = Number(item.tonKhoHienTai || 0);
-            const slMoBanMacDinh = item.soLuongMoBan || Math.min(tonKhoNum, 10);
-            const pct = (giaGocNum > 0 && giaFsMacDinh < giaGocNum)
-                ? Math.round(((giaGocNum - giaFsMacDinh) / giaGocNum) * 100)
-                : 0;
-
-            const rowHtml = `
-                <tr id="row-sku-${item.maBienTheId}" class="hover:bg-neutral-50">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].maBienTheId" value="${item.maBienTheId}" class="input-ma-bien-the">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].maSku" value="${escapeHtmlFs(item.maSku)}" class="input-ma-sku">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].tenSanPham" value="${escapeHtmlFs(item.tenSanPham)}" class="input-ten-san-pham">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].tenMauSac" value="${escapeHtmlFs(item.tenMauSac || '')}">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].maMauHex" value="${escapeHtmlFs(item.maMauHex || '')}">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].tenKichThuoc" value="${escapeHtmlFs(item.tenKichThuoc || '')}">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].giaBanGoc" value="${giaGocNum}" class="input-gia-ban-goc">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].tonKhoHienTai" value="${tonKhoNum}" class="input-ton-kho">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].anhDaiDienUrl" value="${escapeHtmlFs(item.anhDaiDienUrl || '/images/tam/san-pham.jpg')}">
-                    <input type="hidden" name="danhSachChiTiet[${newIndex}].soLuongDaBan" value="0">
-
-                    <td class="py-3 px-3 text-center">
-                        <img src="${escapeHtmlFs(item.anhDaiDienUrl || '/images/tam/san-pham.jpg')}"
-                             class="w-10 h-10 object-cover rounded border border-neutral-200 mx-auto"
-                             onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
-                    </td>
-
-                    <td class="py-3 px-3">
-                        <div class="font-semibold text-slate-900 truncate">${escapeHtmlFs(item.tenSanPham)}</div>
-                        <div class="font-mono text-xs text-neutral-500 font-semibold">${escapeHtmlFs(item.maSku)}</div>
-                    </td>
-
-                    <td class="py-3 px-3 text-center">
-                        <div class="inline-flex items-center justify-center gap-2 flex-wrap">
-                            <span class="inline-flex items-center gap-2 px-2 py-1 rounded bg-neutral-100 text-neutral-800 text-xs font-semibold whitespace-nowrap">
-                                ${item.maMauHex ? `<span class="w-2.5 h-2.5 rounded-full border border-black/10 flex-shrink-0" style="background-color: ${escapeHtmlFs(item.maMauHex)}"></span>` : ''}
-                                <span>${escapeHtmlFs(item.tenMauSac || '')}</span>
-                            </span>
-                            <span class="inline-flex items-center px-2 py-1 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold whitespace-nowrap">
-                                ${escapeHtmlFs(item.tenKichThuoc || '')}
-                            </span>
-                        </div>
-                    </td>
-
-                    <td class="py-3 px-3 text-right font-mono font-semibold text-slate-500">
-                        ${new Intl.NumberFormat('vi-VN').format(giaGocNum)} đ
-                    </td>
-
-                    <td class="py-3 px-3 text-center">
-                        <span class="px-2 py-1 rounded bg-emerald-50 text-emerald-800 font-semibold text-xs">${tonKhoNum}</span>
-                    </td>
-
-                    <td class="py-3 px-3 text-center">
-                        <div class="relative">
-                            <input type="number" step="any" min="1"
-                                   name="danhSachChiTiet[${newIndex}].giaFlashSale"
-                                   value="${giaFsMacDinh}"
-                                   oninput="tinhPhanTramGiamGiaRow(this)"
-                                   placeholder="Nhập giá sốc..."
-                                   class="w-full text-center font-mono font-semibold text-neutral-900 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                            <div class="text-xs text-emerald-600 font-semibold mt-1 label-phan-tram-giam min-h-[16px] leading-tight">-${pct}% (Tiết kiệm ${new Intl.NumberFormat('vi-VN').format(Math.max(0, giaGocNum - giaFsMacDinh))} đ)</div>
-                        </div>
-                    </td>
-
-                    <td class="py-3 px-3 text-center">
-                        <div class="flex items-center gap-1 justify-center">
-                            <input type="number" min="1" max="${tonKhoNum}"
-                                   name="danhSachChiTiet[${newIndex}].soLuongMoBan"
-                                   value="${slMoBanMacDinh}"
-                                   placeholder="SL"
-                                   class="w-16 text-center font-mono font-semibold text-slate-800 h-9 px-3 rounded border border-neutral-300 bg-white text-sm focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100">
-                            <button type="button" onclick="dienMaxTonKho(this)"
-                                    class="h-8 px-2 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-xs font-semibold cursor-pointer"
-                                    title="Điền tối đa tồn kho">Max</button>
-                        </div>
-                    </td>
-
-                    <td class="py-3 px-3 text-center">
-                        <button type="button" onclick="xoaDongBienThe(this)"
-                                class="p-2 rounded text-neutral-500 hover:text-red-600 hover:bg-red-50 transition cursor-pointer">
-                            <i class="fa-regular fa-trash-can"></i>
-                        </button>
-                    </td>
-                </tr>
-            `;
-
-            tableBody.insertAdjacentHTML('beforeend', rowHtml);
-            danhLaiIndexCacDong();
-        }
-
-        function themBienTheVaoBang(bienTheId) {
-            if (document.getElementById(`row-sku-${bienTheId}`)) {
-                return;
-            }
-            const cached = modalFsSkuMap[bienTheId];
-            if (cached) {
-                chenDongBienTheVaoBang(cached);
-                capNhatTrangThaiNutTrongModal();
-                return;
-            }
-            fetch(`/admin/flash-sale/api/bien-the/${bienTheId}`)
-                .then(res => res.json())
-                .then(item => {
-                    chenDongBienTheVaoBang(item);
-                    capNhatTrangThaiNutTrongModal();
-                })
-                .catch(err => {
-                    alert("Không thể tải thông tin biến thể: " + err);
-                });
-        }
-
-        function xoaDongBienThe(btn) {
-            const row = btn.closest('tr');
-            if (row) {
-                row.remove();
-                danhLaiIndexCacDong();
-                capNhatTrangThaiNutTrongModal();
-
-                const remainingRows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
-                if (remainingRows.length === 0) {
-                    const emptyMsg = document.getElementById('emptyRowMessage');
-                    if (emptyMsg) emptyMsg.classList.remove('hidden');
-                }
-            }
-        }
-
-        function dienMaxTonKho(btn) {
-            const row = btn.closest('tr');
-            const tonKhoInput = row.querySelector('.input-ton-kho');
-            const moBanInput = row.querySelector('input[name$=".soLuongMoBan"]');
-            if (tonKhoInput && moBanInput) {
-                moBanInput.value = tonKhoInput.value;
-            }
-        }
-
-        function tinhPhanTramGiamGiaRow(input) {
-            const row = input.closest('tr');
-            const giaGocInput = row.querySelector('.input-gia-ban-goc');
-            const label = row.querySelector('.label-phan-tram-giam');
-            if (!giaGocInput || !label) return;
-
-            const giaGoc = parseFloat(giaGocInput.value) || 0;
-            const giaFlash = parseFloat(input.value) || 0;
-
-            if (giaFlash <= 0 && input.value.trim() !== '') {
-                label.innerText = 'Lỗi: Giá Flash Sale phải lớn hơn 0 đ';
-                label.className = 'text-[10px] text-rose-600 font-bold mt-0.5 label-phan-tram-giam min-h-[16px] leading-tight';
-                input.classList.add('border-rose-500', 'bg-rose-50/50');
-            } else if (giaGoc > 0 && giaFlash >= giaGoc) {
-                label.innerText = `Lỗi: Giá Flash Sale phải nhỏ hơn giá gốc (${new Intl.NumberFormat('vi-VN').format(giaGoc)} đ)`;
-                label.className = 'text-[10px] text-rose-600 font-bold mt-0.5 label-phan-tram-giam min-h-[16px] leading-tight';
-                input.classList.add('border-rose-500', 'bg-rose-50/50');
-            } else if (giaGoc > 0 && giaFlash > 0 && giaFlash < giaGoc) {
-                const pct = Math.round(((giaGoc - giaFlash) / giaGoc) * 100);
-                label.innerText = `-${pct}% (Tiết kiệm ${new Intl.NumberFormat('vi-VN').format(giaGoc - giaFlash)} đ)`;
-                label.className = 'text-[10px] text-emerald-600 font-bold mt-0.5 label-phan-tram-giam min-h-[16px] leading-tight';
-                input.classList.remove('border-rose-500', 'bg-rose-50/50');
-            } else {
-                label.innerText = '';
-                input.classList.remove('border-rose-500', 'bg-rose-50/50');
-            }
-        }
-
-        function hienThiLoiInline(thongBao) {
-            let errorBox = document.getElementById('flashSaleInlineErrorBox');
-            if (!errorBox) {
-                errorBox = document.createElement('div');
-                errorBox.id = 'flashSaleInlineErrorBox';
-                errorBox.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center justify-between shadow-xs mb-4';
-                const formEl = document.getElementById('formFlashSale');
-                if (formEl) formEl.parentNode.insertBefore(errorBox, formEl);
-            }
-            errorBox.innerHTML = `
-                <div class="flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation text-rose-600 text-base"></i>
-                    <span>${thongBao}</span>
-                </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-400 hover:text-rose-600 cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            `;
-            errorBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-
-        function danhLaiIndexCacDong() {
-            const rows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
-            rows.forEach((row, idx) => {
-                row.querySelectorAll('input').forEach(inp => {
-                    const name = inp.getAttribute('name');
-                    if (name) {
-                        inp.setAttribute('name', name.replace(/\[\d+\]/, `[${idx}]`));
-                    }
-                });
-            });
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            document.querySelectorAll('#bangBienTheBody input[name$=".giaFlashSale"]').forEach(inp => {
-                tinhPhanTramGiamGiaRow(inp);
-            });
-
-            const form = document.getElementById('formFlashSale');
-            if (form) {
-                form.addEventListener('submit', function(e) {
-                    let coLoi = false;
-                    let thongBaoLoi = '';
-
-                    const tieuDe = document.getElementById('tieuDe');
-                    if (tieuDe && !tieuDe.value.trim()) {
-                        coLoi = true;
-                        thongBaoLoi = 'Vui lòng nhập tiêu đề chương trình Flash Sale!';
-                        tieuDe.focus();
-                    }
-
-                    const rows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
-                    if (!coLoi && rows.length === 0) {
-                        coLoi = true;
-                        thongBaoLoi = 'Vui lòng chọn ít nhất một biến thể tham gia Flash Sale!';
-                    }
-
-                    if (!coLoi) {
-                        rows.forEach(row => {
-                            const giaFlashInput = row.querySelector('input[name$=".giaFlashSale"]');
-                            const giaGocInput = row.querySelector('.input-gia-ban-goc');
-                            const soLuongInput = row.querySelector('input[name$=".soLuongMoBan"]');
-                            if (giaFlashInput && giaGocInput) {
-                                const gf = parseFloat(giaFlashInput.value) || 0;
-                                const gg = parseFloat(giaGocInput.value) || 0;
-                                if (gf <= 0) {
-                                    coLoi = true;
-                                    thongBaoLoi = 'Giá Flash Sale phải lớn hơn 0 đ!';
-                                    giaFlashInput.classList.add('border-rose-500', 'bg-rose-50/50');
-                                    giaFlashInput.focus();
-                                } else if (gf >= gg) {
-                                    coLoi = true;
-                                    thongBaoLoi = `Giá Flash Sale (${new Intl.NumberFormat('vi-VN').format(gf)} đ) phải nhỏ hơn giá gốc (${new Intl.NumberFormat('vi-VN').format(gg)} đ)!`;
-                                    giaFlashInput.classList.add('border-rose-500', 'bg-rose-50/50');
-                                    giaFlashInput.focus();
-                                }
-                            }
-                            if (!coLoi && soLuongInput) {
-                                const sl = parseInt(soLuongInput.value) || 0;
-                                if (sl <= 0) {
-                                    coLoi = true;
-                                    thongBaoLoi = 'Số lượng mở bán phải lớn hơn 0!';
-                                    soLuongInput.focus();
-                                }
-                            }
-                        });
-                    }
-
-                    if (coLoi) {
-                        e.preventDefault();
-                        hienThiLoiInline(thongBaoLoi);
-                        return false;
-                    }
-                });
-            }
+        })
+        .catch(err => {
+            grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-sm">Không tải được danh sách SKU: ${escapeHtmlFs(err.message || err)}</div>`;
         });
-    </script>
+}
+
+function hienDongTrongNeuHet() {
+    const remainingRows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
+    document.getElementById('emptyRowMessage').classList.toggle('hidden', remainingRows.length > 0);
+}
+
+function toggleBienTheModalFs(bienTheId) {
+    const existingRow = document.getElementById(`row-sku-${bienTheId}`);
+    if (existingRow) {
+        existingRow.remove();
+        danhLaiIndexCacDong();
+        hienDongTrongNeuHet();
+        capNhatTrangThaiNutTrongModal();
+        return;
+    }
+    const cached = modalFsSkuMap[bienTheId];
+    if (cached) { chenDongBienTheVaoBang(cached); capNhatTrangThaiNutTrongModal(); }
+    else themBienTheVaoBang(bienTheId);
+}
+
+function chonTatCaDangLocFs() {
+    if (!modalFsCurrentList || modalFsCurrentList.length === 0) return;
+    modalFsCurrentList.forEach(item => { if (!document.getElementById(`row-sku-${item.maBienTheId}`)) chenDongBienTheVaoBang(item); });
+    capNhatTrangThaiNutTrongModal();
+}
+
+function capNhatTrangThaiNutTrongModal() {
+    const addedIds = layTapBienTheIdDaChonFs();
+    document.getElementById('badgeDaChonFsModal').textContent = `Đã chọn ${addedIds.size}`;
+    document.getElementById('txtModalTomTatFs').innerHTML = `Đã chọn <b class="text-neutral-900 tabular-nums">${addedIds.size}</b> SKU`;
+
+    document.querySelectorAll('[id^="btn-add-sku-"]').forEach(btn => {
+        const id = btn.id.replace('btn-add-sku-', '');
+        const card = document.getElementById(`card-fs-sku-${id}`);
+        const daChon = addedIds.has(id);
+        btn.disabled = false;
+        btn.classList.toggle('da-chon', daChon);
+        btn.innerHTML = daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào flash sale</span>';
+        if (card) card.classList.toggle('da-chon', daChon);
+    });
+    capNhatTomTat();
+}
+
+function chenDongBienTheVaoBang(item) {
+    if (!item || !item.maBienTheId || document.getElementById(`row-sku-${item.maBienTheId}`)) return;
+    const tableBody = document.getElementById('bangBienTheBody');
+    document.getElementById('emptyRowMessage').classList.add('hidden');
+
+    const newIndex = tableBody.querySelectorAll('tr:not(#emptyRowMessage)').length;
+    const giaGocNum = Number(item.giaBanGoc || 0);
+    const giaFsMacDinh = item.giaFlashSale || Math.max(1000, Math.round(giaGocNum * 0.8));
+    const tonKhoNum = Number(item.tonKhoHienTai || 0);
+    const slMoBanMacDinh = item.soLuongMoBan || Math.min(tonKhoNum, 10);
+    const pct = (giaGocNum > 0 && giaFsMacDinh < giaGocNum) ? Math.round(((giaGocNum - giaFsMacDinh) / giaGocNum) * 100) : 0;
+    const anh = escapeHtmlFs(item.anhDaiDienUrl || '/images/tam/san-pham.jpg');
+
+    const rowHtml = `
+        <tr id="row-sku-${item.maBienTheId}">
+            <td>
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].maBienTheId" value="${item.maBienTheId}" class="input-ma-bien-the">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].maSku" value="${escapeHtmlFs(item.maSku)}" class="input-ma-sku">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].tenSanPham" value="${escapeHtmlFs(item.tenSanPham)}" class="input-ten-san-pham">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].tenMauSac" value="${escapeHtmlFs(item.tenMauSac || '')}">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].maMauHex" value="${escapeHtmlFs(item.maMauHex || '')}">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].tenKichThuoc" value="${escapeHtmlFs(item.tenKichThuoc || '')}">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].giaBanGoc" value="${giaGocNum}" class="input-gia-ban-goc">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].tonKhoHienTai" value="${tonKhoNum}" class="input-ton-kho">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].anhDaiDienUrl" value="${anh}">
+                <input type="hidden" name="danhSachChiTiet[${newIndex}].soLuongDaBan" value="0">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-md overflow-hidden bg-neutral-100 border border-neutral-200 flex-shrink-0">
+                        <img src="${anh}" alt="" class="w-full h-full object-cover" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
+                    </div>
+                    <div class="min-w-0">
+                        <div class="font-medium text-neutral-900 truncate max-w-[240px]">${escapeHtmlFs(item.tenSanPham)}</div>
+                        <div class="flex items-center gap-1.5 text-xs text-neutral-500">
+                            <span class="sp-mono">${escapeHtmlFs(item.maSku)}</span>
+                            ${item.maMauHex ? `<span class="w-2.5 h-2.5 rounded-full border border-black/10 flex-shrink-0" style="background-color: ${escapeHtmlFs(item.maMauHex)}"></span>` : ''}
+                            <span>${escapeHtmlFs(item.tenMauSac || '')} · ${escapeHtmlFs(item.tenKichThuoc || '')}</span>
+                        </div>
+                    </div>
+                </div>
+            </td>
+            <td class="text-right tabular-nums whitespace-nowrap text-neutral-600">${dinhDangSoFs(giaGocNum)} đ</td>
+            <td class="text-center tabular-nums">${tonKhoNum}</td>
+            <td>
+                <input type="number" step="any" min="1" name="danhSachChiTiet[${newIndex}].giaFlashSale" value="${giaFsMacDinh}"
+                       oninput="tinhPhanTramGiamGiaRow(this)" placeholder="Giá bán" class="sp-o w-32 tabular-nums">
+                <div class="text-xs text-[#C2410C] mt-1 label-phan-tram-giam min-h-[16px] leading-tight">-${pct}% (Tiết kiệm ${dinhDangSoFs(Math.max(0, giaGocNum - giaFsMacDinh))} đ)</div>
+            </td>
+            <td>
+                <div class="flex items-center gap-1.5">
+                    <input type="number" min="1" max="${tonKhoNum}" name="danhSachChiTiet[${newIndex}].soLuongMoBan" value="${slMoBanMacDinh}"
+                           placeholder="SL" class="sp-o w-20 tabular-nums" oninput="capNhatTomTat()">
+                    <button type="button" onclick="dienMaxTonKho(this)" class="sp-nut h-9 px-2.5" title="Điền bằng số tồn kho">Max</button>
+                </div>
+            </td>
+            <td class="text-right">
+                <button type="button" onclick="xoaDongBienThe(this)" class="km-xoa" title="Bỏ khỏi đợt sale" aria-label="Bỏ khỏi đợt sale"><i class="fa-regular fa-trash-can"></i></button>
+            </td>
+        </tr>`;
+
+    tableBody.insertAdjacentHTML('beforeend', rowHtml);
+    danhLaiIndexCacDong();
+}
+
+function themBienTheVaoBang(bienTheId) {
+    if (document.getElementById(`row-sku-${bienTheId}`)) return;
+    const cached = modalFsSkuMap[bienTheId];
+    if (cached) { chenDongBienTheVaoBang(cached); capNhatTrangThaiNutTrongModal(); return; }
+    fetch(`/admin/flash-sale/api/bien-the/${bienTheId}`)
+        .then(res => res.json())
+        .then(item => { chenDongBienTheVaoBang(item); capNhatTrangThaiNutTrongModal(); })
+        .catch(err => hienThiLoiInline('Không tải được thông tin SKU: ' + (err.message || err)));
+}
+
+function xoaDongBienThe(btn) {
+    const row = btn.closest('tr');
+    if (!row) return;
+    row.remove();
+    danhLaiIndexCacDong();
+    hienDongTrongNeuHet();
+    capNhatTrangThaiNutTrongModal();
+}
+
+function dienMaxTonKho(btn) {
+    const row = btn.closest('tr');
+    const tonKhoInput = row.querySelector('.input-ton-kho');
+    const moBanInput = row.querySelector('input[name$=".soLuongMoBan"]');
+    if (tonKhoInput && moBanInput) { moBanInput.value = tonKhoInput.value; capNhatTomTat(); }
+}
+
+function tinhPhanTramGiamGiaRow(input) {
+    const row = input.closest('tr');
+    const giaGocInput = row.querySelector('.input-gia-ban-goc');
+    const label = row.querySelector('.label-phan-tram-giam');
+    if (!giaGocInput || !label) return;
+
+    const giaGoc = parseFloat(giaGocInput.value) || 0;
+    const giaFlash = parseFloat(input.value) || 0;
+    const base = 'text-xs mt-1 label-phan-tram-giam min-h-[16px] leading-tight ';
+
+    if (giaFlash <= 0 && input.value.trim() !== '') {
+        label.textContent = 'Giá flash sale phải lớn hơn 0 đ';
+        label.className = base + 'text-red-600';
+        input.classList.add('loi');
+    } else if (giaGoc > 0 && giaFlash >= giaGoc) {
+        label.textContent = `Phải nhỏ hơn giá gốc (${dinhDangSoFs(giaGoc)} đ)`;
+        label.className = base + 'text-red-600';
+        input.classList.add('loi');
+    } else if (giaGoc > 0 && giaFlash > 0 && giaFlash < giaGoc) {
+        const pct = Math.round(((giaGoc - giaFlash) / giaGoc) * 100);
+        label.textContent = `-${pct}% (Tiết kiệm ${dinhDangSoFs(giaGoc - giaFlash)} đ)`;
+        label.className = base + 'text-[#C2410C]';
+        input.classList.remove('loi');
+    } else {
+        label.textContent = '';
+        input.classList.remove('loi');
+    }
+}
+
+function hienThiLoiInline(thongBao) {
+    const box = document.getElementById('flashSaleInlineErrorBox');
+    document.getElementById('flashSaleInlineErrorText').textContent = thongBao;
+    box.classList.remove('hidden'); box.classList.add('flex');
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// Đánh lại chỉ số danhSachChiTiet[i] sau khi thêm/xóa dòng để Spring bind đúng
+function danhLaiIndexCacDong() {
+    document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)').forEach((row, idx) => {
+        row.querySelectorAll('input').forEach(inp => {
+            const name = inp.getAttribute('name');
+            if (name) inp.setAttribute('name', name.replace(/\[\d+\]/, `[${idx}]`));
+        });
+    });
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('#bangBienTheBody input[name$=".giaFlashSale"]').forEach(inp => tinhPhanTramGiamGiaRow(inp));
+    capNhatTomTat();
+
+    const form = document.getElementById('formFlashSale');
+    form.addEventListener('submit', function (e) {
+        let coLoi = false;
+        let thongBaoLoi = '';
+
+        const tieuDe = document.getElementById('tieuDe');
+        if (tieuDe && !tieuDe.value.trim()) {
+            coLoi = true;
+            thongBaoLoi = 'Vui lòng nhập tiêu đề chương trình flash sale';
+            tieuDe.classList.add('loi');
+            tieuDe.focus();
+        }
+
+        const rows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
+        if (!coLoi && rows.length === 0) {
+            coLoi = true;
+            thongBaoLoi = 'Vui lòng chọn ít nhất một SKU tham gia flash sale';
+        }
+
+        if (!coLoi) {
+            rows.forEach(row => {
+                if (coLoi) return;
+                const giaFlashInput = row.querySelector('input[name$=".giaFlashSale"]');
+                const giaGocInput = row.querySelector('.input-gia-ban-goc');
+                const soLuongInput = row.querySelector('input[name$=".soLuongMoBan"]');
+                if (giaFlashInput && giaGocInput) {
+                    const gf = parseFloat(giaFlashInput.value) || 0;
+                    const gg = parseFloat(giaGocInput.value) || 0;
+                    if (gf <= 0) {
+                        coLoi = true;
+                        thongBaoLoi = 'Giá flash sale phải lớn hơn 0 đ';
+                        giaFlashInput.classList.add('loi');
+                        giaFlashInput.focus();
+                    } else if (gf >= gg) {
+                        coLoi = true;
+                        thongBaoLoi = `Giá flash sale (${dinhDangSoFs(gf)} đ) phải nhỏ hơn giá gốc (${dinhDangSoFs(gg)} đ)`;
+                        giaFlashInput.classList.add('loi');
+                        giaFlashInput.focus();
+                    }
+                }
+                if (!coLoi && soLuongInput) {
+                    const sl = parseInt(soLuongInput.value) || 0;
+                    if (sl <= 0) {
+                        coLoi = true;
+                        thongBaoLoi = 'Số lượng mở bán phải lớn hơn 0';
+                        soLuongInput.classList.add('loi');
+                        soLuongInput.focus();
+                    }
+                }
+            });
+        }
+
+        if (coLoi) {
+            e.preventDefault();
+            hienThiLoiInline(thongBaoLoi);
+        }
+    });
+});
+</script>
 </body>
 </html>

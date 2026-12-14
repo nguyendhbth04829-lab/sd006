@@ -61,7 +61,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             if (page < 0) page = 0;
             if (size <= 0) size = 10;
@@ -110,7 +110,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             DonHangDoiTraInfoDto donHangInfo = doiTraService.layThongTinDonHangDeDoiTra(
                     maDonHang, thongTin.getId(), thongTin.getSoDienThoai());
@@ -134,19 +134,24 @@ public class DoiTraKhachHangController {
                     if (!isFlashSale) {
                         tatCaLaFlashSale = false;
                     }
+                    String loaiItemMacDinh = isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG";
                     ChiTietDoiTraItemRequest itemReq = ChiTietDoiTraItemRequest.builder()
                             .selected(false)
                             .chiTietDonHangId(itemDto.getChiTietDonHangId())
                             .soLuongTra(1)
                             .tinhTrangSanPham("")
-                            .loaiYeuCauItem(isFlashSale ? "TRA_HANG_HOAN_TIEN" : "DOI_HANG")
+                            .loaiYeuCauItem(loaiItemMacDinh)
                             .maBienTheMoiId(isFlashSale || itemDto.getDanhSachBienTheDoi().isEmpty()
                                     ? null : itemDto.getDanhSachBienTheDoi().get(0).getId())
                             .build();
                     itemRequests.add(itemReq);
                 }
-                if (tatCaLaFlashSale) {
+                formReq.setNhomLyDo("LOI_SAN_PHAM");
+                formReq.setPhuongThucGuiTra("SHIPPER_LAY_HANG");
+                if (tatCaLaFlashSale && donHangInfo.isCoTheHoanTien()) {
                     formReq.setLoaiDoiTra("TRA_HANG_HOAN_TIEN");
+                } else if (!donHangInfo.isCoTheHoanTien()) {
+                    formReq.setLoaiDoiTra("DOI_HANG");
                 }
                 formReq.setItems(itemRequests);
                 model.addAttribute("taoYeuCauRequest", formReq);
@@ -191,7 +196,7 @@ public class DoiTraKhachHangController {
 
         ThongTinKhachHangResponse thongTin;
         try {
-            thongTin = khachHangService.layThongTinTuToken(token);
+            thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên đăng nhập đã hết hạn");
             return "redirect:/khach-hang/dang-nhap";
@@ -203,10 +208,6 @@ public class DoiTraKhachHangController {
             bindingResult.reject("error.selectedItems", "Vui lòng tick chọn ít nhất một sản phẩm lỗi trong đơn hàng để đổi/trả!");
         }
 
-        boolean laDoiHang = "DOI_HANG".equalsIgnoreCase(req.getLoaiDoiTra());
-        boolean laHoanTien = "TRA_HANG_HOAN_TIEN".equalsIgnoreCase(req.getLoaiDoiTra());
-        boolean coItemHoanTien = laHoanTien;
-
         if (req.getItems() != null) {
             for (ChiTietDoiTraItemRequest it : req.getItems()) {
                 if (it != null && Boolean.TRUE.equals(it.getSelected())) {
@@ -214,9 +215,7 @@ public class DoiTraKhachHangController {
                     if (act == null || act.isBlank()) {
                         act = req.getLoaiDoiTra();
                     }
-                    if ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(act) || "TRA_HANG".equalsIgnoreCase(act) || "HOAN_TIEN".equalsIgnoreCase(act)) {
-                        coItemHoanTien = true;
-                    } else {
+                    if (!("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(act) || "TRA_HANG".equalsIgnoreCase(act) || "HOAN_TIEN".equalsIgnoreCase(act))) {
                         if (it.getMaBienTheMoiId() == null) {
                             bindingResult.reject("error.maBienTheMoi", "Vui lòng chọn SKU mới (màu/size) muốn đổi cho tất cả các sản phẩm đã tick chọn!");
                             break;
@@ -226,16 +225,15 @@ public class DoiTraKhachHangController {
             }
         }
 
-        if (coItemHoanTien) {
-            if (req.getTenNganHang() == null || req.getTenNganHang().isBlank()) {
-                bindingResult.rejectValue("tenNganHang", "error.tenNganHang", "Vui lòng chọn hoặc nhập tên ngân hàng nhận tiền hoàn!");
-            }
-            if (req.getSoTaiKhoan() == null || !req.getSoTaiKhoan().matches("^[0-9]{6,20}$")) {
-                bindingResult.rejectValue("soTaiKhoan", "error.soTaiKhoan", "Số tài khoản ngân hàng không hợp lệ (phải từ 6 đến 20 chữ số)!");
-            }
-            if (req.getTenChuTaiKhoan() == null || req.getTenChuTaiKhoan().trim().length() < 3) {
-                bindingResult.rejectValue("tenChuTaiKhoan", "error.tenChuTaiKhoan", "Vui lòng nhập tên chủ tài khoản nhận hoàn tiền (tối thiểu 3 ký tự)!");
-            }
+        // Bắt buộc thông tin tài khoản ngân hàng cho MỌI phiếu RMA (dự phòng hoàn tiền khi hết hàng / giao đổi thất bại)
+        if (req.getTenNganHang() == null || req.getTenNganHang().isBlank()) {
+            bindingResult.rejectValue("tenNganHang", "error.tenNganHang", "Vui lòng chọn hoặc nhập tên ngân hàng nhận tiền hoàn!");
+        }
+        if (req.getSoTaiKhoan() == null || !req.getSoTaiKhoan().matches("^[0-9]{6,20}$")) {
+            bindingResult.rejectValue("soTaiKhoan", "error.soTaiKhoan", "Số tài khoản ngân hàng không hợp lệ (phải từ 6 đến 20 chữ số)!");
+        }
+        if (req.getTenChuTaiKhoan() == null || req.getTenChuTaiKhoan().trim().length() < 3) {
+            bindingResult.rejectValue("tenChuTaiKhoan", "error.tenChuTaiKhoan", "Vui lòng nhập tên chủ tài khoản nhận hoàn tiền (tối thiểu 3 ký tự)!");
         }
 
         if (bindingResult.hasErrors()) {
@@ -301,7 +299,7 @@ public class DoiTraKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             YeuCauDoiTraDetailDto rmaDetail = doiTraService.layChiTietYeuCauDoiTra(maRma, thongTin.getId());
 
@@ -320,6 +318,32 @@ public class DoiTraKhachHangController {
             redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại!");
             return "redirect:/khach-hang/dang-nhap";
         }
+    }
+
+    /**
+     * Khách hàng tự hủy yêu cầu đổi trả khi phiếu đang ở CHO_XU_LY hoặc DA_TIEP_NHAN.
+     */
+    @org.springframework.web.bind.annotation.PostMapping("/doi-tra/{maRma}/huy")
+    public String huyYeuCauDoiTra(@PathVariable("maRma") String maRma,
+                                  @org.springframework.web.bind.annotation.RequestParam(value = "lyDoHuy", required = false) String lyDoHuy,
+                                  HttpServletRequest request,
+                                  RedirectAttributes redirectAttributes) {
+        String token = layTokenTuCookie(request);
+        if (token == null) {
+            return "redirect:/khach-hang/dang-nhap";
+        }
+        try {
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
+            doiTraService.huyYeuCauDoiTraCuaKhach(maRma, thongTin.getId(), lyDoHuy);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                    "Đã hủy yêu cầu đổi/trả #" + maRma + " thành công. Đơn hàng của bạn đã được mở khóa lại!");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
+        } catch (Exception e) {
+            log.error("Lỗi khi khách hủy RMA #{}: {}", maRma, e.getMessage());
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Không thể hủy yêu cầu đổi/trả lúc này: " + e.getMessage());
+        }
+        return "redirect:/khach-hang/doi-tra/" + maRma;
     }
 
     // =========================================================================

@@ -328,6 +328,28 @@ public class QuanLyMaGiamGiaController {
     }
 
     /**
+     * Bật / Tắt voucher bằng công tắc trên danh sách (không tải lại trang, trả về JSON kèm nhãn trạng thái và số lượng các tab).
+     */
+    @PostMapping("/api/kich-hoat/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiToggleKichHoat(@PathVariable("id") Long id) {
+        try {
+            boolean active = maGiamGiaService.thayDoiTrangThaiKichHoat(id);
+            MaGiamGia voucher = maGiamGiaService.layChiTiet(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "kichHoat", active,
+                    "trangThai", voucher.getTrangThaiLabel(),
+                    "thongKe", maGiamGiaService.thongKeSoLuongTheoTrangThai(),
+                    "message", active ? "Đã kích hoạt mã giảm giá" : "Đã tạm ngưng mã giảm giá"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "success", false,
+                    "message", ThongBaoLoiAnToan.tu(e, "Không đổi được trạng thái mã giảm giá. Vui lòng thử lại.")));
+        }
+    }
+
+    /**
      * Xóa chương trình mã giảm giá.
      */
     @PostMapping("/xoa/{id}")

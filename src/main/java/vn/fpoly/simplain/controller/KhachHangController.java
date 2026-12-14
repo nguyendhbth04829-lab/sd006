@@ -25,6 +25,7 @@ import vn.fpoly.simplain.dto.YeuCauQuenMatKhauRequest;
 import vn.fpoly.simplain.entity.DiaChi;
 import vn.fpoly.simplain.service.DiaChiService;
 import vn.fpoly.simplain.service.KhachHangService;
+import vn.fpoly.simplain.service.KiemTraHauMaiKhachHangService;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.QuenMatKhauService;
 import vn.fpoly.simplain.service.SanPhamYeuThichService;
@@ -45,25 +46,36 @@ public class KhachHangController {
     private final SanPhamYeuThichService sanPhamYeuThichService;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final QuenMatKhauService quenMatKhauService;
+    private final KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService;
 
     @Autowired
     public KhachHangController(KhachHangService khachHangService,
                                DiaChiService diaChiService,
                                SanPhamYeuThichService sanPhamYeuThichService,
                                LoyaltyHoiVienService loyaltyHoiVienService,
-                               @Autowired(required = false) QuenMatKhauService quenMatKhauService) {
+                               @Autowired(required = false) QuenMatKhauService quenMatKhauService,
+                               @Autowired(required = false) KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService) {
         this.khachHangService = khachHangService;
         this.diaChiService = diaChiService;
         this.sanPhamYeuThichService = sanPhamYeuThichService;
         this.loyaltyHoiVienService = loyaltyHoiVienService;
         this.quenMatKhauService = quenMatKhauService;
+        this.kiemTraHauMaiKhachHangService = kiemTraHauMaiKhachHangService;
+    }
+
+    public KhachHangController(KhachHangService khachHangService,
+                               DiaChiService diaChiService,
+                               SanPhamYeuThichService sanPhamYeuThichService,
+                               LoyaltyHoiVienService loyaltyHoiVienService,
+                               QuenMatKhauService quenMatKhauService) {
+        this(khachHangService, diaChiService, sanPhamYeuThichService, loyaltyHoiVienService, quenMatKhauService, null);
     }
 
     public KhachHangController(KhachHangService khachHangService,
                                DiaChiService diaChiService,
                                SanPhamYeuThichService sanPhamYeuThichService,
                                LoyaltyHoiVienService loyaltyHoiVienService) {
-        this(khachHangService, diaChiService, sanPhamYeuThichService, loyaltyHoiVienService, null);
+        this(khachHangService, diaChiService, sanPhamYeuThichService, loyaltyHoiVienService, null, null);
     }
 
     /**
@@ -126,6 +138,14 @@ public class KhachHangController {
             response.addCookie(cookie);
 
             session.setAttribute("khachHangHienTai", xacThuc);
+            if (Boolean.TRUE.equals(xacThuc.getBiKhoaHanChe())) {
+                if (safeRedirect != null
+                        && kiemTraHauMaiKhachHangService != null
+                        && kiemTraHauMaiKhachHangService.laDuongDanDuocPhepKhiHanChe(safeRedirect)) {
+                    return "redirect:" + safeRedirect;
+                }
+                return "redirect:/khach-hang/don-hang";
+            }
             return "redirect:" + (safeRedirect != null ? safeRedirect : "/khach-hang/thong-tin");
         } catch (Exception e) {
             model.addAttribute("loiDangNhap", e.getMessage());

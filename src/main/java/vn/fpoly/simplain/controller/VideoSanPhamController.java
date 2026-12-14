@@ -46,10 +46,17 @@ public class VideoSanPhamController {
     }
 
     /**
-     * Hiển thị danh sách Video quảng cáo sản phẩm có phân trang, tìm kiếm và lọc trạng thái.
+     * Video được quản lý ngay trong trang sửa sản phẩm, nên trang danh sách riêng chuyển về Sản phẩm.
      */
     @GetMapping("/hien-thi")
-    public String hienThi(Model model,
+    public String hienThi() {
+        return "redirect:/admin/san-pham/hien-thi";
+    }
+
+    /**
+     * Nạp lại trang danh sách cũ khi form thêm/sửa video báo lỗi.
+     */
+    private String napTrangDanhSach(Model model,
                           @RequestParam(defaultValue = "0") Integer page,
                           @RequestParam(required = false) String tuKhoa,
                           @RequestParam(required = false) Boolean kichHoat) {
@@ -96,7 +103,7 @@ public class VideoSanPhamController {
                       @RequestParam(defaultValue = "0") Integer page) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu video quảng cáo chưa hợp lệ, vui lòng kiểm tra lại!");
-            return hienThi(model, page, null, null);
+            return napTrangDanhSach(model, page, null, null);
         }
         try {
             VideoSanPham saved = videoSanPhamService.them(videoSanPham, fileVideo);
@@ -105,7 +112,7 @@ public class VideoSanPhamController {
             return "redirect:/admin/video-san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null);
+            return napTrangDanhSach(model, page, null, null);
         }
     }
 
@@ -121,7 +128,7 @@ public class VideoSanPhamController {
                          @RequestParam(defaultValue = "0") Integer page) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật video quảng cáo chưa hợp lệ!");
-            return hienThi(model, page, null, null);
+            return napTrangDanhSach(model, page, null, null);
         }
         try {
             VideoSanPham saved = videoSanPhamService.sua(videoSanPham.getId(), videoSanPham, fileVideo);
@@ -130,7 +137,7 @@ public class VideoSanPhamController {
             return "redirect:/admin/video-san-pham/hien-thi";
         } catch (IllegalArgumentException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
-            return hienThi(model, page, null, null);
+            return napTrangDanhSach(model, page, null, null);
         }
     }
 

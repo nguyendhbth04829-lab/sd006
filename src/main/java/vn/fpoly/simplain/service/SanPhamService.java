@@ -106,12 +106,62 @@ public class SanPhamService {
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
         String chatLieuChuan = (chatLieu != null && !chatLieu.isBlank()) ? chatLieu.trim() : null;
+        BigDecimal giaTuChuan = giaTu;
+        BigDecimal giaDenChuan = giaDen;
+        if (giaTuChuan != null && giaDenChuan != null && giaTuChuan.compareTo(giaDenChuan) > 0) {
+            BigDecimal tmp = giaTuChuan;
+            giaTuChuan = giaDenChuan;
+            giaDenChuan = tmp;
+        }
 
         Page<SanPham> pageData = sanPhamRepository.timKiemPhanTrang(
-                tuKhoaChuan, maDanhMucId, maBoSuuTapId, formDangChuan, chatLieuChuan, maChatLieuId, giaTu, giaDen, kichHoat, pageable);
+                tuKhoaChuan, maDanhMucId, maBoSuuTapId, formDangChuan, chatLieuChuan, maChatLieuId, giaTuChuan, giaDenChuan, kichHoat, pageable);
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
+    }
+
+    /**
+     * Giá cơ bản = giá thấp nhất của các biến thể đang bán (dùng cho sắp xếp / lọc giá ở trang quản lý).
+     * Không có biến thể đang bán thì giữ nguyên.
+     */
+    @Transactional
+    public void dongBoGiaCoBanTheoBienThe(Long sanPhamId) {
+        if (sanPhamId == null) return;
+        bienTheSanPhamRepository.findByMaSanPhamIdInOrderByIdDesc(List.of(sanPhamId)).stream()
+                .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                .map(BienTheSanPham::getGiaBan)
+                .min(BigDecimal::compareTo)
+                .ifPresent(gia -> sanPhamRepository.findById(sanPhamId).ifPresent(sp -> {
+                    if (sp.getGiaCoBan() == null || sp.getGiaCoBan().compareTo(gia) != 0) {
+                        sp.setGiaCoBan(gia);
+                        sanPhamRepository.save(sp);
+                    }
+                }));
+    }
+
+    /** Ngưỡng tồn kho coi là sắp hết của một biến thể (dùng chung cho trang quản lý sản phẩm). */
+    public static final int NGUONG_SAP_HET = 10;
+
+    /**
+     * Danh sách sản phẩm ở trang quản trị: lọc danh mục theo cả con cháu (dsDanhMucId = null là không lọc),
+     * lọc tình trạng kho ("sap-het", "het-hang"). lamGiau = false khi chỉ cần đếm.
+     */
+    @Transactional(readOnly = true)
+    public Page<SanPham> timKiemQuanTri(String tuKhoa, java.util.Collection<Long> dsDanhMucId, Long maBoSuuTapId,
+                                        String formDang, Long maChatLieuId, BigDecimal giaTu, BigDecimal giaDen,
+                                        Boolean kichHoat, String tinhTrangKho, Pageable pageable, boolean lamGiau) {
+        String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
+        String formDangChuan = (formDang != null && !formDang.isBlank()) ? formDang.trim() : null;
+        boolean locDanhMuc = dsDanhMucId != null;
+        java.util.Collection<Long> ds = (dsDanhMucId == null || dsDanhMucId.isEmpty()) ? List.of(-1L) : dsDanhMucId;
+        String kho = ("sap-het".equals(tinhTrangKho) || "het-hang".equals(tinhTrangKho)) ? tinhTrangKho : null;
+        Page<SanPham> trang = sanPhamRepository.timKiemQuanTri(tuKhoaChuan, locDanhMuc, ds, maBoSuuTapId, formDangChuan,
+                maChatLieuId, giaTu, giaDen, kichHoat, kho, NGUONG_SAP_HET, pageable);
+        if (lamGiau) {
+            lamGiauThongTinHienThi(trang.getContent());
+        }
+        return trang;
     }
 
     /**
@@ -583,6 +633,15 @@ public class SanPhamService {
      */
     @Transactional
     public SanPham sua(Long id, SanPham duLieuMoi) {
+        return sua(id, duLieuMoi, false);
+    }
+
+    /**
+     * Cập nhật thông tin chung sản phẩm kèm tùy chọn đồng bộ giá bán cơ bản xuống toàn bộ biến thể SKU.
+     * Tuyệt đối không thay đổi giá vốn (giaGoc) của từng biến thể.
+     */
+    @Transactional
+    public SanPham sua(Long id, SanPham duLieuMoi, boolean apDungGiaChoBienThe) {
         SanPham hienTai = layTheoId(id);
         chuanHoaVaValidateCoBan(duLieuMoi);
 
@@ -642,16 +701,67 @@ public class SanPhamService {
         if (duLieuMoi.getVideoUrl() != null && !duLieuMoi.getVideoUrl().isBlank()) {
             hienTai.setVideoUrl(duLieuMoi.getVideoUrl());
         }
-        hienTai.setGiaCoBan(duLieuMoi.getGiaCoBan());
+        List<BienTheSanPham> dsBienTheHienCo = bienTheSanPhamRepository.findByMaSanPhamIdOrderByIdDesc(id);
+        boolean daCoBienThe = dsBienTheHienCo != null && !dsBienTheHienCo.isEmpty();
+
+        if (!daCoBienThe) {
+            hienTai.setGiaCoBan(duLieuMoi.getGiaCoBan() != null ? duLieuMoi.getGiaCoBan() : BigDecimal.ZERO);
+        } else if (apDungGiaChoBienThe && duLieuMoi.getGiaCoBan() != null) {
+            hienTai.setGiaCoBan(duLieuMoi.getGiaCoBan());
+        } else {
+            // Bảo vệ Single Source of Truth: đã có SKU thì gia_co_ban luôn bám theo MIN(gia_ban) của SKU
+            BigDecimal giaMinSku = dsBienTheHienCo.stream()
+                    .filter(bt -> Boolean.TRUE.equals(bt.getKichHoat()) && bt.getGiaBan() != null)
+                    .map(BienTheSanPham::getGiaBan)
+                    .min(BigDecimal::compareTo)
+                    .or(() -> dsBienTheHienCo.stream()
+                            .map(BienTheSanPham::getGiaBan)
+                            .filter(java.util.Objects::nonNull)
+                            .min(BigDecimal::compareTo))
+                    .orElse(hienTai.getGiaCoBan() != null ? hienTai.getGiaCoBan() : BigDecimal.ZERO);
+            hienTai.setGiaCoBan(giaMinSku);
+        }
+
         hienTai.setNoiBat(duLieuMoi.getNoiBat());
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
 
         SanPham saved = sanPhamRepository.save(hienTai);
+        if (daCoBienThe && apDungGiaChoBienThe && duLieuMoi.getGiaCoBan() != null) {
+            apDungGiaBanChoTatCaBienThe(saved.getId(), duLieuMoi.getGiaCoBan());
+            saved.setGiaCoBan(duLieuMoi.getGiaCoBan());
+        }
         if (Boolean.FALSE.equals(saved.getKichHoat())) {
             int soCombo = dongCacComboChuaSanPham(saved.getId());
             saved.setSoComboDaDongTuDong(soCombo);
         }
         return saved;
+    }
+
+    /**
+     * Đồng bộ một mức giá bán chung sang toàn bộ biến thể SKU của sản phẩm (không đụng giá vốn AVCO)
+     * và cập nhật luôn giá đại diện (gia_co_ban) trên sản phẩm cha.
+     */
+    @Transactional
+    public int apDungGiaBanChoTatCaBienThe(Long sanPhamId, BigDecimal giaBanMoi) {
+        if (sanPhamId == null) {
+            return 0;
+        }
+        if (giaBanMoi == null || giaBanMoi.compareTo(BigDecimal.ZERO) < 0 || giaBanMoi.compareTo(new BigDecimal("999999999")) > 0) {
+            throw new IllegalArgumentException("Giá bán áp dụng cho biến thể phải từ 0 đến 999.999.999 VNĐ!");
+        }
+        List<BienTheSanPham> dsBienThe = bienTheSanPhamRepository.findByMaSanPhamIdOrderByIdDesc(sanPhamId);
+        if (dsBienThe == null || dsBienThe.isEmpty()) {
+            return 0;
+        }
+        for (BienTheSanPham bt : dsBienThe) {
+            bt.setGiaBan(giaBanMoi);
+        }
+        bienTheSanPhamRepository.saveAll(dsBienThe);
+        sanPhamRepository.findById(sanPhamId).ifPresent(sp -> {
+            sp.setGiaCoBan(giaBanMoi);
+            sanPhamRepository.save(sp);
+        });
+        return dsBienThe.size();
     }
 
     /**
@@ -814,7 +924,7 @@ public class SanPhamService {
         }
 
         if (sp.getGiaCoBan() == null) {
-            throw new IllegalArgumentException("Giá cơ bản không được để trống!");
+            sp.setGiaCoBan(BigDecimal.ZERO);
         }
         if (sp.getGiaCoBan().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Giá cơ bản không được nhỏ hơn 0 VNĐ!");

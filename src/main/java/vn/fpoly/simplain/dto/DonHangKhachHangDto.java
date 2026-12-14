@@ -33,6 +33,8 @@ public class DonHangKhachHangDto {
     private boolean daDanhGiaHet;
     private boolean coTheDoiTra;
     private String lyDoKhongTheDoiTra;
+    private long soNgayConLaiDoiHang;
+    private long soNgayConLaiHoanTien;
 
     // Thông tin tài chính khi có sản phẩm thất lạc / mất hàng (US35)
     private java.math.BigDecimal tongTienHangGoc;

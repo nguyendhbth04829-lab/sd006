@@ -135,6 +135,9 @@ public class ThemSanPhamService {
         BigDecimal giaThapNhat = dsHopLe.stream().map(DongBienThe::giaBan).min(BigDecimal::compareTo).orElseThrow();
 
         sanPham.setId(null);
+        // Mã sản phẩm luôn tự sinh phía server; không dùng cờ nổi bật ở luồng thêm mới.
+        sanPham.setMaSanPham(goiYMaSanPham());
+        sanPham.setNoiBat(false);
         sanPham.setGiaCoBan(giaThapNhat);
         sanPham.setDuongDanSlug(taoSlugDuyNhat(sanPham.getTenSanPham()));
         SanPham saved = sanPhamService.them(sanPham);

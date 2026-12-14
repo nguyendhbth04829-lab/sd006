@@ -29,6 +29,9 @@ public class ItemDoiTraFormDto {
     private String tenKichThuoc;
     private BigDecimal donGia;
     private Integer soLuongMua;
+    private int soLuongDaDoiTra;
+    private int soLuongConLai;
+    private boolean daDoiTraHet;
     private BigDecimal thanhTien;
     private String hinhAnhUrl;
 
@@ -41,6 +44,10 @@ public class ItemDoiTraFormDto {
     @Builder.Default
     private boolean coBienTheFlashSaleKhaDung = true;
     private Integer soLuongMonTrongCombo;
+
+    // Trạng thái gói Combo có bị khóa hoàn tiền trọn gói hay không (vd: đã từng đổi lẻ 1 món, có món đã đánh giá hoặc thất lạc)
+    private boolean comboKhongTheHoanTien;
+    private String lyDoComboKhongTheHoanTien;
 
     /**
      * Danh sách các biến thể SKU cùng sản phẩm còn hàng trong kho để khách hàng chọn đổi sang.

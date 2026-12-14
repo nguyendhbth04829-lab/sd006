@@ -15,6 +15,9 @@ import vn.fpoly.simplain.entity.FormDang;
 import vn.fpoly.simplain.service.FormDangService;
 
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
+import org.springframework.http.ResponseEntity;
 
 /**
  * Controller MVC Quản lý Form dáng [form_dang] trong CMS Admin.
@@ -47,7 +50,7 @@ public class FormDangController {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 5;
+        int size = 20;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<FormDang> pageData = formDangService.layDanhSachPhanTrang(tuKhoa, kichHoat, pageable);
 
@@ -142,6 +145,27 @@ public class FormDangController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/form-dang/hien-thi";
+    }
+
+    /**
+     * Bật/tắt dùng form dáng ngay trên danh sách (JSON, không tải lại trang).
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        Map<String, Object> resp = new HashMap<>();
+        try {
+            FormDang fd = formDangService.doiTrangThai(id);
+            boolean bat = Boolean.TRUE.equals(fd.getKichHoat());
+            resp.put("success", true);
+            resp.put("kichHoat", bat);
+            resp.put("message", (bat ? "Đã bật sử dụng form dáng " : "Đã ngừng sử dụng form dáng ") + fd.getTenFormDang());
+            return ResponseEntity.ok(resp);
+        } catch (Exception e) {
+            resp.put("success", false);
+            resp.put("message", e.getMessage());
+            return ResponseEntity.badRequest().body(resp);
+        }
     }
 
     /**

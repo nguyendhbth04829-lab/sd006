@@ -3,469 +3,322 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Quản lý Yêu cầu Đổi / Trả | SIMPLAIN CMS</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
-    <!-- Font Awesome 6 -->
+    <title>Đổi trả hàng | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <style>
-        body { 
-            font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-            -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-        }
-    </style>
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
 </head>
-<body class="bg-[#F7F7F5] text-slate-800 flex flex-col min-h-screen">
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
-    <!-- Thanh Menu Điều hướng Quản trị (Sidebar Dark Navy + Topbar Trắng) -->
-    <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('doi-tra')}"></div>
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('doi-tra')}"></div>
 
-    <main class="lg:pl-64 flex-grow min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+<main class="lg:pl-64 flex-grow min-w-0 w-full">
+  <div class="p-4 sm:p-6 space-y-4">
 
-        <!-- Thông báo Thành công / Lỗi -->
-        <div th:if="${thongBaoThanhCong}" th:data-thong-bao-giua="${thongBaoThanhCong}" data-loai-thong-bao="success" class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-5 py-4 rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
-                <span th:text="${thongBaoThanhCong}">Thành công!</span>
+    <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"
+         class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center justify-between text-sm">
+        <span th:text="${thongBaoLoi}">Lỗi</span>
+        <button type="button" onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+
+    <h1 class="text-2xl font-semibold text-neutral-900">Đổi trả hàng</h1>
+
+    <!-- Bộ lọc: đổi là lọc ngay, không tải lại trang -->
+    <form id="boLoc" th:action="@{/admin/doi-tra/hien-thi}" method="get" role="search" class="bg-white border border-neutral-200 rounded-lg p-3">
+        <input type="hidden" name="trangThai" th:value="${trangThaiHienTai}">
+        <input type="hidden" name="size" th:value="${pageSize}">
+        <div class="flex flex-wrap items-center gap-2">
+            <div class="relative flex-1 min-w-[240px]">
+                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
+                <input type="search" name="tuKhoa" th:value="${tuKhoa}" autocomplete="off"
+                       placeholder="Tìm mã RMA, mã đơn, tên khách hoặc SĐT"
+                       class="sp-o w-full pl-8" aria-label="Tìm yêu cầu đổi trả">
             </div>
-            <button onclick="this.parentElement.remove()" class="text-emerald-500 hover:text-emerald-800"><i class="fa-solid fa-xmark"></i></button>
+            <select name="loaiDoiTra" class="sp-o w-48" aria-label="Hình thức đổi trả">
+                <option value="TAT_CA">Mọi hình thức</option>
+                <option value="DOI_HANG" th:selected="${loaiDoiTraHienTai == 'DOI_HANG'}">Đổi sản phẩm mới</option>
+                <option value="TRA_HANG_HOAN_TIEN" th:selected="${loaiDoiTraHienTai == 'TRA_HANG_HOAN_TIEN'}">Trả hàng hoàn tiền</option>
+                <option value="HON_HOP" th:selected="${loaiDoiTraHienTai == 'HON_HOP'}">Vừa đổi vừa trả</option>
+            </select>
         </div>
+    </form>
 
-        <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error" class="bg-red-50 border border-red-200 text-red-700 px-5 py-4 rounded-xl flex items-center justify-between">
-            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
-                <i class="fa-solid fa-triangle-exclamation text-red-600 text-base"></i>
-                <span th:text="${thongBaoLoi}">Có lỗi xảy ra!</span>
-            </div>
-            <button onclick="this.parentElement.remove()" class="text-red-500 hover:text-red-800"><i class="fa-solid fa-xmark"></i></button>
-        </div>
+    <!-- Vùng kết quả: được thay tại chỗ khi lọc -->
+    <section data-vung-loc class="space-y-3"
+             th:with="coLoc=${(tuKhoa != null and tuKhoa != '') or (loaiDoiTraHienTai != null and loaiDoiTraHienTai != 'TAT_CA')}">
 
-        <!-- 1. PAGE HEADER -->
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-                <h1 class="text-2xl font-semibold text-neutral-900">Đổi trả hàng</h1>
-                <p class="text-sm text-neutral-500 mt-1">Tiếp nhận yêu cầu, kiểm định hàng và xử lý hoàn tiền hoặc đổi hàng. Tổng <span class="tabular-nums" th:text="${demTrangThai['TAT_CA'] + ' phiếu'}">0 phiếu</span>.</p>
-            </div>
-
-            <div class="flex items-center gap-2">
-                <a href="/admin/don-hang/hien-thi"
-                   class="h-9 px-4 inline-flex items-center rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-700 text-sm font-semibold transition">
-                    <span>Quản lý đơn hàng</span>
-                </a>
-            </div>
-        </div>
-
-        <!-- 2. THẺ THỐNG KÊ NHANH KPI -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-white p-4 rounded-lg border border-neutral-200">
-                <div class="text-xs font-medium text-neutral-500">Tổng số phiếu</div>
-                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${demTrangThai['TAT_CA']}">0</div>
-            </div>
-
-            <div class="bg-white p-4 rounded-lg border border-neutral-200">
-                <div class="text-xs font-medium text-neutral-500">Chờ tiếp nhận</div>
-                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${demTrangThai['CHO_XU_LY']}">0</div>
-            </div>
-
-            <div class="bg-white p-4 rounded-lg border border-neutral-200">
-                <div class="text-xs font-medium text-neutral-500">Đang kiểm định</div>
-                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${demTrangThai['DANG_XU_LY']}">0</div>
-            </div>
-
-            <div class="bg-white p-4 rounded-lg border border-neutral-200">
-                <div class="text-xs font-medium text-neutral-500">Đã hoàn tất</div>
-                <div class="text-2xl font-semibold text-neutral-900 mt-1 tabular-nums" th:text="${demTrangThai['HOAN_THANH']}">0</div>
+        <div class="flex items-end justify-between gap-3 flex-wrap border-b border-neutral-200">
+            <nav class="sp-tabs flex items-center gap-6 overflow-x-auto" aria-label="Trạng thái yêu cầu">
+                <button th:each="t : ${ {{'TAT_CA', 'Tất cả'}, {'CHO_XU_LY', 'Chờ tiếp nhận'}, {'DA_TIEP_NHAN', 'Đã tiếp nhận'}, {'DANG_XU_LY', 'Đang kiểm định'}, {'DANG_GIAO_MOI', 'Đang giao đổi'}, {'HOAN_THANH', 'Hoàn tất'}, {'TU_CHOI', 'Đã từ chối'}, {'DA_HUY', 'Khách đã hủy'}} }"
+                        type="button" class="sp-tab" th:data-tab="${t[0]}"
+                        th:classappend="${t[0] == 'CHO_XU_LY' and demTrangThai.get('CHO_XU_LY') > 0} ? 'canh-bao'"
+                        th:attr="aria-current=${trangThaiHienTai == t[0] ? 'page' : null}">
+                    <span th:text="${t[1]}">Tất cả</span> <span class="so" th:text="${demTrangThai.get(t[0])}">0</span>
+                </button>
+            </nav>
+            <div class="flex items-center gap-3 pb-2">
+                <button th:if="${coLoc}" type="button" data-xoa-loc class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Xóa lọc</button>
+                <label class="flex items-center gap-2 text-xs text-neutral-500">
+                    Hiển thị
+                    <select id="chonSoDong" class="sp-o h-8 text-xs pr-7">
+                        <option th:each="s : ${ {10, 20, 50} }" th:value="${s}" th:text="${s}" th:selected="${pageSize == s}">10</option>
+                    </select>
+                </label>
             </div>
         </div>
 
-        <!-- 3. BỘ LỌC TAB TRẠNG THÁI, TÌM KIẾM & BẢNG RMA -->
-        <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
-            <div class="flex items-center overflow-x-auto border-b border-neutral-200 text-xs font-medium text-neutral-500">
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='TAT_CA', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'TAT_CA'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Tất cả</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['TAT_CA']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='CHO_XU_LY', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'CHO_XU_LY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Chờ tiếp nhận</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['CHO_XU_LY']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='DA_TIEP_NHAN', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'DA_TIEP_NHAN'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Đã tiếp nhận</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DA_TIEP_NHAN']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='DANG_XU_LY', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'DANG_XU_LY'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Đang kiểm định</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DANG_XU_LY']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='DANG_GIAO_MOI', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'DANG_GIAO_MOI'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Đang giao hàng đổi</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['DANG_GIAO_MOI']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='HOAN_THANH', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'HOAN_THANH'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Hoàn tất</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['HOAN_THANH']}">0</span>
-                </a>
-
-                <a th:href="@{/admin/doi-tra/hien-thi(trangThai='TU_CHOI', loaiDoiTra=${loaiDoiTraHienTai}, tuKhoa=${tuKhoa})}"
-                   class="px-4 h-11 border-b-2 hover:text-neutral-900 inline-flex items-center gap-2 whitespace-nowrap"
-                   th:classappend="${trangThaiHienTai == 'TU_CHOI'} ? 'border-[#C2410C] text-neutral-900 font-semibold' : 'border-transparent'">
-                    <span>Đã từ chối</span>
-                    <span class="px-1.5 py-0.5 rounded text-xs font-mono tabular-nums bg-neutral-100 text-neutral-700" th:text="${demTrangThai['TU_CHOI']}">0</span>
-                </a>
-            </div>
-
-            <!-- THANH TÌM KIẾM & BỘ LỌC HÌNH THỨC -->
-            <div class="p-3.5 border-b border-neutral-200 bg-white">
-                <form th:action="@{/admin/doi-tra/hien-thi}" method="GET" class="flex flex-col sm:flex-row gap-2.5 items-center justify-between">
-                    <input type="hidden" name="trangThai" th:value="${trangThaiHienTai}" />
-
-                    <div class="flex-1 flex flex-col sm:flex-row gap-2.5 w-full">
-                        <div class="relative flex-1">
-                            <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-400 text-xs">
-                                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-                            </span>
-                            <input type="text" name="tuKhoa" th:value="${tuKhoa}"
-                                   placeholder="Tìm theo mã RMA, mã đơn hàng, tên khách, SĐT..."
-                                   class="w-full h-9 text-sm rounded border border-neutral-300 pl-9 pr-3 bg-white text-neutral-900" />
-                        </div>
-
-                        <select name="loaiDoiTra" aria-label="Hình thức đổi trả" class="h-9 text-sm rounded border border-neutral-300 bg-white px-3 text-neutral-700">
-                            <option value="TAT_CA" th:selected="${loaiDoiTraHienTai == 'TAT_CA'}">Tất cả hình thức</option>
-                            <option value="DOI_HANG" th:selected="${loaiDoiTraHienTai == 'DOI_HANG'}">Đổi sản phẩm mới (SKU)</option>
-                            <option value="TRA_HANG_HOAN_TIEN" th:selected="${loaiDoiTraHienTai == 'TRA_HANG_HOAN_TIEN'}">Trả hàng hoàn tiền</option>
-                            <option value="HON_HOP" th:selected="${loaiDoiTraHienTai == 'HON_HOP'}">Vừa đổi vừa trả</option>
-                        </select>
-
-                        <button type="submit" class="btn-navy h-9 px-4 text-sm">
-                            Lọc
-                        </button>
-
-                        <a th:if="${(tuKhoa != null and tuKhoa != '') or (loaiDoiTraHienTai != null and loaiDoiTraHienTai != 'TAT_CA')}"
-                           th:href="@{/admin/doi-tra/hien-thi(trangThai=${trangThaiHienTai})}"
-                           class="h-9 px-2 inline-flex items-center text-neutral-600 hover:text-neutral-900 text-xs font-medium">
-                            Đặt lại
-                        </a>
-                    </div>
-                </form>
-            </div>
-
-            <!-- BẢNG DANH SÁCH RMA -->
-            <div class="overflow-x-auto ops-table-wrap" tabindex="0" role="region" aria-label="Danh sách yêu cầu đổi trả">
-                <table class="w-full text-left text-sm text-neutral-700 border-collapse ops-sticky-action">
+        <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden">
+            <div class="overflow-x-auto ops-table-wrap">
+                <table class="sp-bang">
                     <thead>
-                        <tr class="text-neutral-500 font-semibold text-xs border-b border-neutral-200">
-                            <th class="py-3 px-3">Mã phiếu RMA</th>
-                            <th class="py-3 px-3">Đơn hàng và khách hàng</th>
-                            <th class="py-3 px-3">Hình thức</th>
-                            <th class="py-3 px-3">Mặt hàng gửi trả</th>
-                            <th class="py-3 px-3">Giá trị / tiền hoàn</th>
-                            <th class="py-3 px-3">Ngày tạo</th>
-                            <th class="py-3 px-3 text-center">Trạng thái</th>
-                            <th class="py-3 px-3 text-right">Thao tác</th>
-                        </tr>
+                    <tr>
+                        <th>Phiếu RMA</th>
+                        <th>Đơn hàng, khách hàng</th>
+                        <th>Hình thức</th>
+                        <th>Hàng gửi trả</th>
+                        <th class="text-right">Giá trị</th>
+                        <th>Trạng thái</th>
+                        <th class="w-px text-right">Thao tác</th>
+                    </tr>
                     </thead>
-                    <tbody class="divide-y divide-neutral-200 text-neutral-700">
-                        <tr th:if="${#lists.isEmpty(trangRma.content)}">
-                            <td colspan="8" class="py-12 text-center text-neutral-500">
-                                Không có yêu cầu đổi trả nào phù hợp với bộ lọc.
-                            </td>
-                        </tr>
+                    <tbody>
+                    <tr th:each="rma : ${trangRma.content}" class="sp-dong" th:id="'rma-' + ${rma.yeuCauDoiTra.id}"
+                        th:with="tt=${rma.yeuCauDoiTra.trangThai},
+                                 loai=${rma.yeuCauDoiTra.loaiDoiTra},
+                                 toneTT=${ {'CHO_XU_LY': 'cho', 'DA_TIEP_NHAN': 'dang', 'DANG_XU_LY': 'dang', 'DANG_GIAO_MOI': 'dang', 'HOAN_THANH': 'tot', 'TU_CHOI': 'loi', 'DA_HUY': 'loi'}.get(tt) ?: '' },
+                                 ketThuc=${tt == 'HOAN_THANH' or tt == 'TU_CHOI' or tt == 'DA_HUY'}"
+                        th:data-id="${rma.yeuCauDoiTra.id}" th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}">
 
-                        <tr th:each="rma : ${trangRma.content}">
-                            <!-- Mã RMA -->
-                            <td class="py-3 px-4">
-                                <div class="flex items-center gap-2 font-mono font-semibold text-neutral-900">
-                                    <span th:text="${rma.yeuCauDoiTra.maYeuCauRma}">RMA-123</span>
-                                    <button type="button" th:data-copy="${rma.yeuCauDoiTra.maYeuCauRma}"
-                                            onclick="copyMaRma(this, this.getAttribute('data-copy'))"
-                                            class="h-6 px-2 rounded text-xs font-medium text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 border border-neutral-200 cursor-pointer">
-                                        Chép
-                                    </button>
-                                </div>
-                            </td>
+                        <td class="whitespace-nowrap">
+                            <div class="flex items-center gap-1.5">
+                                <a th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
+                                   class="sp-mono font-semibold text-neutral-900 hover:text-[#C2410C] text-[13px]"
+                                   th:text="${rma.yeuCauDoiTra.maYeuCauRma}">RMA-123</a>
+                                <button type="button" th:data-copy="${rma.yeuCauDoiTra.maYeuCauRma}"
+                                        class="text-neutral-400 hover:text-neutral-900 text-xs" aria-label="Sao chép mã phiếu" title="Sao chép mã phiếu">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="text-xs text-neutral-500 mt-0.5 tabular-nums"
+                                 th:text="${#temporals.format(rma.yeuCauDoiTra.ngayTao, 'dd/MM/yyyy HH:mm')}">27/10/2026 14:00</div>
+                        </td>
 
-                            <!-- Đơn hàng & Khách hàng -->
-                            <td class="py-3 px-4">
-                                <div class="font-mono font-semibold text-[#C2410C] hover:underline">
-                                    <a th:if="${rma.yeuCauDoiTra.donHang != null}"
-                                       th:href="@{'/admin/don-hang/hien-thi?tuKhoa=' + ${rma.yeuCauDoiTra.donHang.maDonHang}}"
-                                       th:text="${'#' + rma.yeuCauDoiTra.donHang.maDonHang}">#DH123</a>
-                                </div>
-                                <div class="text-xs font-medium text-neutral-900"
-                                     th:text="${rma.yeuCauDoiTra.khachHang != null ? rma.yeuCauDoiTra.khachHang.hoTen : 'Khách vãng lai'}">Tên khách</div>
-                                <div class="text-xs text-neutral-500 font-mono"
-                                     th:text="${rma.yeuCauDoiTra.khachHang != null ? rma.yeuCauDoiTra.khachHang.soDienThoai : ''}">0987654321</div>
-                            </td>
+                        <td>
+                            <a th:if="${rma.yeuCauDoiTra.donHang != null}"
+                               th:href="@{/admin/don-hang/hien-thi(tuKhoa=${rma.yeuCauDoiTra.donHang.maDonHang})}"
+                               class="sp-mono font-semibold text-[13px] text-neutral-900 hover:text-[#C2410C]"
+                               th:text="${'#' + rma.yeuCauDoiTra.donHang.maDonHang}">#DH123</a>
+                            <div class="text-neutral-800 mt-0.5"
+                                 th:text="${rma.yeuCauDoiTra.khachHang != null ? rma.yeuCauDoiTra.khachHang.hoTen : 'Khách vãng lai'}">Tên khách</div>
+                            <div th:if="${rma.yeuCauDoiTra.khachHang != null}" class="text-xs text-neutral-500 sp-mono"
+                                 th:text="${rma.yeuCauDoiTra.khachHang.soDienThoai}">0987654321</div>
+                        </td>
 
-                            <!-- Hình thức -->
-                            <td class="py-3 px-4 whitespace-nowrap">
-                                <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'DOI_HANG'}"
-                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-sky-100 text-sky-700">
-                                    Đổi hàng mới
-                                </span>
-                                <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'TRA_HANG_HOAN_TIEN'}"
-                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
-                                    Hoàn tiền
-                                </span>
-                                <span th:if="${rma.yeuCauDoiTra.loaiDoiTra == 'HON_HOP'}"
-                                      class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-purple-100 text-purple-800">
-                                    Đổi &amp; Trả
-                                </span>
-                            </td>
+                        <td class="whitespace-nowrap">
+                            <span class="dh-nhan" th:text="${loai == 'DOI_HANG' ? 'Đổi hàng' : (loai == 'TRA_HANG_HOAN_TIEN' ? 'Hoàn tiền' : (loai == 'HON_HOP' ? 'Đổi và trả' : loai))}">Đổi hàng</span>
+                        </td>
 
-                            <!-- Mặt hàng gửi trả -->
-                            <td class="py-3 px-4 max-w-xs">
-                                <div class="text-xs font-medium text-slate-800" th:text="${rma.tongSoLuongTra + ' món gửi đổi trả'}">1 món</div>
-                                <div class="text-xs text-slate-500 line-clamp-1" th:text="${rma.yeuCauDoiTra.lyDo}">Lý do...</div>
-                            </td>
+                        <td class="max-w-[260px]">
+                            <div class="text-neutral-900" th:text="${rma.tongSoLuongTra + ' món'}">1 món</div>
+                            <div class="text-xs text-neutral-500 truncate" th:title="${rma.yeuCauDoiTra.lyDo}" th:text="${rma.yeuCauDoiTra.lyDo}">Lý do</div>
+                        </td>
 
-                            <!-- Giá trị / Tiền hoàn -->
-                            <td class="py-3 px-4 font-mono font-semibold text-slate-900">
-                                <span th:text="${#numbers.formatDecimal(rma.tongTienUocTinh, 0, 'COMMA', 0, 'POINT') + ' đ'}">250.000 đ</span>
-                            </td>
+                        <td class="text-right whitespace-nowrap tabular-nums font-semibold text-neutral-900"
+                            th:text="${#numbers.formatDecimal(rma.tongTienUocTinh, 0, 'POINT', 0, 'COMMA') + ' đ'}">250.000 đ</td>
 
-                            <!-- Ngày tạo -->
-                            <td class="py-3 px-4 text-slate-500 text-xs"
-                                th:text="${#temporals.format(rma.yeuCauDoiTra.ngayTao, 'dd/MM/yyyy HH:mm')}">
-                                27/10/2026 14:00
-                            </td>
+                        <td class="whitespace-nowrap">
+                            <span class="dh-nhan" th:classappend="${toneTT}" th:text="${rma.tenTrangThaiTiengViet}">Chờ xử lý</span>
+                            <span th:if="${rma.coSanPhamFlashSale}" class="dh-nhan cho ml-1" title="Phiếu có sản phẩm mua trong Flash Sale">Flash Sale</span>
+                            <span th:if="${rma.quaHanGuiHang and tt == 'DA_TIEP_NHAN'}" class="dh-nhan loi ml-1" title="Khách đã quá hạn gửi hàng về kho">Quá hạn gửi</span>
+                        </td>
 
-                            <!-- Trạng thái Badge -->
-                            <td class="py-3 px-3 text-center whitespace-nowrap">
-                                <span class="h-[22px] px-2 rounded text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
-                                      th:classappend="${rma.badgeClass}"
-                                      th:text="${rma.tenTrangThaiTiengViet}">
-                                    Chờ xử lý
-                                </span>
-                            </td>
+                        <td class="whitespace-nowrap text-right">
+                            <div class="inline-flex items-center gap-1.5">
+                                <button th:if="${tt == 'CHO_XU_LY'}" type="button" class="dh-nut-chinh" data-hanh-dong="tiep-nhan"
+                                        th:data-id="${rma.yeuCauDoiTra.id}" th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}">Tiếp nhận</button>
+                                <a th:if="${tt == 'DA_TIEP_NHAN'}" th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}" class="dh-nut-chinh">Nhận kho</a>
+                                <a th:if="${tt == 'DANG_XU_LY'}" th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}" class="dh-nut-chinh">Nghiệm thu</a>
+                                <a th:if="${tt == 'DANG_GIAO_MOI'}" th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}" class="dh-nut-chinh">Chốt giao đổi</a>
+                                <a th:if="${tt == 'CHO_XU_LY' or ketThuc}" th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}" class="sp-nut">Chi tiết</a>
+                                <details th:unless="${ketThuc}" class="relative">
+                                    <summary class="sp-nut-icon" aria-label="Thao tác khác"><i class="fa-solid fa-ellipsis"></i></summary>
+                                    <div class="sp-menu absolute right-0 mt-1 z-30">
+                                        <button type="button" data-hanh-dong="tu-choi" th:data-id="${rma.yeuCauDoiTra.id}" th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}">
+                                            <i class="fa-solid fa-ban"></i>Từ chối yêu cầu</button>
+                                    </div>
+                                </details>
+                            </div>
+                        </td>
+                    </tr>
 
-                            <!-- Thao tác Xét duyệt (Tiêu chí 2 & 3) -->
-                            <td class="py-3 px-3 text-right whitespace-nowrap">
-                                <div class="flex items-center justify-end gap-2 flex-nowrap">
-                                    <!-- Nút Xem chi tiết / Kiểm định kho -->
-                                    <a th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
-                                       class="h-8 px-3 inline-flex items-center rounded bg-white hover:bg-neutral-50 text-neutral-700 font-semibold text-xs transition border border-neutral-300 cursor-pointer whitespace-nowrap"
-                                       title="Xem chi tiết &amp; Kiểm định kho">
-                                        Chi tiết
-                                    </a>
-
-                                    <!-- Nút Tiếp nhận duyệt nhanh (nếu đang CHO_XU_LY - Bước 1 sang 2) -->
-                                    <button th:if="${rma.yeuCauDoiTra.trangThai == 'CHO_XU_LY'}"
-                                            type="button"
-                                            th:data-id="${rma.yeuCauDoiTra.id}"
-                                            th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}"
-                                            onclick="moModalDuyetNhanh(this.getAttribute('data-id'), this.getAttribute('data-rma'))"
-                                            class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
-                                            title="Duyệt tiếp nhận yêu cầu (Bước 1 sang Bước 2)">
-                                        Tiếp nhận
-                                    </button>
-
-                                    <!-- Nút Nhận hàng kho & Kiểm định (nếu đang DA_TIEP_NHAN - Bước 2 sang 3) -->
-                                    <a th:if="${rma.yeuCauDoiTra.trangThai == 'DA_TIEP_NHAN'}"
-                                       th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
-                                       class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
-                                       title="Nhận kiện hàng vào kho và bắt đầu kiểm định (Bước 2 sang Bước 3)">
-                                        Nhận kho
-                                    </a>
-
-                                    <!-- Nút Nghiệm thu & Hoàn tất / Giao đổi (nếu đang DANG_XU_LY) -->
-                                    <a th:if="${rma.yeuCauDoiTra.trangThai == 'DANG_XU_LY'}"
-                                       th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
-                                       class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
-                                       title="Kiểm định đạt chuẩn &amp; Xuất đổi hàng/Hoàn tiền">
-                                        Nghiệm thu
-                                    </a>
-
-                                    <!-- Nút Hoàn tất giao đổi (nếu đang DANG_GIAO_MOI - Bước 4 sang 5) -->
-                                    <a th:if="${rma.yeuCauDoiTra.trangThai == 'DANG_GIAO_MOI'}"
-                                       th:href="@{'/admin/doi-tra/chi-tiet/' + ${rma.yeuCauDoiTra.id}}"
-                                       class="h-8 px-3 inline-flex items-center rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-xs cursor-pointer"
-                                       title="Xác nhận khách đã nhận hàng đổi / Hoàn tất (Bước 4 sang Bước 5)">
-                                        Hoàn tất đổi
-                                    </a>
-
-                                    <!-- Nút Từ chối nhanh (nếu chưa kết thúc) -->
-                                    <button th:if="${rma.yeuCauDoiTra.trangThai != 'HOAN_THANH' && rma.yeuCauDoiTra.trangThai != 'TU_CHOI'}"
-                                            type="button"
-                                            th:data-id="${rma.yeuCauDoiTra.id}"
-                                            th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}"
-                                            onclick="moModalTuChoiNhanh(this.getAttribute('data-id'), this.getAttribute('data-rma'))"
-                                            class="h-8 px-3 inline-flex items-center rounded border border-red-300 hover:bg-red-50 text-red-700 font-semibold text-xs transition cursor-pointer"
-                                            title="Từ chối yêu cầu (Reject)">
-                                        Từ chối
-                                    </button>
-                                </div>
-                            </td>
-                        </tr>
+                    <tr th:if="${#lists.isEmpty(trangRma.content)}">
+                        <td colspan="7" class="py-16 text-center text-neutral-500"
+                            th:text="${coLoc or trangThaiHienTai != 'TAT_CA'} ? 'Không tìm thấy yêu cầu nào' : 'Chưa có yêu cầu đổi trả'">Chưa có yêu cầu đổi trả</td>
+                    </tr>
                     </tbody>
                 </table>
             </div>
-
-            <!-- Phân trang chuẩn đồng bộ toàn hệ thống -->
             <div th:replace="~{admin/fragments/phan-trang :: phanTrang}"></div>
         </div>
-    </main>
+    </section>
+  </div>
+</main>
 
-    <!-- =========================================================================
-         MODAL DUYỆT NHANH (APPROVE - TIẾP NHẬN YÊU CẦU - US25)
-         ========================================================================= -->
-    <div id="modalDuyetNhanh" class="fixed inset-0 bg-neutral-900/50 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-lg w-full max-w-md overflow-hidden">
-            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
-                <div class="flex items-center gap-2 font-semibold text-base text-neutral-900">
-                    Duyệt tiếp nhận yêu cầu
-                </div>
-                <button type="button" onclick="dongModalDuyetNhanh()" class="h-8 px-3 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 font-semibold text-xs transition cursor-pointer">
-                    Đóng
-                </button>
-            </div>
-
-            <form id="formDuyetNhanh" method="POST" class="p-6 space-y-4 text-xs">
-                <input type="hidden" name="trangThaiMoi" value="DA_TIEP_NHAN" />
-
-                <p class="text-slate-600">
-                    Bạn đang xét duyệt tiếp nhận yêu cầu <strong id="rmaDuyetText" class="font-mono text-slate-900">#RMA</strong>.
-                    Hệ thống sẽ cập nhật trạng thái sang <strong>Đã tiếp nhận</strong> và thông báo cho khách hàng gửi hàng về kho.
-                </p>
-
-                <div>
-                    <label class="block font-semibold text-slate-800 mb-1">Ghi chú phản hồi khách hàng (Tùy chọn):</label>
-                    <textarea name="ghiChuAdmin" rows="2"
-                              placeholder="VD: Đã tiếp nhận. Shipper Simplain sẽ qua thu hồi hàng trong 24h tới..."
-                              class="w-full text-xs rounded border border-neutral-300 p-3 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"></textarea>
-                </div>
-
-                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
-                    <button type="button" onclick="dongModalDuyetNhanh()"
-                            class="h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold transition cursor-pointer">
-                        Hủy
-                    </button>
-                    <button type="submit"
-                            class="h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">
-                        Xác nhận duyệt
-                    </button>
-                </div>
-            </form>
+<!-- Tiếp nhận nhanh -->
+<div id="modalDuyetNhanh" class="fixed inset-0 z-50 bg-neutral-900/50 hidden items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="duyetTieuDe" tabindex="-1"
+         class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-md overflow-hidden outline-none">
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-neutral-200">
+            <h2 id="duyetTieuDe" class="text-base font-semibold text-neutral-900">Tiếp nhận <span id="duyetMa" class="sp-mono"></span></h2>
+            <button type="button" data-dong-modal="modalDuyetNhanh" class="sp-nut-icon" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
         </div>
-    </div>
-
-    <!-- =========================================================================
-         MODAL TỪ CHỐI NHANH (REJECT - US25 - FORM VALIDATION BẮT BUỘC LÝ DO)
-         ========================================================================= -->
-    <div id="modalTuChoiNhanh" class="fixed inset-0 bg-neutral-900/50 z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-lg w-full max-w-md overflow-hidden">
-            <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
-                <div class="flex items-center gap-2 font-semibold text-base text-neutral-900">
-                    Từ chối yêu cầu đổi trả
-                </div>
-                <button type="button" onclick="dongModalTuChoiNhanh()" class="h-8 px-3 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 font-semibold text-xs transition cursor-pointer">
-                    Đóng
-                </button>
+        <form id="formDuyetNhanh" method="post" action="">
+            <input type="hidden" name="trangThaiMoi" value="DA_TIEP_NHAN">
+            <div class="px-5 py-4 space-y-3 text-sm">
+                <p class="text-neutral-600">Phiếu chuyển sang Đã tiếp nhận và khách được báo gửi hàng về kho.</p>
+                <label class="block">
+                    <span class="block text-xs font-medium text-neutral-600 mb-1">Ghi chú cho khách (không bắt buộc)</span>
+                    <textarea name="ghiChuAdmin" rows="2" maxlength="500" placeholder="VD: Shipper sẽ qua thu hồi hàng trong 24 giờ tới"
+                              class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-[#C2410C]/15"></textarea>
+                </label>
             </div>
-
-            <form id="formTuChoiNhanh" method="POST" class="p-6 space-y-4 text-xs">
-                <input type="hidden" name="trangThaiMoi" value="TU_CHOI" />
-
-                <p class="text-slate-600">
-                    Bạn đang từ chối yêu cầu <strong id="rmaTuChoiText" class="font-mono text-slate-900">#RMA</strong>.
-                    Vui lòng cung cấp lý do từ chối rõ ràng và chuyên nghiệp gửi tới khách hàng.
-                </p>
-
-                <div>
-                    <label class="block font-semibold text-slate-800 mb-1">
-                        Lý do từ chối chi tiết: <span class="text-red-600">*</span>
-                    </label>
-                    <textarea name="ghiChuAdmin" id="txtLyDoTuChoi" rows="3" required minlength="5"
-                              placeholder="Nhập lý do từ chối (VD: Đơn hàng quá thời hạn 15 ngày, sản phẩm đã qua sử dụng và mất tem mác...)"
-                              class="w-full text-xs rounded border border-neutral-300 p-3 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-blue-600"></textarea>
-                </div>
-
-                <div class="pt-2 flex justify-end gap-2 border-t border-slate-100">
-                    <button type="button" onclick="dongModalTuChoiNhanh()"
-                            class="h-9 px-4 rounded border border-neutral-300 bg-white hover:bg-neutral-50 font-semibold transition cursor-pointer">
-                        Hủy
-                    </button>
-                    <button type="submit"
-                            class="h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white font-semibold transition cursor-pointer">
-                        Xác nhận từ chối
-                    </button>
-                </div>
-            </form>
-        </div>
+            <div class="px-5 py-3 border-t border-neutral-200 flex justify-end">
+                <button type="submit" class="dh-nut-chinh">Tiếp nhận</button>
+            </div>
+        </form>
     </div>
+</div>
 
-    <!-- JAVASCRIPT ĐIỀU KHIỂN MODAL & COPY -->
-    <script>
-        function copyMaRma(btn, text) {
-            if (!text) return;
-            navigator.clipboard.writeText(text).then(function() {
-                if (typeof window.showToast === 'function') {
-                    window.showToast('Đã sao chép mã: ' + text, 'success');
-                }
-                if (btn) {
-                    const prev = btn.textContent;
-                    btn.textContent = 'Đã chép';
-                    setTimeout(function() { btn.textContent = prev; }, 1400);
-                }
+<!-- Từ chối nhanh -->
+<div id="modalTuChoiNhanh" class="fixed inset-0 z-50 bg-neutral-900/50 hidden items-center justify-center p-4">
+    <div role="dialog" aria-modal="true" aria-labelledby="tuChoiTieuDe" tabindex="-1"
+         class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-md overflow-hidden outline-none">
+        <div class="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-neutral-200">
+            <h2 id="tuChoiTieuDe" class="text-base font-semibold text-neutral-900">Từ chối <span id="tuChoiMa" class="sp-mono"></span></h2>
+            <button type="button" data-dong-modal="modalTuChoiNhanh" class="sp-nut-icon" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <form id="formTuChoiNhanh" method="post" action="">
+            <input type="hidden" name="trangThaiMoi" value="TU_CHOI">
+            <div class="px-5 py-4 space-y-3 text-sm">
+                <label class="block">
+                    <span class="block text-xs font-medium text-neutral-600 mb-1">Lý do từ chối (gửi cho khách) <span class="text-red-600">*</span></span>
+                    <textarea name="ghiChuAdmin" id="txtLyDoTuChoi" rows="3" required minlength="5" maxlength="500"
+                              placeholder="VD: Quá thời hạn đổi trả 15 ngày, sản phẩm đã qua sử dụng"
+                              class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-[#C2410C]/15"></textarea>
+                </label>
+            </div>
+            <div class="px-5 py-3 border-t border-neutral-200 flex justify-end">
+                <button type="submit" class="dh-nut-chinh nguy">Từ chối yêu cầu</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const boLoc = $('boLoc');
+
+    // ---------- Lọc không tải lại trang (dùng /js/loc-khong-tai-lai.js) ----------
+    function taiUrl(url) {
+        const vung = document.querySelector('[data-vung-loc]');
+        const a = document.createElement('a');
+        a.href = url; a.setAttribute('data-loc-nhanh', ''); a.hidden = true;
+        vung.appendChild(a); a.click(); a.remove();
+    }
+    function urlTuBoLoc(trang) {
+        const p = new URLSearchParams();
+        new FormData(boLoc).forEach((v, k) => {
+            v = String(v).trim();
+            if (v === '' || (k === 'size' && v === '10') || (v === 'TAT_CA' && (k === 'trangThai' || k === 'loaiDoiTra'))) return;
+            p.set(k, v);
+        });
+        if (trang) p.set('page', trang);
+        const q = p.toString();
+        return boLoc.action + (q ? '?' + q : '');
+    }
+    const loc = () => taiUrl(urlTuBoLoc());
+    boLoc.addEventListener('submit', e => { e.preventDefault(); loc(); });
+    boLoc.addEventListener('change', e => { if (e.target.name !== 'tuKhoa') loc(); });
+    let henGio;
+    boLoc.elements.tuKhoa.addEventListener('input', () => { clearTimeout(henGio); henGio = setTimeout(loc, 350); });
+
+    window.chuyenTrang = function (trang) {
+        if (window.event) window.event.preventDefault();
+        if (trang == null || trang < 0) return;
+        const u = new URL(location.href);
+        u.searchParams.set('page', trang);
+        taiUrl(u.href);
+    };
+
+    // Đồng bộ ô lọc với URL khi bấm Back/Forward
+    window.addEventListener('simplain:loc-da-tai', () => {
+        const q = new URLSearchParams(location.search);
+        const tuKhoa = boLoc.elements.tuKhoa;
+        if (document.activeElement !== tuKhoa) tuKhoa.value = q.get('tuKhoa') || '';
+        boLoc.elements.loaiDoiTra.value = q.get('loaiDoiTra') || 'TAT_CA';
+        boLoc.elements.trangThai.value = q.get('trangThai') || 'TAT_CA';
+        boLoc.elements.size.value = q.get('size') || '10';
+    });
+
+    // ---------- Cửa sổ ----------
+    function moModal(id, maTen, d) {
+        const m = $(id);
+        m.querySelector('form').action = '/admin/doi-tra/xet-duyet/' + d.id;
+        $(maTen).textContent = '#' + d.rma;
+        m.classList.remove('hidden'); m.classList.add('flex');
+        const hop = m.querySelector('[role="dialog"]');
+        if (hop) hop.focus();
+        const o = m.querySelector('textarea');
+        if (o) setTimeout(() => o.focus(), 30);
+    }
+    function dongModal(id) {
+        const m = $(id);
+        if (!m) return;
+        m.classList.add('hidden'); m.classList.remove('flex');
+        const o = m.querySelector('textarea');
+        if (o) o.value = '';
+    }
+
+    // ---------- Click (ủy quyền vì vùng kết quả được thay khi lọc, menu ⋯ được chuyển ra <body>) ----------
+    document.addEventListener('click', e => {
+        const dong = e.target.closest('[data-dong-modal]');
+        if (dong) { dongModal(dong.dataset.dongModal); return; }
+
+        const tab = e.target.closest('[data-tab]');
+        if (tab) { boLoc.elements.trangThai.value = tab.dataset.tab; loc(); return; }
+
+        if (e.target.closest('[data-xoa-loc]')) {
+            boLoc.elements.tuKhoa.value = '';
+            boLoc.elements.loaiDoiTra.value = 'TAT_CA';
+            loc(); return;
+        }
+
+        const chep = e.target.closest('[data-copy]');
+        if (chep) {
+            const ma = chep.dataset.copy;
+            if (navigator.clipboard) navigator.clipboard.writeText(ma).then(() => {
+                if (typeof window.showToast === 'function') window.showToast('Đã sao chép mã ' + ma, 'success');
             });
+            return;
         }
 
-        function moModalDuyetNhanh(id, rmaCode) {
-            const form = document.getElementById('formDuyetNhanh');
-            const txt = document.getElementById('rmaDuyetText');
-            const modal = document.getElementById('modalDuyetNhanh');
-            if (form && txt && modal) {
-                form.action = '/admin/doi-tra/xet-duyet/' + id;
-                txt.textContent = '#' + rmaCode;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
+        const nut = e.target.closest('[data-hanh-dong]');
+        if (!nut) return;
+        const d = { id: nut.dataset.id, rma: nut.dataset.rma };
+        if (nut.dataset.hanhDong === 'tiep-nhan') moModal('modalDuyetNhanh', 'duyetMa', d);
+        else if (nut.dataset.hanhDong === 'tu-choi') moModal('modalTuChoiNhanh', 'tuChoiMa', d);
+    });
 
-        function dongModalDuyetNhanh() {
-            const modal = document.getElementById('modalDuyetNhanh');
-            if (modal) {
-                modal.classList.remove('flex');
-                modal.classList.add('hidden');
-            }
-        }
-
-        function moModalTuChoiNhanh(id, rmaCode) {
-            const form = document.getElementById('formTuChoiNhanh');
-            const txt = document.getElementById('rmaTuChoiText');
-            const modal = document.getElementById('modalTuChoiNhanh');
-            if (form && txt && modal) {
-                form.action = '/admin/doi-tra/xet-duyet/' + id;
-                txt.textContent = '#' + rmaCode;
-                modal.classList.remove('hidden');
-                modal.classList.add('flex');
-            }
-        }
-
-        function dongModalTuChoiNhanh() {
-            const modal = document.getElementById('modalTuChoiNhanh');
-            if (modal) {
-                modal.classList.remove('flex');
-                modal.classList.add('hidden');
-            }
-        }
-    </script>
+    document.addEventListener('change', e => {
+        if (e.target.id === 'chonSoDong') { boLoc.elements.size.value = e.target.value; loc(); }
+    });
+})();
+</script>
+<script src="/js/loc-khong-tai-lai.js"></script>
 </body>
 </html>

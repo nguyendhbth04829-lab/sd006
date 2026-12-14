@@ -29,6 +29,7 @@ import vn.fpoly.simplain.repository.MauSacRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.service.GoiComboService;
 import vn.fpoly.simplain.service.NhanVienService;
+import vn.fpoly.simplain.util.ThongBaoLoiAnToan;
 
 import java.math.BigDecimal;
 import java.util.Collections;
@@ -85,6 +86,14 @@ public class QuanLyGoiComboController {
 
         Page<GoiCombo> trangCombo = goiComboService.layDanhSachGoiCombo(tuKhoa, kichHoat, soMon, giaTu, giaDen, pageable);
 
+        // Số lượng hiển thị trên các tab trạng thái (không phụ thuộc bộ lọc)
+        Pageable motDong = PageRequest.of(0, 1);
+        Map<String, Long> soLuongTab = new java.util.LinkedHashMap<>();
+        soLuongTab.put("TAT_CA", goiComboService.layDanhSachGoiCombo(null, null, motDong).getTotalElements());
+        soLuongTab.put("DANG_HOAT_DONG", goiComboService.layDanhSachGoiCombo(null, true, motDong).getTotalElements());
+        soLuongTab.put("TAM_DUNG", goiComboService.layDanhSachGoiCombo(null, false, motDong).getTotalElements());
+
+        model.addAttribute("soLuongTab", soLuongTab);
         model.addAttribute("trangCombo", trangCombo);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("trangThaiHienTai", trangThai);
@@ -290,6 +299,24 @@ public class QuanLyGoiComboController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", "Lỗi: " + e.getMessage());
         }
         return "redirect:/admin/combo/hien-thi";
+    }
+
+    /**
+     * Bật / Tắt gói combo bằng công tắc trên danh sách (không tải lại trang, trả về JSON).
+     */
+    @PostMapping("/api/toggle/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiToggleKichHoat(@PathVariable("id") Long id) {
+        try {
+            boolean trangThaiMoi = goiComboService.toggleKichHoat(id);
+            GoiCombo combo = goiComboService.layTheoId(id);
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "kichHoat", trangThaiMoi,
+                    "message", trangThaiMoi ? "Đã áp dụng gói combo " + combo.getTenCombo() : "Đã tạm dừng gói combo " + combo.getTenCombo()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ThongBaoLoiAnToan.tu(e, "Không đổi được trạng thái gói combo. Vui lòng thử lại.")));
+        }
     }
 
     /**

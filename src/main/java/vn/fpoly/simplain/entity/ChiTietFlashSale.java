@@ -93,6 +93,9 @@ public class ChiTietFlashSale {
     private BigDecimal giaBanGoc;
 
     @Transient
+    private BigDecimal giaVon;
+
+    @Transient
     private Integer tonKhoHienTai;
 
     @Transient

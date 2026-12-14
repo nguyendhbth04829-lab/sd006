@@ -113,9 +113,12 @@ public class NhapHangController {
         }
 
         model.addAttribute("listNhaCungCap", listNhaCungCap);
-        model.addAttribute("listSanPham", sanPhamService.layTatCa());
         model.addAttribute("nccDuocChon", nccId);
         model.addAttribute("sanPhamKhoiTao", sanPhamId);
+        // Vào từ nút "Nhập kho" của một sản phẩm (chưa chọn biến thể): trang tự mở hộp thêm sản phẩm, lọc sẵn theo mã sản phẩm đó
+        if (bienTheKhoiTao == null && sanPhamId != null) {
+            sanPhamRepository.findById(sanPhamId).ifPresent(sp -> model.addAttribute("sanPhamKhoiTaoMa", sp.getMaSanPham()));
+        }
         model.addAttribute("skuKhoiTao", sku);
         model.addAttribute("bienTheIdKhoiTao", bienTheKhoiTao != null ? bienTheKhoiTao.getId() : bienTheId);
 
@@ -267,6 +270,21 @@ public class NhapHangController {
             @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
             @RequestParam(name = "tonKho", required = false) String tonKho) {
         return ResponseEntity.ok(nhapHangService.timKiemBienTheChoNhapHang(
+                q, maDanhMucId, maMauSacId, maKichThuocId, tonKho));
+    }
+
+    /**
+     * API lấy danh sách tất cả sản phẩm chính kèm các biến thể SKU (Master–Detail cho màn hình tạo phiếu nhập hàng).
+     */
+    @GetMapping("/api/san-pham-nhap-hang")
+    @ResponseBody
+    public ResponseEntity<List<Map<String, Object>>> apiDanhSachSanPhamNhapHang(
+            @RequestParam(name = "q", required = false) String q,
+            @RequestParam(name = "maDanhMucId", required = false) Long maDanhMucId,
+            @RequestParam(name = "maMauSacId", required = false) Long maMauSacId,
+            @RequestParam(name = "maKichThuocId", required = false) Long maKichThuocId,
+            @RequestParam(name = "tonKho", required = false) String tonKho) {
+        return ResponseEntity.ok(nhapHangService.layDanhSachSanPhamKemBienTheChoNhapHang(
                 q, maDanhMucId, maMauSacId, maKichThuocId, tonKho));
     }
 

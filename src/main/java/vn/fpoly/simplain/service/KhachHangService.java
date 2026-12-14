@@ -33,14 +33,23 @@ public class KhachHangService {
     private final KhachHangRepository khachHangRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtUtil jwtUtil;
+    private final KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService;
 
     @Autowired
     public KhachHangService(KhachHangRepository khachHangRepository,
                             PasswordEncoder passwordEncoder,
-                            JwtUtil jwtUtil) {
+                            JwtUtil jwtUtil,
+                            @Autowired(required = false) KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService) {
         this.khachHangRepository = khachHangRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
+        this.kiemTraHauMaiKhachHangService = kiemTraHauMaiKhachHangService;
+    }
+
+    public KhachHangService(KhachHangRepository khachHangRepository,
+                            PasswordEncoder passwordEncoder,
+                            JwtUtil jwtUtil) {
+        this(khachHangRepository, passwordEncoder, jwtUtil, null);
     }
 
     /**
@@ -140,9 +149,14 @@ public class KhachHangService {
 
         KhachHang khachHang = khachHangOpt.get();
 
-        // 2. Kiểm tra trạng thái hoạt động
+        // 2. Kiểm tra trạng thái hoạt động (nếu tạm khóa nhưng còn quyền hậu mãi thì cho vào chế độ hạn chế)
+        boolean biKhoaHanChe = false;
         if (khachHang.getTrangThai() != null && khachHang.getTrangThai() == 0) {
-            throw new IllegalStateException("Tài khoản đã bị tạm khóa, vui lòng liên hệ quản trị viên");
+            if (kiemTraHauMaiKhachHangService != null && kiemTraHauMaiKhachHangService.coQuyenHauMaiKhiBiKhoa(khachHang)) {
+                biKhoaHanChe = true;
+            } else {
+                throw new IllegalStateException("Tài khoản đã bị tạm khóa, vui lòng liên hệ quản trị viên");
+            }
         }
 
         // 3. So khớp mật khẩu với mã băm BCrypt
@@ -162,17 +176,32 @@ public class KhachHangService {
                 .email(khachHang.getEmail())
                 .soDienThoai(khachHang.getSoDienThoai())
                 .anhDaiDien(khachHang.getAnhDaiDien())
-                .thongBao("Đăng nhập thành công!")
+                .thongBao(biKhoaHanChe
+                        ? "Tài khoản đang bị tạm khóa — Bạn đang đăng nhập ở chế độ Hạn chế hậu mãi (chỉ được theo dõi đơn hàng & xử lý đổi/trả)."
+                        : "Đăng nhập thành công!")
+                .biKhoaHanChe(biKhoaHanChe)
                 .build();
     }
 
     /**
-     * Xác minh JWT Token và lấy thông tin chi tiết hồ sơ khách hàng.
+     * Xác minh JWT Token và lấy thông tin chi tiết hồ sơ khách hàng (chặn tài khoản đang bị khóa).
      *
      * @param rawToken chuỗi token hoặc Bearer token
      * @return hồ sơ khách hàng
      */
     public ThongTinKhachHangResponse layThongTinTuToken(String rawToken) {
+        return layThongTinTuTokenNoiBo(rawToken, false);
+    }
+
+    /**
+     * Xác minh JWT Token cho khu vực hậu mãi (Đơn hàng / Đổi trả): cho phép tài khoản bị tạm khóa
+     * truy cập nếu vẫn còn đơn hàng cần theo dõi / trong hạn đổi trả / phiếu đổi trả đang xử lý.
+     */
+    public ThongTinKhachHangResponse layThongTinTuTokenChoHauMai(String rawToken) {
+        return layThongTinTuTokenNoiBo(rawToken, true);
+    }
+
+    private ThongTinKhachHangResponse layThongTinTuTokenNoiBo(String rawToken, boolean choPhepHauMaiKhiKhoa) {
         String token = chuanHoaToken(rawToken);
         if (!jwtUtil.validateToken(token)) {
             throw new IllegalArgumentException("JWT Token không hợp lệ hoặc đã hết hạn");
@@ -196,7 +225,12 @@ public class KhachHangService {
             throw new IllegalArgumentException("Không tìm thấy khách hàng tương ứng với token");
         }
         if (khachHang.getTrangThai() != null && khachHang.getTrangThai() == 0) {
-            throw new IllegalStateException("Tài khoản đã bị tạm khóa, vui lòng liên hệ quản trị viên");
+            boolean hopLeHauMai = choPhepHauMaiKhiKhoa
+                    && kiemTraHauMaiKhachHangService != null
+                    && kiemTraHauMaiKhachHangService.coQuyenHauMaiKhiBiKhoa(khachHang);
+            if (!hopLeHauMai) {
+                throw new IllegalStateException("Tài khoản đã bị tạm khóa, vui lòng liên hệ quản trị viên");
+            }
         }
 
         return ThongTinKhachHangResponse.builder()

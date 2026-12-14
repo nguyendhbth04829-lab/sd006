@@ -93,4 +93,6 @@ public interface YeuCauDoiTraRepository extends JpaRepository<YeuCauDoiTra, Long
      * Đếm số lượng yêu cầu RMA theo trạng thái phục vụ hiển thị số lượng trên Tab (US25).
      */
     long countByTrangThai(String trangThai);
+
+    long countByMaKhachHangIdAndTrangThaiIn(Long maKhachHangId, Collection<String> trangThais);
 }

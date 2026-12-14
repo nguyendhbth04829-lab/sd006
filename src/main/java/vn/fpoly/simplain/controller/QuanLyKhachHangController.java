@@ -17,6 +17,7 @@ import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.GiaoDichThanhToanRepository;
 import vn.fpoly.simplain.repository.KhachHangRepository;
+import vn.fpoly.simplain.service.KiemTraHauMaiKhachHangService;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 
 import java.math.BigDecimal;
@@ -40,6 +41,7 @@ public class QuanLyKhachHangController {
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final PasswordEncoder passwordEncoder;
+    private final KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService;
 
     /**
      * Màn hình danh sách và lọc khách hàng theo nguồn (Online / POS) và trạng thái.
@@ -59,6 +61,13 @@ public class QuanLyKhachHangController {
         PageRequest pageable = PageRequest.of(Math.max(0, page), Math.max(5, size));
         Page<KhachHang> pageData = khachHangRepository.locKhachHangAdmin(tuKhoaChuan, nguonChuan, trangThai, pageable);
 
+        Map<Long, KiemTraHauMaiKhachHangService.ThongTinHauMai> mapHauMaiKhachHang = new HashMap<>();
+        for (KhachHang khItem : pageData.getContent()) {
+            if (khItem != null && khItem.getId() != null) {
+                mapHauMaiKhachHang.put(khItem.getId(), kiemTraHauMaiKhachHangService.thongKeHauMai(khItem));
+            }
+        }
+
         // Thống kê số lượng theo nhóm
         long tongTatCa = khachHangRepository.count();
         long tongOnline = khachHangRepository.countKhachHangOnline();
@@ -67,6 +76,7 @@ public class QuanLyKhachHangController {
         long tongKhoa = khachHangRepository.countByTrangThai(0);
 
         model.addAttribute("danhSachKhachHang", pageData);
+        model.addAttribute("mapHauMaiKhachHang", mapHauMaiKhachHang);
         model.addAttribute("tongTatCa", tongTatCa);
         model.addAttribute("tongOnline", tongOnline);
         model.addAttribute("tongPos", tongPos);
@@ -97,53 +107,50 @@ public class QuanLyKhachHangController {
         }
 
         int trangThaiMoi = (kh.getTrangThai() != null && kh.getTrangThai() == 1) ? 0 : 1;
-        String canhBaoDonChuaGiao = "";
-        if (trangThaiMoi == 0) {
-            List<DonHang> dsDon = donHangRepository.findByKhachHangIdOrderByIdDesc(kh.getId());
-            List<String> donChanKhoa = new ArrayList<>();
-            List<String> donChuaGiaoChuaTra = new ArrayList<>();
-            for (DonHang dh : dsDon) {
-                String maTt = (dh.getTrangThaiDonHang() != null && dh.getTrangThaiDonHang().getMaTrangThai() != null)
-                        ? dh.getTrangThaiDonHang().getMaTrangThai().toUpperCase()
-                        : "";
-                boolean laKetThuc = "HOAN_THANH".equals(maTt) || "DA_HUY".equals(maTt)
-                        || "DA_TRA_HANG".equals(maTt) || "DA_DOI_HANG".equals(maTt);
-                boolean dangVanChuyen = "DANG_GIAO".equals(maTt) || "DANG_DOI_TRA".equals(maTt);
-                boolean choHoanTien = "CHO_HOAN_TIEN".equalsIgnoreCase(dh.getTrangThaiHoanTien());
-                boolean daTraTienChuaXong = !laKetThuc && dh.isDaThanhToan();
-                String nhanDon = "#" + dh.getMaDonHang();
-                if (dangVanChuyen || choHoanTien || daTraTienChuaXong) {
-                    donChanKhoa.add(nhanDon);
-                } else if (!laKetThuc) {
-                    donChuaGiaoChuaTra.add(nhanDon);
-                }
-            }
-            if (!donChanKhoa.isEmpty()) {
-                String tomTat = String.join(", ", donChanKhoa.stream().limit(3).toList())
-                        + (donChanKhoa.size() > 3 ? ", ..." : "");
-                redirectAttributes.addFlashAttribute("thongBaoLoi",
-                        "Không thể khóa tài khoản [" + kh.getHoTen() + "] vì đang có " + donChanKhoa.size()
-                                + " đơn hàng đang giao / đã thanh toán / chờ hoàn tiền (" + tomTat
-                                + "). Vui lòng xử lý hoàn tất trước khi khóa!");
-                return "redirect:/admin/khach-hang/hien-thi";
-            }
-            if (!donChuaGiaoChuaTra.isEmpty()) {
-                String tomTat = String.join(", ", donChuaGiaoChuaTra.stream().limit(3).toList())
-                        + (donChuaGiaoChuaTra.size() > 3 ? ", ..." : "");
-                canhBaoDonChuaGiao = " Lưu ý: khách còn " + donChuaGiaoChuaTra.size()
-                        + " đơn chưa giao/chưa thanh toán (" + tomTat
-                        + "), vui lòng kiểm tra trong Quản lý đơn hàng.";
-            }
-        }
-
         kh.setTrangThai(trangThaiMoi);
         khachHangRepository.save(kh);
 
+        if (trangThaiMoi == 0) {
+            KiemTraHauMaiKhachHangService.ThongTinHauMai hauMai = kiemTraHauMaiKhachHangService.thongKeHauMai(kh);
+            if (hauMai.coQuyenHauMai()) {
+                redirectAttributes.addFlashAttribute("thongBaoThanhCong",
+                        "Đã tạm khóa tài khoản [" + kh.getHoTen() + "] (Chế độ Hạn chế hậu mãi: khách hiện có "
+                                + hauMai.moTaNgan()
+                                + " nên bị chặn mua hàng mới nhưng vẫn được theo dõi đơn & đổi/trả cho tới khi hoàn tất).");
+                return "redirect:/admin/khach-hang/hien-thi";
+            }
+        }
+
         String trangThaiText = (trangThaiMoi == 1) ? "KÍCH HOẠT" : "TẠM KHÓA";
         redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                "Đã chuyển trạng thái khách hàng [" + kh.getHoTen() + "] sang: " + trangThaiText + " thành công!"
-                        + canhBaoDonChuaGiao);
+                "Đã chuyển trạng thái khách hàng [" + kh.getHoTen() + "] sang: " + trangThaiText + " thành công!");
         return "redirect:/admin/khach-hang/hien-thi";
+    }
+
+    /**
+     * Khóa / mở khóa tài khoản khách hàng bằng công tắc trên danh sách (không tải lại trang, trả về JSON).
+     */
+    @PostMapping("/api/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> doiTrangThaiApi(@PathVariable("id") Long id) {
+        KhachHang kh = khachHangRepository.findById(id).orElse(null);
+        if (kh == null) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không tìm thấy khách hàng cần đổi trạng thái!"));
+        }
+        boolean hoatDongMoi = !(kh.getTrangThai() != null && kh.getTrangThai() == 1);
+        kh.setTrangThai(hoatDongMoi ? 1 : 0);
+        khachHangRepository.save(kh);
+        String message = (hoatDongMoi ? "Đã mở khóa " : "Đã khóa ") + kh.getHoTen();
+        if (!hoatDongMoi) {
+            KiemTraHauMaiKhachHangService.ThongTinHauMai hauMai = kiemTraHauMaiKhachHangService.thongKeHauMai(kh);
+            if (hauMai.coQuyenHauMai()) {
+                message += " (vẫn theo dõi được " + hauMai.moTaNgan() + ")";
+            }
+        }
+        return ResponseEntity.ok(Map.of(
+                "success", true,
+                "hoatDong", hoatDongMoi,
+                "message", message));
     }
 
     /**

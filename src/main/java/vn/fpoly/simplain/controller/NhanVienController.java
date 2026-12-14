@@ -616,7 +616,7 @@ public class NhanVienController {
             @RequestParam(name = "vaiTroId", required = false) Long vaiTroId,
             @RequestParam(name = "trangThai", required = false) Integer trangThai,
             @RequestParam(name = "page", defaultValue = "0") int page,
-            @RequestParam(name = "size", defaultValue = "5") int size,
+            @RequestParam(name = "size", defaultValue = "10") int size,
             Model model,
             HttpServletRequest request,
             HttpSession session) {
@@ -691,7 +691,7 @@ public class NhanVienController {
             String loiDauTien = result.getAllErrors().get(0).getDefaultMessage();
             model.addAttribute("thongBaoLoi", "Dữ liệu không hợp lệ: " + loiDauTien);
             model.addAttribute("moModalThem", true);
-            return hienThiDanhSachNhanVien(null, null, null, 0, 5, model, httpRequest, session);
+            return hienThiDanhSachNhanVien(null, null, null, 0, 10, model, httpRequest, session);
         }
 
         try {
@@ -766,6 +766,29 @@ public class NhanVienController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", "Lỗi: " + e.getMessage());
         }
         return "redirect:/admin/nhan-vien/hien-thi";
+    }
+
+    /**
+     * Khóa / mở khóa tài khoản không tải lại trang (công tắc trong danh sách), trả về JSON.
+     * Vẫn dùng chung quy tắc của service: không khóa superadmin, không tự khóa chính mình.
+     */
+    @PostMapping("/nhan-vien/api/doi-trang-thai/{id}")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThaiNhanVien(@PathVariable("id") Long id,
+                                                                        HttpServletRequest request,
+                                                                        HttpSession session) {
+        try {
+            NhanVien nv = nhanVienService.doiTrangThai(id, layTenDangNhapHienTai(request, session));
+            boolean hoatDong = nv.getTrangThai() != null && nv.getTrangThai() == 1;
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "hoatDong", hoatDong,
+                    "message", hoatDong ? "Đã mở khóa tài khoản " + nv.getTenDangNhap() : "Đã khóa tài khoản " + nv.getTenDangNhap()));
+        } catch (IllegalStateException e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", String.valueOf(e.getMessage())));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Lỗi: " + e.getMessage()));
+        }
     }
 
     /**

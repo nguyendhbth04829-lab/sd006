@@ -10,12 +10,14 @@ import vn.fpoly.simplain.dto.TaoGoiComboRequest;
 import vn.fpoly.simplain.entity.BienTheSanPham;
 import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.entity.GoiCombo;
+import vn.fpoly.simplain.entity.HinhAnh;
 import vn.fpoly.simplain.entity.KichThuoc;
 import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.entity.SanPhamTrongCombo;
 import vn.fpoly.simplain.repository.DanhMucRepository;
 import vn.fpoly.simplain.repository.GoiComboRepository;
+import vn.fpoly.simplain.repository.HinhAnhRepository;
 import vn.fpoly.simplain.repository.SanPhamRepository;
 import vn.fpoly.simplain.repository.SanPhamTrongComboRepository;
 
@@ -39,6 +41,7 @@ public class GoiComboService {
     private final SanPhamRepository sanPhamRepository;
     private final SanPhamService sanPhamService;
     private final DanhMucRepository danhMucRepository;
+    private final HinhAnhRepository hinhAnhRepository;
 
     private static final Pattern SLUG_PATTERN = Pattern.compile("^[a-z0-9]+(-[a-z0-9]+)*$");
 
@@ -291,6 +294,24 @@ public class GoiComboService {
                 .sorted(Comparator.comparing(SanPham::getId, Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
 
+        // Nạp ảnh đại diện theo biến thể trong 1 truy vấn để hiển thị chuẩn theo từng màu
+        List<HinhAnh> tatCaAnh = hinhAnhRepository.findAll();
+        tatCaAnh.sort((a, b) -> {
+            int ddCmp = Boolean.compare(Boolean.TRUE.equals(b.getLaAnhDaiDien()), Boolean.TRUE.equals(a.getLaAnhDaiDien()));
+            if (ddCmp != 0) return ddCmp;
+            int ttA = a.getThuTu() != null ? a.getThuTu() : Integer.MAX_VALUE;
+            int ttB = b.getThuTu() != null ? b.getThuTu() : Integer.MAX_VALUE;
+            int ttCmp = Integer.compare(ttA, ttB);
+            if (ttCmp != 0) return ttCmp;
+            return Long.compare(a.getId() != null ? a.getId() : 0L, b.getId() != null ? b.getId() : 0L);
+        });
+        Map<Long, String> mapAnhTheoBienThe = new HashMap<>();
+        for (HinhAnh ha : tatCaAnh) {
+            if (ha.getMaBienTheId() != null && ha.getDuongDanAnh() != null && !ha.getDuongDanAnh().isBlank()) {
+                mapAnhTheoBienThe.putIfAbsent(ha.getMaBienTheId(), ha.getDuongDanAnh());
+            }
+        }
+
         List<Map<String, Object>> result = new ArrayList<>(dsLoc.size());
         for (SanPham sp : dsLoc) {
             List<Map<String, String>> dsMau = new ArrayList<>();
@@ -315,6 +336,37 @@ public class GoiComboService {
                 }
             }
 
+            String spAnhMacDinh = sp.getAnhDaiDienUrl() != null ? sp.getAnhDaiDienUrl() : "/images/tam/san-pham.jpg";
+            List<Map<String, Object>> dsBienTheMap = new ArrayList<>();
+            if (sp.getDanhSachBienThe() != null) {
+                for (BienTheSanPham bt : sp.getDanhSachBienThe()) {
+                    if (Boolean.FALSE.equals(bt.getKichHoat())) continue;
+                    String anhBt = mapAnhTheoBienThe.get(bt.getId());
+                    if (anhBt == null || anhBt.isBlank()) {
+                        anhBt = (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank())
+                                ? bt.getAnhDaiDienUrl()
+                                : spAnhMacDinh;
+                    }
+                    Map<String, Object> btMap = new LinkedHashMap<>();
+                    btMap.put("maBienTheId", bt.getId());
+                    btMap.put("maSku", bt.getMaSku());
+                    btMap.put("maVach", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : bt.getMaSku());
+                    btMap.put("maMauSacId", bt.getMaMauSacId());
+                    btMap.put("tenMauSac", bt.getTenMauSac() != null ? bt.getTenMauSac() : "Mặc định");
+                    btMap.put("maMauHex", bt.getMaMauHex() != null ? bt.getMaMauHex() : "#94a3b8");
+                    btMap.put("maKichThuocId", bt.getMaKichThuocId());
+                    btMap.put("maKichThuoc", bt.getMaKichThuoc() != null ? bt.getMaKichThuoc() : "");
+                    btMap.put("tenKichThuoc", bt.getTenKichThuoc() != null && !bt.getTenKichThuoc().isBlank()
+                            ? bt.getTenKichThuoc()
+                            : (bt.getMaKichThuoc() != null ? bt.getMaKichThuoc() : ""));
+                    btMap.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan()
+                            : (sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO));
+                    btMap.put("tonKhoHienTai", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                    btMap.put("anhDaiDienUrl", anhBt);
+                    dsBienTheMap.add(btMap);
+                }
+            }
+
             Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", sp.getId());
             item.put("maSanPham", sp.getMaSanPham());
@@ -324,10 +376,11 @@ public class GoiComboService {
             item.put("chatLieu", sp.getChatLieu() != null ? sp.getChatLieu() : "");
             item.put("giaCoBan", sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
             item.put("tongTonKho", sp.getTongTonKho());
-            item.put("anhDaiDienUrl", sp.getAnhDaiDienUrl() != null ? sp.getAnhDaiDienUrl() : "/images/tam/san-pham.jpg");
+            item.put("anhDaiDienUrl", spAnhMacDinh);
             item.put("danhSachMau", dsMau);
             item.put("danhSachSize", dsSize);
             item.put("soBienThe", sp.getSoBienThe());
+            item.put("bienThes", dsBienTheMap);
             result.add(item);
         }
         return result;

@@ -38,8 +38,9 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            "(:formDang IS NULL OR :formDang = '' OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
            "(:chatLieu IS NULL OR :chatLieu = '' OR LOWER(sp.chatLieu) LIKE LOWER(CONCAT('%', :chatLieu, '%'))) AND " +
            "(:maChatLieuId IS NULL OR sp.maChatLieuId = :maChatLieuId) AND " +
-           "(:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND " +
-           "(:giaDen IS NULL OR sp.giaCoBan <= :giaDen) AND " +
+           "((:giaTu IS NULL AND :giaDen IS NULL) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
+           " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
            "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat)")
     Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
                                    @Param("maDanhMucId") Long maDanhMucId,
@@ -55,6 +56,46 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
     default Page<SanPham> timKiemPhanTrang(String tuKhoa, Long maDanhMucId, Long maBoSuuTapId, String formDang, Boolean kichHoat, Pageable pageable) {
         return timKiemPhanTrang(tuKhoa, maDanhMucId, maBoSuuTapId, formDang, null, null, null, null, kichHoat, pageable);
     }
+
+    /**
+     * Danh sách sản phẩm ở trang quản trị.
+     * - Danh mục: lọc theo cả danh mục con cháu (dsDanhMucId đã gồm id gốc và con cháu; locDanhMuc = false thì bỏ qua).
+     * - tinhTrangKho: "het-hang" = không còn biến thể đang bán nào có hàng;
+     *   "sap-het" = vẫn còn hàng nhưng có biến thể đang bán tồn &lt;= nguong.
+     */
+    @Query("SELECT sp FROM SanPham sp WHERE " +
+           "(:tuKhoa IS NULL OR " +
+           " LOWER(sp.maSanPham) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
+           " LOWER(sp.tenSanPham) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btTk WHERE btTk.maSanPhamId = sp.id AND (" +
+           "   LOWER(btTk.maSku) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
+           "   (btTk.maVachBarcode IS NOT NULL AND LOWER(btTk.maVachBarcode) LIKE LOWER(CONCAT('%', :tuKhoa, '%')))" +
+           " ))) AND " +
+           "(:locDanhMuc = false OR sp.maDanhMucId IN :dsDanhMucId) AND " +
+           "(:maBoSuuTapId IS NULL OR sp.maBoSuuTapId = :maBoSuuTapId) AND " +
+           "(:formDang IS NULL OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
+           "(:maChatLieuId IS NULL OR sp.maChatLieuId = :maChatLieuId) AND " +
+           // Khoảng giá: khớp khi có ít nhất một biến thể có giá bán trong khoảng (sản phẩm chưa có biến thể thì xét giá cơ bản)
+           "((:giaTu IS NULL AND :giaDen IS NULL) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
+           " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
+           "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat) AND " +
+           "(:tinhTrangKho IS NULL OR " +
+           " (:tinhTrangKho = 'het-hang' AND NOT EXISTS (SELECT 1 FROM BienTheSanPham b1 WHERE b1.maSanPhamId = sp.id AND b1.kichHoat = true AND b1.soLuong > 0)) OR " +
+           " (:tinhTrangKho = 'sap-het' AND EXISTS (SELECT 1 FROM BienTheSanPham b2 WHERE b2.maSanPhamId = sp.id AND b2.kichHoat = true AND b2.soLuong > 0) " +
+           "   AND EXISTS (SELECT 1 FROM BienTheSanPham b3 WHERE b3.maSanPhamId = sp.id AND b3.kichHoat = true AND b3.soLuong <= :nguong)))")
+    Page<SanPham> timKiemQuanTri(@Param("tuKhoa") String tuKhoa,
+                                 @Param("locDanhMuc") boolean locDanhMuc,
+                                 @Param("dsDanhMucId") java.util.Collection<Long> dsDanhMucId,
+                                 @Param("maBoSuuTapId") Long maBoSuuTapId,
+                                 @Param("formDang") String formDang,
+                                 @Param("maChatLieuId") Long maChatLieuId,
+                                 @Param("giaTu") BigDecimal giaTu,
+                                 @Param("giaDen") BigDecimal giaDen,
+                                 @Param("kichHoat") Boolean kichHoat,
+                                 @Param("tinhTrangKho") String tinhTrangKho,
+                                 @Param("nguong") int nguong,
+                                 Pageable pageable);
 
     /**
      * Tìm kiếm và lọc danh sách sản phẩm trên Storefront cho Khách hàng (US10):

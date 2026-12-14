@@ -102,12 +102,35 @@ public class QuanLyDoiTraController {
             model.addAttribute("dsTrangThaiHopLe", dsHopLe);
 
             if (!model.containsAttribute("xetDuyetRequest")) {
-                String defaultNextStatus = dsHopLe.isEmpty() ? "" : dsHopLe.get(0);
+                String ttHienTai = rmaDetail.getYeuCauDoiTra().getTrangThai();
+                String loaiRma = rmaDetail.getYeuCauDoiTra().getLoaiDoiTra();
+                boolean laPhieuCoDoi = "DOI_HANG".equalsIgnoreCase(loaiRma) || "HON_HOP".equalsIgnoreCase(loaiRma);
+                String defaultNextStatus = "DANG_XU_LY".equalsIgnoreCase(ttHienTai)
+                        ? (laPhieuCoDoi ? "DANG_GIAO_MOI" : "HOAN_THANH")
+                        : (dsHopLe.isEmpty() ? "" : dsHopLe.get(0));
+                java.util.Map<Long, String> ketQuaTheoItem = new java.util.LinkedHashMap<>();
+                java.util.Map<Long, String> ghiChuTheoItem = new java.util.LinkedHashMap<>();
+                if (rmaDetail.getDanhSachSanPhamDoiTra() != null) {
+                    for (vn.fpoly.simplain.dto.ChiTietSanPhamDoiTraDto sp : rmaDetail.getDanhSachSanPhamDoiTra()) {
+                        if (sp.getId() != null) {
+                            // Không chọn sẵn "Còn dùng được": người kiểm định phải tự chọn từng món,
+                            // tránh hàng hỏng bị cộng ngược vào kho do bấm nhầm. Chỉ điền lại kết quả đã lưu.
+                            if (sp.getKetQuaKiemDinh() != null && !sp.getKetQuaKiemDinh().isBlank()) {
+                                ketQuaTheoItem.put(sp.getId(), sp.getKetQuaKiemDinh());
+                            }
+                            if (sp.getGhiChuKiemDinh() != null) {
+                                ghiChuTheoItem.put(sp.getId(), sp.getGhiChuKiemDinh());
+                            }
+                        }
+                    }
+                }
                 XetDuyetRmaRequest formReq = XetDuyetRmaRequest.builder()
                         .trangThaiMoi(defaultNextStatus)
                         .ghiChuAdmin(rmaDetail.getYeuCauDoiTra().getGhiChuAdmin())
                         .ketQuaKiemDinh("CON_DUNG_DUOC")
                         .nhapLaiKho(true)
+                        .ketQuaKiemDinhTheoMon(ketQuaTheoItem)
+                        .ghiChuKiemDinhTheoMon(ghiChuTheoItem)
                         .build();
                 model.addAttribute("xetDuyetRequest", formReq);
             }

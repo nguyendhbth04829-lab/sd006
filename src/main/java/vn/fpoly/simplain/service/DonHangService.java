@@ -707,13 +707,45 @@ public class DonHangService {
                 .filter(it -> !"MAT_HANG".equalsIgnoreCase(it.getTrangThaiItem()))
                 .toList();
 
+        List<LichSuTrangThaiDonHangResponse> lichSu = Collections.emptyList();
+        try {
+            lichSu = quanLyVanDonService.layLichSuDonHang(dh.getId());
+            // Loại bỏ hoàn toàn mã SKU hoặc mã sản phẩm nội bộ để khách hàng chỉ nhìn thấy tên sản phẩm dễ hiểu
+            if (lichSu != null) {
+                for (LichSuTrangThaiDonHangResponse ls : lichSu) {
+                    if (ls.getGhiChu() != null) {
+                        ls.setGhiChu(lamSachGhiChuChoKhach(ls.getGhiChu()));
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+
+        LocalDateTime mocHoanThanh = dh.getNgayTao();
+        if (lichSu != null) {
+            for (LichSuTrangThaiDonHangResponse ls : lichSu) {
+                if (ls.getMaTrangThai() != null && "HOAN_THANH".equalsIgnoreCase(ls.getMaTrangThai()) && ls.getNgayChuyen() != null) {
+                    mocHoanThanh = ls.getNgayChuyen();
+                }
+            }
+        }
+        long soNgayDaQua = mocHoanThanh != null
+                ? Math.max(0L, java.time.temporal.ChronoUnit.DAYS.between(mocHoanThanh.toLocalDate(), java.time.LocalDate.now()))
+                : 0L;
+        long soNgayConLaiDoiHang = Math.max(0L, DoiTraService.SO_NGAY_DOI_HANG - soNgayDaQua);
+        long soNgayConLaiHoanTien = Math.max(0L, DoiTraService.SO_NGAY_HOAN_TIEN - soNgayDaQua);
+
         boolean daDanhGiaHet = !monKhongThatLac.isEmpty() && monKhongThatLac.stream().allMatch(DonHangItemDto::isDaDanhGia);
         boolean coMonHopLeDoiTra = monKhongThatLac.stream().anyMatch(it -> !it.isDaDanhGia());
-        boolean coTheDoiTra = laDonHoanThanh && coMonHopLeDoiTra;
+        boolean conHanDoiTra = soNgayDaQua <= DoiTraService.SO_NGAY_DOI_HANG;
+        boolean coTheDoiTra = laDonHoanThanh && coMonHopLeDoiTra && conHanDoiTra;
 
         String lyDoKhongTheDoiTra = null;
         if (laDonHoanThanh) {
-            if (monKhongThatLac.isEmpty()) {
+            if (!conHanDoiTra) {
+                coTheDoiTra = false;
+                lyDoKhongTheDoiTra = "Đơn hàng đã quá thời hạn Đổi/Trả (" + DoiTraService.SO_NGAY_DOI_HANG + " ngày kể từ ngày nhận hàng).";
+            } else if (monKhongThatLac.isEmpty()) {
                 coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã bị thất lạc toàn bộ hàng trên đường giao và đã được hoàn tất tiền/khấu trừ hóa đơn. Không còn sản phẩm để áp dụng chính sách Đổi/Trả!";
             } else if (daDanhGiaHet) {
@@ -743,7 +775,7 @@ public class DonHangService {
             moTa = "Đơn hàng bị đơn vị vận chuyển làm thất lạc toàn bộ kiện hàng. Shop đang xử lý đền bù / hoàn tiền cho bạn!";
         } else if ("HOAN_THANH".equalsIgnoreCase(maTt)) {
             stepperIndex = 4;
-            moTa = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang()) ? "Bạn đã nhận hàng" : "Đơn hàng đã được giao thành công";
+            moTa = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang()) ? "Đã hoàn thành" : "Đơn hàng đã được giao thành công";
         } else if ("DA_HUY".equalsIgnoreCase(maTt)) {
             stepperIndex = -1;
             moTa = "Đơn hàng đã hủy";
@@ -766,20 +798,6 @@ public class DonHangService {
                 ? "Simplain Express & Giao Hàng Tiết Kiệm (GHTK)"
                 : "Simplain Express";
 
-        List<LichSuTrangThaiDonHangResponse> lichSu = Collections.emptyList();
-        try {
-            lichSu = quanLyVanDonService.layLichSuDonHang(dh.getId());
-            // Loại bỏ hoàn toàn mã SKU hoặc mã sản phẩm nội bộ để khách hàng chỉ nhìn thấy tên sản phẩm dễ hiểu
-            if (lichSu != null) {
-                for (LichSuTrangThaiDonHangResponse ls : lichSu) {
-                    if (ls.getGhiChu() != null) {
-                        ls.setGhiChu(lamSachGhiChuChoKhach(ls.getGhiChu()));
-                    }
-                }
-            }
-        } catch (Exception ignored) {
-        }
-
         return DonHangKhachHangDto.builder()
                 .donHang(dh)
                 .danhSachItem(itemDtos)
@@ -797,6 +815,8 @@ public class DonHangService {
                 .daDanhGiaHet(daDanhGiaHet)
                 .coTheDoiTra(coTheDoiTra)
                 .lyDoKhongTheDoiTra(lyDoKhongTheDoiTra)
+                .soNgayConLaiDoiHang(soNgayConLaiDoiHang)
+                .soNgayConLaiHoanTien(soNgayConLaiHoanTien)
                 .build();
     }
 

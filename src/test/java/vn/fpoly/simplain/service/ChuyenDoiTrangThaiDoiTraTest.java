@@ -147,7 +147,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .maKichThuocId(btGoc.getMaKichThuocId() != null ? btGoc.getMaKichThuocId() : 1L)
                 .maSku("SKU-DOI-" + ts)
                 .maVachBarcode("BAR-DOI-" + ts)
-                .giaBan(new BigDecimal("200000"))
+                .giaBan(btGoc.getGiaBan() != null ? btGoc.getGiaBan() : new BigDecimal("200000"))
                 .giaGoc(new BigDecimal("200000"))
                 .soLuong(15)
                 .kichHoat(true)
@@ -203,12 +203,12 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .maDonHang(donHangHoanThanh.getMaDonHang())
                 .loaiDoiTra("DOI_HANG")
                 .lyDo("Không vừa kích cỡ")
-                .tenNganHang("MB Bank")
-                .soTaiKhoan("0988888888")
-                .tenChuTaiKhoan("NGUYEN KHACH TEST")
                 .tenNguoiNhan("Nguyễn Khách Test")
                 .soDienThoaiNhan(khachHang.getSoDienThoai())
                 .diaChiNhanHang("123 Cầu Giấy, Hà Nội")
+                .tenNganHang("Vietcombank")
+                .soTaiKhoan("0123456789")
+                .tenChuTaiKhoan("NGUYEN KHACH TEST")
                 .items(List.of(item))
                 .build();
 
@@ -326,6 +326,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ghiChuAdmin("Đã nhận lại hàng và chuyển khoản hoàn tiền thành công")
                 .maGiaoDichNganHang("TXN-MB-99998888")
+                .hinhAnhBill("/uploads/bills/test-bill-1.jpg")
                 .build();
 
         doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor);
@@ -355,19 +356,22 @@ class ChuyenDoiTrangThaiDoiTraTest {
         testKhachTaoRma_DonHangChuyenSangDangDoiTra();
         YeuCauDoiTra rma = yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(donHangHoanThanh.getId()).get(0);
 
-        // Tuân thủ State Machine: DANG_XU_LY -> DANG_GIAO_MOI (trừ kho) -> HOAN_THANH
+        // Tuân thủ State Machine: Kiện hàng đã về kho và đang kiểm định chất lượng (DANG_XU_LY)
         rma.setTrangThai("DANG_XU_LY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
 
+        // CSKH xuất kho giao hàng đổi (DANG_XU_LY -> DANG_GIAO_MOI) rồi xác nhận hoàn tất (HOAN_THANH)
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("DANG_GIAO_MOI")
-                .ghiChuAdmin("Đã kiểm định hàng cũ đạt chuẩn, xuất kho giao hàng mới cho khách")
+                .ghiChuAdmin("Đã kiểm định hàng cũ đạt chuẩn, xuất kho giao hàng mới")
                 .build(), cskhActor);
 
-        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+        XetDuyetRmaRequest xdReq = XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH")
-                .ghiChuAdmin("Khách hàng đã nhận hàng đổi thành công")
-                .build(), cskhActor);
+                .ghiChuAdmin("Đã giao hàng mới thành công cho khách")
+                .build();
+
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor);
 
         // Đơn hàng chuyển sang DA_DOI_HANG
         DonHang updatedDh = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
@@ -437,20 +441,20 @@ class ChuyenDoiTrangThaiDoiTraTest {
         rma.setTrangThai("DANG_XU_LY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
 
-        // CSKH xuất kho giao đổi (DANG_GIAO_MOI) kèm thẩm định "CON_DUNG_DUOC" -> Hoàn tất (HOAN_THANH)
-        assertDoesNotThrow(() -> {
-            doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                    .trangThaiMoi("DANG_GIAO_MOI")
-                    .ketQuaKiemDinh("CON_DUNG_DUOC")
-                    .nhapLaiKho(true)
-                    .tinhTrangHangThucTe("Hàng còn nguyên tem mác, hộp đẹp")
-                    .ghiChuAdmin("Kiểm định kho đạt chuẩn 100%, xuất hàng mới giao cho khách.")
-                    .build(), cskhActor);
-            doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                    .trangThaiMoi("HOAN_THANH")
-                    .ghiChuAdmin("Khách hàng đã nhận hàng đổi thành công.")
-                    .build(), cskhActor);
-        });
+        // CSKH xuất kho đổi kèm thẩm định "CON_DUNG_DUOC" (Đúng kịch bản bị lỗi proxy no-session trước đây)
+        XetDuyetRmaRequest xdReq = XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_GIAO_MOI")
+                .ketQuaKiemDinh("CON_DUNG_DUOC")
+                .nhapLaiKho(true)
+                .tinhTrangHangThucTe("Hàng còn nguyên tem mác, hộp đẹp")
+                .ghiChuAdmin("Kiểm định kho đạt chuẩn 100%, đồng ý xuất hàng mới cho khách.")
+                .build();
+
+        assertDoesNotThrow(() -> doiTraService.xetDuyetYeuCauRma(rma.getId(), xdReq, cskhActor));
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH")
+                .ghiChuAdmin("Đã giao hàng mới cho khách thành công.")
+                .build(), cskhActor);
 
         // Kiểm tra tồn kho SKU mới bị trừ đi 1 và tồn kho SKU cũ được cộng lại 1
         BienTheSanPham btMoiSauDoi = bienTheSanPhamRepository.findById(btDoi.getId()).orElseThrow();
@@ -542,20 +546,22 @@ class ChuyenDoiTrangThaiDoiTraTest {
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đã nhận đủ 2 món tại kho").build(), cskhActor);
 
-        // Chuyển sang DANG_GIAO_MOI với QC đạt chuẩn (trừ 1 cái btDoi, cộng 2 cái btGoc)
+        // Bước 3 -> 4: Kiểm định đạt chuẩn & xuất kho giao món đổi (DANG_GIAO_MOI)
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                .trangThaiMoi("DANG_GIAO_MOI").ghiChuAdmin("Kiểm định đạt chuẩn, xuất kho giao đổi")
+                .trangThaiMoi("DANG_GIAO_MOI").ghiChuAdmin("Kiểm định đạt chuẩn, xuất kho giao món đổi")
                 .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor);
 
         // Hoàn tất HON_HOP thiếu mã GD ngân hàng -> bị chặn!
         assertThrows(IllegalArgumentException.class, () ->
                 doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                        .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất đơn hỗn hợp").build(), cskhActor));
+                        .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Giao đổi thành công nhưng quên nhập mã GD")
+                        .build(), cskhActor));
 
-        // Hoàn tất HON_HOP có mã GD ngân hàng -> trừ 200k vào tongThanhToan
+        // Hoàn tất HON_HOP có mã GD ngân hàng + ảnh bill -> trừ 1 cái btDoi, cộng 2 cái btGoc, trừ 200k vào tongThanhToan
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
-                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Khách đã nhận hàng đổi, đã hoàn tiền 200k")
-                .maGiaoDichNganHang("TXN-REF-HONHOP-01").build(), cskhActor);
+                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Giao đổi thành công và đã hoàn tiền 200k")
+                .maGiaoDichNganHang("TXN-REF-HONHOP-01")
+                .hinhAnhBill("/uploads/bills/test-honhop.jpg").build(), cskhActor);
 
         entityManager.flush();
         entityManager.clear();
@@ -601,7 +607,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .items(List.of(dupItem, dupItem)).build();
         IllegalArgumentException exDup = assertThrows(IllegalArgumentException.class,
                 () -> doiTraService.taoYeuCauDoiTra(reqDup, khachHang.getId(), null));
-        assertTrue(exDup.getMessage().contains("một lần"), exDup.getMessage());
+        assertTrue(exDup.getMessage().contains("trùng lặp"), exDup.getMessage());
     }
 
     @Test
@@ -644,10 +650,200 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đang kiểm tra kho").build(), cskhActor);
         doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
                 .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất trả hàng hoàn tiền")
-                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-LOYALTY-01").build(), cskhActor);
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-REF-LOYALTY-01")
+                .hinhAnhBill("/uploads/bills/test-loyalty.jpg").build(), cskhActor);
 
         HoSoHoiVien hsSauTra = hoSoHoiVienRepository.findByMaKhachHangId(khachHang.getId()).orElseThrow();
         assertEquals(0, BigDecimal.ZERO.compareTo(hsSauTra.getSoDuCoolcash()), "Điểm Coolcash tích từ đơn trả phải bị thu hồi");
         assertEquals(0, BigDecimal.ZERO.compareTo(hsSauTra.getTongChiTieuNam()), "Chi tiêu năm tích từ đơn trả phải bị trừ lại");
+    }
+
+    @Test
+    @DisplayName("14. Đổi/trả một phần (Partial Return): cho phép tạo tiếp cho số lượng còn lại và chặn trả vượt số lượng")
+    void testDoiTraMotPhan_TaoTiepChoSoLuongConLai_VaChanVuotQua() {
+        // chiTietDonHang ban đầu mua số lượng 2 (200k/cái, tổng 400k)
+        // Phiếu RMA 1: Trả hàng 1 cái (giá 200k)
+        YeuCauDoiTra rma1 = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang())
+                .loaiDoiTra("TRA_HANG_HOAN_TIEN")
+                .lyDo("Trả trước 1 cái bị lỗi đường may")
+                .tenNganHang("VCB").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                .items(List.of(ChiTietDoiTraItemRequest.builder()
+                        .chiTietDonHangId(chiTietDonHang.getId()).selected(true).soLuongTra(1)
+                        .loaiYeuCauItem("TRA_HANG_HOAN_TIEN").tinhTrangSanPham("Lỗi 1 cái").build()))
+                .build(), khachHang.getId(), null);
+
+        doiTraService.xetDuyetYeuCauRma(rma1.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DA_TIEP_NHAN").ghiChuAdmin("Tiếp nhận lần 1").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rma1.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Đã nhận hàng lần 1").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rma1.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tiền phần 1 thành công")
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-PARTIAL-01")
+                .hinhAnhBill("/uploads/bills/test-partial.jpg").build(), cskhActor);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        // Tổng thanh toán của đơn phải giảm từ 400k xuống còn 200k
+        DonHang dhSauRma1 = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("200000").compareTo(dhSauRma1.getTongThanhToan()));
+
+        // Kiểm tra thông tin form đổi/trả: đã trả 1, còn lại 1
+        var info = doiTraService.layThongTinDonHangDeDoiTra(donHangHoanThanh.getMaDonHang(), khachHang.getId(), null);
+        assertEquals(1, info.getDanhSachItem().get(0).getSoLuongDaDoiTra());
+        assertEquals(1, info.getDanhSachItem().get(0).getSoLuongConLai());
+        assertFalse(info.getDanhSachItem().get(0).isDaDoiTraHet());
+
+        // Cố tình gửi tiếp 2 cái -> vượt số lượng còn lại (1) -> bị chặn!
+        assertThrows(IllegalArgumentException.class, () -> doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang())
+                .loaiDoiTra("DOI_HANG").lyDo("Cố đòi đổi 2 cái")
+                .tenNganHang("Vietcombank").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN KHACH TEST")
+                .items(List.of(ChiTietDoiTraItemRequest.builder()
+                        .chiTietDonHangId(chiTietDonHang.getId()).selected(true).soLuongTra(2)
+                        .loaiYeuCauItem("DOI_HANG").maBienTheMoiId(btDoi.getId())
+                        .tinhTrangSanPham("Đổi quá số lượng").build()))
+                .build(), khachHang.getId(), null));
+
+        // Đổi tiếp 1 cái còn lại -> hợp lệ!
+        YeuCauDoiTra rma2 = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang())
+                .loaiDoiTra("DOI_HANG").lyDo("Đổi nốt 1 cái còn lại")
+                .tenNganHang("Vietcombank").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN KHACH TEST")
+                .items(List.of(ChiTietDoiTraItemRequest.builder()
+                        .chiTietDonHangId(chiTietDonHang.getId()).selected(true).soLuongTra(1)
+                        .loaiYeuCauItem("DOI_HANG").maBienTheMoiId(btDoi.getId())
+                        .tinhTrangSanPham("Đổi cái thứ 2").build()))
+                .build(), khachHang.getId(), null);
+        assertNotNull(rma2.getId());
+    }
+
+    @Test
+    @DisplayName("15. Đơn 1tr áp Voucher 400k (còn 600k): hoàn SP 600k được 360k & SP 400k chỉ cho đổi ngang đúng 400k")
+    void testDonHonHopVoucher_Hoan600k_Doi400k_VaChanDoiKhacGia() {
+        long ts = System.nanoTime();
+        SanPham spA = sanPhamRepository.save(SanPham.builder()
+                .maDanhMucId(entityManager.createQuery("SELECT MIN(d.id) FROM DanhMuc d", Long.class).getSingleResult()).maSanPham("SP-A-" + ts).tenSanPham("Áo Khoác 600k")
+                .duongDanSlug("ao-khoac-600k-" + ts).chatLieu("Kaki").formDang("Regular Fit")
+                .moTaChiTiet("Sản phẩm A 600k test hoàn tỷ lệ voucher")
+                .giaCoBan(new BigDecimal("600000")).kichHoat(true).build());
+        SanPham spB = sanPhamRepository.save(SanPham.builder()
+                .maDanhMucId(entityManager.createQuery("SELECT MIN(d.id) FROM DanhMuc d", Long.class).getSingleResult()).maSanPham("SP-B-" + ts).tenSanPham("Quần Jean 400k")
+                .duongDanSlug("quan-jean-400k-" + ts).chatLieu("Denim").formDang("Slim Fit")
+                .moTaChiTiet("Sản phẩm B 400k test đổi ngang đúng giá")
+                .giaCoBan(new BigDecimal("400000")).kichHoat(true).build());
+
+        BienTheSanPham btA = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(spA.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
+                .maSku("SKU-A-600-" + ts).maVachBarcode("BAR-A-600-" + ts)
+                .giaBan(new BigDecimal("600000")).giaGoc(new BigDecimal("600000"))
+                .soLuong(10).kichHoat(true).build());
+
+        BienTheSanPham btB_goc = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
+                .maSku("SKU-B-400-1-" + ts).maVachBarcode("BAR-B-400-1-" + ts)
+                .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("400000"))
+                .soLuong(10).kichHoat(true).build());
+        BienTheSanPham btB_cungGia = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
+                .maSku("SKU-B-400-2-" + ts).maVachBarcode("BAR-B-400-2-" + ts)
+                .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("400000"))
+                .soLuong(10).kichHoat(true).build());
+        BienTheSanPham btB_reHon = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
+                .maSku("SKU-B-300-" + ts).maVachBarcode("BAR-B-300-" + ts)
+                .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("300000"))
+                .soLuong(10).kichHoat(true).build());
+        BienTheSanPham btB_datHon = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
+                .maSku("SKU-B-500-" + ts).maVachBarcode("BAR-B-500-" + ts)
+                .giaBan(new BigDecimal("500000")).giaGoc(new BigDecimal("500000"))
+                .soLuong(10).kichHoat(true).build());
+
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH").orElseThrow();
+        DonHang dhHonHop = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH-HH-1TR-" + ts)
+                .khachHang(khachHang)
+                .tenNguoiNhan("Nguyễn Khách Test")
+                .soDienThoaiNhan(khachHang.getSoDienThoai())
+                .diaChiGiaoHang("123 Cầu Giấy, Hà Nội")
+                .tongTienHang(new BigDecimal("1000000"))
+                .tienGiamGia(new BigDecimal("400000"))
+                .tongThanhToan(new BigDecimal("600000"))
+                .trangThaiDonHang(ttHoanThanh)
+                .ngayTao(LocalDateTime.now().minusDays(2))
+                .build());
+
+        ChiTietDonHang ctA = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhHonHop.getId()).maBienTheId(btA.getId())
+                .tenSanPham("Áo Khoác 600k").maSku(btA.getMaSku())
+                .donGia(new BigDecimal("600000")).soLuong(1).thanhTien(new BigDecimal("600000")).build());
+        ChiTietDonHang ctB = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhHonHop.getId()).maBienTheId(btB_goc.getId())
+                .tenSanPham("Quần Jean 400k").maSku(btB_goc.getMaSku())
+                .donGia(new BigDecimal("400000")).soLuong(1).thanhTien(new BigDecimal("400000")).build());
+
+        // 1. Danh sách biến thể đổi của SP B trả đủ cả 3 biến thể (dropdown hiển thị tất cả phân loại còn hàng và disable biến thể đắt hơn ở UI)
+        var info = doiTraService.layThongTinDonHangDeDoiTra(dhHonHop.getMaDonHang(), khachHang.getId(), null);
+        var itemBInfo = info.getDanhSachItem().stream()
+                .filter(i -> i.getChiTietDonHangId().equals(ctB.getId()))
+                .findFirst().orElseThrow();
+        List<Long> idsChoDoi = itemBInfo.getDanhSachBienTheDoi().stream().map(b -> b.getId()).toList();
+        assertTrue(idsChoDoi.contains(btB_cungGia.getId()), "Biến thể cùng giá 400k phải được hiển thị để đổi");
+        assertTrue(idsChoDoi.contains(btB_reHon.getId()), "Biến thể rẻ hơn 300k phải có mặt trong dropdown đổi hàng");
+        assertTrue(idsChoDoi.contains(btB_datHon.getId()), "Biến thể đắt hơn 500k phải có mặt để UI khóa chọn và giải thích");
+
+        // 2. Backend phải chặn đổi sang biến thể đắt hơn (500k), cho phép <= giá gốc (400k, 300k)
+        IllegalArgumentException exDat = assertThrows(IllegalArgumentException.class, () ->
+                doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                        .maDonHang(dhHonHop.getMaDonHang()).loaiDoiTra("DOI_HANG").lyDo("Thử đổi đắt hơn")
+                        .tenNganHang("VCB").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                        .items(List.of(ChiTietDoiTraItemRequest.builder()
+                                .chiTietDonHangId(ctB.getId()).selected(true).soLuongTra(1)
+                                .loaiYeuCauItem("DOI_HANG").maBienTheMoiId(btB_datHon.getId())
+                                .tinhTrangSanPham("Đổi size").build()))
+                        .build(), khachHang.getId(), null));
+        assertTrue(exDat.getMessage().contains("cao hơn"));
+
+        // 3. Tạo phiếu RMA hỗn hợp: Hoàn SP A (600k) + Đổi ngang SP B (400k -> 400k)
+        YeuCauDoiTra rmaHonHop = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(dhHonHop.getMaDonHang())
+                .loaiDoiTra("HON_HOP")
+                .lyDo("Hoàn áo khoác 600k và đổi size quần 400k")
+                .tenNganHang("VCB").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                .items(List.of(
+                        ChiTietDoiTraItemRequest.builder()
+                                .chiTietDonHangId(ctA.getId()).selected(true).soLuongTra(1)
+                                .loaiYeuCauItem("TRA_HANG_HOAN_TIEN").tinhTrangSanPham("Không ưng áo A").build(),
+                        ChiTietDoiTraItemRequest.builder()
+                                .chiTietDonHangId(ctB.getId()).selected(true).soLuongTra(1)
+                                .loaiYeuCauItem("DOI_HANG").maBienTheMoiId(btB_cungGia.getId())
+                                .tinhTrangSanPham("Đổi size quần B").build()))
+                .build(), khachHang.getId(), null);
+
+        // Tiền hoàn SP A (600k * (1 - 400k/1000k)) = 360.000đ
+        assertEquals(0, new BigDecimal("360000").compareTo(rmaHonHop.getSoTienHoan()),
+                "Tiền hoàn SP 600k trên đơn 1tr giảm voucher 400k phải đúng 360.000đ");
+
+        // Admin duyệt 5 bước -> doanh thu thực nhận còn lại của đơn = 600k - 360k = 240.000đ
+        doiTraService.xetDuyetYeuCauRma(rmaHonHop.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DA_TIEP_NHAN").ghiChuAdmin("Tiếp nhận").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rmaHonHop.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Kiểm định kho").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rmaHonHop.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_GIAO_MOI").ghiChuAdmin("Kiểm định đạt chuẩn, xuất kho giao món đổi")
+                .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rmaHonHop.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").ghiChuAdmin("Hoàn tất hỗn hợp")
+                .maGiaoDichNganHang("TXN-REF-360K")
+                .hinhAnhBill("/uploads/bills/test-360k.jpg").build(), cskhActor);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        DonHang dhSau = donHangRepository.findById(dhHonHop.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("240000").compareTo(dhSau.getTongThanhToan()),
+                "Sau khi hoàn 360k cho SP A, phần khách thực trả còn lại ở SP B phải là 240.000đ");
     }
 }

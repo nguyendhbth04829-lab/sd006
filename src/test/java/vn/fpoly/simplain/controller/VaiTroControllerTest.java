@@ -79,8 +79,8 @@ class VaiTroControllerTest {
                 .andExpect(view().name("admin/vai-tro/hien-thi"))
                 .andExpect(model().attributeExists("pageData"))
                 .andExpect(model().attributeExists("soNhanVienMap"))
-                .andExpect(content().string(containsString("moModalSuaVaiTro(this)")))
-                .andExpect(content().string(containsString("<span>Sửa</span>")));
+                .andExpect(content().string(containsString("nut-sua")))
+                .andExpect(content().string(containsString("Sửa thông tin")));
     }
 
     @Test

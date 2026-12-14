@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${'Chi tiết đơn hàng #' + donHangDto.donHang.maDonHang + ' | SIMPLAIN STORE'}">Chi tiết đơn hàng | SIMPLAIN STORE</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         body { 
@@ -24,7 +24,8 @@
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
             <div>
                 <h1 class="font-display text-3xl font-medium text-neutral-900">Chi tiết đơn hàng</h1>
-                <p class="text-sm text-neutral-700 mt-2" th:if="${donHangDto.donHang.ngayTao != null}" th:text="${'Đặt lúc ' + #temporals.format(donHangDto.donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">Đặt lúc 02/12/2026 14:17</p>
+                <p class="text-sm text-neutral-700 mt-2" th:if="${donHangDto.donHang.ngayTao != null}"
+                   th:text="${(donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Mua tại quầy lúc ' : 'Đặt lúc ') + #temporals.format(donHangDto.donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">Đặt lúc 02/12/2026 14:17</p>
             </div>
 
             <a href="/khach-hang/don-hang" class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 text-sm font-medium flex items-center transition">
@@ -118,7 +119,7 @@
                           th:style="${donHangDto.donHang.trangThaiDonHang.maMauHex != null ? 'background-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '15; color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '; border-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '30' : ''}"
                           class="h-[22px] px-2 rounded font-semibold text-xs border flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full" th:style="${'background-color: ' + (donHangDto.donHang.trangThaiDonHang.maMauHex != null ? donHangDto.donHang.trangThaiDonHang.maMauHex : '#4A6655')}"></span>
-                        <span th:text="${donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
+                        <span th:text="${(donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
                     </span>
 
                     <!-- Payment Status Badge -->
@@ -133,8 +134,26 @@
                 </div>
             </div>
 
-            <!-- Stepper Progress UI -->
-            <div th:if="${donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
+            <!-- Trạng thái gọn cho đơn Mua tại quầy (không hiển thị các bước giao hàng) -->
+            <div th:if="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-6">
+                <div class="p-4 sm:p-5 bg-emerald-50/60 border border-emerald-200 flex items-center gap-3.5">
+                    <div class="w-10 h-10 rounded-full bg-[#2F4A3A] text-white flex items-center justify-center flex-shrink-0">
+                        <i class="fa-solid fa-circle-check text-base"></i>
+                    </div>
+                    <div class="space-y-0.5">
+                        <div class="text-sm font-semibold text-[#2F4A3A]"
+                             th:text="${(donHangDto.donHang.trangThaiDonHang != null and donHangDto.donHang.trangThaiDonHang.maTrangThai != 'HOAN_THANH') ? donHangDto.donHang.trangThaiDonHang.tenTrangThai : 'Đã hoàn thành'}">
+                            Đã hoàn thành
+                        </div>
+                        <div class="text-xs text-neutral-600">
+                            Đơn hàng mua và thanh toán trực tiếp tại cửa hàng SIMPLAIN STORE.
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stepper Progress UI (Chỉ áp dụng cho đơn giao hàng trực tuyến) -->
+            <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
                 <div class="relative flex items-center justify-between w-full max-w-4xl mx-auto px-4 sm:px-12">
                     <!-- Progress Line Background & Clamped Active Fill (0%..100%) -->
                     <div class="absolute left-10 right-10 top-5 h-1 bg-neutral-200 -z-0 overflow-hidden">
@@ -248,7 +267,8 @@
                 <!-- Thông Tin Giao Nhận (Recipient Information) -->
                 <div class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
-                        <h2 class="text-base font-semibold text-neutral-900">Thông tin giao nhận
+                        <h2 class="text-base font-semibold text-neutral-900"
+                            th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Thông tin mua tại quầy' : 'Thông tin giao nhận'}">Thông tin giao nhận
                         </h2>
                     </div>
 
@@ -271,8 +291,8 @@
                     </div>
                 </div>
 
-                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Tracking History Timeline) -->
-                <div class="bg-white border border-neutral-200 p-5 space-y-4">
+                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Chỉ hiển thị cho đơn giao hàng) -->
+                <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY'}" class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900">Lịch sử trạng thái đơn hàng
                         </h2>
@@ -323,7 +343,8 @@
                 <!-- Products in Order (Danh Sách Sản Phẩm) -->
                 <div class="bg-white border border-neutral-200 p-5 sm:p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
-                        <h2 class="text-base font-semibold text-neutral-900">Mặt hàng đã đặt
+                        <h2 class="text-base font-semibold text-neutral-900"
+                            th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Mặt hàng đã mua' : 'Mặt hàng đã đặt'}">Mặt hàng đã đặt
                         </h2>
                         <div class="hidden sm:flex items-center gap-2">
                             <span class="h-[22px] px-2 text-xs font-semibold bg-neutral-100 text-neutral-700 inline-flex items-center"
@@ -723,8 +744,11 @@
                             <!-- Nút Yêu Cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
                             <a th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && donHangDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${donHangDto.donHang.maDonHang} + '/doi-tra'}"
-                               class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center flex items-center justify-center">
-                                Yêu cầu đổi trả
+                               class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center inline-flex items-center justify-center gap-2">
+                                <span>Yêu cầu đổi trả</span>
+                                <span th:if="${donHangDto.soNgayConLaiDoiHang != null}"
+                                      class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800"
+                                      th:text="${'Còn ' + donHangDto.soNgayConLaiDoiHang + ' ngày'}">Còn 15 ngày</span>
                             </a>
                             <button th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && !donHangDto.coTheDoiTra}"
                                     type="button"

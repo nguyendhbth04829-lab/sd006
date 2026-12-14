@@ -6,6 +6,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,6 +19,7 @@ import vn.fpoly.simplain.service.BoSuuTapService;
 import vn.fpoly.simplain.service.DanhMucService;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Controller MVC Quản lý Bộ sưu tập thời trang kèm Banner chiến dịch & Gán sản phẩm (US06).
@@ -47,7 +49,7 @@ public class BoSuuTapController {
         if (page == null || page < 0) {
             page = 0;
         }
-        int size = 5;
+        int size = 10;
         Pageable pageable = PageRequest.of(page, size, Sort.by("id").descending());
         Page<BoSuuTap> boSuuTapPage = boSuuTapService.layDanhSachPhanTrang(ten, kichHoat, pageable);
 
@@ -77,6 +79,7 @@ public class BoSuuTapController {
                       @RequestParam(value = "fileBanner", required = false) MultipartFile fileBanner) {
         if (result.hasErrors()) {
             model.addAttribute("thongBaoLoi", "Dữ liệu bộ sưu tập chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
+            model.addAttribute("moModalThem", true);
             return hienThi(model, page, null, null);
         }
 
@@ -87,6 +90,7 @@ public class BoSuuTapController {
             return "redirect:/admin/bo-suu-tap/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
+            model.addAttribute("moModalThem", true);
             return hienThi(model, page, null, null);
         }
     }
@@ -212,6 +216,24 @@ public class BoSuuTapController {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
         return "redirect:/admin/bo-suu-tap/hien-thi";
+    }
+
+    /**
+     * Bật / tắt hiển thị bộ sưu tập không tải lại trang (công tắc trong danh sách), trả về JSON.
+     */
+    @PostMapping("/api/doi-trang-thai")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+        try {
+            BoSuuTap bst = boSuuTapService.doiTrangThai(id);
+            boolean kichHoat = Boolean.TRUE.equals(bst.getKichHoat());
+            return ResponseEntity.ok(Map.of(
+                    "success", true,
+                    "kichHoat", kichHoat,
+                    "message", kichHoat ? "Đã hiển thị bộ sưu tập" : "Đã ẩn bộ sưu tập"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", String.valueOf(e.getMessage())));
+        }
     }
 
     /**

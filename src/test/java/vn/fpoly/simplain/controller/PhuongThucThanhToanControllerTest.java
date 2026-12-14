@@ -83,7 +83,7 @@ class PhuongThucThanhToanControllerTest {
     // =========================================================================
 
     @Test
-    @DisplayName("TC1 - Hiển thị danh sách Phương thức thanh toán kèm hướng dẫn cấu hình cổng (GET /admin/phuong-thuc-thanh-toan/hien-thi)")
+    @DisplayName("TC1 - Hiển thị danh sách Phương thức thanh toán kèm nút thêm cổng (GET /admin/phuong-thuc-thanh-toan/hien-thi)")
     void hienThiDanhSach_thanhCong() throws Exception {
         mockMvc.perform(get("/admin/phuong-thuc-thanh-toan/hien-thi"))
                 .andExpect(status().isOk())
@@ -93,7 +93,7 @@ class PhuongThucThanhToanControllerTest {
                 .andExpect(model().attributeExists("soDangBat"))
                 .andExpect(model().attributeExists("soDangTat"))
                 .andExpect(model().attribute("menuActive", is("phuong-thuc-thanh-toan")))
-                .andExpect(content().string(containsString("Trung tâm Hướng dẫn Cấu hình")));
+                .andExpect(content().string(containsString("Thêm cổng thanh toán")));
     }
 
     @Test

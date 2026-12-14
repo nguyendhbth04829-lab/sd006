@@ -107,9 +107,10 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
 
     /**
      * Đếm số đơn hàng hợp lệ mà khách hàng đã áp dụng mã giảm giá này (US27).
-     * Loại trừ các đơn không hoàn thành (đã hủy, giao thất bại, hàng thất lạc, đã trả hàng) để khách hàng có thể dùng lại voucher.
+     * Chỉ loại trừ các đơn chưa hoàn thành (đã hủy, giao thất bại, hàng thất lạc);
+     * các đơn đã hoàn thành sau đó đổi/trả (HOAN_THANH, DANG_DOI_TRA, DA_DOI_HANG, DA_TRA_HANG) vẫn tính là đã dùng lượt.
      */
-    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai NOT IN ('DA_HUY', 'GIAO_THAT_BAI', 'HANG_THAT_LAC', 'DA_TRA_HANG'))")
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE d.khachHang.id = :khachHangId AND d.maGiamGiaId = :maGiamGiaId AND (d.trangThaiDonHang IS NULL OR d.trangThaiDonHang.maTrangThai NOT IN ('DA_HUY', 'GIAO_THAT_BAI', 'HANG_THAT_LAC'))")
     long demSoDonApDungVoucherCuaKhachHang(@Param("khachHangId") Long khachHangId, @Param("maGiamGiaId") Long maGiamGiaId);
 
     /**
@@ -333,4 +334,27 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            "AND UPPER(COALESCE(p.maPhuongThuc, '')) NOT IN ('COD', 'TIEN_MAT', 'TAI_QUAY') " +
            "AND d.ngayTao IS NOT NULL AND d.ngayTao <= :mocHetHan")
     List<Long> timIdDonThanhToanTruocQuaHan(@Param("mocHetHan") LocalDateTime mocHetHan);
+
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE " +
+           "((:khachHangId IS NOT NULL AND d.khachHang.id = :khachHangId) OR " +
+           " (:soDienThoai IS NOT NULL AND :soDienThoai <> '' AND d.khachHang IS NULL AND d.soDienThoaiNhan = :soDienThoai)) " +
+           "AND d.trangThaiDonHang.maTrangThai IN ('CHO_XAC_NHAN', 'DANG_XU_LY', 'DANG_GIAO', 'THAT_LAC_MOT_PHAN', 'DANG_DOI_TRA')")
+    long demDonHangDangXuLyCuaKhachHang(@Param("khachHangId") Long khachHangId,
+                                        @Param("soDienThoai") String soDienThoai);
+
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE " +
+           "((:khachHangId IS NOT NULL AND d.khachHang.id = :khachHangId) OR " +
+           " (:soDienThoai IS NOT NULL AND :soDienThoai <> '' AND d.khachHang IS NULL AND d.soDienThoaiNhan = :soDienThoai)) " +
+           "AND d.trangThaiDonHang.maTrangThai = 'HOAN_THANH' " +
+           "AND COALESCE(d.ngayCapNhat, d.ngayTao) >= :tuNgay")
+    long demDonHangHoanThanhTrongHanDoiTra(@Param("khachHangId") Long khachHangId,
+                                           @Param("soDienThoai") String soDienThoai,
+                                           @Param("tuNgay") LocalDateTime tuNgay);
+
+    @Query("SELECT COUNT(d) FROM DonHang d WHERE " +
+           "((:khachHangId IS NOT NULL AND d.khachHang.id = :khachHangId) OR " +
+           " (:soDienThoai IS NOT NULL AND :soDienThoai <> '' AND d.khachHang IS NULL AND d.soDienThoaiNhan = :soDienThoai)) " +
+           "AND d.trangThaiHoanTien = 'CHO_HOAN_TIEN'")
+    long demDonHangChoHoanTienCuaKhachHang(@Param("khachHangId") Long khachHangId,
+                                           @Param("soDienThoai") String soDienThoai);
 }
