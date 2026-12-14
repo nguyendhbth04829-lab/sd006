@@ -165,22 +165,8 @@ public class CuaHangController {
         }
         if (goiComboService != null) {
             try {
-                List<GoiCombo> dsCombo = goiComboService.layDanhSachGoiCombo(
-                        null, true, org.springframework.data.domain.PageRequest.of(0, 8)).getContent();
-                List<GoiCombo> comboHopLe = new ArrayList<>();
-                for (GoiCombo cb : dsCombo) {
-                    if (cb == null || cb.getDanhSachSanPham() == null) continue;
-                    List<SanPham> spConHang = cb.getDanhSachSanPham().stream()
-                            .filter(sp -> sp != null && Boolean.TRUE.equals(sp.getKichHoat())
-                                    && sp.getSoBienThe() > 0 && sp.getTongTonKho() > 0)
-                            .toList();
-                    if (!spConHang.isEmpty()) {
-                        cb.setDanhSachSanPham(new ArrayList<>(spConHang));
-                        comboHopLe.add(cb);
-                        if (comboHopLe.size() >= 4) break;
-                    }
-                }
-                model.addAttribute("danhSachComboTrangChu", comboHopLe);
+                // Chỉ hiện combo còn đủ sản phẩm đang bán, còn hàng để khách chọn đủ số món
+                model.addAttribute("danhSachComboTrangChu", goiComboService.layComboDangBanChoKhach(4));
             } catch (Exception ignored) {
                 model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
             }
@@ -396,9 +382,7 @@ public class CuaHangController {
         // Danh Sách Gói Combo Kích Cầu Ưu Đãi (US28 - Mod 6)
         if (goiComboService != null) {
             try {
-                org.springframework.data.domain.Page<vn.fpoly.simplain.entity.GoiCombo> pageCombo = goiComboService.layDanhSachGoiCombo(
-                        null, true, org.springframework.data.domain.PageRequest.of(0, 4));
-                model.addAttribute("danhSachComboTrangChu", pageCombo.getContent());
+                model.addAttribute("danhSachComboTrangChu", goiComboService.layComboDangBanChoKhach(4));
             } catch (Exception ignored) {
                 model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
             }

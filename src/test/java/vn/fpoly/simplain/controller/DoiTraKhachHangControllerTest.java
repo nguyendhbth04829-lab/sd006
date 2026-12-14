@@ -950,11 +950,12 @@ class DoiTraKhachHangControllerTest {
         assertEquals("NHU_CAU_CA_NHAN", rma.getNhomLyDo());
         assertEquals("SHIPPER_LAY_HANG", rma.getPhuongThucGuiTra());
 
-        // Kiểm tra render chi tiết RMA phía khách không lỗi trắng màn hình
+        // Kiểm tra render chi tiết RMA phía khách (kèm danhSachLichSu không rỗng -> không lỗi trắng màn hình)
         mockMvc.perform(get("/khach-hang/doi-tra/" + rma.getMaYeuCauRma())
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Khách hàng gửi yêu cầu Đổi/Trả")))
                 .andExpect(content().string(containsString(rma.getMaYeuCauRma())));
 
         // 3. Khách hủy yêu cầu khi đang CHO_XU_LY -> chuyển DA_HUY và mở khóa đơn hàng về HOAN_THANH
@@ -970,10 +971,17 @@ class DoiTraKhachHangControllerTest {
         DonHang dhSauHuy = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
         assertEquals("HOAN_THANH", dhSauHuy.getTrangThaiDonHang().getMaTrangThai());
 
+        List<LichSuTrangThaiDonHang> lichSu = lichSuTrangThaiDonHangRepositoryForRmaTest
+                .layLichSuTheoDonHangIdAsc(donHangHoanThanh.getId()).stream()
+                .filter(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains(rma.getMaYeuCauRma()))
+                .toList();
+        assertTrue(lichSu.size() >= 2, "Phải ghi đầy đủ timeline TAO_RMA và KHACH_HUY trong lich_su_trang_thai_don_hang");
+
         mockMvc.perform(get("/khach-hang/doi-tra/" + sauHuy.getMaYeuCauRma())
                         .cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Khách hàng tự hủy yêu cầu")))
                 .andExpect(content().string(containsString(sauHuy.getMaYeuCauRma())));
 
         // 4. Khi phiếu đang DANG_XU_LY (kho đã nhận) -> chặn khách tự hủy

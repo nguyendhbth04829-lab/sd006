@@ -128,7 +128,7 @@ select.sp-o { appearance: none; padding-right: 30px; background-image: url("data
 textarea.sp-o { height: auto; padding-top: 8px; padding-bottom: 8px; line-height: 1.55; }
 
 .km-khung { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (min-width: 1280px) { .km-khung { grid-template-columns: minmax(0, 1fr) 360px; } .km-ben-phai { position: sticky; top: 72px; } }
+@media (min-width: 1440px) { .km-khung { grid-template-columns: minmax(0, 1fr) 360px; } .km-ben-phai { position: sticky; top: 72px; } }
 .km-panel { background: #fff; border: 1px solid #E2E2DE; border-radius: 8px; }
 .km-panel > h2 { font-size: 14px; font-weight: 600; color: #161615; padding: 16px 20px 0; }
 .km-than { padding: 16px 20px 20px; }
@@ -147,12 +147,12 @@ textarea.sp-o { height: auto; padding-top: 8px; padding-bottom: 8px; line-height
 .km-chon:has(input:checked) > i { color: #C2410C; }
 
 .km-switch { position: relative; width: 36px; height: 20px; flex-shrink: 0; display: inline-block; }
-.km-switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.km-switch input[type="checkbox"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
 .km-switch > span { position: absolute; inset: 0; border-radius: 999px; background: #CACAC4; transition: background .15s; pointer-events: none; }
 .km-switch > span::after { content: ''; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.2); transition: transform .15s ease-out; }
-.km-switch input:checked + span { background: #C2410C; }
-.km-switch input:checked + span::after { transform: translateX(16px); }
-.km-switch input:focus-visible + span { outline: 2px solid #C2410C; outline-offset: 2px; }
+.km-switch input:checked ~ span { background: #C2410C; }
+.km-switch input:checked ~ span::after { transform: translateX(16px); }
+.km-switch input:focus-visible ~ span { outline: 2px solid #C2410C; outline-offset: 2px; }
 
 .km-btn { height: 38px; padding: 0 16px; border-radius: 6px; font-size: 14px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; transition: background .15s, border-color .15s; cursor: pointer; }
 .km-btn:focus-visible { outline: 2px solid #C2410C; outline-offset: 2px; }
@@ -216,3 +216,48 @@ textarea.sp-o { height: auto; padding: 8px 12px; line-height: 1.5; }
 
 /* Khách hàng · Đánh giá · Voucher · Combo · Flash sale: ẩn/hiện bằng class hidden */
 .km-ghi-chu.hidden, .km-loi.hidden, .km-tt.hidden, .km-panel.hidden { display: none; }
+
+/* Chặn mũi tên gốc của trình duyệt (Safari/Firefox) để select chỉ còn 1 mũi tên vẽ bằng ảnh nền */
+select.sp-o { -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important; }
+select.sp-o::-ms-expand { display: none; }
+
+/* ===== Dark Mode cho các trang danh sách/biểu mẫu dùng chung file này ===== */
+html.dark .sp-o { background-color: #181817; border-color: #3A3A36; color: #E5E5E0; }
+html.dark .sp-o:disabled, html.dark .sp-o[readonly] { background-color: #232320; color: #8A8A84; }
+html.dark .sp-tab { color: #A1A19A; }
+html.dark .sp-tab:hover, html.dark .sp-tab[aria-current="page"] { color: #F5F5F2; }
+html.dark .sp-tab .so { background: #2E2E2A; color: #CACAC4; }
+html.dark .sp-tab[aria-current="page"] .so { background: #F5F5F2; color: #161615; }
+html.dark .sp-tab.canh-bao .so { background: #422006; color: #FCD34D; }
+html.dark .sp-tab.nguy .so { background: #450A0A; color: #FCA5A5; }
+html.dark .sp-chip { background: #2E2E2A; color: #E5E5E0; }
+html.dark .sp-bang > thead th,
+html.dark .km-bang th,
+html.dark .bt-bang th { background: #232320 !important; color: #A1A19A !important; border-color: #2E2E2A; }
+html.dark .sp-bang > tbody > tr.sp-dong > td,
+html.dark .km-bang td,
+html.dark .bt-bang td { border-color: #2E2E2A; }
+html.dark .sp-bang > tbody > tr.sp-dong:hover > td,
+html.dark .sp-bang > tbody > tr.sp-dong.dang-mo > td,
+html.dark .km-bang tbody tr:hover > td { background: #232320; }
+html.dark .sp-bang > tbody > tr.sp-dong.da-chon > td { background: #2A1A10; }
+html.dark .bt-khung { background: #1A1A18; border-color: #2E2E2A; }
+html.dark .bt-bang { background: #181817; border-color: #2E2E2A; }
+html.dark .bt-bang tr.nhom td { background: #1F1F1D; color: #A1A19A; }
+html.dark .bt-o { color: #E5E5E0; }
+html.dark .bt-o:hover, html.dark .bt-o:focus { background: #232320; border-color: #3A3A36; }
+html.dark .sp-nut, html.dark .km-btn-phu, html.dark .km-chip, html.dark .sp-goi-y { background: #181817; border-color: #3A3A36; color: #E5E5E0; }
+html.dark .sp-nut-icon { color: #A1A19A; }
+html.dark .sp-nut-icon:hover { background: #2E2E2A; color: #F5F5F2; }
+html.dark .sp-menu, html.dark .km-panel, html.dark .km-the, html.dark .km-chon, html.dark .dh-hd,
+html.dark .nh-modal-hop, html.dark .km-modal-hop, html.dark .ql-modal-hop, html.dark .ql-modal-dau, html.dark .ql-modal-chan { background: #1A1A18; border-color: #2E2E2A; color: #E5E5E0; }
+html.dark .sp-menu a, html.dark .sp-menu button { color: #E5E5E0; }
+html.dark .sp-menu a:hover, html.dark .sp-menu button:hover { background: #2E2E2A; }
+html.dark .km-tt, html.dark .dh-nhan, html.dark .ql-nhan { background: #2E2E2A; color: #CACAC4; }
+html.dark .km-chu-nhat { background: #2E2E2A; color: #F5F5F2; }
+html.dark .km-nhan, html.dark .sp-nhan { color: #CACAC4; }
+html.dark .dh-buoc > span { background: #232320; color: #8A8A84; }
+html.dark .dh-buoc > span.xong { background: #2E2E2A; color: #CACAC4; }
+html.dark .dh-buoc > span.hien { background: #F5F5F2; color: #161615; }
+html.dark .dh-modal-chip { background: #232320; border-color: #3A3A36; color: #CACAC4; }
+html.dark .km-tien-do { background: #2E2E2A; }

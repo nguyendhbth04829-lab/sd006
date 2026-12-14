@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import vn.fpoly.simplain.entity.YeuCauDoiTra;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,6 +40,19 @@ public class YeuCauDoiTraDetailDto {
     private BigDecimal soTienHoanDuKienNeuChuyenHoan;
     @Builder.Default
     private List<ChiTietSanPhamDoiTraDto> danhSachSanPhamDoiTra = new ArrayList<>();
+    @Builder.Default
+    private List<LichSuDoiTraItemDto> danhSachLichSu = new ArrayList<>();
+
+    @Data
+    @Builder
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class LichSuDoiTraItemDto {
+        private String hanhDong;
+        private String ghiChu;
+        private String nguoiThucHien;
+        private LocalDateTime thoiGian;
+    }
 
     /**
      * Danh sách các URL hình ảnh minh chứng để hiển thị gallery trên giao diện

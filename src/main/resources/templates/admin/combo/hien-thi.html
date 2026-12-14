@@ -7,9 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -100,7 +100,7 @@
                             <div class="flex items-center gap-1.5 flex-wrap max-w-md">
                                 <span class="text-xs text-neutral-500 tabular-nums mr-1" th:text="${cb.soLuongSanPhamApDung + ' sản phẩm'}">2 sản phẩm</span>
                                 <span th:each="sp, iter : ${cb.danhSachSanPham}" th:if="${iter.index < 3}"
-                                      class="truncate max-w-[140px] bg-neutral-100 px-2 py-0.5 rounded text-xs text-neutral-700"
+                                      class="inline-block align-middle truncate max-w-[140px] bg-neutral-100 px-2 py-0.5 rounded text-xs text-neutral-700"
                                       th:title="${sp.tenSanPham}" th:text="${sp.tenSanPham}">Áo polo</span>
                                 <span th:if="${cb.danhSachSanPham != null and #lists.size(cb.danhSachSanPham) > 3}"
                                       class="text-xs text-neutral-500" th:text="'+' + (${#lists.size(cb.danhSachSanPham)} - 3)">+2</span>

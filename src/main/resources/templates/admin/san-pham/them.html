@@ -7,7 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
         body { font-family: 'Be Vietnam Pro', sans-serif; }
@@ -519,8 +519,14 @@
             var rect = btn.getBoundingClientRect();
             menu.style.width = rect.width + 'px';
             menu.style.left = rect.left + 'px';
-            var duoi = window.innerHeight - rect.bottom;
-            var moLen = duoi < 260 && rect.top > 260;
+            // Menu cao ~ ô tìm (52px) + danh sách (tối đa 240px): chọn phía còn đủ chỗ, và co danh sách
+            // lại cho vừa màn hình để không tràn xuống dưới mép (vd. màn 1366x768).
+            var duoi = window.innerHeight - rect.bottom - 12;
+            var tren = rect.top - 12;
+            var CAO_MENU = 300;
+            var moLen = duoi < CAO_MENU && tren > duoi;
+            var choTrong = moLen ? tren : duoi;
+            list.style.maxHeight = Math.max(120, Math.min(240, choTrong - 60)) + 'px';
             if (moLen) {
                 menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
                 menu.style.top = 'auto';
@@ -927,8 +933,22 @@
         return true;
     }
 
+    // Không bao giờ gửi form bằng Enter trong ô nhập (chỉ gửi khi bấm nút Lưu): chặn ở pha capture
+    // để trình duyệt không kích hoạt "implicit submission", kể cả khi ô bị vẽ lại giữa chừng.
+    var guiBangEnter = false;
+    form.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter' || e.isComposing) return;
+        var el = e.target;
+        if (el instanceof HTMLInputElement && ['button', 'submit', 'reset', 'checkbox', 'radio', 'file'].indexOf((el.type || '').toLowerCase()) < 0) {
+            e.preventDefault();
+            guiBangEnter = true;
+            setTimeout(function () { guiBangEnter = false; }, 0);
+        }
+    }, true);
+
     form.addEventListener('submit', function (e) {
         e.preventDefault();
+        if (guiBangEnter) return;
         xoaHetLoi();
         if (!kiemTra()) return;
         var fd = new FormData();

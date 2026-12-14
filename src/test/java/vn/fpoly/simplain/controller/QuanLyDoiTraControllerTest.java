@@ -690,10 +690,17 @@ class QuanLyDoiTraControllerTest {
         assertEquals(tonCuTruoc, tonCuSau, "Item QC PHE_PHAM_HONG không được cộng lại tồn kho");
         assertEquals(tonMoiTruoc - 1, tonMoiSau, "SKU đổi mới phải trừ đúng 1 cái khỏi tồn kho");
 
-        // Xác minh render trang chi tiết Admin không bị lỗi 500
+        List<LichSuTrangThaiDonHang> timeline = lichSuTrangThaiDonHangRepository
+                .layLichSuTheoDonHangIdAsc(rmaChoXuLyDoiHang.getMaDonHangId()).stream()
+                .filter(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains(rmaChoXuLyDoiHang.getMaYeuCauRma()))
+                .toList();
+        assertTrue(timeline.size() >= 4, "Audit Timeline phải lưu đủ cả 4 bước xét duyệt trong lich_su_trang_thai_don_hang");
+
+        // Xác minh render trang chi tiết Admin kèm Audit Timeline không bị lỗi 500
         mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Hoàn tất kiểm định &amp; đóng phiếu Đổi/Trả")))
                 .andExpect(content().string(containsString(hoanTat.getMaYeuCauRma())));
     }
 

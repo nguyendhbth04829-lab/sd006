@@ -7,9 +7,9 @@
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -236,6 +236,23 @@
                         </button>
                     </div>
                 </div>
+            </section>
+
+            <section th:if="${rmaDetail.danhSachLichSu != null && !#lists.isEmpty(rmaDetail.danhSachLichSu)}"
+                     class="bg-white border border-neutral-200 rounded-lg p-4">
+                <h2 class="text-sm font-semibold text-neutral-900 mb-3">Lịch sử xử lý</h2>
+                <ol class="space-y-3 border-l border-neutral-200 pl-4 ml-1">
+                    <li th:each="ls : ${rmaDetail.danhSachLichSu}" class="relative text-sm">
+                        <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-neutral-400" aria-hidden="true"></span>
+                        <div class="flex items-baseline justify-between gap-3 flex-wrap">
+                            <span class="font-medium text-neutral-900" th:text="${ls.hanhDong}">Tiếp nhận</span>
+                            <span class="text-xs text-neutral-500 tabular-nums" th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">27/10/2026 14:00</span>
+                        </div>
+                        <div class="text-[13px] text-neutral-600">
+                            <span th:text="${ls.nguoiThucHien}">Admin</span><span th:if="${ls.ghiChu != null && !ls.ghiChu.isBlank()}" th:text="${': ' + ls.ghiChu}"></span>
+                        </div>
+                    </li>
+                </ol>
             </section>
         </div>
 
@@ -680,7 +697,8 @@
             });
             if (chuaChon.length) {
                 ev.preventDefault();
-                alert('Vui lòng chọn kết quả kiểm định cho từng sản phẩm trước khi tiếp tục:\n- ' + chuaChon.join('\n- '));
+                const msg = 'Vui lòng chọn kết quả kiểm định cho từng sản phẩm trước khi tiếp tục:\n- ' + chuaChon.join('\n- ');
+                (window.showToast ? window.showToast(msg, 'error') : alert(msg));
                 return;
             }
         }
@@ -696,7 +714,8 @@
             const coLink = $('txtHinhAnhBill').value.trim() !== '';
             if (!coFile && !coLink) {
                 ev.preventDefault();
-                alert('Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách trước khi tiếp tục.');
+                const msg = 'Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách trước khi tiếp tục.';
+                (window.showToast ? window.showToast(msg, 'error') : alert(msg));
             }
         }
     });

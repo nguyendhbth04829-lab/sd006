@@ -181,13 +181,20 @@ public class ThanhToanController {
         // 5. Tính toán chi phí ban đầu (Hàng - Voucher - Điểm + Ship).
         // Phí ship chỉ tính khi đã có tỉnh/thành (từ sổ địa chỉ); chưa có địa chỉ thì để trống.
         // Lần đầu tính theo COD (mặc định); trình duyệt sẽ tính lại khi khách đổi phương thức thanh toán.
+        boolean laCodBanDau = true;
+        if (req.getPhuongThucThanhToanId() != null) {
+            PhuongThucThanhToan ptDaChon = phuongThucThanhToanRepository.findById(req.getPhuongThucThanhToanId()).orElse(null);
+            if (ptDaChon != null) {
+                laCodBanDau = "COD".equalsIgnoreCase(ptDaChon.getMaPhuongThuc()) || !Boolean.TRUE.equals(ptDaChon.getLaTrucTuyen());
+            }
+        }
         CheckoutTinhTienResponse chiPhiBanDau = donHangService.tinhToanChiPhi(
                 gioHang.getTongTienHang(),
                 null,
                 BigDecimal.ZERO,
                 khachHangId,
                 req.getTinhThanh(),
-                true
+                laCodBanDau
         );
 
         // 5.1. Kiểm tra điều kiện áp dụng COD (Chống gom hàng & Chống bom hàng)

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Thanh toán đơn hàng | Simplain</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
     <!-- Google Fonts Plus Jakarta Sans -->
@@ -906,7 +906,11 @@
         }
 
         // Tính toán chi phí động qua AJAX (AC 1)
+        // Mỗi lần tính phí có số thứ tự: chỉ áp kết quả của lần gọi mới nhất, tránh phản hồi cũ
+        // (vd. tính theo COD khi vừa đổi tỉnh) về sau ghi đè phí của phương thức vừa chọn.
+        let soLanTinhPhi = 0;
         function tinhPhiAsync(laBamVoucher = false) {
+            const lanTinhNay = ++soLanTinhPhi;
             const maVoucher = document.getElementById('inputMaVoucher') ? document.getElementById('inputMaVoucher').value.trim() : '';
             const inputCoolcash = document.getElementById('inputSoDiemCoolcash');
             // Không cho số âm / vượt số dư: kẹp giá trị ngay trên ô nhập
@@ -940,6 +944,7 @@
             })
             .then(res => res.json())
             .then(data => {
+                if (lanTinhNay !== soLanTinhPhi) return;
                 // Cập nhật số tiền hiển thị
                 const elTienHang = document.getElementById('hienThiTienHang');
                 if (elTienHang) {
@@ -1162,11 +1167,14 @@
         // Tự động kiểm tra trạng thái ban đầu khi tải trang
         document.addEventListener('DOMContentLoaded', function() {
             const inputVc = document.getElementById('inputMaVoucher');
-            if (inputVc && inputVc.value.trim().length > 0) {
-                capNhatTrangThaiNutBoChon(true);
-                // Mã được điền sẵn (từ ví voucher): tính lại tiền ngay
-                if (typeof tinhPhiAsync === 'function') tinhPhiAsync(true);
-            }
+            const coMaSan = inputVc && inputVc.value.trim().length > 0;
+            if (coMaSan) capNhatTrangThaiNutBoChon(true);
+            // Trang được vẽ sẵn theo phí COD: nếu đã có mã điền sẵn hoặc đã chọn sẵn cổng trực tuyến
+            // (quay lại trang sau khi đặt lỗi) thì tính lại ngay để không hiện phí thu hộ COD sai.
+            const ptttSan = document.querySelector('input[name="phuongThucThanhToanId"]:checked');
+            const theSan = ptttSan ? ptttSan.closest('.pttt-card') : null;
+            const sanLaOnline = theSan && theSan.getAttribute('data-ma') !== 'COD' && theSan.getAttribute('data-la-truc-tuyen') === 'true';
+            if ((coMaSan || sanLaOnline) && typeof tinhPhiAsync === 'function') tinhPhiAsync(coMaSan);
         });
     </script>
 
@@ -1292,7 +1300,7 @@
         </div>
     </div>
     <!-- Toan he thong Thong bao truc tiep tren man hinh (Simplain Toast) -->
-    <script src="/js/simplain-toast.js?v=20261212a"></script>
-    <script src="/js/nhap-lieu.js?v=20261212a"></script>
+    <script src="/js/simplain-toast.js?v=20261214a"></script>
+    <script src="/js/nhap-lieu.js?v=20261214a"></script>
 </body>
 </html>
