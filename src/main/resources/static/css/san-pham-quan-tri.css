@@ -218,7 +218,7 @@ textarea.sp-o { height: auto; padding: 8px 12px; line-height: 1.5; }
 .km-ghi-chu.hidden, .km-loi.hidden, .km-tt.hidden, .km-panel.hidden { display: none; }
 
 /* Chặn mũi tên gốc của trình duyệt (Safari/Firefox) để select chỉ còn 1 mũi tên vẽ bằng ảnh nền */
-select.sp-o { -webkit-appearance: none; -moz-appearance: none; }
+select.sp-o { -webkit-appearance: none !important; -moz-appearance: none !important; appearance: none !important; }
 select.sp-o::-ms-expand { display: none; }
 
 /* ===== Dark Mode cho các trang danh sách/biểu mẫu dùng chung file này ===== */

@@ -223,8 +223,8 @@ html[data-theme="ops"] table td button:not(.whitespace-normal),
 html[data-theme="ops"] table td a[class*="px-"]:not(.whitespace-normal),
 html[data-theme="ops"] table td span[class*="rounded-full"][class*="px-"]:not(.whitespace-normal),
 html[data-theme="ops"] table td span[class*="rounded"][class*="px-"]:not(.whitespace-normal) { white-space: nowrap; }
-html[data-theme="ops"] table td span[class*="rounded-full"][class*="px-"]:not(.hidden):not(.whitespace-normal),
-html[data-theme="ops"] table td span[class*="rounded"][class*="px-"]:not(.hidden):not(.whitespace-normal) {
+html[data-theme="ops"] table td span[class*="rounded-full"][class*="px-"]:not(.hidden):not(.whitespace-normal):not(.truncate),
+html[data-theme="ops"] table td span[class*="rounded"][class*="px-"]:not(.hidden):not(.whitespace-normal):not(.truncate) {
   display: inline-flex;
   align-items: center;
   justify-content: center;

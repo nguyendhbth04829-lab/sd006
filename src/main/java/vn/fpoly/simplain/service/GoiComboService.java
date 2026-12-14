@@ -423,6 +423,17 @@ public class GoiComboService {
         // Đảm bảo không trùng
         String candidate = prefix;
         int counter = 1;
+        // Mã đang hiển thị cùng tiền tố (vd. ...-299K-3): sinh tiếp từ số sau nó để mỗi lần bấm đi tới
+        // mã mới, không quay vòng giữa 2 mã còn trống.
+        if (!boQua.isEmpty() && boQua.regionMatches(true, 0, prefix, 0, prefix.length())) {
+            String duoi = boQua.substring(prefix.length());
+            if (duoi.isEmpty()) {
+                candidate = prefix + "-" + counter++;
+            } else if (duoi.matches("-\\d{1,6}")) {
+                counter = Integer.parseInt(duoi.substring(1)) + 1;
+                candidate = prefix + "-" + counter++;
+            }
+        }
         while (candidate.equalsIgnoreCase(boQua) || goiComboRepository.existsByMaComboIgnoreCase(candidate)) {
             candidate = prefix + "-" + counter++;
         }
