@@ -288,13 +288,50 @@ class ChuyenDoiTrangThaiDoiTraTest {
     }
 
     @Test
+    @DisplayName("5b. Trả hàng hoàn tiền MỘT PHẦN (1/2 món): đơn giữ trạng thái Đã nhận hàng, không chuyển Đã trả hàng")
+    void testCskhHoanTatTraMotPhan_DonGiuHoanThanh() {
+        ChiTietDoiTraItemRequest item = ChiTietDoiTraItemRequest.builder()
+                .chiTietDonHangId(chiTietDonHang.getId())
+                .selected(true)
+                .soLuongTra(1)
+                .tinhTrangSanPham("Hàng lỗi chỉ may")
+                .build();
+        TaoYeuCauDoiTraRequest req = TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang())
+                .loaiDoiTra("TRA_HANG_HOAN_TIEN")
+                .lyDo("Hàng lỗi nhà sản xuất")
+                .tenNganHang("MB Bank")
+                .soTaiKhoan("0988888888")
+                .tenChuTaiKhoan("NGUYEN KHACH TEST")
+                .tenNguoiNhan("Nguyễn Khách Test")
+                .soDienThoaiNhan(khachHang.getSoDienThoai())
+                .diaChiNhanHang("123 Cầu Giấy, Hà Nội")
+                .items(List.of(item))
+                .build();
+        var rmaResponse = doiTraService.taoYeuCauDoiTra(req, khachHang.getId(), null);
+        YeuCauDoiTra rma = yeuCauDoiTraRepository.findByMaYeuCauRma(rmaResponse.getMaYeuCauRma()).orElseThrow();
+        rma.setTrangThai("DANG_XU_LY");
+        yeuCauDoiTraRepository.saveAndFlush(rma);
+
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH")
+                .ghiChuAdmin("Hoàn tiền 1 món")
+                .maGiaoDichNganHang("TXN-MB-MOTPHAN")
+                .hinhAnhBill("/uploads/bills/test-bill-mot-phan.jpg")
+                .build(), cskhActor);
+
+        DonHang updatedDh = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", updatedDh.getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    @Test
     @DisplayName("5. Khi CSKH Duyệt hoàn tất Trả hàng hoàn tiền: Đơn hàng chuyển sang DA_TRA_HANG và khóa sửa đổi")
     void testCskhHoanTatTraHang_DonHangChuyenSangDaTraHang() {
         // Tạo RMA Trả hàng hoàn tiền
         ChiTietDoiTraItemRequest item = ChiTietDoiTraItemRequest.builder()
                 .chiTietDonHangId(chiTietDonHang.getId())
                 .selected(true)
-                .soLuongTra(1)
+                .soLuongTra(2) // trả hết 2 món của đơn: trả toàn bộ mới chuyển DA_TRA_HANG
                 .tinhTrangSanPham("Hàng lỗi chỉ may")
                 .build();
 

@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261202i">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261213b">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214a">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -118,7 +118,7 @@
                                     th:attr="aria-checked=${kh.trangThai != null and kh.trangThai == 1}"
                                     th:aria-label="'Hoạt động ' + ${kh.hoTen}"></button>
                             <div th:if="${(kh.trangThai == null or kh.trangThai != 1) and hauMai != null and hauMai.coQuyenHauMai()}"
-                                 class="text-[11px] text-amber-700 mt-1" th:title="'Khách bị chặn mua mới nhưng vẫn theo dõi được ' + ${hauMai.moTaNgan()}">Còn hậu mãi</div>
+                                 class="nhan-hau-mai text-[11px] text-amber-700 mt-1" th:title="'Khách bị chặn mua mới nhưng vẫn theo dõi được ' + ${hauMai.moTaNgan()}">Còn hậu mãi</div>
                         </td>
                         <td class="whitespace-nowrap text-right">
                             <button type="button" class="sp-nut-icon nut-ho-so" title="Xem hồ sơ và đơn hàng" th:aria-label="'Xem hồ sơ ' + ${kh.hoTen}">
@@ -308,6 +308,20 @@
             const bat = !!data.hoatDong;
             nut.setAttribute('aria-checked', bat);
             dong.classList.toggle('ngung', !bat);
+            // Nhãn "Còn hậu mãi" dưới công tắc: hiện ngay khi khóa khách còn đơn/phiếu đổi trả, ẩn khi mở khóa
+            const o = nut.parentElement;
+            let nhan = o.querySelector('.nhan-hau-mai');
+            if (!bat && dong.dataset.hauMai) {
+                if (!nhan) {
+                    nhan = document.createElement('div');
+                    nhan.className = 'nhan-hau-mai text-[11px] text-amber-700 mt-1';
+                    nhan.textContent = 'Còn hậu mãi';
+                    o.appendChild(nhan);
+                }
+                nhan.title = 'Khách bị chặn mua mới nhưng vẫn theo dõi được ' + dong.dataset.hauMai;
+            } else if (nhan) {
+                nhan.remove();
+            }
             const doi = (khoa, d) => { const s = document.querySelector('[data-so-tab="' + khoa + '"]'); if (s) s.textContent = Math.max(0, +s.textContent + d); };
             doi('hoat-dong', bat ? 1 : -1); doi('khoa', bat ? -1 : 1);
             thongBao(data.message, 'success');

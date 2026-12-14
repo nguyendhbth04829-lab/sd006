@@ -9,6 +9,22 @@
  *    phân cách hàng nghìn bằng dấu chấm: 1500000 -> 1.500.000.
  *    Dấu chấm chỉ để hiển thị: JS đọc input.value, FormData và khi gửi form đều nhận số gốc (1500000).
  */
+
+// Chuyển trang mượt (View Transitions) bị trình duyệt bỏ qua khi trang đổi quá nhanh (redirect, gửi form,
+// trang đích không bật hiệu ứng): đó là chuyện bình thường, không phải lỗi. Bắt các promise đó để console
+// không báo "AbortError: Transition was skipped" / "InvalidStateError ... already revealed".
+(function () {
+    function nuotLoi(e) {
+        var vt = e && e.viewTransition;
+        if (!vt) return;
+        ['ready', 'finished', 'updateCallbackDone'].forEach(function (k) {
+            if (vt[k] && typeof vt[k].catch === 'function') vt[k].catch(function () { });
+        });
+    }
+    window.addEventListener('pageswap', nuotLoi);
+    window.addEventListener('pagereveal', nuotLoi);
+})();
+
 (function () {
     'use strict';
     if (window.__simplainNhapLieu) return;

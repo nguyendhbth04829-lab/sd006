@@ -105,7 +105,10 @@ public class DoiTraService {
                         if (logEntry.getTrangThaiMoi() != null
                                 && "HOAN_THANH".equalsIgnoreCase(logEntry.getTrangThaiMoi().getMaTrangThai())
                                 && logEntry.getNgayChuyen() != null) {
+                            // Lấy lần đầu đơn chuyển "Đã nhận hàng": đơn quay lại trạng thái này sau khi
+                            // từ chối/trả một phần không được kéo dài hạn đổi trả.
                             moc = logEntry.getNgayChuyen();
+                            break;
                         }
                     }
                 }
@@ -1468,14 +1471,17 @@ public class DoiTraService {
                             tenActor, rma.getMaYeuCauRma(), ghiChuMoi);
                 } else if ("HOAN_THANH".equalsIgnoreCase(trangThaiMoi)) {
                     if ("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(rma.getLoaiDoiTra())) {
-                        ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DA_TRA_HANG")
-                                .orElse(dh.getTrangThaiDonHang());
                         if (rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
                             loyaltyHoiVienService.thuHoiDiemKhiTraHang(dh.getId(), rma.getSoTienHoan());
                         }
 
                         // Kiểm tra Trả hàng toàn phần hay Trả hàng một phần (Partial Return)
                         boolean laTraToanBoDon = kiemTraDaDoiTraToanBoDon(dh.getId());
+                        // Chỉ chuyển đơn sang "Đã trả hàng" khi đã trả hết mọi món; trả một phần thì đơn
+                        // giữ "Đã nhận hàng" (khách vẫn giữ các món còn lại và còn quyền đổi/trả chúng).
+                        ttMoiCuaDonHang = trangThaiDonHangRepository
+                                .findByMaTrangThai(laTraToanBoDon ? "DA_TRA_HANG" : "HOAN_THANH")
+                                .orElse(dh.getTrangThaiDonHang());
                         // Đơn hàng đã HOAN_THANH mới phát sinh đổi/trả: KHÔNG hoàn lại lượt sử dụng Voucher dù trả một phần hay toàn bộ
                         if (!laTraToanBoDon && rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
                             // Trả một phần: trừ số tiền hoàn vào doanh thu thực nhận của đơn
@@ -1486,10 +1492,12 @@ public class DoiTraService {
                         String ghiChuVoucher = dh.getMaGiamGiaId() != null
                                 ? " Không hoàn lại lượt dùng Voucher do đơn hàng đã hoàn thành trước khi đổi/trả."
                                 : "";
-                        moTaLog = String.format("CSKH [%s] đã hoàn tất %s qua RMA [#%s]. Đơn hàng chuyển sang trạng thái [Đã trả hàng (Hoàn tiền)]. Số tiền hoàn: %s đ.%s Ghi chú: %s",
+                        moTaLog = String.format("CSKH [%s] đã hoàn tất %s qua RMA [#%s]. %s Số tiền hoàn: %s đ.%s Ghi chú: %s",
                                 tenActor,
                                 laTraToanBoDon ? "Trả hàng & Hoàn tiền" : "Trả hàng một phần & Hoàn tiền",
                                 rma.getMaYeuCauRma(),
+                                laTraToanBoDon ? "Đơn hàng chuyển sang trạng thái [Đã trả hàng (Hoàn tiền)]."
+                                        : "Đơn hàng vẫn ở trạng thái [Đã nhận hàng] vì còn món khách giữ lại.",
                                 rma.getSoTienHoan() != null ? rma.getSoTienHoan().toString() : "0",
                                 ghiChuVoucher,
                                 ghiChuMoi.isBlank() ? "Không có" : ghiChuMoi);

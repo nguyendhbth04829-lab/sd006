@@ -70,9 +70,7 @@ public class GioHangController {
         // Nạp danh sách các gói Combo kích hoạt để hiển thị trong Giỏ hàng (US28)
         if (goiComboService != null) {
             try {
-                org.springframework.data.domain.Page<GoiCombo> pageCombo = goiComboService.layDanhSachGoiCombo(
-                        null, true, org.springframework.data.domain.PageRequest.of(0, 6));
-                model.addAttribute("danhSachComboGoiY", pageCombo.getContent());
+                model.addAttribute("danhSachComboGoiY", goiComboService.layComboDangBanChoKhach(6));
             } catch (Exception ignored) {
                 model.addAttribute("danhSachComboGoiY", java.util.Collections.emptyList());
             }
@@ -98,7 +96,7 @@ public class GioHangController {
     @ResponseBody
     public ResponseEntity<?> layChiTietComboApi(@PathVariable("comboId") Long comboId) {
         try {
-            GoiCombo combo = goiComboService.layTheoId(comboId);
+            GoiCombo combo = goiComboService.layComboChoKhach(comboId);
             return ResponseEntity.ok(combo);
         } catch (Exception e) {
             Map<String, Object> err = new HashMap<>();

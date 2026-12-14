@@ -97,6 +97,7 @@
                 fetch(`/gio-hang/api/combo/${comboId}`)
                     .then(res => res.json())
                     .then(combo => {
+                        if (combo && combo.success === false) throw new Error(combo.message || 'Không thể tải gói combo!');
                         state.comboData = combo;
                         renderInitial(combo);
                     })

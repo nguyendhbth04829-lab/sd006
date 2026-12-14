@@ -342,8 +342,9 @@ public class QuanLyGoiComboController {
     @ResponseBody
     public ResponseEntity<Map<String, String>> sinhMaCombo(
             @RequestParam(name = "soMon", required = false) Integer soMon,
-            @RequestParam(name = "gia", required = false) BigDecimal gia) {
-        String ma = goiComboService.sinhMaComboTuDong(soMon, gia);
+            @RequestParam(name = "gia", required = false) BigDecimal gia,
+            @RequestParam(name = "hienTai", required = false) String hienTai) {
+        String ma = goiComboService.sinhMaComboTuDong(soMon, gia, hienTai);
         return ResponseEntity.ok(Collections.singletonMap("maCombo", ma));
     }
 

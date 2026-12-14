@@ -99,7 +99,7 @@
                     '<td><input class="bt-o text-right tabular-nums" data-truong="giaBan" data-khong-dinh-dang inputmode="numeric" value="' + fmt(bt.giaBan) + '" aria-label="Giá bán ' + esc(bt.maSku) + '"></td>' +
                     '<td><input class="bt-o sp-mono text-xs" data-truong="maVachBarcode" value="' + esc(bt.maVachBarcode) + '" placeholder="—" aria-label="Mã vạch ' + esc(bt.maSku) + '"></td>' +
                     '<td class="text-right tabular-nums font-medium ' + mauTon + '">' + fmt(t) + '</td>' +
-                    (tt.xemGiaVon ? '<td class="text-right tabular-nums ' + (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? 'text-red-600' : 'text-neutral-500') + '"' +
+                    (tt.xemGiaVon ? '<td data-o-gia-von class="text-right tabular-nums ' + (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? 'text-red-600' : 'text-neutral-500') + '"' +
                         (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? ' title="Giá bán đang thấp hơn giá vốn"' : '') + '>' +
                         (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</td>' : '') +
                     '<td class="text-center"><button type="button" role="switch" class="sp-switch bt-ban align-middle" aria-checked="' + !!bt.kichHoat + '" aria-label="Đang bán ' + esc(bt.maSku) + '"></button></td></tr>';
@@ -147,17 +147,31 @@
         var giaSo = giaO.value.replace(/\D/g, '');
         if (giaSo === '') { o.classList.add('loi'); thongBao('Giá bán không được để trống', 'error'); return; }
         var maVach = c.tr.querySelector('[data-truong="maVachBarcode"]').value.trim();
+        // Giá bán mới thấp hơn giá vốn: hỏi lại trước khi lưu (chỉ người xem được giá vốn mới có giaGoc)
+        var giaVon = Number(c.bt.giaGoc) || 0;
+        if (o.getAttribute('data-truong') === 'giaBan' && giaVon > 0 && Number(giaSo) < giaVon
+                && Number(giaSo) !== Number(c.bt.giaBan)) {
+            var dongY = confirm('Giá bán ' + fmt(giaSo) + ' đ đang THẤP HƠN giá vốn ' + fmt(giaVon) + ' đ của ' + c.bt.maSku
+                + '.\nBán giá này sẽ bị lỗ. Vẫn lưu?');
+            if (!dongY) { giaO.value = fmt(c.bt.giaBan); return; }
+        }
         o.classList.remove('loi', 'da-luu');
         o.classList.add('dang-luu');
         guiPost('/admin/san-pham/api/sua-bien-the-truc-tiep', { id: c.bt.id, giaBan: giaSo, maVachBarcode: maVach })
             .then(function (data) {
                 c.bt.giaBan = Number(giaSo);
-                if (data && data.canhBaoDuoiGiaVon) thongBao(data.message, 'warning');
+                if (data && data.canhBaoDuoiGiaVon) {
+                    thongBao('Đã lưu. Lưu ý: giá bán ' + fmt(giaSo) + ' đ thấp hơn giá vốn ' + fmt(data.giaVonHienTai) + ' đ.', 'warning');
+                }
                 if (maVach) c.bt.maVachBarcode = maVach.toUpperCase();
                 giaO.value = fmt(c.bt.giaBan);
                 if (o.getAttribute('data-truong') === 'maVachBarcode') o.value = c.bt.maVachBarcode || '';
                 o.classList.add('da-luu');
                 setTimeout(function () { o.classList.remove('da-luu'); }, 1200);
+                if (data && data.canhBaoDuoiGiaVon !== undefined) {
+                    var oGiaVon = c.tr.querySelector('[data-o-gia-von]');
+                    if (oGiaVon) { oGiaVon.classList.toggle('text-red-600', !!data.canhBaoDuoiGiaVon); oGiaVon.classList.toggle('text-neutral-500', !data.canhBaoDuoiGiaVon); }
+                }
                 baoThayDoi(c.spId);
             })
             .catch(function (err) { o.classList.add('loi'); thongBao(err.message, 'error'); })

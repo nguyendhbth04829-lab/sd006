@@ -135,7 +135,10 @@
         if (!text) return;
         var lower = text.toLowerCase();
         var type = 'warning';
-        if (/thành công|đã thêm|đã lưu|đã cập nhật|đã xóa|đã xác nhận|đã sao chép|hoàn tất/.test(lower)) {
+        // Câu nhắc phải làm gì ("Vui lòng ... trước khi hoàn tất") là cảnh báo, dù có chữ "hoàn tất"
+        if (/^(vui lòng|hãy|bạn cần|cần |chưa )/.test(lower)) {
+            type = 'warning';
+        } else if (/thành công|đã thêm|đã lưu|đã cập nhật|đã xóa|đã xác nhận|đã sao chép|hoàn tất/.test(lower)) {
             type = 'success';
         } else if (/lỗi|thất bại|không thể|rất tiếc|vượt quá|hết hàng|từ chối|không đủ/.test(lower)) {
             type = 'error';

@@ -380,7 +380,16 @@ public class BanHangTaiQuayController {
     @ResponseBody
     public ResponseEntity<?> layDanhSachVoucherTaiQuay(
             @RequestParam(name = "tongTienHang", required = false) java.math.BigDecimal tongTienHang,
-            @RequestParam(name = "khachHangId", required = false) Long khachHangId) {
+            @RequestParam(name = "khachHangId", required = false) Long khachHangId,
+            @RequestParam(name = "hinhThucNhanHang", required = false) String hinhThucNhanHang,
+            @RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
+        // Mã freeship chỉ dùng được cho đơn giao hàng có phí ship (tính như lúc kiểm tra mã)
+        final boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
+        java.math.BigDecimal phiShipTam = java.math.BigDecimal.ZERO;
+        if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
+            phiShipTam = phiVanChuyenService.tinhPhi(tinhThanh, false).getTongPhi();
+        }
+        final java.math.BigDecimal phiShip = phiShipTam;
         java.math.BigDecimal tienHang = (tongTienHang != null && tongTienHang.compareTo(java.math.BigDecimal.ZERO) > 0)
                 ? tongTienHang : java.math.BigDecimal.ZERO;
         java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
@@ -396,8 +405,8 @@ public class BanHangTaiQuayController {
         List<java.util.Map<String, Object>> ds = maGiamGiaRepository
                 .layDanhSachVoucherKhaDungChoKhachHang(java.time.LocalDateTime.now()).stream()
                 .map(v -> {
-                    ValidateVoucherResultDto kq = voucherKhachHangService.kiemTraVaApDungVoucher(
-                            v.getMaCode(), tienHang, khachHangId);
+                    ValidateVoucherResultDto kq = voucherKhachHangService.kiemTraVoucherTaiQuay(
+                            v.getMaCode(), tienHang, khachHangId, laGiaoHang, phiShip);
 
                     java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
                     m.put("id", v.getId());

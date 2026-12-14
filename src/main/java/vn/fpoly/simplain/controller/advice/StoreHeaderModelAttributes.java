@@ -63,7 +63,13 @@ public class StoreHeaderModelAttributes {
         if (token == null || token.isBlank()) return null;
 
         try {
-            return khachHangService.layThongTinTuToken(token);
+            try {
+                return khachHangService.layThongTinTuToken(token);
+            } catch (Exception khoa) {
+                // Tài khoản bị khóa nhưng còn hậu mãi (đơn đang giao / đổi trả) vẫn đăng nhập để theo dõi đơn:
+                // header phải hiện tên khách thay vì nút "Đăng nhập".
+                return khachHangService.layThongTinTuTokenChoHauMai(token);
+            }
         } catch (Exception e) {
             HttpSession session = request.getSession(false);
             if (session != null) {

@@ -401,6 +401,14 @@ public class GoiComboService {
      * Sinh mã Combo tự động chuẩn hóa: COMBO-{SO_MON}M-{GIA}K hoặc ngẫu nhiên.
      */
     public String sinhMaComboTuDong(Integer soMon, BigDecimal gia) {
+        return sinhMaComboTuDong(soMon, gia, null);
+    }
+
+    /**
+     * Như trên, nhưng bỏ qua mã đang hiển thị trên form (maHienTai) để mỗi lần bấm "Sinh mã" luôn ra mã khác.
+     */
+    public String sinhMaComboTuDong(Integer soMon, BigDecimal gia, String maHienTai) {
+        String boQua = maHienTai != null ? maHienTai.trim() : "";
         String prefix = "COMBO-";
         if (soMon != null && soMon > 0) {
             prefix += soMon + "M-";
@@ -415,7 +423,7 @@ public class GoiComboService {
         // Đảm bảo không trùng
         String candidate = prefix;
         int counter = 1;
-        while (goiComboRepository.existsByMaComboIgnoreCase(candidate)) {
+        while (candidate.equalsIgnoreCase(boQua) || goiComboRepository.existsByMaComboIgnoreCase(candidate)) {
             candidate = prefix + "-" + counter++;
         }
         return candidate;
@@ -556,6 +564,49 @@ public class GoiComboService {
             sanPhamTrongComboRepository.save(map);
         }
         sanPhamTrongComboRepository.flush();
+    }
+
+    /**
+     * Giữ lại trong combo các sản phẩm khách còn mua được (đang bán, còn biến thể đang bán có hàng).
+     * Trả về true nếu số sản phẩm còn lại vẫn đủ số món quy định của combo.
+     */
+    public boolean locSanPhamConBanDuoc(GoiCombo combo) {
+        if (combo == null || combo.getDanhSachSanPham() == null) return false;
+        List<SanPham> conBan = combo.getDanhSachSanPham().stream()
+                .filter(sp -> sp != null && Boolean.TRUE.equals(sp.getKichHoat())
+                        && sp.getDanhSachBienThe() != null
+                        && sp.getDanhSachBienThe().stream().anyMatch(bt -> Boolean.TRUE.equals(bt.getKichHoat())
+                                && bt.getSoLuong() != null && bt.getSoLuong() > 0))
+                .toList();
+        combo.setDanhSachSanPham(new ArrayList<>(conBan));
+        int soMon = combo.getSoMonQuyDinh() != null ? combo.getSoMonQuyDinh() : 1;
+        return conBan.size() >= soMon;
+    }
+
+    /** Combo đang bán cho khách: chỉ lấy combo kích hoạt và còn đủ sản phẩm bán được. */
+    @Transactional(readOnly = true)
+    public List<GoiCombo> layComboDangBanChoKhach(int toiDa) {
+        List<GoiCombo> kq = new ArrayList<>();
+        for (GoiCombo cb : layDanhSachGoiCombo(null, true, org.springframework.data.domain.PageRequest.of(0, 50)).getContent()) {
+            if (locSanPhamConBanDuoc(cb)) {
+                kq.add(cb);
+                if (kq.size() >= toiDa) break;
+            }
+        }
+        return kq;
+    }
+
+    /** Chi tiết combo cho khách chọn món: bỏ sản phẩm ngừng bán / hết hàng. */
+    @Transactional(readOnly = true)
+    public GoiCombo layComboChoKhach(Long id) {
+        GoiCombo combo = layTheoId(id);
+        if (!Boolean.TRUE.equals(combo.getKichHoat())) {
+            throw new IllegalArgumentException("Gói combo này hiện không còn áp dụng.");
+        }
+        if (!locSanPhamConBanDuoc(combo)) {
+            throw new IllegalArgumentException("Gói combo này tạm hết sản phẩm để chọn đủ " + combo.getSoMonQuyDinh() + " món.");
+        }
+        return combo;
     }
 
     private void lamGiauThongTinCombo(GoiCombo combo) {
