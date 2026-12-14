@@ -303,7 +303,7 @@ public class SanPhamController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> luuTrangThemSanPham(
             @RequestParam String tenSanPham,
-            @RequestParam String maSanPham,
+            @RequestParam(required = false) String maSanPham,
             @RequestParam String moTaChiTiet,
             @RequestParam(required = false) String huongDanChonSize,
             @RequestParam(required = false) Long maDanhMucId,
@@ -332,7 +332,7 @@ public class SanPhamController {
             sp.setMaChatLieuId(maChatLieuId);
             sp.setMaFormDangId(maFormDangId);
             sp.setKichHoat(kichHoat);
-            sp.setNoiBat(noiBat);
+            sp.setNoiBat(false);
 
             List<ThemSanPhamService.DongBienThe> dong = new ArrayList<>();
             int n = btMau == null ? 0 : btMau.size();
