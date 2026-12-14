@@ -2,7 +2,7 @@
 :root {
   --font-sans: 'Be Vietnam Pro', system-ui, sans-serif;
   --font-serif: 'Newsreader', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', 'Be Vietnam Pro', ui-monospace, monospace;
   --neutral-0:#FFFFFF; --neutral-50:#F7F7F5; --neutral-100:#EFEFEC; --neutral-200:#E2E2DE; --neutral-300:#CACAC4;
   --neutral-400:#8A8A84; --neutral-500:#6E6E68; --neutral-700:#3D3D39; --neutral-900:#161615;
   --success:#166534; --success-soft:#E8F5EC; --warning:#B45309; --warning-soft:#FDF3E4;
@@ -218,7 +218,19 @@ html[data-theme="ops"] table td .btn-navy,
 html[data-theme="ops"] table td .btn-outline,
 html[data-theme="ops"] table td .btn-toggle-active,
 html[data-theme="ops"] table td .btn-toggle-inactive,
-html[data-theme="ops"] table td .btn-danger-outline { white-space: nowrap; }
+html[data-theme="ops"] table td .btn-danger-outline,
+html[data-theme="ops"] table td button:not(.whitespace-normal),
+html[data-theme="ops"] table td a[class*="px-"]:not(.whitespace-normal),
+html[data-theme="ops"] table td span[class*="rounded-full"][class*="px-"]:not(.whitespace-normal),
+html[data-theme="ops"] table td span[class*="rounded"][class*="px-"]:not(.whitespace-normal) { white-space: nowrap; }
+html[data-theme="ops"] table td span[class*="rounded-full"][class*="px-"]:not(.hidden):not(.whitespace-normal),
+html[data-theme="ops"] table td span[class*="rounded"][class*="px-"]:not(.hidden):not(.whitespace-normal) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.25;
+}
+html[data-theme="ops"] [id^="modal"] table td { vertical-align: middle; }
 
 /* Chi tiết mở rộng (Bộ lọc nâng cao / Cảnh báo tồn kho) */
 details.ops-disclosure > summary { list-style: none; }

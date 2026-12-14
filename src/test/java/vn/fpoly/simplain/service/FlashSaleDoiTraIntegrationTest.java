@@ -322,6 +322,7 @@ class FlashSaleDoiTraIntegrationTest {
                 .ketQuaKiemDinh("CON_DUNG_DUOC")
                 .nhapLaiKho(true)
                 .maGiaoDichNganHang("TXN-REF-FS-001")
+                .hinhAnhBill("/uploads/bills/test-fs-1.jpg")
                 .ghiChuAdmin("Kiểm định hàng còn nguyên tem mác, nhập kho bán tiếp")
                 .build(), adminActor);
 
@@ -350,6 +351,7 @@ class FlashSaleDoiTraIntegrationTest {
                 .ketQuaKiemDinh("PHE_PHAM_HONG")
                 .nhapLaiKho(false)
                 .maGiaoDichNganHang("TXN-REF-FS-002")
+                .hinhAnhBill("/uploads/bills/test-fs-2.jpg")
                 .ghiChuAdmin("Hàng bị rách hỏng nặng không thể bán tiếp, lập biên bản xuất hủy")
                 .build(), adminActor);
 

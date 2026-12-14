@@ -56,6 +56,11 @@ public class ChiTietSanPhamDoiTra {
     @Column(name = "ket_qua_kiem_dinh", length = 30)
     private String ketQuaKiemDinh;
 
+    /** Ghi chú kiểm định riêng của món (tình trạng lỗi, vết bẩn...). */
+    @Nationalized
+    @Column(name = "ghi_chu_kiem_dinh", length = 255, columnDefinition = "nvarchar(255)")
+    private String ghiChuKiemDinh;
+
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     @ManyToOne(fetch = FetchType.LAZY)

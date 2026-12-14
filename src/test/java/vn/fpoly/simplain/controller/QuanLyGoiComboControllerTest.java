@@ -383,23 +383,34 @@ class QuanLyGoiComboControllerTest {
     }
 
     @Test
-    @DisplayName("TC16: Form Gói Combo có đầy đủ bộ lọc và giao diện chọn sản phẩm kiểu POS")
+    @DisplayName("TC16: Form Gói Combo có đầy đủ bộ lọc và giao diện kho chọn sản phẩm gọn gàng")
     void testFormTaoMoiCombo_CoDuLieuLocVaGiaoDienPos() throws Exception {
-        mockMvc.perform(get("/admin/combo/tao-moi"))
+        String renderedHtml = mockMvc.perform(get("/admin/combo/tao-moi"))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeExists("danhSachDanhMucCha", "danhSachDanhMuc", "danhSachMauSac", "danhSachKichThuoc", "danhSachFormDang"))
-                .andExpect(content().string(containsString("modalChonSanPhamCombo")))
-                .andExpect(content().string(containsString("inputModalSearchCombo")))
-                .andExpect(content().string(containsString("gridModalSpCombo")))
-                .andExpect(content().string(containsString("filterMauSacCombo")))
-                .andExpect(content().string(containsString("filterKichThuocCombo")))
-                .andExpect(content().string(containsString("filterFormDangCombo")))
-                .andExpect(content().string(containsString("filterMucGiaCombo")))
-                .andExpect(content().string(containsString("filterTonKhoCombo")));
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+
+        // Xác minh thẻ <script>...</script> cân bằng và toàn bộ hàm JS nằm đúng trong thẻ <script>, không lộ ra giao diện
+        int soTheMoScript = renderedHtml.split("<script", -1).length - 1;
+        int soTheDongScript = renderedHtml.split("</script>", -1).length - 1;
+        assertEquals(soTheMoScript, soTheDongScript, "Số thẻ mở <script> và đóng </script> phải khớp nhau");
+
+        int lastScriptOpen = renderedHtml.lastIndexOf("<script");
+        int lastScriptClose = renderedHtml.lastIndexOf("</script>");
+        assertTrue(lastScriptOpen >= 0 && lastScriptClose > lastScriptOpen, "Phải có khối <script> ở cuối trang");
+        String jsBlock = renderedHtml.substring(lastScriptOpen, lastScriptClose);
+        assertTrue(jsBlock.contains("let modalComboSearchTimer"), "Khối JS modal bị thiếu hoặc nằm ngoài <script>");
+        assertTrue(jsBlock.contains("function moModalChonSanPhamCombo()"), "Hàm moModalChonSanPhamCombo phải nằm trong <script>");
+        assertTrue(jsBlock.contains("function toggleSanPhamModalCombo("), "Hàm toggleSanPhamModalCombo phải nằm trong <script>");
+        assertTrue(jsBlock.contains("function tuDongTaoSlug("), "Hàm tuDongTaoSlug phải nằm trong <script>");
+        assertFalse(renderedHtml.substring(0, lastScriptOpen).contains("let modalComboSearchTimer"),
+                "Không được lộ code JavaScript ra ngoài trước thẻ <script>");
     }
 
     @Test
-    @DisplayName("TC17: API tìm kiếm sản phẩm cho Gói Combo hỗ trợ tìm kiếm không dấu và lọc chi tiết")
+    @DisplayName("TC17: API tìm kiếm sản phẩm cho Gói Combo trả về biến thể kèm lọc chi tiết")
     void testApiTimKiemSanPhamChoCombo() throws Exception {
         SanPham spTarget = danhSachSanPhamTest.stream()
                 .filter(sp -> Boolean.TRUE.equals(sp.getKichHoat()))
@@ -409,7 +420,8 @@ class QuanLyGoiComboControllerTest {
         mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
                         .param("q", spTarget.getMaSanPham()))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[*].id", hasItem(spTarget.getId().intValue())));
+                .andExpect(jsonPath("$[*].id", hasItem(spTarget.getId().intValue())))
+                .andExpect(jsonPath("$[0].bienThes", notNullValue()));
 
         mockMvc.perform(get("/admin/combo/api/tim-kiem-san-pham")
                         .param("q", spTarget.getMaSanPham())

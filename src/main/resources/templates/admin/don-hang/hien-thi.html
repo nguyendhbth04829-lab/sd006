@@ -313,11 +313,11 @@
                 <form id="formXacNhanHoanTien" method="post" action="" enctype="multipart/form-data" class="hidden border border-neutral-200 rounded-lg p-3 space-y-2.5">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <label class="block">
-                            <span class="block text-xs font-medium text-neutral-600 mb-1">Mã giao dịch ngân hàng</span>
+                            <span class="block text-xs font-medium text-neutral-600 mb-1">Mã giao dịch ngân hàng <span class="text-red-600">*</span></span>
                             <input type="text" name="maGiaoDichHoanTien" required placeholder="VD: FT241026888" class="sp-o w-full sp-mono">
                         </label>
                         <label class="block">
-                            <span class="block text-xs font-medium text-neutral-600 mb-1">Ảnh bill chuyển khoản</span>
+                            <span class="block text-xs font-medium text-neutral-600 mb-1">Ảnh bill chuyển khoản <span class="text-red-600">*</span></span>
                             <input type="file" name="anhBillFile" accept="image/*"
                                    class="block w-full text-xs file:mr-2 file:h-9 file:px-3 file:rounded-md file:border file:border-neutral-300 file:bg-white file:text-xs file:font-medium file:text-neutral-700">
                         </label>
@@ -665,6 +665,20 @@
             } else {
                 $('formXacNhanHoanTien').action = '/admin/don-hang/xac-nhan-hoan-tien/' + d.id;
             }
+        }
+
+        // Xác nhận hoàn tiền: bắt buộc có ảnh bill (tải lên hoặc dán link), máy chủ cũng kiểm tra. Gắn một lần.
+        const formHoan = $('formXacNhanHoanTien');
+        if (!formHoan.dataset.daGanKiemTraBill) {
+            formHoan.dataset.daGanKiemTraBill = '1';
+            formHoan.addEventListener('submit', ev => {
+                const coFile = formHoan.elements.anhBillFile && formHoan.elements.anhBillFile.files.length > 0;
+                const coLink = formHoan.elements.anhBillUrl && formHoan.elements.anhBillUrl.value.trim() !== '';
+                if (!coFile && !coLink) {
+                    ev.preventDefault();
+                    alert('Vui lòng tải lên ảnh bill hoặc dán link ảnh bill chuyển tiền hoàn cho khách.');
+                }
+            });
         }
 
         // Nút hành động kế tiếp ở chân cửa sổ

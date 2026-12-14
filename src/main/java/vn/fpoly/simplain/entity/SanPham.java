@@ -94,9 +94,8 @@ public class SanPham {
     @Column(name = "video_url", length = 500)
     private String videoUrl;
 
-    @NotNull(message = "Giá cơ bản không được để trống")
-    @DecimalMin(value = "0.0", inclusive = true, message = "Giá cơ bản không được nhỏ hơn 0 VNĐ")
-    @DecimalMax(value = "999999999.0", message = "Giá cơ bản không được vượt quá 999.999.999 VNĐ")
+    @DecimalMin(value = "0.0", inclusive = true, message = "Giá mặc định không được nhỏ hơn 0 VNĐ")
+    @DecimalMax(value = "999999999.0", message = "Giá mặc định không được vượt quá 999.999.999 VNĐ")
     @Builder.Default
     @Column(name = "gia_co_ban", nullable = false, precision = 18, scale = 2)
     private BigDecimal giaCoBan = BigDecimal.ZERO;
@@ -199,10 +198,16 @@ public class SanPham {
     private List<HinhAnh> danhSachHinhAnh = new ArrayList<>();
 
     /**
-     * Số lượng biến thể của sản phẩm này đang sắp hết hàng (tồn kho <= 10).
+     * Số lượng biến thể của sản phẩm này đang sắp hết hàng (tồn kho từ 1 đến 10).
      */
     @Transient
     private Long soBienTheSapHet;
+
+    /**
+     * Số lượng biến thể của sản phẩm này đã hết hàng (tồn kho <= 0).
+     */
+    @Transient
+    private Long soBienTheHetHang;
 
     /**
      * Số lượng gói Combo đã được tự động đóng khi sản phẩm chuyển sang ngừng kinh doanh.

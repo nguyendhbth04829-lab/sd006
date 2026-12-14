@@ -87,6 +87,7 @@ class KiemDinhTheoMonVaMinhChungVideoTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ketQuaKiemDinhTheoMon(ketQua)
                 .maGiaoDichNganHang("TXN-QC-001")
+                .hinhAnhBill("https://example.test/bill-qc-001.jpg")
                 .tinhTrangHangThucTe("Áo còn nguyên tem, quần rách đường may")
                 .ghiChuAdmin("Hoàn tất kiểm định từng món")
                 .build();
@@ -116,6 +117,7 @@ class KiemDinhTheoMonVaMinhChungVideoTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ketQuaKiemDinhTheoMon(ketQua)
                 .maGiaoDichNganHang("TXN-QC-002")
+                .hinhAnhBill("https://example.test/bill-qc-002.jpg")
                 .tinhTrangHangThucTe("Kiểm tra hàng")
                 .ghiChuAdmin("Hoàn tất kiểm định")
                 .build();

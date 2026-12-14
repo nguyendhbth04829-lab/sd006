@@ -425,6 +425,248 @@ public class NhapHangService {
         return result;
     }
 
+    /**
+     * Lấy danh sách Sản phẩm chính kèm danh sách Biến thể SKU để chọn nhập hàng dạng Master–Detail
+     * (click vào sản phẩm chính bên trái sẽ hiển thị các biến thể bên phải).
+     */
+    @Transactional(readOnly = true)
+    public List<Map<String, Object>> layDanhSachSanPhamKemBienTheChoNhapHang(
+            String tuKhoa,
+            Long maDanhMucId,
+            Long maMauSacId,
+            Long maKichThuocId,
+            String tonKho) {
+
+        String kwNorm = chuanHoaTimKiem(tuKhoa);
+        String tonKhoFilter = (tonKho != null && !tonKho.isBlank()) ? tonKho.trim().toUpperCase(Locale.ROOT) : "TAT_CA";
+
+        List<SanPham> tatCaSp = sanPhamRepository.findAll(Sort.by(Sort.Direction.DESC, "id")).stream()
+                .filter(sp -> !Boolean.FALSE.equals(sp.getKichHoat()))
+                .toList();
+        Map<Long, MauSac> mapMs = mauSacRepository.findAll().stream()
+                .collect(Collectors.toMap(MauSac::getId, ms -> ms, (a, b) -> a));
+        Map<Long, KichThuoc> mapKt = kichThuocRepository.findAll().stream()
+                .collect(Collectors.toMap(KichThuoc::getId, kt -> kt, (a, b) -> a));
+        List<DanhMuc> tatCaDm = danhMucRepository.findAll();
+        Map<Long, DanhMuc> mapDm = tatCaDm.stream()
+                .filter(d -> d.getId() != null)
+                .collect(Collectors.toMap(DanhMuc::getId, d -> d, (a, b) -> a));
+
+        Set<Long> dmFilter = moRongTapDanhMuc(maDanhMucId, tatCaDm);
+
+        AnhVaGiaNhapCache cache = napAnhVaGiaNhapCache();
+
+        Map<Long, List<BienTheSanPham>> btTheoSp = bienTheSanPhamRepository
+                .findAll(Sort.by(Sort.Direction.ASC, "id"))
+                .stream()
+                .filter(bt -> !Boolean.FALSE.equals(bt.getKichHoat()) && bt.getMaSanPhamId() != null)
+                .collect(Collectors.groupingBy(BienTheSanPham::getMaSanPhamId));
+
+        boolean coBoLocBienTheRieng = maMauSacId != null
+                || maKichThuocId != null
+                || !"TAT_CA".equals(tonKhoFilter);
+
+        List<Map<String, Object>> result = new ArrayList<>();
+        for (SanPham sp : tatCaSp) {
+            if (dmFilter != null && (sp.getMaDanhMucId() == null || !dmFilter.contains(sp.getMaDanhMucId()))) {
+                continue;
+            }
+            DanhMuc dm = sp.getMaDanhMucId() != null ? mapDm.get(sp.getMaDanhMucId()) : null;
+            List<BienTheSanPham> tatCaBtCuaSp = btTheoSp.getOrDefault(sp.getId(), List.of());
+
+            boolean khopTuKhoaCapSp = kwNorm.isEmpty() || chuanHoaTimKiem(String.join(" ",
+                    sp.getTenSanPham() != null ? sp.getTenSanPham() : "",
+                    sp.getMaSanPham() != null ? sp.getMaSanPham() : "",
+                    dm != null && dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "")).contains(kwNorm);
+
+            List<Map<String, Object>> btDtos = new ArrayList<>();
+            int tongTon = 0;
+            int soHet = 0;
+            int soSapHet = 0;
+
+            for (BienTheSanPham bt : tatCaBtCuaSp) {
+                if (maMauSacId != null && !maMauSacId.equals(bt.getMaMauSacId())) {
+                    continue;
+                }
+                if (maKichThuocId != null && !maKichThuocId.equals(bt.getMaKichThuocId())) {
+                    continue;
+                }
+                int sl = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                if (!khopBoLocTonKho(sl, tonKhoFilter)) {
+                    continue;
+                }
+                MauSac ms = mapMs.get(bt.getMaMauSacId());
+                KichThuoc kt = mapKt.get(bt.getMaKichThuocId());
+                if (!khopTuKhoaCapSp) {
+                    String btSearch = String.join(" ",
+                            bt.getMaSku() != null ? bt.getMaSku() : "",
+                            bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "",
+                            ms != null && ms.getTenMau() != null ? ms.getTenMau() : "",
+                            kt != null && kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : "",
+                            kt != null && kt.getTenKichThuoc() != null ? kt.getTenKichThuoc() : "");
+                    if (!chuanHoaTimKiem(btSearch).contains(kwNorm)) {
+                        continue;
+                    }
+                }
+
+                tongTon += sl;
+                if (sl <= 0) soHet++;
+                else if (sl <= 10) soSapHet++;
+
+                btDtos.add(taoDtoBienTheNhap(bt, sp, ms, kt, dm, cache));
+            }
+
+            if ((coBoLocBienTheRieng || !khopTuKhoaCapSp) && btDtos.isEmpty()) {
+                continue;
+            }
+            if (tatCaBtCuaSp.isEmpty() && !kwNorm.isEmpty() && !khopTuKhoaCapSp) {
+                continue;
+            }
+
+            btDtos.sort(Comparator
+                    .comparingInt((Map<String, Object> m) -> ((Number) m.get("tonKhoHienTai")).intValue())
+                    .thenComparing(m -> String.valueOf(m.get("tenMauSac")), String.CASE_INSENSITIVE_ORDER)
+                    .thenComparing(m -> String.valueOf(m.get("maKichThuoc")), String.CASE_INSENSITIVE_ORDER));
+
+            String anhSp = cache.anhTheoSanPham.get(sp.getId());
+            if ((anhSp == null || anhSp.isBlank()) && sp.getAnhDaiDienUrl() != null && !sp.getAnhDaiDienUrl().isBlank()) {
+                anhSp = sp.getAnhDaiDienUrl();
+            }
+            if ((anhSp == null || anhSp.isBlank()) && !btDtos.isEmpty()) {
+                anhSp = String.valueOf(btDtos.get(0).get("anhUrl"));
+            }
+
+            Map<String, Object> spDto = new LinkedHashMap<>();
+            spDto.put("sanPhamId", sp.getId());
+            spDto.put("maSanPham", sp.getMaSanPham() != null ? sp.getMaSanPham() : "");
+            spDto.put("tenSanPham", sp.getTenSanPham() != null ? sp.getTenSanPham() : "Sản phẩm #" + sp.getId());
+            spDto.put("maDanhMucId", sp.getMaDanhMucId());
+            spDto.put("tenDanhMuc", dm != null && dm.getTenDanhMuc() != null ? dm.getTenDanhMuc() : "");
+            spDto.put("anhUrl", anhSp != null ? anhSp : "");
+            spDto.put("giaCoBan", sp.getGiaCoBan() != null ? sp.getGiaCoBan() : BigDecimal.ZERO);
+            spDto.put("tongTonKho", tongTon);
+            spDto.put("soBienThe", btDtos.size());
+            spDto.put("soBienTheHetHang", soHet);
+            spDto.put("soBienTheSapHet", soSapHet);
+            spDto.put("bienThes", btDtos);
+            result.add(spDto);
+        }
+
+        // Ưu tiên sản phẩm có SKU hết hàng -> sắp hết -> còn biến thể -> mới nhất
+        result.sort((a, b) -> {
+            int emptyA = ((Number) a.get("soBienThe")).intValue() == 0 ? 1 : 0;
+            int emptyB = ((Number) b.get("soBienThe")).intValue() == 0 ? 1 : 0;
+            if (emptyA != emptyB) return Integer.compare(emptyA, emptyB);
+
+            int hetA = ((Number) a.get("soBienTheHetHang")).intValue() > 0 ? 0 : 1;
+            int hetB = ((Number) b.get("soBienTheHetHang")).intValue() > 0 ? 0 : 1;
+            if (hetA != hetB) return Integer.compare(hetA, hetB);
+
+            int sapHetA = ((Number) a.get("soBienTheSapHet")).intValue() > 0 ? 0 : 1;
+            int sapHetB = ((Number) b.get("soBienTheSapHet")).intValue() > 0 ? 0 : 1;
+            if (sapHetA != sapHetB) return Integer.compare(sapHetA, sapHetB);
+
+            return Long.compare(((Number) b.get("sanPhamId")).longValue(), ((Number) a.get("sanPhamId")).longValue());
+        });
+
+        return result;
+    }
+
+    private Set<Long> moRongTapDanhMuc(Long maDanhMucId, List<DanhMuc> tatCaDm) {
+        if (maDanhMucId == null) return null;
+        Set<Long> dmFilter = new HashSet<>();
+        dmFilter.add(maDanhMucId);
+        boolean themMoi = true;
+        while (themMoi) {
+            themMoi = false;
+            for (DanhMuc dm : tatCaDm) {
+                if (dm.getId() != null && dm.getMaDanhMucCha() != null
+                        && dmFilter.contains(dm.getMaDanhMucCha())
+                        && dmFilter.add(dm.getId())) {
+                    themMoi = true;
+                }
+            }
+        }
+        return dmFilter;
+    }
+
+    private boolean khopBoLocTonKho(int sl, String tonKhoFilter) {
+        if ("HET_HANG".equals(tonKhoFilter)) return sl <= 0;
+        if ("SAP_HET".equals(tonKhoFilter)) return sl > 0 && sl <= 10;
+        if ("CON_HANG".equals(tonKhoFilter)) return sl > 0;
+        return true;
+    }
+
+    private record AnhVaGiaNhapCache(
+            Map<Long, String> anhTheoBienThe,
+            Map<Long, String> anhTheoSanPham,
+            Map<Long, BigDecimal> giaNhapGanNhat) {}
+
+    private AnhVaGiaNhapCache napAnhVaGiaNhapCache() {
+        List<HinhAnh> tatCaAnh = hinhAnhRepository.findAll();
+        tatCaAnh.sort((a, b) -> {
+            int ddCmp = Boolean.compare(Boolean.TRUE.equals(b.getLaAnhDaiDien()), Boolean.TRUE.equals(a.getLaAnhDaiDien()));
+            if (ddCmp != 0) return ddCmp;
+            int ttA = a.getThuTu() != null ? a.getThuTu() : Integer.MAX_VALUE;
+            int ttB = b.getThuTu() != null ? b.getThuTu() : Integer.MAX_VALUE;
+            int ttCmp = Integer.compare(ttA, ttB);
+            if (ttCmp != 0) return ttCmp;
+            return Long.compare(a.getId() != null ? a.getId() : 0L, b.getId() != null ? b.getId() : 0L);
+        });
+        Map<Long, String> mapAnhTheoBienThe = new HashMap<>();
+        Map<Long, String> mapAnhTheoSanPham = new HashMap<>();
+        for (HinhAnh ha : tatCaAnh) {
+            if (ha.getDuongDanAnh() == null || ha.getDuongDanAnh().isBlank()) continue;
+            if (ha.getMaBienTheId() != null) {
+                mapAnhTheoBienThe.putIfAbsent(ha.getMaBienTheId(), ha.getDuongDanAnh());
+            }
+            if (ha.getMaSanPhamId() != null) {
+                mapAnhTheoSanPham.putIfAbsent(ha.getMaSanPhamId(), ha.getDuongDanAnh());
+            }
+        }
+
+        Map<Long, BigDecimal> mapGiaNhapGanNhat = new HashMap<>();
+        for (Object[] row : chiTietPhieuNhapHangRepository.timTatCaLichSuGiaNhapHoanTat()) {
+            if (row != null && row.length >= 2 && row[0] instanceof Long btId && row[1] instanceof BigDecimal gia) {
+                if (gia.compareTo(BigDecimal.ZERO) >= 0) {
+                    mapGiaNhapGanNhat.putIfAbsent(btId, gia);
+                }
+            }
+        }
+        return new AnhVaGiaNhapCache(mapAnhTheoBienThe, mapAnhTheoSanPham, mapGiaNhapGanNhat);
+    }
+
+    private Map<String, Object> taoDtoBienTheNhap(BienTheSanPham bt, SanPham sp, MauSac ms, KichThuoc kt, DanhMuc dm, AnhVaGiaNhapCache cache) {
+        String anhUrl = cache.anhTheoBienThe().get(bt.getId());
+        if (anhUrl == null || anhUrl.isBlank()) {
+            if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
+                anhUrl = bt.getAnhDaiDienUrl();
+            } else if (bt.getMaSanPhamId() != null) {
+                anhUrl = cache.anhTheoSanPham().get(bt.getMaSanPhamId());
+            }
+        }
+        Map<String, Object> item = new LinkedHashMap<>();
+        item.put("bienTheId", bt.getId());
+        item.put("maSanPhamId", bt.getMaSanPhamId());
+        item.put("maSanPham", sp != null ? sp.getMaSanPham() : "");
+        item.put("tenSanPham", sp != null ? sp.getTenSanPham() : "Sản phẩm");
+        item.put("maDanhMucId", sp != null ? sp.getMaDanhMucId() : null);
+        item.put("tenDanhMuc", dm != null ? dm.getTenDanhMuc() : "");
+        item.put("maSku", bt.getMaSku());
+        item.put("maVach", bt.getMaVachBarcode() != null ? bt.getMaVachBarcode() : "");
+        item.put("maMauSacId", bt.getMaMauSacId());
+        item.put("tenMauSac", ms != null ? ms.getTenMau() : "Màu #" + bt.getMaMauSacId());
+        item.put("maMauHex", ms != null && ms.getMaMau() != null ? ms.getMaMau() : "#161615");
+        item.put("maKichThuocId", bt.getMaKichThuocId());
+        item.put("maKichThuoc", kt != null ? kt.getMaKichThuoc() : "Size #" + bt.getMaKichThuocId());
+        item.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : "");
+        item.put("tonKhoHienTai", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+        item.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO);
+        item.put("giaNhapGoiY", tinhGiaNhapGoiYTuGia(bt, cache.giaNhapGanNhat().get(bt.getId())));
+        item.put("anhUrl", anhUrl != null ? anhUrl : "");
+        return item;
+    }
+
     private String chuanHoaTimKiem(String s) {
         if (s == null || s.isBlank()) {
             return "";

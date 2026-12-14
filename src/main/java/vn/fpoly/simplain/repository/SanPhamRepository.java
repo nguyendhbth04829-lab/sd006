@@ -38,8 +38,9 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            "(:formDang IS NULL OR :formDang = '' OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
            "(:chatLieu IS NULL OR :chatLieu = '' OR LOWER(sp.chatLieu) LIKE LOWER(CONCAT('%', :chatLieu, '%'))) AND " +
            "(:maChatLieuId IS NULL OR sp.maChatLieuId = :maChatLieuId) AND " +
-           "(:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND " +
-           "(:giaDen IS NULL OR sp.giaCoBan <= :giaDen) AND " +
+           "((:giaTu IS NULL AND :giaDen IS NULL) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
+           " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
            "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat)")
     Page<SanPham> timKiemPhanTrang(@Param("tuKhoa") String tuKhoa,
                                    @Param("maDanhMucId") Long maDanhMucId,
@@ -74,8 +75,10 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            "(:maBoSuuTapId IS NULL OR sp.maBoSuuTapId = :maBoSuuTapId) AND " +
            "(:formDang IS NULL OR LOWER(sp.formDang) = LOWER(:formDang)) AND " +
            "(:maChatLieuId IS NULL OR sp.maChatLieuId = :maChatLieuId) AND " +
-           "(:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND " +
-           "(:giaDen IS NULL OR sp.giaCoBan <= :giaDen) AND " +
+           // Khoảng giá: khớp khi có ít nhất một biến thể có giá bán trong khoảng (sản phẩm chưa có biến thể thì xét giá cơ bản)
+           "((:giaTu IS NULL AND :giaDen IS NULL) OR " +
+           " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
+           " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
            "(:kichHoat IS NULL OR sp.kichHoat = :kichHoat) AND " +
            "(:tinhTrangKho IS NULL OR " +
            " (:tinhTrangKho = 'het-hang' AND NOT EXISTS (SELECT 1 FROM BienTheSanPham b1 WHERE b1.maSanPhamId = sp.id AND b1.kichHoat = true AND b1.soLuong > 0)) OR " +

@@ -97,6 +97,7 @@ class GioHangControllerTest {
     private String jwtTokenTest;
     private DanhMuc danhMucTest;
     private SanPham sanPhamTest;
+    private SanPham sanPhamTest2;
     private MauSac mauSacTest;
     private KichThuoc kichThuocTest;
     private BienTheSanPham bienThe1;
@@ -116,7 +117,7 @@ class GioHangControllerTest {
                 .build());
         jwtTokenTest = jwtUtil.generateToken(khachHangTest);
 
-        // 2. Tạo Danh mục, Sản phẩm, Màu, Size
+        // 2. Tạo Danh mục, 2 Sản phẩm riêng biệt, Màu, Size
         danhMucTest = danhMucRepository.save(DanhMuc.builder()
                 .tenDanhMuc("Danh mục US17")
                 .duongDanSlug("danh-muc-us17")
@@ -135,6 +136,18 @@ class GioHangControllerTest {
                 .kichHoat(true)
                 .build());
 
+        sanPhamTest2 = sanPhamRepository.save(SanPham.builder()
+                .maDanhMucId(danhMucTest.getId())
+                .maSanPham("SP-US17-02")
+                .tenSanPham("Áo Thun Nam Cơ Bản US17")
+                .duongDanSlug("ao-thun-nam-us17")
+                .chatLieu("100% Cotton")
+                .formDang("Regular Fit")
+                .moTaChiTiet("Sản phẩm thứ 2 phục vụ kiểm thử bó combo đủ món khác sản phẩm.")
+                .giaCoBan(new BigDecimal("219000"))
+                .kichHoat(true)
+                .build());
+
         mauSacTest = mauSacRepository.findAll().stream().findFirst().orElseGet(() ->
                 mauSacRepository.save(MauSac.builder().maMau("#171717").tenMau("Mau US17").build())
         );
@@ -143,7 +156,7 @@ class GioHangControllerTest {
                 kichThuocRepository.save(KichThuoc.builder().maKichThuoc("US17-L").tenKichThuoc("Size US17-L").build())
         );
 
-        // 3. Tạo 2 Biến thể SKU
+        // 3. Tạo 2 Biến thể SKU thuộc 2 sản phẩm khác nhau
         bienThe1 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sanPhamTest.getId())
                 .maMauSacId(mauSacTest.getId())
@@ -157,7 +170,7 @@ class GioHangControllerTest {
                 .build());
 
         bienThe2 = bienTheRepository.save(BienTheSanPham.builder()
-                .maSanPhamId(sanPhamTest.getId())
+                .maSanPhamId(sanPhamTest2.getId())
                 .maMauSacId(mauSacTest.getId())
                 .maKichThuocId(kichThuocTest.getId())
                 .maSku(SKU_TEST_2)
@@ -168,7 +181,7 @@ class GioHangControllerTest {
                 .kichHoat(true)
                 .build());
 
-        // 4. Tạo Gói Combo (Quy định 2 món, giá 350.000đ) và gắn sản phẩm hợp lệ vào san_pham_trong_combo
+        // 4. Tạo Gói Combo (Quy định 2 món, giá 350.000đ) và gắn đủ 2 sản phẩm hợp lệ vào san_pham_trong_combo
         comboTest = goiComboRepository.save(GoiCombo.builder()
                 .maCombo(MA_COMBO_TEST)
                 .tenCombo("Combo 2 Áo Polo Tiết Kiệm US17")
@@ -182,6 +195,10 @@ class GioHangControllerTest {
         sanPhamTrongComboRepository.save(SanPhamTrongCombo.builder()
                 .maComboId(comboTest.getId())
                 .maSanPhamId(sanPhamTest.getId())
+                .build());
+        sanPhamTrongComboRepository.save(SanPhamTrongCombo.builder()
+                .maComboId(comboTest.getId())
+                .maSanPhamId(sanPhamTest2.getId())
                 .build());
     }
 
@@ -204,6 +221,9 @@ class GioHangControllerTest {
             }
             if (sanPhamTest != null && sanPhamTest.getId() != null) {
                 sanPhamRepository.deleteById(sanPhamTest.getId());
+            }
+            if (sanPhamTest2 != null && sanPhamTest2.getId() != null) {
+                sanPhamRepository.deleteById(sanPhamTest2.getId());
             }
             if (danhMucTest != null && danhMucTest.getId() != null) {
                 danhMucRepository.deleteById(danhMucTest.getId());
@@ -580,6 +600,54 @@ class GioHangControllerTest {
         } finally {
             bienTheRepository.deleteById(btDat.getId());
             sanPhamRepository.deleteById(spDat.getId());
+        }
+    }
+
+    @Test
+    @DisplayName("TC2.7 - Bó hàng Combo thất bại nếu chọn nhiều biến thể thuộc cùng 1 sản phẩm")
+    void boHangCombo_thatBai_khiChonNhieuBienTheCungMotSanPham() throws Exception {
+        // 1. Trùng chính biến thể bienThe1 (chọn 2 lần cùng 1 SKU) -> chặn
+        ThemComboVaoGioRequest reqTrungSku = ThemComboVaoGioRequest.builder()
+                .maComboId(comboTest.getId())
+                .danhSachBienTheIds(Arrays.asList(bienThe1.getId(), bienThe1.getId()))
+                .soLuongCombo(1)
+                .build();
+
+        mockMvc.perform(post("/gio-hang/them-combo")
+                        .cookie(new Cookie("jwt_token", jwtTokenTest))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(reqTrungSku)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success", is(false)))
+                .andExpect(jsonPath("$.message", containsString("chỉ được chọn tối đa 1 biến thể")));
+
+        // 2. Chọn 2 biến thể khác nhau nhưng đều thuộc sanPhamTest -> cũng chặn
+        BienTheSanPham btCungSp = bienTheRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(sanPhamTest.getId())
+                .maMauSacId(mauSacTest.getId())
+                .maKichThuocId(kichThuocTest.getId())
+                .maSku("SKU-US17-SAME-SP-" + System.nanoTime())
+                .maVachBarcode("BC-SAME-" + System.nanoTime())
+                .giaBan(new BigDecimal("199000"))
+                .soLuong(10)
+                .kichHoat(true)
+                .build());
+        try {
+            ThemComboVaoGioRequest reqCungSp = ThemComboVaoGioRequest.builder()
+                    .maComboId(comboTest.getId())
+                    .danhSachBienTheIds(Arrays.asList(bienThe1.getId(), btCungSp.getId()))
+                    .soLuongCombo(1)
+                    .build();
+
+            mockMvc.perform(post("/gio-hang/them-combo")
+                            .cookie(new Cookie("jwt_token", jwtTokenTest))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(objectMapper.writeValueAsString(reqCungSp)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.success", is(false)))
+                    .andExpect(jsonPath("$.message", containsString("chỉ được chọn tối đa 1 biến thể")));
+        } finally {
+            bienTheRepository.deleteById(btCungSp.getId());
         }
     }
 

@@ -52,7 +52,7 @@
 
         <div class="flex items-end justify-between gap-3 flex-wrap border-b border-neutral-200">
             <nav class="sp-tabs flex items-center gap-6 overflow-x-auto" aria-label="Trạng thái yêu cầu">
-                <button th:each="t : ${ {{'TAT_CA', 'Tất cả'}, {'CHO_XU_LY', 'Chờ tiếp nhận'}, {'DA_TIEP_NHAN', 'Đã tiếp nhận'}, {'DANG_XU_LY', 'Đang kiểm định'}, {'HOAN_THANH', 'Hoàn tất'}, {'TU_CHOI', 'Đã từ chối'}} }"
+                <button th:each="t : ${ {{'TAT_CA', 'Tất cả'}, {'CHO_XU_LY', 'Chờ tiếp nhận'}, {'DA_TIEP_NHAN', 'Đã tiếp nhận'}, {'DANG_XU_LY', 'Đang kiểm định'}, {'HOAN_THANH', 'Hoàn tất'}, {'TU_CHOI', 'Đã từ chối'}, {'DA_HUY', 'Khách đã hủy'}} }"
                         type="button" class="sp-tab" th:data-tab="${t[0]}"
                         th:classappend="${t[0] == 'CHO_XU_LY' and demTrangThai.get('CHO_XU_LY') > 0} ? 'canh-bao'"
                         th:attr="aria-current=${trangThaiHienTai == t[0] ? 'page' : null}">
@@ -88,8 +88,8 @@
                     <tr th:each="rma : ${trangRma.content}" class="sp-dong" th:id="'rma-' + ${rma.yeuCauDoiTra.id}"
                         th:with="tt=${rma.yeuCauDoiTra.trangThai},
                                  loai=${rma.yeuCauDoiTra.loaiDoiTra},
-                                 toneTT=${ {'CHO_XU_LY': 'cho', 'DA_TIEP_NHAN': 'dang', 'DANG_XU_LY': 'dang', 'HOAN_THANH': 'tot', 'TU_CHOI': 'loi'}.get(tt) ?: '' },
-                                 ketThuc=${tt == 'HOAN_THANH' or tt == 'TU_CHOI'}"
+                                 toneTT=${ {'CHO_XU_LY': 'cho', 'DA_TIEP_NHAN': 'dang', 'DANG_XU_LY': 'dang', 'HOAN_THANH': 'tot', 'TU_CHOI': 'loi', 'DA_HUY': 'loi'}.get(tt) ?: '' },
+                                 ketThuc=${tt == 'HOAN_THANH' or tt == 'TU_CHOI' or tt == 'DA_HUY'}"
                         th:data-id="${rma.yeuCauDoiTra.id}" th:data-rma="${rma.yeuCauDoiTra.maYeuCauRma}">
 
                         <td class="whitespace-nowrap">
@@ -132,6 +132,7 @@
                         <td class="whitespace-nowrap">
                             <span class="dh-nhan" th:classappend="${toneTT}" th:text="${rma.tenTrangThaiTiengViet}">Chờ xử lý</span>
                             <span th:if="${rma.coSanPhamFlashSale}" class="dh-nhan cho ml-1" title="Phiếu có sản phẩm mua trong Flash Sale">Flash Sale</span>
+                            <span th:if="${rma.quaHanGuiHang and tt == 'DA_TIEP_NHAN'}" class="dh-nhan loi ml-1" title="Khách đã quá hạn gửi hàng về kho">Quá hạn gửi</span>
                         </td>
 
                         <td class="whitespace-nowrap text-right">

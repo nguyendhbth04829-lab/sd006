@@ -83,7 +83,8 @@ class VanDonVaKiemDinhHangLoiTest {
 
         when(donHangRepository.findById(100L)).thenReturn(Optional.of(dh));
         when(trangThaiDonHangRepository.findByMaTrangThai("HANG_THAT_LAC")).thenReturn(Optional.of(ttThatLac));
-        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("HANG_THAT_LAC")
@@ -139,6 +140,7 @@ class VanDonVaKiemDinhHangLoiTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ketQuaKiemDinh("CON_DUNG_DUOC")
                 .maGiaoDichNganHang("TXN-VNPAY-998877")
+                .hinhAnhBill("/uploads/bills/test-qc-1.jpg")
                 .tinhTrangHangThucTe("Sản phẩm nguyên vẹn đạt chuẩn 100%, nhập lại kho bán tiếp")
                 .ghiChuAdmin("Duyệt nhập kho")
                 .build();
@@ -187,6 +189,7 @@ class VanDonVaKiemDinhHangLoiTest {
                 .trangThaiMoi("HOAN_THANH")
                 .ketQuaKiemDinh("PHE_PHAM_HONG")
                 .maGiaoDichNganHang("TXN-VNPAY-998878")
+                .hinhAnhBill("/uploads/bills/test-qc-2.jpg")
                 .tinhTrangHangThucTe("Áo bị thủng lỗ lớn cháy xém, không thể tái chế hay bán tiếp, xuất hủy phế phẩm")
                 .ghiChuAdmin("Tiêu hủy hàng lỗi hỏng")
                 .build();
@@ -234,7 +237,8 @@ class VanDonVaKiemDinhHangLoiTest {
         when(donHangRepository.findById(101L)).thenReturn(Optional.of(dh));
         when(chiTietDonHangRepository.findByMaDonHangId(101L)).thenReturn(List.of(item1, item2));
         when(trangThaiDonHangRepository.findByMaTrangThai("THAT_LAC_MOT_PHAN")).thenReturn(Optional.of(ttThatLacMotPhan));
-        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("THAT_LAC_MOT_PHAN")
@@ -314,7 +318,8 @@ class VanDonVaKiemDinhHangLoiTest {
         when(donHangRepository.findById(302L)).thenReturn(Optional.of(dhDaThanhToan));
         when(donHangRepository.findById(303L)).thenReturn(Optional.of(dhCod));
         when(trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY")).thenReturn(Optional.of(ttDangXuLy));
-        when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.save(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
+        org.mockito.Mockito.lenient().when(donHangRepository.saveAndFlush(any(DonHang.class))).thenAnswer(i -> i.getArgument(0));
 
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder().maTrangThai("DANG_XU_LY").build();
         NhanVien admin = NhanVien.builder().id(1L).hoTen("Admin").build();

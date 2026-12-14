@@ -12,23 +12,34 @@ import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.dto.XacThucResponse;
 import vn.fpoly.simplain.entity.KhachHang;
 import vn.fpoly.simplain.repository.KhachHangRepository;
+import vn.fpoly.simplain.service.KiemTraHauMaiKhachHangService;
 import vn.fpoly.simplain.util.JwtUtil;
 
 /**
  * Interceptor kiểm tra trạng thái tài khoản Khách hàng trên các trang cửa hàng & tài khoản.
- * Nếu khách hàng đang có phiên (cookie jwt_token hoặc HttpSession) nhưng tài khoản đã bị Admin
- * tạm khóa (trang_thai = 0), lập tức xóa phiên và đẩy về màn hình đăng nhập kèm thông báo khóa.
+ * Nếu tài khoản đã bị Admin tạm khóa (trang_thai = 0):
+ * - Nếu còn đơn đang xử lý/giao, đơn trong hạn đổi trả (15 ngày), phiếu đổi trả đang mở hoặc đơn chờ hoàn tiền:
+ *   chuyển sang Chế độ Hạn chế hậu mãi (chỉ mở /khach-hang/don-hang/** và /khach-hang/doi-tra/**, chặn mua mới).
+ * - Nếu không còn quyền hậu mãi nào: xóa phiên và đẩy về đăng nhập?biKhoa=true như khóa cứng.
  */
 @Component
 public class KiemTraKhoaKhachHangInterceptor implements HandlerInterceptor {
 
     private final KhachHangRepository khachHangRepository;
     private final JwtUtil jwtUtil;
+    private final KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService;
 
     @Autowired
-    public KiemTraKhoaKhachHangInterceptor(KhachHangRepository khachHangRepository, JwtUtil jwtUtil) {
+    public KiemTraKhoaKhachHangInterceptor(KhachHangRepository khachHangRepository,
+                                           JwtUtil jwtUtil,
+                                           @Autowired(required = false) KiemTraHauMaiKhachHangService kiemTraHauMaiKhachHangService) {
         this.khachHangRepository = khachHangRepository;
         this.jwtUtil = jwtUtil;
+        this.kiemTraHauMaiKhachHangService = kiemTraHauMaiKhachHangService;
+    }
+
+    public KiemTraKhoaKhachHangInterceptor(KhachHangRepository khachHangRepository, JwtUtil jwtUtil) {
+        this(khachHangRepository, jwtUtil, null);
     }
 
     @Override
@@ -45,6 +56,30 @@ public class KiemTraKhoaKhachHangInterceptor implements HandlerInterceptor {
 
         KhachHang khachHang = timKhachHangTuPhien(token, sessionUser, sessionKhId);
         if (khachHang != null && Integer.valueOf(0).equals(khachHang.getTrangThai())) {
+            KiemTraHauMaiKhachHangService.ThongTinHauMai hauMai = kiemTraHauMaiKhachHangService != null
+                    ? kiemTraHauMaiKhachHangService.thongKeHauMai(khachHang)
+                    : new KiemTraHauMaiKhachHangService.ThongTinHauMai(0, 0, 0, 0);
+
+            if (hauMai.coQuyenHauMai()) {
+                request.setAttribute("taiKhoanBiKhoaHanChe", true);
+                request.setAttribute("moTaHauMaiKhachHang", hauMai.moTaNgan());
+
+                if (kiemTraHauMaiKhachHangService.laDuongDanDuocPhepKhiHanChe(request.getRequestURI())) {
+                    return true;
+                }
+
+                if (laYeuCauAjax(request)) {
+                    response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    response.setContentType("application/json;charset=UTF-8");
+                    response.getWriter().write(
+                            "{\"thanhCong\":false,\"biKhoaHanChe\":true,"
+                                    + "\"thongBao\":\"Tài khoản của bạn đang bị tạm khóa (Chế độ hạn chế hậu mãi). Bạn chỉ được theo dõi đơn hàng hiện có và xử lý đổi/trả, không thể mua hàng hoặc thực hiện thao tác này!\"}");
+                } else {
+                    response.sendRedirect("/khach-hang/don-hang?hanChe=true");
+                }
+                return false;
+            }
+
             xoaPhienKhachHang(response, session);
             if (laYeuCauAjax(request)) {
                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

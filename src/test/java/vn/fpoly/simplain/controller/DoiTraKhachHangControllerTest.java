@@ -136,7 +136,7 @@ class DoiTraKhachHangControllerTest {
                     .maKichThuocId(btCu.getMaKichThuocId() != null ? btCu.getMaKichThuocId() : 1L)
                     .maSku("SKU-NEW-" + timestamp)
                     .soLuong(100)
-                    .giaBan(new BigDecimal("250000"))
+                    .giaBan(btCu.getGiaBan() != null ? btCu.getGiaBan() : new BigDecimal("250000"))
                     .giaGoc(new BigDecimal("300000"))
                     .kichHoat(true)
                     .build();
@@ -486,7 +486,7 @@ class DoiTraKhachHangControllerTest {
     }
 
     @Test
-    @DisplayName("TC14: Đơn hàng Combo - Tick chọn thiếu món trong gói Combo bị từ chối với thông báo bắt buộc đổi/trả trọn bộ")
+    @DisplayName("TC14: Đơn hàng Combo - Trả hàng hoàn tiền thiếu món trong gói Combo bị từ chối với thông báo bắt buộc trả trọn bộ")
     void testDoiTra_Combo_ChonThieuMon_BaoLoi() throws Exception {
         long ts = System.currentTimeMillis();
         String comboToken = "COMBO-TOK-" + ts;
@@ -529,7 +529,7 @@ class DoiTraKhachHangControllerTest {
                 .thanhTien(BigDecimal.ZERO)
                 .build());
 
-        // Gửi yêu cầu chỉ chọn món 1 (selected=true), món 2 không chọn (selected=false)
+        // Gửi yêu cầu hoàn tiền chỉ chọn món 1 (selected=true), món 2 không chọn (selected=false)
         mockMvc.perform(post("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
                         .cookie(cookieKhachA)
                         .param("maDonHang", dhCombo.getMaDonHang())
@@ -549,7 +549,7 @@ class DoiTraKhachHangControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
                 .andExpect(model().attributeExists("loiNghiepVu"))
-                .andExpect(model().attribute("loiNghiepVu", containsString("bắt buộc phải đổi/trả trọn bộ tất cả các món trong Combo")));
+                .andExpect(model().attribute("loiNghiepVu", containsString("trả trọn bộ tất cả các món trong Combo")));
     }
 
     @Test
@@ -762,5 +762,429 @@ class DoiTraKhachHangControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang()))
                 .andExpect(flash().attribute("loiTruyCap", containsString("đã được bạn gửi đánh giá chất lượng sản phẩm nên không thể tạo yêu cầu Đổi/Trả")));
+    }
+
+    @Autowired
+    private LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepositoryForRmaTest;
+
+    @Autowired
+    private LichSuDoiTraRepository lichSuDoiTraRepositoryForRmaTest;
+
+    @Test
+    @DisplayName("Giới hạn thời gian đổi trả: 7 ngày hoàn tiền & 15 ngày đổi size/màu")
+    void testThoiHanDoiTra_7NgayHoanTien_15NgayDoiHang() throws Exception {
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(4L).orElseThrow());
+
+        // Mốc 10 ngày sau hoàn thành: hết hạn hoàn tiền (7 ngày), vẫn còn hạn đổi hàng (15 ngày)
+        LichSuTrangThaiDonHang logHoanThanh = lichSuTrangThaiDonHangRepositoryForRmaTest.save(LichSuTrangThaiDonHang.builder()
+                .donHang(donHangHoanThanh)
+                .trangThaiMoi(ttHoanThanh)
+                .ghiChu("Hoàn thành test 10 ngày")
+                .ngayChuyen(LocalDateTime.now().minusDays(10))
+                .build());
+
+        mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("donHangInfo", allOf(
+                        hasProperty("coTheHoanTien", is(false)),
+                        hasProperty("coTheDoiHang", is(true))
+                )));
+
+        // Gửi yêu cầu hoàn tiền lúc 10 ngày -> bị chặn bởi chính sách 7 ngày
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
+                        .param("nhomLyDo", "LOI_SAN_PHAM")
+                        .param("lyDo", "Quá hạn 7 ngày vẫn thử hoàn tiền")
+                        .param("tenNganHang", "Vietcombank")
+                        .param("soTaiKhoan", "1234567890")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN TEST")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test")
+                        .param("soDienThoaiNhan", "0981111222")
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "TRA_HANG_HOAN_TIEN")
+                        .param("items[0].tinhTrangSanPham", "Lỗi đường may"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attribute("loiNghiepVu", containsString("7 ngày")));
+
+        // Mốc 16 ngày sau hoàn thành: quá hạn 15 ngày -> chặn mở form
+        logHoanThanh.setNgayChuyen(LocalDateTime.now().minusDays(16));
+        lichSuTrangThaiDonHangRepositoryForRmaTest.saveAndFlush(logHoanThanh);
+
+        mockMvc.perform(get("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang()))
+                .andExpect(flash().attribute("loiTruyCap", containsString("15 ngày")));
+    }
+
+    @Test
+    @DisplayName("Chặn tự gửi bưu cục và đổi tại quầy; render chi tiết RMA không lỗi với Timeline; khách tự hủy ở CHO_XU_LY & bị chặn khi DANG_XU_LY")
+    void testChanGuiBuuCuc_RenderChiTietKhongLoi_VaKhachTuHuyRma() throws Exception {
+        // 1. Gửi với phương thức TU_GUI_BUU_CUC hoặc DOI_TAI_CUA_HANG -> đều bị từ chối
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("nhomLyDo", "NHU_CAU_CA_NHAN")
+                        .param("phuongThucGuiTra", "TU_GUI_BUU_CUC")
+                        .param("lyDo", "Đổi sang size lớn hơn")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
+                        .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[0].tinhTrangSanPham", "Nguyên tem mác"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attribute("loiNghiepVu", containsString("bưu cục")));
+
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("nhomLyDo", "NHU_CAU_CA_NHAN")
+                        .param("phuongThucGuiTra", "DOI_TAI_CUA_HANG")
+                        .param("lyDo", "Muốn mang ra quầy đổi")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
+                        .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[0].tinhTrangSanPham", "Nguyên tem mác"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attribute("loiNghiepVu", containsString("thu hồi & giao đổi tận nơi")));
+
+        // 2. Tạo RMA CHO_XU_LY hợp lệ (SHIPPER_LAY_HANG) -> redirect & render trang chi tiết không lỗi 500
+        mockMvc.perform(post("/khach-hang/don-hang/" + donHangHoanThanh.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", donHangHoanThanh.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("nhomLyDo", "NHU_CAU_CA_NHAN")
+                        .param("phuongThucGuiTra", "SHIPPER_LAY_HANG")
+                        .param("lyDo", "Đổi sang size lớn hơn")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
+                        .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(chiTiet1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[0].tinhTrangSanPham", "Nguyên tem mác"))
+                .andExpect(status().is3xxRedirection());
+
+        YeuCauDoiTra rma = yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(donHangHoanThanh.getId()).get(0);
+        assertEquals("NHU_CAU_CA_NHAN", rma.getNhomLyDo());
+        assertEquals("SHIPPER_LAY_HANG", rma.getPhuongThucGuiTra());
+
+        // Kiểm tra render chi tiết RMA phía khách (kèm danhSachLichSu không rỗng -> không lỗi trắng màn hình)
+        mockMvc.perform(get("/khach-hang/doi-tra/" + rma.getMaYeuCauRma())
+                        .cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Khách hàng gửi yêu cầu Đổi/Trả")));
+
+        // 3. Khách hủy yêu cầu khi đang CHO_XU_LY -> chuyển DA_HUY và mở khóa đơn hàng về HOAN_THANH
+        mockMvc.perform(post("/khach-hang/doi-tra/" + rma.getMaYeuCauRma() + "/huy")
+                        .cookie(cookieKhachA)
+                        .param("lyDoHuy", "Mình giữ lại mặc không đổi nữa"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/khach-hang/doi-tra/" + rma.getMaYeuCauRma()))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        YeuCauDoiTra sauHuy = yeuCauDoiTraRepository.findById(rma.getId()).orElseThrow();
+        assertEquals("DA_HUY", sauHuy.getTrangThai());
+        DonHang dhSauHuy = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", dhSauHuy.getTrangThaiDonHang().getMaTrangThai());
+
+        List<LichSuDoiTra> lichSu = lichSuDoiTraRepositoryForRmaTest.findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rma.getId());
+        assertTrue(lichSu.size() >= 2, "Phải ghi đầy đủ timeline TAO_RMA và KHACH_HUY");
+
+        mockMvc.perform(get("/khach-hang/doi-tra/" + sauHuy.getMaYeuCauRma())
+                        .cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/chi-tiet"))
+                .andExpect(content().string(containsString("Khách hàng tự hủy yêu cầu")));
+
+        // 4. Khi phiếu đang DANG_XU_LY (kho đã nhận) -> chặn khách tự hủy
+        sauHuy.setTrangThai("DANG_XU_LY");
+        yeuCauDoiTraRepository.saveAndFlush(sauHuy);
+
+        mockMvc.perform(post("/khach-hang/doi-tra/" + sauHuy.getMaYeuCauRma() + "/huy")
+                        .cookie(cookieKhachA))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("thongBaoLoi", containsString("Chỉ có thể hủy yêu cầu")));
+    }
+
+    @Test
+    @DisplayName("TC18: Đơn hàng Combo 3 món - Đổi lẻ 1 món sang biến thể cùng sản phẩm cùng giá thành công")
+    void testDoiTra_Combo3Mon_DoiLe1Mon_ThanhCong() throws Exception {
+        long ts = System.currentTimeMillis();
+        String comboToken = "COMBO-3M-DOI-" + ts;
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(4L).orElseThrow());
+
+        DonHang dhCombo = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH-CB3-" + ts)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttHoanThanh)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("599000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("599000"))
+                .tenNguoiNhan("Nguyễn Văn Test RMA A")
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Phố Huế, Hà Nội")
+                .ngayTao(LocalDateTime.now().minusDays(1))
+                .build());
+
+        ChiTietDonHang mon1 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: 3 Món Tiết Kiệm] Áo Polo Món 1")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(new BigDecimal("599000"))
+                .soLuong(1)
+                .thanhTien(new BigDecimal("599000"))
+                .build());
+
+        chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(bienTheMoi1.getId())
+                .tenSanPham("[Gói Combo: 3 Món Tiết Kiệm] Áo Polo Món 2")
+                .maSku(bienTheMoi1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(BigDecimal.ZERO)
+                .soLuong(1)
+                .thanhTien(BigDecimal.ZERO)
+                .build());
+
+        chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: 3 Món Tiết Kiệm] Áo Polo Món 3")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(BigDecimal.ZERO)
+                .soLuong(1)
+                .thanhTien(BigDecimal.ZERO)
+                .build());
+
+        // Chỉ tick chọn món 1 để đổi size/màu lẻ sang bienTheMoi1 (cùng sản phẩm, cùng giá)
+        mockMvc.perform(post("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", dhCombo.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("lyDo", "Món 1 mặc hơi chật, cần đổi size lớn hơn")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
+                        .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(mon1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[0].tinhTrangSanPham", "Còn nguyên tem mác"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/khach-hang/doi-tra/RMA-*"))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
+
+        List<YeuCauDoiTra> rmas = yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(dhCombo.getId());
+        assertEquals(1, rmas.size());
+        assertEquals("DOI_HANG", rmas.get(0).getLoaiDoiTra());
+        List<ChiTietSanPhamDoiTra> details = chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(rmas.get(0).getId());
+        assertEquals(1, details.size());
+        assertEquals(mon1.getId(), details.get(0).getMaChiTietDonHangId());
+        assertEquals(bienTheMoi1.getId(), details.get(0).getMaBienTheMoiId());
+    }
+
+    @Test
+    @DisplayName("TC19: Đơn hàng Combo - Trộn Đổi hàng 1 món và Hoàn tiền 1 món trong cùng gói bị từ chối")
+    void testDoiTra_Combo_TronDoiVaHoanTrongCungGoi_BaoLoi() throws Exception {
+        long ts = System.currentTimeMillis();
+        String comboToken = "COMBO-MIX-" + ts;
+        TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(4L).orElseThrow());
+
+        DonHang dhCombo = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH-CBMIX-" + ts)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttHoanThanh)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("499000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("499000"))
+                .tenNguoiNhan("Nguyễn Văn Test RMA A")
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Phố Huế, Hà Nội")
+                .ngayTao(LocalDateTime.now().minusDays(1))
+                .build());
+
+        ChiTietDonHang mon1 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: Outfit] Áo Món 1")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(new BigDecimal("499000"))
+                .soLuong(1)
+                .thanhTien(new BigDecimal("499000"))
+                .build());
+
+        ChiTietDonHang mon2 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: Outfit] Áo Món 2")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(BigDecimal.ZERO)
+                .soLuong(1)
+                .thanhTien(BigDecimal.ZERO)
+                .build());
+
+        mockMvc.perform(post("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", dhCombo.getMaDonHang())
+                        .param("loaiDoiTra", "HON_HOP")
+                        .param("lyDo", "Đổi món 1 và hoàn tiền món 2")
+                        .param("tenNganHang", "Vietcombank (VCB)")
+                        .param("soTaiKhoan", "0123456789")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN A")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(mon1.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId()))
+                        .param("items[1].selected", "true")
+                        .param("items[1].chiTietDonHangId", String.valueOf(mon2.getId()))
+                        .param("items[1].soLuongTra", "1")
+                        .param("items[1].loaiYeuCauItem", "TRA_HANG_HOAN_TIEN"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attributeExists("loiNghiepVu"))
+                .andExpect(model().attribute("loiNghiepVu", containsString("không thể vừa đổi hàng món này vừa trả hàng hoàn tiền món khác")));
+    }
+
+    @Test
+    @DisplayName("TC20: Đơn hàng Combo đã từng đổi lẻ 1 món -> Khóa Hoàn tiền trọn gói, vẫn cho đổi lẻ món còn lại")
+    void testDoiTra_ComboDaDoiLe1Mon_KhoaHoanTienNhungChoDoiMonConLai() throws Exception {
+        long ts = System.currentTimeMillis();
+        String comboToken = "COMBO-LOCK-" + ts;
+        TrangThaiDonHang ttDaDoi = trangThaiDonHangRepository.findByMaTrangThai("DA_DOI_HANG")
+                .orElseGet(() -> trangThaiDonHangRepository.save(TrangThaiDonHang.builder()
+                        .maTrangThai("DA_DOI_HANG").tenTrangThai("Đã đổi hàng").maMauHex("#0EA5E9").build()));
+
+        DonHang dhCombo = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH-CBLCK-" + ts)
+                .khachHang(khachHangA)
+                .trangThaiDonHang(ttDaDoi)
+                .loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("499000"))
+                .phiVanChuyen(BigDecimal.ZERO)
+                .tongThanhToan(new BigDecimal("499000"))
+                .tenNguoiNhan("Nguyễn Văn Test RMA A")
+                .soDienThoaiNhan(khachHangA.getSoDienThoai())
+                .diaChiGiaoHang("123 Phố Huế, Hà Nội")
+                .ngayTao(LocalDateTime.now().minusDays(2))
+                .build());
+
+        ChiTietDonHang mon1 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: Bộ Đôi] Áo Món 1")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(new BigDecimal("499000"))
+                .soLuong(1)
+                .thanhTien(new BigDecimal("499000"))
+                .build());
+
+        ChiTietDonHang mon2 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(dhCombo.getId())
+                .maBienTheId(chiTiet1.getMaBienTheId())
+                .tenSanPham("[Gói Combo: Bộ Đôi] Áo Món 2")
+                .maSku(chiTiet1.getMaSku())
+                .nhomComboToken(comboToken)
+                .donGia(BigDecimal.ZERO)
+                .soLuong(1)
+                .thanhTien(BigDecimal.ZERO)
+                .build());
+
+        // Giả lập món 1 đã hoàn tất 1 phiếu RMA ĐỔI HÀNG trước đó
+        YeuCauDoiTra rmaTruoc = yeuCauDoiTraRepository.save(YeuCauDoiTra.builder()
+                .maYeuCauRma("RMA-OLD-" + ts)
+                .maDonHangId(dhCombo.getId())
+                .maKhachHangId(khachHangA.getId())
+                .loaiDoiTra("DOI_HANG")
+                .trangThai("HOAN_THANH")
+                .lyDo("Đổi size món 1")
+                .ngayTao(LocalDateTime.now().minusDays(1))
+                .build());
+        chiTietSanPhamDoiTraRepository.save(ChiTietSanPhamDoiTra.builder()
+                .maYeuCauDoiTraId(rmaTruoc.getId())
+                .maChiTietDonHangId(mon1.getId())
+                .maBienTheMoiId(bienTheMoi1.getId())
+                .soLuongTra(1)
+                .loaiYeuCauItem("DOI_HANG")
+                .tinhTrangSanPham("Đổi size")
+                .build());
+
+        // 1. Mở form GET: hiển thị bình thường, đánh dấu khóa hoàn tiền gói combo
+        mockMvc.perform(get("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(content().string(containsString("không áp dụng Trả hàng &amp; Hoàn tiền trọn gói")));
+
+        // 2. Gửi yêu cầu Trả hàng & Hoàn tiền cho món 2 -> Bị chặn vì gói Combo đã từng đổi lẻ món 1
+        mockMvc.perform(post("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", dhCombo.getMaDonHang())
+                        .param("loaiDoiTra", "TRA_HANG_HOAN_TIEN")
+                        .param("lyDo", "Muốn hoàn tiền món 2")
+                        .param("tenNganHang", "Vietcombank (VCB)")
+                        .param("soTaiKhoan", "0123456789")
+                        .param("tenChuTaiKhoan", "NGUYEN VAN A")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(mon2.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "TRA_HANG_HOAN_TIEN"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("khach-hang/doi-tra/tao-yeu-cau"))
+                .andExpect(model().attribute("loiNghiepVu", containsString("không còn đủ điều kiện Trả hàng & Hoàn tiền trọn gói")));
+
+        // 3. Gửi yêu cầu Đổi hàng lẻ cho món 2 -> Thành công
+        mockMvc.perform(post("/khach-hang/don-hang/" + dhCombo.getMaDonHang() + "/doi-tra")
+                        .cookie(cookieKhachA)
+                        .param("maDonHang", dhCombo.getMaDonHang())
+                        .param("loaiDoiTra", "DOI_HANG")
+                        .param("lyDo", "Đổi tiếp size món 2 trong gói")
+                        .param("tenNguoiNhan", "Nguyễn Văn Test RMA A")
+                        .param("soDienThoaiNhan", khachHangA.getSoDienThoai())
+                        .param("diaChiNhanHang", "123 Phố Huế, Hà Nội")
+                        .param("items[0].selected", "true")
+                        .param("items[0].chiTietDonHangId", String.valueOf(mon2.getId()))
+                        .param("items[0].soLuongTra", "1")
+                        .param("items[0].loaiYeuCauItem", "DOI_HANG")
+                        .param("items[0].maBienTheMoiId", String.valueOf(bienTheMoi1.getId())))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/khach-hang/doi-tra/RMA-*"))
+                .andExpect(flash().attributeExists("thongBaoThanhCong"));
     }
 }

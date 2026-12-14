@@ -71,7 +71,7 @@ public class DonHangKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             if (page < 0) page = 0;
             if (size <= 0) size = 10;
@@ -150,7 +150,7 @@ public class DonHangKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
 
             DonHangKhachHangDto dto = donHangService.layChiTietDonHangCuaKhachHang(
                     maDonHang,
@@ -204,7 +204,7 @@ public class DonHangKhachHangController {
 
         ThongTinKhachHangResponse thongTin;
         try {
-            thongTin = khachHangService.layThongTinTuToken(token);
+            thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("loiDangNhap", "Phiên đăng nhập đã hết hạn");
             return "redirect:/khach-hang/dang-nhap";
@@ -265,7 +265,7 @@ public class DonHangKhachHangController {
         }
 
         try {
-            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuToken(token);
+            ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
             DonHang donHang = donHangRepository.findByMaDonHang(maDonHang)
                     .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại!"));
 

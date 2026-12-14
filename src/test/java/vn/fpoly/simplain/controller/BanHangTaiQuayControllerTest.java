@@ -629,4 +629,24 @@ class BanHangTaiQuayControllerTest {
         }
         assertEquals(tonBanDau, tonKhoHienTai(), "Hủy hóa đơn chờ phải trả lại kho");
     }
+
+    @Test
+    @DisplayName("TC13: API tìm sản phẩm POS hỗ trợ lọc màu/size/tồn kho")
+    void testApiSanPhamPosLocMauSizeTonKho() throws Exception {
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/san-pham")
+                        .param("q", bienTheTest.getMaSku())
+                        .param("maMauSacId", String.valueOf(bienTheTest.getMaMauSacId()))
+                        .param("maKichThuocId", String.valueOf(bienTheTest.getMaKichThuocId()))
+                        .param("tonKho", "CON_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", hasItem(bienTheTest.getId().intValue())))
+                .andExpect(jsonPath("$[0].maSanPhamId", notNullValue()))
+                .andExpect(jsonPath("$[0].maMauSacId", notNullValue()));
+
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/san-pham")
+                        .param("q", bienTheTest.getMaSku())
+                        .param("tonKho", "HET_HANG"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].maBienTheId", not(hasItem(bienTheTest.getId().intValue()))));
+    }
 }

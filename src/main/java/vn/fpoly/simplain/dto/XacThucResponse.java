@@ -43,4 +43,8 @@ public class XacThucResponse {
 
     @Schema(description = "Thông báo kết quả", example = "Đăng nhập thành công!")
     private String thongBao;
+
+    @Schema(description = "Tài khoản đang bị tạm khóa nhưng được mở chế độ Hạn chế hậu mãi", example = "false")
+    @Builder.Default
+    private Boolean biKhoaHanChe = false;
 }

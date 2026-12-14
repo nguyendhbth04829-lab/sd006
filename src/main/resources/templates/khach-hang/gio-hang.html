@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Giỏ hàng của bạn | Simplain</title>
     <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261202i">
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261212b">
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css"/>
     <!-- Google Fonts Plus Jakarta Sans -->
@@ -542,8 +542,9 @@
     <!-- ========================================================================= -->
     <!-- MODAL CHỌN MÓN CHO GÓI COMBO TRỰC TIẾP TẠI GIỎ HÀNG (US28 / US17) -->
     <!-- ========================================================================= -->
-    <div id="modalChonComboGioHang" class="fixed inset-0 z-50 hidden bg-neutral-900/60 flex items-center justify-center p-4">
-        <div class="bg-white max-w-2xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+    <div id="modalChonComboGioHang" onclick="if (event.target === this) dongModalChonCombo()"
+         class="fixed inset-0 z-50 hidden bg-neutral-900/60 flex items-center justify-center p-3 sm:p-4">
+        <div class="bg-white max-w-4xl w-full h-[86vh] max-h-[760px] border border-neutral-200 overflow-hidden flex flex-col">
             <!-- Header Modal -->
                 <div class="p-5 border-b border-neutral-200 flex items-center justify-between bg-white">
                 <div class="flex items-center gap-2.5">
@@ -558,7 +559,7 @@
             </div>
 
             <!-- Thanh Tiến Trình Lựa Chọn Món -->
-            <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between text-xs">
+            <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 flex items-center justify-between text-xs shrink-0">
                 <div class="font-medium text-neutral-900">
                     Đã chọn: <span id="soMonDaChonText" class="text-neutral-900 font-semibold text-sm">0</span> / <span id="soMonCanChonText" class="font-semibold text-sm">3</span> món
                 </div>
@@ -567,8 +568,8 @@
                 </div>
             </div>
 
-            <!-- Danh Sách Biến Thể Khả Dụng Để Chọn -->
-            <div id="danhSachMonComboContainer" class="flex-1 overflow-y-auto p-5 space-y-4">
+            <!-- Danh Sách Sản Phẩm / Màu / Size Theo 3 Bước Gọn Gàng -->
+            <div id="danhSachMonComboContainer" class="flex-1 min-h-0 flex flex-col overflow-hidden bg-white">
                 <!-- Sẽ được nạp động qua JavaScript -->
                 <div class="text-center py-8 text-neutral-400 text-xs">
                     <i class="fa-solid fa-spinner fa-spin text-2xl text-blue-600 mb-2"></i>
@@ -577,7 +578,7 @@
             </div>
 
             <!-- Footer Modal -->
-            <div class="p-4 border-t border-neutral-200 bg-white flex items-center justify-between gap-3">
+            <div class="p-4 border-t border-neutral-200 bg-white flex items-center justify-between gap-3 shrink-0">
                 <div class="text-sm font-medium text-neutral-700">
                     Giá trọn gói: <span id="modalComboGiaText" class="text-neutral-900 font-semibold text-sm">0 đ</span>
                 </div>
@@ -606,6 +607,7 @@
     </form>
 
     <!-- JavaScript Xử lý Giỏ hàng -->
+    <script src="/js/combo-picker-khach.js?v=20261213b"></script>
     <script>
         // Cập nhật số lượng của mục lẻ bằng data-id (US17 - Tiêu chí 1)
         // Ô số lượng đang sửa: nếu người dùng hủy hoặc máy chủ báo lỗi thì trả về giá trị cũ
@@ -733,280 +735,35 @@
         }
 
         // =========================================================================
-        // LOGIC CHỌN MÓN & THÊM GÓI COMBO VÀO GIỎ HÀNG (US28 & US17)
+        // LOGIC CHỌN MÓN & THÊM GÓI COMBO VÀO GIỎ HÀNG (3 BƯỚC: SP -> MÀU -> SIZE)
         // =========================================================================
-        let currentComboData = null;
-        let selectedSkuMap = {}; // skuId -> count
+        const cartComboPicker = window.SimplainComboPicker.create({
+            modalId: 'modalChonComboGioHang',
+            tenId: 'modalComboTenText',
+            quyDinhId: 'modalComboQuyDinhText',
+            daChonId: 'soMonDaChonText',
+            canChonId: 'soMonCanChonText',
+            tienDoId: 'tienDoChonText',
+            giaId: 'modalComboGiaText',
+            containerId: 'danhSachMonComboContainer',
+            submitBtnId: 'btnXacNhanThemCombo',
+            onSuccess(data) {
+                if (data.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', data.tongSoLuong);
+                thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
+                setTimeout(() => window.location.reload(), 900);
+            }
+        });
 
         function moModalChonCombo(comboId) {
-            selectedSkuMap = {};
-            currentComboData = null;
-            document.getElementById('modalChonComboGioHang').classList.remove('hidden');
-
-            const container = document.getElementById('danhSachMonComboContainer');
-            container.innerHTML = `
-                <div class="text-center py-8 text-slate-400 text-xs">
-                    <i class="fa-solid fa-spinner fa-spin text-2xl text-indigo-600 mb-2"></i>
-                    <p>Đang tải thông tin gói combo...</p>
-                </div>
-            `;
-
-            fetch(`/gio-hang/api/combo/${comboId}`)
-                .then(res => res.json())
-                .then(combo => {
-                    currentComboData = combo;
-                    hienThiThongTinComboModal(combo);
-                })
-                .catch(err => {
-                    container.innerHTML = `<div class="text-rose-500 font-bold text-xs text-center py-4">Lỗi: ${err.message || 'Không thể tải gói combo!'}</div>`;
-                });
+            cartComboPicker.open(comboId);
         }
 
         function dongModalChonCombo() {
-            document.getElementById('modalChonComboGioHang').classList.add('hidden');
-            selectedSkuMap = {};
-            currentComboData = null;
-        }
-
-        function layTongSoMonDaChonGioHang() {
-            return Object.values(selectedSkuMap).reduce((sum, c) => sum + (c || 0), 0);
-        }
-
-        function layDanhSachFlatSkuIdsGioHang() {
-            const list = [];
-            for (const [skuId, count] of Object.entries(selectedSkuMap)) {
-                for (let i = 0; i < count; i++) {
-                    list.push(Number(skuId));
-                }
-            }
-            return list;
-        }
-
-        function hienThiThongTinComboModal(combo) {
-            document.getElementById('modalComboTenText').innerText = combo.tenCombo || 'Gói Combo Tiết Kiệm';
-            document.getElementById('modalComboQuyDinhText').innerText = `Tự chọn ${combo.soMonQuyDinh} món bất kỳ trong danh sách bên dưới`;
-            document.getElementById('soMonCanChonText').innerText = combo.soMonQuyDinh;
-            document.getElementById('soMonDaChonText').innerText = '0';
-            document.getElementById('modalComboGiaText').innerText = new Intl.NumberFormat('vi-VN').format(combo.giaCombo) + ' đ';
-
-            capNhatTrangThaiNutXacNhanCombo();
-
-            const container = document.getElementById('danhSachMonComboContainer');
-            if (!combo.danhSachSanPham || combo.danhSachSanPham.length === 0) {
-                container.innerHTML = `<p class="text-slate-400 text-xs text-center py-4">Chưa có sản phẩm nào được áp dụng cho gói combo này.</p>`;
-                return;
-            }
-
-            let html = '';
-            combo.danhSachSanPham.forEach(sp => {
-                const giaHienThi = sp.giaThapNhat || sp.giaBanThapNhat || sp.giaCoBan || 0;
-                const dsBienThe = (sp.danhSachBienThe && sp.danhSachBienThe.length > 0) ? sp.danhSachBienThe : (sp.bienTheSanPhams || []);
-
-                html += `
-                    <div class="border border-slate-200 rounded-2xl p-3.5 bg-slate-50/50 space-y-3">
-                        <div class="flex items-center gap-3">
-                            <img loading="lazy" decoding="async" src="${sp.anhDaiDienUrl || '/images/tam/san-pham.jpg'}"
-                                 class="w-12 h-14 object-cover rounded-xl border border-slate-200 bg-white flex-shrink-0"
-                                 onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'">
-                            <div class="flex-1 min-w-0">
-                                <h4 class="font-bold text-xs text-slate-900 truncate">${sp.tenSanPham}</h4>
-                                <div class="text-[11px] text-slate-500 font-mono">${new Intl.NumberFormat('vi-VN').format(giaHienThi)} đ</div>
-                            </div>
-                        </div>
-
-                        <!-- Danh sách biến thể SKU của sản phẩm -->
-                        <div class="pt-2 border-t border-slate-200/60">
-                            <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Chọn phân loại (Màu / Size):</div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                `;
-
-                if (dsBienThe && dsBienThe.length > 0) {
-                    dsBienThe.forEach(bt => {
-                        const hetHang = (bt.soLuong == null || bt.soLuong <= 0);
-                        html += `
-                            <div class="sku-combo-item p-2.5 rounded-xl border border-slate-200 bg-white flex items-center justify-between text-xs cursor-pointer select-none transition-all ${hetHang ? 'opacity-40 cursor-not-allowed bg-slate-100' : 'hover:border-indigo-400'}"
-                                 id="sku-card-${bt.id}"
-                                 data-sku-id="${bt.id}"
-                                 data-tonkho="${bt.soLuong || 0}"
-                                 data-hethang="${hetHang}"
-                                 onclick="toggleChonSkuTrongCombo(${bt.id})">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="w-3.5 h-3.5 rounded-full border border-slate-300 flex-shrink-0 shadow-sm" style="background-color: ${bt.maMauHex || '#333'}"></span>
-                                    <div class="min-w-0">
-                                        <div class="flex items-center gap-1.5 flex-wrap">
-                                            <span class="font-bold text-slate-800 text-[11px] truncate">${bt.tenMauSac || 'Màu'}</span>
-                                            <span class="px-1.5 py-0.2 rounded bg-slate-100 text-slate-700 text-[10px] font-bold border border-slate-200">${bt.tenKichThuoc || 'Size'}</span>
-                                        </div>
-                                        <span class="text-[10px] text-slate-400 font-mono block">${bt.maSku || ''}</span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1.5 flex-shrink-0">
-                                    <span class="text-[10px] font-bold ${hetHang ? 'text-rose-500' : 'text-emerald-600'}">
-                                        ${hetHang ? 'Hết hàng' : 'Còn ' + bt.soLuong}
-                                    </span>
-                                    <!-- Nút tăng giảm số lượng SKU đã chọn -->
-                                    <div id="sku-counter-${bt.id}" class="hidden items-center bg-indigo-50 border border-indigo-200 rounded-lg p-0.5 ml-1">
-                                        <button type="button" class="w-5 h-5 flex items-center justify-center rounded bg-white text-indigo-700 hover:bg-indigo-100 font-bold text-xs shadow-sm"
-                                                onclick="thayDoiSoLuongSkuGioHang(${bt.id}, -1, event)">-</button>
-                                        <span id="sku-count-${bt.id}" class="w-5 text-center font-bold text-indigo-700 text-xs">1</span>
-                                        <button type="button" class="w-5 h-5 flex items-center justify-center rounded bg-white text-indigo-700 hover:bg-indigo-100 font-bold text-xs shadow-sm"
-                                                onclick="thayDoiSoLuongSkuGioHang(${bt.id}, 1, event)">+</button>
-                                    </div>
-                                </div>
-                            </div>
-                        `;
-                    });
-                } else {
-                    html += `<div class="text-[11px] text-slate-400 col-span-2">Không có biến thể khả dụng</div>`;
-                }
-
-                html += `
-                            </div>
-                        </div>
-                    </div>
-                `;
-            });
-
-            container.innerHTML = html;
-        }
-
-        function toggleChonSkuTrongCombo(skuId) {
-            const card = document.getElementById('sku-card-' + skuId);
-            if (!card || card.getAttribute('data-hethang') === 'true') return;
-
-            const quyDinh = currentComboData ? currentComboData.soMonQuyDinh : 3;
-            const currentCount = selectedSkuMap[skuId] || 0;
-
-            if (currentCount > 0) {
-                // Đã chọn -> bỏ chọn
-                thietLapSoLuongSkuGioHang(skuId, 0);
-            } else {
-                // Chưa chọn -> thêm chọn nếu chưa vượt quá số món quy định
-                const tongDaChon = layTongSoMonDaChonGioHang();
-                if (tongDaChon >= quyDinh) {
-                    showToast(`Gói combo này chỉ cho phép chọn chính xác ${quyDinh} món. Vui lòng bỏ chọn bớt món khác trước!`, 'warning');
-                    return;
-                }
-                thietLapSoLuongSkuGioHang(skuId, 1);
-            }
-        }
-
-        function thayDoiSoLuongSkuGioHang(skuId, delta, event) {
-            if (event) event.stopPropagation();
-            const card = document.getElementById('sku-card-' + skuId);
-            if (!card || card.getAttribute('data-hethang') === 'true') return;
-
-            const quyDinh = currentComboData ? currentComboData.soMonQuyDinh : 3;
-            const currentCount = selectedSkuMap[skuId] || 0;
-            const newCount = currentCount + delta;
-
-            if (delta > 0) {
-                const tongDaChon = layTongSoMonDaChonGioHang();
-                if (tongDaChon >= quyDinh) {
-                    showToast(`Gói combo này chỉ cho phép chọn chính xác ${quyDinh} món. Đã chọn đủ số lượng!`, 'warning');
-                    return;
-                }
-                const tonKho = parseInt(card.getAttribute('data-tonkho') || '0', 10);
-                if (newCount > tonKho) {
-                    showToast(`Biến thể này chỉ còn ${tonKho} chiếc trong kho!`, 'error');
-                    return;
-                }
-            }
-
-            thietLapSoLuongSkuGioHang(skuId, Math.max(0, newCount));
-        }
-
-        function thietLapSoLuongSkuGioHang(skuId, soLuong) {
-            const card = document.getElementById('sku-card-' + skuId);
-            const counter = document.getElementById('sku-counter-' + skuId);
-            const countText = document.getElementById('sku-count-' + skuId);
-
-            if (soLuong <= 0) {
-                delete selectedSkuMap[skuId];
-                if (card) {
-                    card.classList.remove('border-indigo-600', 'bg-indigo-50/70', 'ring-2', 'ring-indigo-600/20');
-                    card.classList.add('border-slate-200', 'bg-white');
-                }
-                if (counter) {
-                    counter.classList.add('hidden');
-                    counter.classList.remove('flex');
-                }
-            } else {
-                selectedSkuMap[skuId] = soLuong;
-                if (card) {
-                    card.classList.remove('border-slate-200', 'bg-white');
-                    card.classList.add('border-indigo-600', 'bg-indigo-50/70', 'ring-2', 'ring-indigo-600/20');
-                }
-                if (counter) {
-                    counter.classList.remove('hidden');
-                    counter.classList.add('flex');
-                }
-                if (countText) countText.innerText = soLuong;
-            }
-
-            const tongDaChon = layTongSoMonDaChonGioHang();
-            document.getElementById('soMonDaChonText').innerText = tongDaChon;
-            capNhatTrangThaiNutXacNhanCombo();
-        }
-
-        function capNhatTrangThaiNutXacNhanCombo() {
-            const quyDinh = currentComboData ? currentComboData.soMonQuyDinh : 3;
-            const btn = document.getElementById('btnXacNhanThemCombo');
-            const tienDoText = document.getElementById('tienDoChonText');
-            const tongDaChon = layTongSoMonDaChonGioHang();
-
-            if (tongDaChon === quyDinh) {
-                btn.disabled = false;
-                btn.classList.remove('opacity-50', 'cursor-not-allowed');
-                tienDoText.innerHTML = `<span class="text-emerald-600 font-bold"><i class="fa-solid fa-circle-check"></i> Đã chọn đủ ${quyDinh} món! Bạn có thể thêm vào giỏ.</span>`;
-            } else {
-                btn.disabled = true;
-                btn.classList.add('opacity-50', 'cursor-not-allowed');
-                tienDoText.innerText = `Còn thiếu ${quyDinh - tongDaChon} món nữa`;
-            }
+            cartComboPicker.close();
         }
 
         function xacNhanThemComboVaoGio() {
-            const quyDinh = currentComboData ? currentComboData.soMonQuyDinh : 3;
-            const flatSkuIds = layDanhSachFlatSkuIdsGioHang();
-            if (!currentComboData || flatSkuIds.length !== quyDinh) {
-                showToast(`Vui lòng chọn đủ ${quyDinh} món!`, 'warning');
-                return;
-            }
-
-            const btn = document.getElementById('btnXacNhanThemCombo');
-            btn.disabled = true;
-            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang thêm vào giỏ...`;
-
-            fetch('/gio-hang/them-combo', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json'
-                },
-                body: JSON.stringify({
-                    maComboId: currentComboData.id,
-                    danhSachBienTheIds: flatSkuIds,
-                    soLuongCombo: 1
-                })
-            })
-            .then(res => res.json())
-            .then(data => {
-                if (data.success) {
-                    if (data.tongSoLuong !== undefined) datBadgeHeader('badgeGioHangHeader', data.tongSoLuong);
-                    thongBaoGiuaManHinh('Đã thêm vào giỏ hàng');
-                    setTimeout(() => window.location.reload(), 900);
-                } else {
-                    showToast('Lỗi: ' + data.message, 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = `<i class="fa-solid fa-cart-plus"></i> Thêm Bó Combo Vào Giỏ`;
-                }
-            })
-            .catch(err => {
-                showToast('Không thể kết nối đến máy chủ: ' + err, 'error');
-                btn.disabled = false;
-                btn.innerHTML = `<i class="fa-solid fa-cart-plus"></i> Thêm Bó Combo Vào Giỏ`;
-            });
+            cartComboPicker.submit();
         }
 
         // Thêm nhanh gói Combo tự động lấy các biến thể còn hàng
@@ -1021,9 +778,9 @@
                         for (const sp of combo.danhSachSanPham) {
                             const dsBienThe = (sp.danhSachBienThe && sp.danhSachBienThe.length > 0) ? sp.danhSachBienThe : (sp.bienTheSanPhams || []);
                             for (const bt of dsBienThe) {
-                                if (bt.soLuong && bt.soLuong > 0 && !dsSkuConHang.includes(bt.id)) {
+                                if (bt.kichHoat !== false && bt.soLuong && bt.soLuong > 0 && !dsSkuConHang.includes(bt.id)) {
                                     dsSkuConHang.push(bt.id);
-                                    if (dsSkuConHang.length >= quyDinh) break;
+                                    break; // Mỗi sản phẩm chỉ lấy tối đa 1 biến thể
                                 }
                             }
                             if (dsSkuConHang.length >= quyDinh) break;

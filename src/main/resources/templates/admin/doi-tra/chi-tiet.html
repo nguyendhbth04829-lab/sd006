@@ -20,8 +20,8 @@
        th:with="rma=${rmaDetail.yeuCauDoiTra},
                 tt=${rmaDetail.yeuCauDoiTra.trangThai},
                 loai=${rmaDetail.yeuCauDoiTra.loaiDoiTra},
-                ketThuc=${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' or rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI'},
-                toneTT=${ {'CHO_XU_LY': 'cho', 'DA_TIEP_NHAN': 'dang', 'DANG_XU_LY': 'dang', 'HOAN_THANH': 'tot', 'TU_CHOI': 'loi'}.get(rmaDetail.yeuCauDoiTra.trangThai) ?: '' }">
+                ketThuc=${rmaDetail.yeuCauDoiTra.trangThai == 'HOAN_THANH' or rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' or rmaDetail.yeuCauDoiTra.trangThai == 'DA_HUY'},
+                toneTT=${ {'CHO_XU_LY': 'cho', 'DA_TIEP_NHAN': 'dang', 'DANG_XU_LY': 'dang', 'HOAN_THANH': 'tot', 'TU_CHOI': 'loi', 'DA_HUY': 'loi'}.get(rmaDetail.yeuCauDoiTra.trangThai) ?: '' }">
 
     <div th:if="${thongBaoLoi}" th:data-thong-bao-giua="${thongBaoLoi}" data-loai-thong-bao="error"
          class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center justify-between text-sm">
@@ -70,17 +70,17 @@
 
         <!-- Các bước xử lý -->
         <div class="dh-buoc pt-3 border-t border-neutral-200"
-             th:with="b1=${tt == 'CHO_XU_LY' ? 'hien' : (tt != 'TU_CHOI' ? 'xong' : '')},
+             th:with="b1=${tt == 'CHO_XU_LY' ? 'hien' : (tt != 'TU_CHOI' and tt != 'DA_HUY' ? 'xong' : '')},
                       b2=${tt == 'DA_TIEP_NHAN' ? 'hien' : (tt == 'DANG_XU_LY' or tt == 'HOAN_THANH' ? 'xong' : (tt == 'CHO_XU_LY' ? 'ke' : ''))},
                       b3=${tt == 'DANG_XU_LY' ? 'hien' : (tt == 'HOAN_THANH' ? 'xong' : (tt == 'DA_TIEP_NHAN' ? 'ke' : ''))},
-                      b4=${tt == 'HOAN_THANH' ? 'hien' : (tt == 'TU_CHOI' ? 'loi' : (tt == 'DANG_XU_LY' ? 'ke' : ''))}">
+                      b4=${tt == 'HOAN_THANH' ? 'hien' : (tt == 'TU_CHOI' or tt == 'DA_HUY' ? 'loi' : (tt == 'DANG_XU_LY' ? 'ke' : ''))}">
             <span th:class="${b1}"><i th:if="${b1 == 'xong'}" class="fa-solid fa-check mr-1 text-[10px]"></i>Tiếp nhận</span>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             <span th:class="${b2}"><i th:if="${b2 == 'xong'}" class="fa-solid fa-check mr-1 text-[10px]"></i>Chờ gửi hàng</span>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
             <span th:class="${b3}"><i th:if="${b3 == 'xong'}" class="fa-solid fa-check mr-1 text-[10px]"></i>Kiểm định kho</span>
             <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
-            <span th:class="${b4}" th:text="${tt == 'TU_CHOI' ? 'Đã từ chối' : 'Hoàn tất'}">Hoàn tất</span>
+            <span th:class="${b4}" th:text="${tt == 'TU_CHOI' ? 'Đã từ chối' : (tt == 'DA_HUY' ? 'Khách đã hủy' : 'Hoàn tất')}">Hoàn tất</span>
         </div>
     </section>
 
@@ -92,7 +92,8 @@
             <section th:if="${(loai == 'TRA_HANG_HOAN_TIEN' or loai == 'HON_HOP') and rma.thongTinNganHang != null}"
                      class="bg-white border border-neutral-200 rounded-lg p-4">
                 <h2 class="text-sm font-semibold text-neutral-900 mb-2">Tài khoản nhận tiền hoàn</h2>
-                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm">
+                <div class="flex flex-col sm:flex-row gap-4">
+                <dl class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-sm content-start">
                     <div>
                         <dt class="text-xs text-neutral-500">Tài khoản thụ hưởng</dt>
                         <dd class="sp-mono font-semibold text-[13px] text-neutral-900" th:text="${rma.thongTinNganHang}">VCB - 123456 - NGUYEN VAN A</dd>
@@ -102,7 +103,21 @@
                         <dd class="font-semibold text-neutral-900 tabular-nums"
                             th:text="${#numbers.formatDecimal(rma.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">500.000 đ</dd>
                     </div>
+                    <div th:if="${rmaDetail.soTaiKhoan != null && !rmaDetail.soTaiKhoan.isBlank()}">
+                        <dt class="text-xs text-neutral-500">Số tài khoản</dt>
+                        <dd class="sp-mono font-semibold text-[13px] text-neutral-900" th:text="${rmaDetail.soTaiKhoan}">123456</dd>
+                    </div>
+                    <div th:if="${rmaDetail.noiDungChuyenKhoanHoan != null}">
+                        <dt class="text-xs text-neutral-500">Nội dung chuyển khoản</dt>
+                        <dd class="sp-mono text-[13px] text-neutral-900" th:text="${rmaDetail.noiDungChuyenKhoanHoan}">HOAN TIEN RMA</dd>
+                    </div>
                 </dl>
+                <div th:if="${rmaDetail.vietQrHoanTienUrl != null and !ketThuc}" class="shrink-0 text-center">
+                    <img th:src="${rmaDetail.vietQrHoanTienUrl}" alt="Mã VietQR hoàn tiền cho khách" loading="lazy"
+                         class="w-36 h-36 object-contain border border-neutral-200 rounded bg-white">
+                    <span class="block text-xs text-neutral-500 mt-1">Quét để chuyển hoàn</span>
+                </div>
+                </div>
             </section>
 
             <section class="bg-white border border-neutral-200 rounded-lg">
@@ -129,6 +144,9 @@
                             </div>
                             <div th:if="${item.tinhTrangLoi != null && !item.tinhTrangLoi.isBlank()}" class="text-[13px] text-red-700">
                                 Lỗi khách báo: <span th:text="${item.tinhTrangLoi}">Rách chỉ</span>
+                            </div>
+                            <div th:if="${item.ghiChuKiemDinh != null && !item.ghiChuKiemDinh.isBlank()}" class="text-[13px] text-neutral-600">
+                                Ghi chú kiểm định: <span th:text="${item.ghiChuKiemDinh}">Nguyên tem</span>
                             </div>
                             <div th:if="${item.maBienTheMoiId != null}" class="text-[13px] text-neutral-700">
                                 <i class="fa-solid fa-arrow-right-long text-neutral-400 mr-1"></i>Đổi sang
@@ -164,8 +182,17 @@
 
                 <div class="pt-4 border-t border-neutral-200 space-y-3">
                     <div>
-                        <h2 class="text-sm font-semibold text-neutral-900 mb-1">Lý do của khách</h2>
+                        <div class="flex items-center gap-2 flex-wrap mb-1">
+                            <h2 class="text-sm font-semibold text-neutral-900">Lý do của khách</h2>
+                            <span th:if="${rma.nhomLyDo != null}" class="dh-nhan" th:classappend="${rma.nhomLyDo == 'LOI_SAN_PHAM'} ? 'loi' : ''"
+                                  th:text="${rma.nhomLyDo == 'NHU_CAU_CA_NHAN' ? 'Nhu cầu cá nhân' : 'Lỗi sản phẩm, giao sai'}">Lỗi sản phẩm</span>
+                        </div>
                         <p class="text-sm text-neutral-800" th:text="${rma.lyDo}">Lý do...</p>
+                        <p th:if="${rma.hanGuiHang != null and tt == 'DA_TIEP_NHAN'}" class="text-[13px] mt-1.5"
+                           th:classappend="${rmaDetail.quaHanGuiHang} ? 'text-red-700 font-medium' : 'text-neutral-600'">
+                            Hạn khách gửi hàng: <span class="tabular-nums" th:text="${#temporals.format(rma.hanGuiHang, 'dd/MM/yyyy HH:mm')}">30/10/2026</span>
+                            <span th:if="${rmaDetail.quaHanGuiHang}">(đã quá hạn)</span>
+                        </p>
                     </div>
 
                     <div th:if="${!#lists.isEmpty(rmaDetail.danhSachHinhAnh)}">
@@ -201,6 +228,23 @@
                     </div>
                 </div>
             </section>
+
+            <section th:if="${rmaDetail.danhSachLichSu != null && !#lists.isEmpty(rmaDetail.danhSachLichSu)}"
+                     class="bg-white border border-neutral-200 rounded-lg p-4">
+                <h2 class="text-sm font-semibold text-neutral-900 mb-3">Lịch sử xử lý</h2>
+                <ol class="space-y-3 border-l border-neutral-200 pl-4 ml-1">
+                    <li th:each="ls : ${rmaDetail.danhSachLichSu}" class="relative text-sm">
+                        <span class="absolute -left-[21px] top-1.5 w-2 h-2 rounded-full bg-neutral-400" aria-hidden="true"></span>
+                        <div class="flex items-baseline justify-between gap-3 flex-wrap">
+                            <span class="font-medium text-neutral-900" th:text="${ls.hanhDong}">Tiếp nhận</span>
+                            <span class="text-xs text-neutral-500 tabular-nums" th:text="${#temporals.format(ls.thoiGian, 'dd/MM/yyyy HH:mm')}">27/10/2026 14:00</span>
+                        </div>
+                        <div class="text-[13px] text-neutral-600">
+                            <span th:text="${ls.nguoiThucHien}">Admin</span><span th:if="${ls.ghiChu != null && !ls.ghiChu.isBlank()}" th:text="${': ' + ls.ghiChu}"></span>
+                        </div>
+                    </li>
+                </ol>
+            </section>
         </div>
 
         <!-- Cột phải: xử lý yêu cầu -->
@@ -211,6 +255,9 @@
                 <div th:if="${tt == 'HOAN_THANH'}" class="bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2 text-[13px] text-neutral-700">
                     Yêu cầu đã hoàn tất. Trạng thái, tồn kho và hạch toán được khóa, không thể chỉnh sửa.
                 </div>
+                <div th:if="${tt == 'DA_HUY'}" class="bg-neutral-50 border border-neutral-200 rounded-lg px-3 py-2 text-[13px] text-neutral-700">
+                    Khách hàng đã tự hủy yêu cầu này. Phiếu đã đóng, không cần xử lý thêm.
+                </div>
                 <div th:if="${tt == 'TU_CHOI'}" class="bg-red-50 border border-red-200 rounded-lg px-3 py-2 text-[13px] text-red-700">
                     Yêu cầu đã bị từ chối và đóng lại. Đơn hàng gốc đã được khôi phục về trạng thái Hoàn thành.
                 </div>
@@ -218,7 +265,7 @@
                 <form th:unless="${ketThuc}"
                       th:action="@{'/admin/doi-tra/xet-duyet/' + ${rma.id}}"
                       th:object="${xetDuyetRequest}" method="post" enctype="multipart/form-data"
-                      th:data-loai="${loai}" class="space-y-4" id="formXetDuyetRma">
+                      th:data-loai="${loai}" th:data-co-bill="${rma.hinhAnhBill != null && !rma.hinhAnhBill.isBlank()}" class="space-y-4" id="formXetDuyetRma">
 
                     <label class="block">
                         <span class="block text-xs font-medium text-neutral-600 mb-1">Trạng thái mới <span class="text-red-600">*</span></span>
@@ -296,6 +343,10 @@
                                         </span>
                                     </label>
                                 </div>
+                                <input type="text" maxlength="255" class="sp-o w-full !h-8 text-xs"
+                                       th:name="${'ghiChuKiemDinhTheoMon[' + item.id + ']'}"
+                                       th:value="${xetDuyetRequest.ghiChuKiemDinhTheoMon != null ? xetDuyetRequest.ghiChuKiemDinhTheoMon.get(item.id) : ''}"
+                                       placeholder="Ghi chú riêng món này (không bắt buộc)">
                             </div>
                         </div>
 
@@ -318,7 +369,7 @@
                         <!-- Gửi ảnh biên lai cho khách -->
                         <div class="pt-3 border-t border-neutral-200 space-y-2" id="boxGuiAnhBill">
                             <div class="flex items-center justify-between gap-2">
-                                <span class="text-xs font-medium text-neutral-600">Ảnh biên lai gửi khách</span>
+                                <span class="text-xs font-medium text-neutral-600">Ảnh biên lai gửi khách <span th:if="${loai == 'TRA_HANG_HOAN_TIEN' or loai == 'HON_HOP'}" class="text-red-600">*</span></span>
                                 <div class="inline-flex p-0.5 bg-neutral-100 rounded-md text-xs font-medium" role="tablist">
                                     <button type="button" id="btnTabBillFile" data-tab-bill="file" role="tab" class="px-2.5 py-1 rounded bg-white text-neutral-900 shadow-sm">Từ máy</button>
                                     <button type="button" id="btnTabBillUrl" data-tab-bill="url" role="tab" class="px-2.5 py-1 rounded text-neutral-500 hover:text-neutral-900">Dán link</button>
@@ -527,6 +578,17 @@
         if (chuaChon.length) {
             ev.preventDefault();
             alert('Vui lòng chọn kết quả kiểm định cho từng sản phẩm trước khi hoàn tất:\n- ' + chuaChon.join('\n- '));
+            return;
+        }
+        // Hoàn tiền: bắt buộc có ảnh biên lai chuyển tiền (máy chủ cũng kiểm tra)
+        const loaiPhieu = form.dataset.loai;
+        if ((loaiPhieu === 'TRA_HANG_HOAN_TIEN' || loaiPhieu === 'HON_HOP') && form.dataset.coBill !== 'true') {
+            const coFile = $('inputBillFile').files.length > 0;
+            const coLink = $('txtHinhAnhBill').value.trim() !== '';
+            if (!coFile && !coLink) {
+                ev.preventDefault();
+                alert('Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách trước khi hoàn tất.');
+            }
         }
     });
 })();

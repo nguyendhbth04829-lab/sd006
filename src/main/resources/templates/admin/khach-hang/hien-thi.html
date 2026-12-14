@@ -90,7 +90,10 @@
                     </tr>
                     </thead>
                     <tbody>
-                    <tr th:each="kh : ${danhSachKhachHang}" class="sp-dong" th:classappend="${kh.trangThai == null or kh.trangThai != 1} ? 'ngung'"
+                    <tr th:each="kh : ${danhSachKhachHang}" class="sp-dong"
+                        th:with="hauMai=${mapHauMaiKhachHang != null ? mapHauMaiKhachHang[kh.id] : null}"
+                        th:data-hau-mai="${hauMai != null and hauMai.coQuyenHauMai() ? hauMai.moTaNgan() : ''}"
+                        th:data-ten="${kh.hoTen}" th:classappend="${kh.trangThai == null or kh.trangThai != 1} ? 'ngung'"
                         th:data-id="${kh.id}">
                         <td class="min-w-[200px]">
                             <div class="flex items-center gap-3">
@@ -114,6 +117,8 @@
                             <button type="button" role="switch" class="sp-switch nut-hoat-dong align-middle"
                                     th:attr="aria-checked=${kh.trangThai != null and kh.trangThai == 1}"
                                     th:aria-label="'Hoạt động ' + ${kh.hoTen}"></button>
+                            <div th:if="${(kh.trangThai == null or kh.trangThai != 1) and hauMai != null and hauMai.coQuyenHauMai()}"
+                                 class="text-[11px] text-amber-700 mt-1" th:title="'Khách bị chặn mua mới nhưng vẫn theo dõi được ' + ${hauMai.moTaNgan()}">Còn hậu mãi</div>
                         </td>
                         <td class="whitespace-nowrap text-right">
                             <button type="button" class="sp-nut-icon nut-ho-so" title="Xem hồ sơ và đơn hàng" th:aria-label="'Xem hồ sơ ' + ${kh.hoTen}">
@@ -312,7 +317,18 @@
 
     document.addEventListener('click', e => {
         const nutBat = e.target.closest('.nut-hoat-dong');
-        if (nutBat) { const dong = nutBat.closest('tr.sp-dong'); if (dong) doiTrangThai(nutBat, dong.dataset.id, dong); return; }
+        if (nutBat) {
+            const dong = nutBat.closest('tr.sp-dong');
+            if (!dong) return;
+            // Khóa khách còn đơn đang xử lý / phiếu đổi trả: báo trước chế độ hạn chế hậu mãi
+            if (nutBat.getAttribute('aria-checked') === 'true' && dong.dataset.hauMai) {
+                const ok = confirm('Khách ' + (dong.dataset.ten || '') + ' còn ' + dong.dataset.hauMai + '.\n\n'
+                    + 'Sau khi khóa, khách không mua được đơn mới nhưng vẫn đăng nhập để theo dõi đơn và đổi/trả tới khi xong. Tiếp tục khóa?');
+                if (!ok) return;
+            }
+            doiTrangThai(nutBat, dong.dataset.id, dong);
+            return;
+        }
         const nutHoSo = e.target.closest('.nut-ho-so');
         if (nutHoSo) { const dong = nutHoSo.closest('tr.sp-dong'); if (dong) moHoSo(dong.dataset.id); }
     });

@@ -41,6 +41,8 @@
             .then(function (data) {
                 if (!data.success) throw new Error(data.message);
                 tt.ds = data.danhSachBienThe || [];
+                // Giá vốn chỉ hiện cho người có quyền (Admin, Nhập hàng, Thống kê doanh thu)
+                tt.xemGiaVon = data.coQuyenXemGiaVon !== false;
                 ve(spId);
                 baoThayDoi(spId);
             })
@@ -73,11 +75,12 @@
         });
         var html = '<div class="overflow-x-auto"><table class="bt-bang"><thead><tr>' +
             '<th class="w-12"></th><th>SKU</th><th>Size</th><th class="w-32 text-right">Giá bán</th><th class="w-44">Mã vạch</th>' +
-            '<th class="text-right">Tồn kho</th><th class="text-right">Giá vốn</th><th class="text-center w-20">Đang bán</th></tr></thead><tbody>';
+            '<th class="text-right">Tồn kho</th>' + (tt.xemGiaVon ? '<th class="text-right">Giá vốn</th>' : '') +
+            '<th class="text-center w-20">Đang bán</th></tr></thead><tbody>';
         nhom.forEach(function (dsMau) {
             var dau = dsMau[0];
             var ton = dsMau.reduce(function (t, b) { return t + (b.kichHoat ? (b.soLuongTon || 0) : 0); }, 0);
-            html += '<tr class="nhom"><td colspan="8"><div class="flex items-center justify-between gap-3">' +
+            html += '<tr class="nhom"><td colspan="' + (tt.xemGiaVon ? 8 : 7) + '"><div class="flex items-center justify-between gap-3">' +
                 '<span class="inline-flex items-center gap-2">' +
                 '<span class="w-3.5 h-3.5 rounded-full ring-1 ring-black/10" style="background:' + esc(dau.maMauHex) + '"></span>' +
                 '<span class="font-medium text-neutral-800">' + esc(dau.tenMauSac) + '</span>' +
@@ -96,7 +99,9 @@
                     '<td><input class="bt-o text-right tabular-nums" data-truong="giaBan" data-khong-dinh-dang inputmode="numeric" value="' + fmt(bt.giaBan) + '" aria-label="Giá bán ' + esc(bt.maSku) + '"></td>' +
                     '<td><input class="bt-o sp-mono text-xs" data-truong="maVachBarcode" value="' + esc(bt.maVachBarcode) + '" placeholder="—" aria-label="Mã vạch ' + esc(bt.maSku) + '"></td>' +
                     '<td class="text-right tabular-nums font-medium ' + mauTon + '">' + fmt(t) + '</td>' +
-                    '<td class="text-right tabular-nums text-neutral-500">' + (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</td>' +
+                    (tt.xemGiaVon ? '<td class="text-right tabular-nums ' + (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? 'text-red-600' : 'text-neutral-500') + '"' +
+                        (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? ' title="Giá bán đang thấp hơn giá vốn"' : '') + '>' +
+                        (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</td>' : '') +
                     '<td class="text-center"><button type="button" role="switch" class="sp-switch bt-ban align-middle" aria-checked="' + !!bt.kichHoat + '" aria-label="Đang bán ' + esc(bt.maSku) + '"></button></td></tr>';
             });
         });
@@ -145,8 +150,9 @@
         o.classList.remove('loi', 'da-luu');
         o.classList.add('dang-luu');
         guiPost('/admin/san-pham/api/sua-bien-the-truc-tiep', { id: c.bt.id, giaBan: giaSo, maVachBarcode: maVach })
-            .then(function () {
+            .then(function (data) {
                 c.bt.giaBan = Number(giaSo);
+                if (data && data.canhBaoDuoiGiaVon) thongBao(data.message, 'warning');
                 if (maVach) c.bt.maVachBarcode = maVach.toUpperCase();
                 giaO.value = fmt(c.bt.giaBan);
                 if (o.getAttribute('data-truong') === 'maVachBarcode') o.value = c.bt.maVachBarcode || '';

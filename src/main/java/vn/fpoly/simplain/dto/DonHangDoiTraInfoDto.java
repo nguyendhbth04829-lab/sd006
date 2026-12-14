@@ -23,6 +23,14 @@ public class DonHangDoiTraInfoDto {
 
     private DonHang donHang;
     private LocalDateTime ngayHoanThanh;
+    private LocalDateTime hanHoanTien;
+    private LocalDateTime hanDoiHang;
+    private long soNgayConLaiHoanTien;
+    private long soNgayConLaiDoiHang;
+    @Builder.Default
+    private boolean coTheHoanTien = true;
+    @Builder.Default
+    private boolean coTheDoiHang = true;
     private boolean hopLeDeDoiTra;
     private String lyDoKhongHopLe;
     private boolean daDanhGiaHet;
