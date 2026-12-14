@@ -1875,8 +1875,15 @@ public class DoiTraService {
         return dto;
     }
 
+    private static final Pattern PAT_QC_DAT = Pattern.compile("\\[QC INSPECTION: Còn dùng được -> Đã cộng tồn kho bán tiếp:\\s*([^\\]]+)\\]");
+    private static final Pattern PAT_QC_HONG = Pattern.compile("\\[QC INSPECTION: Lỗi hỏng -> Đã lập biên bản phế phẩm hao hụt, KHÔNG cộng tồn kho:\\s*([^\\]]+)\\]");
+    private static final Pattern PAT_MA_GD = Pattern.compile("Mã GD hoàn tiền:\\s*([^|\\]]+?)(?=\\s*\\||\\s*\\[|$)");
+    private static final Pattern PAT_TINH_TRANG_KD = Pattern.compile("Tình trạng kiểm định:\\s*(.+?)(?=\\s*\\||\\s*\\[|$)");
+    private static final Pattern PAT_HOAN_BO_SUNG = Pattern.compile("Hoàn bổ sung phần đổi thất bại:\\s*([0-9.,]+)\\s*đ");
+    private static final Pattern PAT_SO_TIEN_HOAN = Pattern.compile("Số tiền hoàn:\\s*([0-9.,]+)\\s*đ");
+
     /**
-     * Dựng Timeline xử lý phiếu Đổi/Trả trực tiếp từ bảng lich_su_trang_thai_don_hang (lọc theo mã phiếu #RMA-...).
+     * Dựng Timeline xử lý phiếu Đổi/Trả ngắn gọn từ bảng lich_su_trang_thai_don_hang (lọc theo mã #RMA-...).
      */
     private List<YeuCauDoiTraDetailDto.LichSuDoiTraItemDto> layDanhSachLichSuRmaTuDonHang(YeuCauDoiTra rma, DonHang dh) {
         if (lichSuTrangThaiDonHangRepository == null || rma == null
@@ -1890,28 +1897,81 @@ public class DoiTraService {
         }
 
         List<YeuCauDoiTraDetailDto.LichSuDoiTraItemDto> ketQua = new ArrayList<>();
+        boolean daHienKiemDinh = false;
         for (LichSuTrangThaiDonHang ls : logs) {
             String ghiChu = ls.getGhiChu();
             if (ghiChu == null || !ghiChu.contains(maRma)) {
                 continue;
             }
             String hanhDong;
+            String ghiChuNgan;
             if (ghiChu.contains("đã gửi Yêu cầu Đổi/Trả")) {
                 hanhDong = "Khách hàng gửi yêu cầu Đổi/Trả";
+                ghiChuNgan = trichSauMoc(ghiChu, "Lý do: ");
             } else if (ghiChu.contains("đã hủy yêu cầu Đổi/Trả")) {
                 hanhDong = "Khách hàng tự hủy yêu cầu";
+                ghiChuNgan = trichSauMoc(ghiChu, "Lý do: ");
             } else if (ghiChu.contains("DUYỆT TIẾP NHẬN")) {
-                hanhDong = "CSKH duyệt tiếp nhận yêu cầu (chờ gửi hàng về kho)";
+                hanhDong = "Duyệt tiếp nhận yêu cầu (chờ thu hồi hàng)";
+                ghiChuNgan = "";
             } else if (ghiChu.contains("ĐANG KIỂM ĐỊNH CHẤT LƯỢNG")) {
                 hanhDong = "Kho đã nhận hàng & bắt đầu kiểm định chất lượng";
+                String kd = trichSauMoc(ghiChu, "Ghi chú kiểm định: ").replaceFirst("(?i)^\\[kiểm định kho\\]\\s*", "").trim();
+                ghiChuNgan = "Đang thẩm định".equalsIgnoreCase(kd) ? "" : kd;
             } else if (ghiChu.contains("ĐANG GIAO HÀNG ĐỔI")) {
-                hanhDong = "Đã kiểm định & đang giao hàng đổi mới cho khách";
+                hanhDong = "Đã kiểm định & đang giao hàng đổi mới";
+                List<String> phan = new ArrayList<>();
+                daHienKiemDinh |= themTomTatKiemDinh(ghiChu, phan);
+                themNhom(PAT_MA_GD, ghiChu, "Mã GD: ", "", phan);
+                themNhom(PAT_TINH_TRANG_KD, ghiChu, "", "", phan);
+                if (phan.isEmpty()) {
+                    String gc = trichSauMoc(ghiChu, "Ghi chú: ");
+                    if (!gc.isEmpty() && !"Đang giao hàng đổi".equalsIgnoreCase(gc) && !"Không có".equalsIgnoreCase(gc)) {
+                        phan.add(gc);
+                    }
+                }
+                ghiChuNgan = String.join(" · ", phan);
             } else if (ghiChu.contains("đã hoàn tất")) {
                 hanhDong = "Hoàn tất kiểm định & đóng phiếu Đổi/Trả";
+                List<String> phan = new ArrayList<>();
+                if (ghiChu.contains("[Giao đổi thất bại")) {
+                    phan.add("Giao đổi thất bại → Chuyển sang hoàn tiền");
+                } else if (ghiChu.contains("[Không thể đổi — Chuyển hoàn tiền]")) {
+                    phan.add("Không thể đổi → Chuyển sang hoàn tiền");
+                } else if (ghiChu.contains("hoàn tất Đổi hàng & Hoàn tiền (Hỗn hợp)")) {
+                    phan.add("Đổi hàng & hoàn tiền thành công");
+                } else if (ghiChu.contains("hoàn tất Đổi hàng")) {
+                    phan.add("Đổi hàng thành công");
+                }
+                if (!daHienKiemDinh) {
+                    daHienKiemDinh |= themTomTatKiemDinh(ghiChu, phan);
+                }
+                String tienBoSung = dinhDangTienHoanNgan(PAT_HOAN_BO_SUNG, ghiChu);
+                if (!tienBoSung.isEmpty()) {
+                    phan.add("Hoàn bổ sung " + tienBoSung + " đ");
+                } else {
+                    String tienHoan = dinhDangTienHoanNgan(PAT_SO_TIEN_HOAN, ghiChu);
+                    if (!tienHoan.isEmpty()) {
+                        phan.add("Hoàn " + tienHoan + " đ");
+                    }
+                }
+                themNhom(PAT_MA_GD, ghiChu, "Mã GD: ", "", phan);
+                if (!daHienKiemDinh) {
+                    themNhom(PAT_TINH_TRANG_KD, ghiChu, "", "", phan);
+                }
+                if (phan.isEmpty()) {
+                    String gc = trichSauMoc(ghiChu, "Ghi chú: ");
+                    if (!gc.isEmpty() && !"Không có".equalsIgnoreCase(gc)) {
+                        phan.add(gc);
+                    }
+                }
+                ghiChuNgan = String.join(" · ", phan);
             } else if (ghiChu.contains("TỪ CHỐI")) {
-                hanhDong = "CSKH từ chối yêu cầu Đổi/Trả";
+                hanhDong = "Từ chối yêu cầu Đổi/Trả";
+                ghiChuNgan = trichSauMoc(ghiChu, "Lý do từ chối: ");
             } else {
                 hanhDong = "Cập nhật xử lý RMA";
+                ghiChuNgan = ghiChu;
             }
 
             String nguoiThucHien;
@@ -1924,17 +1984,51 @@ public class DoiTraService {
                         : (rma.getTenNguoiNhan() != null && !rma.getTenNguoiNhan().isBlank() ? rma.getTenNguoiNhan() : "Khách hàng");
                 nguoiThucHien = tenKhach;
             } else {
-                nguoiThucHien = "CSKH / Hệ thống";
+                nguoiThucHien = "Hệ thống";
             }
 
             ketQua.add(YeuCauDoiTraDetailDto.LichSuDoiTraItemDto.builder()
                     .hanhDong(hanhDong)
-                    .ghiChu(ghiChu)
+                    .ghiChu(ghiChuNgan)
                     .nguoiThucHien(nguoiThucHien)
                     .thoiGian(ls.getNgayChuyen())
                     .build());
         }
         return ketQua;
+    }
+
+    private static String trichSauMoc(String vanBan, String moc) {
+        int idx = vanBan.indexOf(moc);
+        return idx >= 0 ? vanBan.substring(idx + moc.length()).trim() : "";
+    }
+
+    private static boolean themTomTatKiemDinh(String ghiChu, List<String> phan) {
+        boolean co = themNhom(PAT_QC_DAT, ghiChu, "Đạt chuẩn, cộng kho: ", "", phan);
+        co |= themNhom(PAT_QC_HONG, ghiChu, "Lỗi hỏng, không cộng kho: ", "", phan);
+        return co;
+    }
+
+    private static boolean themNhom(Pattern pat, String vanBan, String tienTo, String hauTo, List<String> dich) {
+        Matcher m = pat.matcher(vanBan);
+        if (!m.find()) return false;
+        String val = m.group(1) != null ? m.group(1).trim() : "";
+        if (val.isEmpty()) return false;
+        dich.add(tienTo + val + hauTo);
+        return true;
+    }
+
+    private static String dinhDangTienHoanNgan(Pattern pat, String vanBan) {
+        Matcher m = pat.matcher(vanBan);
+        if (!m.find()) return "";
+        try {
+            String so = m.group(1).replace(",", "");
+            BigDecimal val = new BigDecimal(so);
+            if (val.compareTo(BigDecimal.ZERO) <= 0) return "";
+            long nguyen = val.setScale(0, RoundingMode.HALF_UP).longValue();
+            return String.format(Locale.US, "%,d", nguyen).replace(',', '.');
+        } catch (Exception ignored) {
+            return "";
+        }
     }
 
     private boolean kiemTraDaDoiTraToanBoDon(Long maDonHangId) {
