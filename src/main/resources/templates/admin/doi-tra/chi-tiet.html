@@ -271,6 +271,13 @@
                     Yêu cầu đã bị từ chối và đóng lại. Đơn hàng gốc đã được khôi phục về trạng thái Hoàn thành.
                 </div>
 
+                <div th:if="${!ketThuc and rma.nguoiDuyetId != null and nhanVienDangNhap != null and !rma.nguoiDuyetId.equals(nhanVienDangNhap.id)}"
+                     id="canhBaoNguoiPhuTrachKhac"
+                     class="bg-amber-50 border border-amber-300 rounded-lg px-3 py-2.5 text-[13px] text-amber-900">
+                    <div class="font-medium">Phiếu này đang do <span th:text="${rma.nguoiDuyet != null ? rma.nguoiDuyet.hoTen : 'nhân viên khác'}">nhân viên khác</span> phụ trách.</div>
+                    <div class="text-xs text-amber-800 mt-0.5">Vui lòng xác nhận lại với người phụ trách trước khi chuyển khoản hoàn tiền hoặc cập nhật bước tiếp theo để tránh chuyển trùng.</div>
+                </div>
+
                 <form th:unless="${ketThuc}"
                       th:action="@{'/admin/doi-tra/xet-duyet/' + ${rma.id}}"
                       th:object="${xetDuyetRequest}" method="post" enctype="multipart/form-data"
@@ -300,7 +307,6 @@
                             </th:block>
                             <th:block th:if="${tt == 'DANG_GIAO_MOI'}">
                                 <option value="HOAN_THANH" selected>Giao hàng đổi thành công (Hoặc chuyển hoàn tiền)</option>
-                                <option value="DANG_GIAO_MOI">Lưu tiến trình / Cập nhật ghi chú giao hàng đổi</option>
                             </th:block>
                         </select>
                     </label>

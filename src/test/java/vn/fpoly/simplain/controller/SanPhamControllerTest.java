@@ -373,4 +373,32 @@ class SanPhamControllerTest {
         hinhAnhRepository.deleteByMaSanPhamIdAndMaBienTheIdIsNull(sp.getId());
         sanPhamRepository.deleteById(sp.getId());
     }
+
+    @Test
+    @DisplayName("API đổi trạng thái sản phẩm theo trạng thái đích không bị đảo ngược khi bấm trùng")
+    void apiDoiTrangThai_voiTrangThaiDich_khongDaoNguoc() throws Exception {
+        SanPham sp = sanPhamRepository.save(SanPham.builder()
+                .maDanhMucId(dmTest1.getId())
+                .maSanPham(MA_SP_TEST_1)
+                .tenSanPham("Sản Phẩm Test Trạng Thái Đích")
+                .duongDanSlug(SLUG_SP_TEST_1)
+                .chatLieu("100% Cotton")
+                .formDang("Regular Fit")
+                .moTaChiTiet("Mô tả sản phẩm test trạng thái đích.")
+                .giaCoBan(new BigDecimal("199000"))
+                .kichHoat(true)
+                .build());
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/admin/san-pham/api/doi-trang-thai")
+                            .param("id", String.valueOf(sp.getId()))
+                            .param("kichHoat", "false"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.kichHoat").value(false));
+        }
+
+        assertFalse(sanPhamRepository.findById(sp.getId()).orElseThrow().getKichHoat());
+        sanPhamRepository.deleteById(sp.getId());
+    }
 }

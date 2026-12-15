@@ -65,6 +65,9 @@ public class TaoDonHangService {
         KhachHang khachHang = null;
         if (request.getMaKhachHangId() != null) {
             khachHang = khachHangRepository.findById(request.getMaKhachHangId()).orElse(null);
+            if (khachHang != null && (khachHang.getTrangThai() == null || khachHang.getTrangThai() != 1)) {
+                throw new IllegalStateException("Tài khoản của bạn hiện đang bị khóa, không thể đặt đơn hàng mới!");
+            }
         }
 
         // 3. Tiêu chí 2: Kiểm tra trạng thái hoạt động & tồn kho trước của tất cả các biến thể
@@ -96,8 +99,17 @@ public class TaoDonHangService {
         for (ChiTietDonHangItemRequest item : request.getDanhSachChiTiet()) {
             int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
             if (rowsUpdated != 1) {
-                // Nếu không cập nhật được (do xung đột đa luồng hoặc hết hàng ngay thời điểm trừ)
+                // Nếu không cập nhật được (do xung đột đa luồng: bị khóa kinh doanh hoặc hết hàng ngay thời điểm trừ)
                 BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
+                if (Boolean.FALSE.equals(bt.getKichHoat())) {
+                    throw new IllegalArgumentException("Biến thể sản phẩm [" + bt.getMaSku() + "] hiện đang tạm ngừng kinh doanh!");
+                }
+                if (bt.getMaSanPhamId() != null) {
+                    SanPham sp = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
+                    if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
+                        throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] hiện đang tạm ngừng kinh doanh!");
+                    }
+                }
                 throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
             }
 

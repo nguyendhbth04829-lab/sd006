@@ -357,14 +357,18 @@
 
     // ---------- Bật / tắt bán, nổi bật ----------
     async function doiTrangThai(nut, id, dong) {
+        const truoc = nut.getAttribute('aria-checked') === 'true';
+        const mucTieu = !truoc;
         nut.setAttribute('aria-busy', 'true');
         try {
-            const data = await guiPost('/admin/san-pham/api/doi-trang-thai', { id });
+            const data = await guiPost('/admin/san-pham/api/doi-trang-thai', { id, kichHoat: mucTieu });
             const bat = !!data.kichHoat;
             nut.setAttribute('aria-checked', bat);
             dong.classList.toggle('ngung', !bat);
-            const doi = (tab, d) => { const s = document.querySelector('[data-tab="' + tab + '"] .so'); if (s) s.textContent = Math.max(0, +s.textContent + d); };
-            doi('dang-ban', bat ? 1 : -1); doi('ngung-ban', bat ? -1 : 1);
+            if (bat !== truoc) {
+                const doi = (tab, d) => { const s = document.querySelector('[data-tab="' + tab + '"] .so'); if (s) s.textContent = Math.max(0, +s.textContent + d); };
+                doi('dang-ban', bat ? 1 : -1); doi('ngung-ban', bat ? -1 : 1);
+            }
             thongBao(data.message, 'success');
         } catch (err) { thongBao(err.message, 'error'); }
         finally { nut.removeAttribute('aria-busy'); }

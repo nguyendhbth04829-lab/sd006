@@ -132,7 +132,9 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
      */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong - :soLuongTru " +
-           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru")
+           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru " +
+           "AND (bt.kichHoat IS NULL OR bt.kichHoat = true) " +
+           "AND NOT EXISTS (SELECT 1 FROM SanPham sp WHERE sp.id = bt.maSanPhamId AND sp.kichHoat = false)")
     int truTonKhoAtomic(@Param("id") Long id, @Param("soLuongTru") Integer soLuongTru);
 
     /**
@@ -149,7 +151,9 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
      */
     @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
     @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong - :soLuongTru " +
-           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru")
+           "WHERE bt.id = :id AND bt.soLuong >= :soLuongTru " +
+           "AND (bt.kichHoat IS NULL OR bt.kichHoat = true) " +
+           "AND NOT EXISTS (SELECT 1 FROM SanPham sp WHERE sp.id = bt.maSanPhamId AND sp.kichHoat = false)")
     int truTonKhoGiuNguCanh(@Param("id") Long id, @Param("soLuongTru") Integer soLuongTru);
 
     /** Hoàn kho nguyên tử, không xóa bộ nhớ đệm JPA. */

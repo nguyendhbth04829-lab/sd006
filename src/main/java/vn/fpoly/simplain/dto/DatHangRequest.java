@@ -93,4 +93,9 @@ public class DatHangRequest {
      * Mua ngay: Số lượng mua trực tiếp.
      */
     private Integer soLuong;
+
+    /**
+     * Tổng tiền hàng hiển thị trên giao diện lúc khách mở/cập nhật trang thanh toán (phát hiện đổi giá trước khi đặt).
+     */
+    private BigDecimal tongTienHangHienThi;
 }

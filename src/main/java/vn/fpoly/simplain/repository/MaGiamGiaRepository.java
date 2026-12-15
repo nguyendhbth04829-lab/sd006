@@ -96,6 +96,9 @@ public interface MaGiamGiaRepository extends JpaRepository<MaGiamGia, Long> {
         SET m.soLuongDaDung = COALESCE(m.soLuongDaDung, 0) + 1,
             m.nganSachDaDung = COALESCE(m.nganSachDaDung, 0) + :tienGiam
         WHERE m.id = :id
+          AND (m.kichHoat IS NULL OR m.kichHoat = true)
+          AND (m.ngayBatDau IS NULL OR m.ngayBatDau <= CURRENT_TIMESTAMP)
+          AND (m.ngayKetThuc IS NULL OR m.ngayKetThuc >= CURRENT_TIMESTAMP)
           AND (m.tongSoLuong IS NULL OR COALESCE(m.soLuongDaDung, 0) < m.tongSoLuong)
           AND (m.nganSach IS NULL OR COALESCE(m.nganSachDaDung, 0) + :tienGiam <= m.nganSach)
     """)

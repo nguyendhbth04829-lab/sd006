@@ -353,8 +353,18 @@ public class PhuongThucThanhToanService {
      */
     @Transactional
     public boolean batTatKichHoat(Long id) {
+        return batTatKichHoat(id, null);
+    }
+
+    /**
+     * Bật/Tắt kích hoạt cổng thanh toán theo trạng thái đích rõ ràng (nếu null thì đảo trạng thái).
+     */
+    @Transactional
+    public boolean batTatKichHoat(Long id, Boolean kichHoatMucTieu) {
         PhuongThucThanhToan entity = layTheoId(id);
-        boolean trangThaiMoi = !Boolean.TRUE.equals(entity.getKichHoat());
+        boolean trangThaiMoi = (kichHoatMucTieu != null)
+                ? kichHoatMucTieu
+                : !Boolean.TRUE.equals(entity.getKichHoat());
         entity.setKichHoat(trangThaiMoi);
         repository.save(entity);
         log.info("Admin đã {} cổng thanh toán [{} - {}]",

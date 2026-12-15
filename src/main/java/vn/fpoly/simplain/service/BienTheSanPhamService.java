@@ -155,8 +155,14 @@ public class BienTheSanPhamService {
                 .orElseThrow(() -> new IllegalArgumentException("Sản phẩm gốc được chọn không tồn tại trên hệ thống!"));
         MauSac ms = mauSacRepository.findById(bienThe.getMaMauSacId())
                 .orElseThrow(() -> new IllegalArgumentException("Màu sắc được chọn không tồn tại trên hệ thống!"));
+        if (Boolean.FALSE.equals(ms.getKichHoat())) {
+            throw new IllegalArgumentException("Màu sắc [" + ms.getTenMau() + "] hiện đã bị tắt!");
+        }
         KichThuoc kt = kichThuocRepository.findById(bienThe.getMaKichThuocId())
                 .orElseThrow(() -> new IllegalArgumentException("Kích thước (Size) được chọn không tồn tại trên hệ thống!"));
+        if (Boolean.FALSE.equals(kt.getKichHoat())) {
+            throw new IllegalArgumentException("Kích thước [" + kt.getTenKichThuoc() + "] hiện đã bị tắt!");
+        }
 
         // 2. Kiểm tra trùng cặp (Sản phẩm + Màu sắc + Kích thước)
         if (bienTheRepository.existsByMaSanPhamIdAndMaMauSacIdAndMaKichThuocId(
@@ -946,8 +952,14 @@ public class BienTheSanPhamService {
 
             MauSac ms = cacheMauSac.computeIfAbsent(it.getMaMauSacId(),
                     id -> mauSacRepository.findById(id).orElse(null));
+            if (ms != null && Boolean.FALSE.equals(ms.getKichHoat())) {
+                throw new IllegalArgumentException("Màu sắc [" + ms.getTenMau() + "] hiện đã bị tắt!");
+            }
             KichThuoc kt = cacheKichThuoc.computeIfAbsent(it.getMaKichThuocId(),
                     id -> kichThuocRepository.findById(id).orElse(null));
+            if (kt != null && Boolean.FALSE.equals(kt.getKichHoat())) {
+                throw new IllegalArgumentException("Kích thước [" + kt.getTenKichThuoc() + "] hiện đã bị tắt!");
+            }
             String tenMau = (ms != null && ms.getTenMau() != null) ? ms.getTenMau() : ("Màu #" + it.getMaMauSacId());
             String tenSize = (kt != null && kt.getTenKichThuoc() != null)
                     ? kt.getTenKichThuoc()

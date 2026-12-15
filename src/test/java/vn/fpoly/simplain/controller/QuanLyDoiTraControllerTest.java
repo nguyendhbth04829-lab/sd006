@@ -10,6 +10,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
@@ -739,5 +740,60 @@ class QuanLyDoiTraControllerTest {
 
         DonHang dhSau = donHangRepository.findById(donHangId).orElseThrow();
         assertNotEquals("DA_HOAN_TIEN", dhSau.getTrangThaiHoanTien());
+    }
+
+    @Test
+    @DisplayName("TC24: Hiện cảnh báo khi nhân viên khác mở chi tiết phiếu RMA chưa kết thúc")
+    void testCanhBaoNguoiPhuTrachKhac_KhiNhanVienKhacXemChiTiet() throws Exception {
+        long ts = System.currentTimeMillis();
+        String sdtNvKhac = String.format("0978%06d", (ts % 1000000));
+        NhanVien nvKhac = nhanVienRepository.save(NhanVien.builder()
+                .maNhanVien("NV-KHAC-" + ts)
+                .tenDangNhap("cskh_khac_" + ts)
+                .matKhauHash("hash123")
+                .hoTen("Nguyễn Văn B")
+                .soDienThoai(sdtNvKhac)
+                .email(sdtNvKhac + "@simplain.vn")
+                .vaiTro(cskhNhanVien.getVaiTro())
+                .trangThai(1)
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        rmaChoXuLyDoiHang.setTrangThai("DANG_XU_LY");
+        rmaChoXuLyDoiHang.setNguoiDuyetId(cskhNhanVien.getId());
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyDoiHang);
+        entityManager.clear();
+
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId())
+                        .sessionAttr("nhanVienHienTai", XacThucNhanVienResponse.builder()
+                                .id(nvKhac.getId())
+                                .hoTen(nvKhac.getHoTen())
+                                .build()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("canhBaoNguoiPhuTrachKhac")))
+                .andExpect(content().string(containsString(cskhNhanVien.getHoTen())));
+
+        mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId())
+                        .sessionAttr("nhanVienHienTai", XacThucNhanVienResponse.builder()
+                                .id(cskhNhanVien.getId())
+                                .hoTen(cskhNhanVien.getHoTen())
+                                .build()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("canhBaoNguoiPhuTrachKhac"))));
+    }
+
+    @Test
+    @DisplayName("TC25: Chặn bấm lặp chuyển trạng thái DANG_GIAO_MOI -> DANG_GIAO_MOI")
+    void testChanBamLap_DangGiaoMoiSangDangGiaoMoi() throws Exception {
+        rmaChoXuLyDoiHang.setTrangThai("DANG_GIAO_MOI");
+        yeuCauDoiTraRepository.saveAndFlush(rmaChoXuLyDoiHang);
+        entityManager.clear();
+
+        mockMvc.perform(post("/admin/doi-tra/xet-duyet/" + rmaChoXuLyDoiHang.getId())
+                        .param("trangThaiMoi", "DANG_GIAO_MOI")
+                        .param("ghiChuAdmin", "Bấm lặp lần 2"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("Đang giao hàng đổi")));
     }
 }

@@ -166,9 +166,11 @@ public class PhuongThucThanhToanController {
      * Gọi qua URL: /admin/phuong-thuc-thanh-toan/doi-trang-thai?id=1 hoặc /admin/phuong-thuc-thanh-toan/doi-trang-thai/1
      */
     @GetMapping("/doi-trang-thai")
-    public String doiTrangThai(@RequestParam("id") Long id, RedirectAttributes redirectAttributes) {
+    public String doiTrangThai(@RequestParam("id") Long id,
+                               @RequestParam(value = "kichHoat", required = false) Boolean kichHoat,
+                               RedirectAttributes redirectAttributes) {
         try {
-            boolean trangThaiMoi = phuongThucService.batTatKichHoat(id);
+            boolean trangThaiMoi = phuongThucService.batTatKichHoat(id, kichHoat);
             String trangThaiText = trangThaiMoi ? "CÒN HOẠT ĐỘNG" : "TẠM NGƯNG";
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Đã chuyển trạng thái cổng thanh toán sang: " + trangThaiText);
@@ -180,8 +182,10 @@ public class PhuongThucThanhToanController {
     }
 
     @GetMapping("/doi-trang-thai/{id}")
-    public String doiTrangThaiPathVariable(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
-        return doiTrangThai(id, redirectAttributes);
+    public String doiTrangThaiPathVariable(@PathVariable("id") Long id,
+                                           @RequestParam(value = "kichHoat", required = false) Boolean kichHoat,
+                                           RedirectAttributes redirectAttributes) {
+        return doiTrangThai(id, kichHoat, redirectAttributes);
     }
 
     /**
@@ -191,6 +195,7 @@ public class PhuongThucThanhToanController {
     @PostMapping("/toggle/{id}")
     public Object batTatKichHoat(
             @PathVariable("id") Long id,
+            @RequestParam(value = "kichHoat", required = false) Boolean kichHoat,
             HttpServletRequest request,
             RedirectAttributes redirectAttributes) {
 
@@ -198,7 +203,7 @@ public class PhuongThucThanhToanController {
                 || (request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json"));
 
         try {
-            boolean trangThaiMoi = phuongThucService.batTatKichHoat(id);
+            boolean trangThaiMoi = phuongThucService.batTatKichHoat(id, kichHoat);
             if (isAjax) {
                 Map<String, Object> res = new HashMap<>();
                 res.put("success", true);

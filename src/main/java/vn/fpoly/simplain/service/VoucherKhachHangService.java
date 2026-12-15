@@ -36,6 +36,9 @@ public class VoucherKhachHangService {
     private final KhachHangRepository khachHangRepository;
     private final DonHangRepository donHangRepository;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
 
     // =========================================================================
@@ -528,24 +531,43 @@ public class VoucherKhachHangService {
     public void ghiNhanSuDungVoucher(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
         if (voucherId == null) return;
 
+        // Khóa dòng khách hàng tới hết transaction để 2 tab của cùng khách dùng 1 mã phải xếp hàng
+        if (khachHangId != null && entityManager != null) {
+            entityManager.flush();
+            entityManager.createNativeQuery("SELECT id FROM khach_hang WITH (UPDLOCK, ROWLOCK) WHERE id = ?1")
+                    .setParameter(1, khachHangId)
+                    .getResultList();
+        }
+
         BigDecimal soTienGiamAnToan = (tienGiam != null && tienGiam.compareTo(BigDecimal.ZERO) > 0)
                 ? tienGiam
                 : BigDecimal.ZERO;
 
         int updated = maGiamGiaRepository.tangLuotDungVaNganSachAtomic(voucherId, soTienGiamAnToan);
         if (updated == 0) {
-            throw new IllegalStateException("Mã giảm giá đã hết lượt sử dụng hoặc vượt quá ngân sách tối đa!");
+            throw new IllegalStateException("Mã giảm giá đã hết lượt sử dụng, tạm khóa hoặc vượt quá ngân sách tối đa!");
         }
         log.info("Cập nhật nguyên tử lượt dùng voucher ID={}: +1 lượt, +{} ngân sách", voucherId, soTienGiamAnToan);
 
         if (khachHangId != null) {
             voucherSoHuuRepository.findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungFalseOrderByNgayNhanAsc(khachHangId, voucherId)
                     .ifPresent(vsh -> {
-                        vsh.setDaSuDung(true);
-                        vsh.setNgaySuDung(LocalDateTime.now());
-                        voucherSoHuuRepository.save(vsh);
-                        log.info("Đánh dấu voucher_so_huu ID={} của khách hàng ID={} sang ĐÃ SỬ DỤNG", vsh.getId(), khachHangId);
+                        int marked = voucherSoHuuRepository.danhDauDaSuDungAtomic(vsh.getId(), LocalDateTime.now());
+                        if (marked == 0) {
+                            throw new IllegalStateException("Mã giảm giá trong ví của bạn đã được sử dụng!");
+                        }
+                        log.info("Đánh dấu nguyên tử voucher_so_huu ID={} của khách hàng ID={} sang ĐÃ SỬ DỤNG", vsh.getId(), khachHangId);
                     });
+
+            if (donHangRepository != null) {
+                MaGiamGia voucher = maGiamGiaRepository.findById(voucherId).orElse(null);
+                if (voucher != null && voucher.getGioiHanMoiUser() != null && voucher.getGioiHanMoiUser() > 0) {
+                    long soDonDaDung = donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHangId, voucherId);
+                    if (soDonDaDung > voucher.getGioiHanMoiUser()) {
+                        throw new IllegalStateException("Bạn đã sử dụng hết số lượt áp dụng của mã giảm giá [" + voucher.getMaCode() + "]!");
+                    }
+                }
+            }
         }
     }
 

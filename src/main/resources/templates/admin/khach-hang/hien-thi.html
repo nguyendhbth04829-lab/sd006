@@ -299,9 +299,11 @@
 
     // ---------- Khóa / mở khóa tài khoản ----------
     async function doiTrangThai(nut, id, dong) {
+        const truoc = nut.getAttribute('aria-checked') === 'true';
+        const mucTieu = !truoc;
         nut.setAttribute('aria-busy', 'true');
         try {
-            const res = await fetch('/admin/khach-hang/api/doi-trang-thai/' + id, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const res = await fetch('/admin/khach-hang/api/doi-trang-thai/' + id + '?hoatDong=' + mucTieu, { method: 'POST', credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
             let data = {};
             try { data = await res.json(); } catch (_) { /* phản hồi không phải JSON */ }
             if (!res.ok || !data.success) throw new Error(data.message || 'Không đổi được trạng thái, thử lại sau');
@@ -322,8 +324,10 @@
             } else if (nhan) {
                 nhan.remove();
             }
-            const doi = (khoa, d) => { const s = document.querySelector('[data-so-tab="' + khoa + '"]'); if (s) s.textContent = Math.max(0, +s.textContent + d); };
-            doi('hoat-dong', bat ? 1 : -1); doi('khoa', bat ? -1 : 1);
+            if (bat !== truoc) {
+                const doi = (khoa, d) => { const s = document.querySelector('[data-so-tab="' + khoa + '"]'); if (s) s.textContent = Math.max(0, +s.textContent + d); };
+                doi('hoat-dong', bat ? 1 : -1); doi('khoa', bat ? -1 : 1);
+            }
             thongBao(data.message, 'success');
         } catch (err) { thongBao(err.message, 'error'); }
         finally { nut.removeAttribute('aria-busy'); }

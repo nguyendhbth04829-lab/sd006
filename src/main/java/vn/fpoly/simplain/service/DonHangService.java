@@ -69,6 +69,9 @@ public class DonHangService {
     private final PhiVanChuyenService phiVanChuyenService;
     private final HoanKhuyenMaiService hoanKhuyenMaiService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private GoiComboRepository goiComboRepository;
+
     /**
      * Tính toán chi phí đơn hàng động: Tổng = Hàng - Voucher - Điểm + Ship (US19 - Tiêu chí 1 & US27).
      */
@@ -319,6 +322,12 @@ public class DonHangService {
         }
         if (gioHang.getDanhSachBocCombo() != null) {
             for (BocComboDto combo : gioHang.getDanhSachBocCombo()) {
+                if (goiComboRepository != null && combo.getMaComboId() != null) {
+                    GoiCombo cb = goiComboRepository.findById(combo.getMaComboId()).orElse(null);
+                    if (cb == null || !Boolean.TRUE.equals(cb.getKichHoat())) {
+                        throw new IllegalArgumentException("Gói Combo [" + combo.getTenCombo() + "] hiện đã tạm ngừng áp dụng!");
+                    }
+                }
                 if (combo.getDanhSachMonCon() != null) {
                     for (ItemGioHangDto monCon : combo.getDanhSachMonCon()) {
                         BienTheSanPham bt = bienTheSanPhamRepository.findById(monCon.getMaBienTheId()).orElse(null);
@@ -472,6 +481,12 @@ public class DonHangService {
                 laThanhToanCod
         );
 
+        // Phát hiện nếu giá sản phẩm / Flash Sale vừa thay đổi từ lúc khách mở trang thanh toán
+        if (req.getTongTienHangHienThi() != null && chiPhi.getTongTienHang() != null
+                && chiPhi.getTongTienHang().compareTo(req.getTongTienHangHienThi()) != 0) {
+            throw new IllegalArgumentException("Giá sản phẩm vừa được cập nhật, vui lòng kiểm tra lại tổng tiền trước khi đặt hàng!");
+        }
+
         // Validate Voucher khi khách ấn Đặt hàng: Nếu voucher hết hạn hoặc bị khóa/không hợp lệ -> báo lỗi ngay
         if (req.getMaVoucher() != null && !req.getMaVoucher().trim().isEmpty()) {
             if (!chiPhi.isHopLe()) {
@@ -526,22 +541,21 @@ public class DonHangService {
             voucherKhachHangService.ghiNhanSuDungVoucher(chiPhi.getMaGiamGiaId(), khachHangId, chiPhi.getTienGiamGia());
         }
 
-        // 9.5. Cập nhật số lượng đã bán cho sản phẩm Flash Sale (US29)
+        // 9.5. Cập nhật số lượng đã bán cho sản phẩm Flash Sale nguyên tử (US29)
         if (gioHang.getDanhSachItemLe() != null && chiTietFlashSaleRepository != null) {
             for (ItemGioHangDto item : gioHang.getDanhSachItemLe()) {
                 if (Boolean.TRUE.equals(item.getLaFlashSale())) {
-                    try {
-                        List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(item.getMaBienTheId(), LocalDateTime.now());
-                        if (!dsFs.isEmpty()) {
-                            ChiTietFlashSale ct = dsFs.get(0);
-                            int daBan = ct.getSoLuongDaBan() != null ? ct.getSoLuongDaBan() : 0;
-                            ct.setSoLuongDaBan(daBan + (item.getSoLuong() != null ? item.getSoLuong() : 1));
-                            chiTietFlashSaleRepository.save(ct);
-                            log.info("Đã cập nhật số lượng đã bán Flash Sale cho biến thể ID [{}]: {} -> {}", item.getMaBienTheId(), daBan, ct.getSoLuongDaBan());
-                        }
-                    } catch (Exception ex) {
-                        log.warn("Không thể cập nhật số lượng đã bán Flash Sale cho biến thể ID [{}]: {}", item.getMaBienTheId(), ex.getMessage());
+                    int slMua = item.getSoLuong() != null ? item.getSoLuong() : 1;
+                    List<ChiTietFlashSale> dsFs = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(item.getMaBienTheId(), LocalDateTime.now());
+                    if (dsFs.isEmpty()) {
+                        throw new IllegalStateException("Chương trình Flash Sale cho sản phẩm [" + item.getTenSanPham() + "] đã kết thúc!");
                     }
+                    ChiTietFlashSale ct = dsFs.get(0);
+                    int updated = chiTietFlashSaleRepository.tangSoLuongDaBanAtomic(ct.getId(), slMua);
+                    if (updated != 1) {
+                        throw new IllegalStateException("Sản phẩm Flash Sale [" + item.getTenSanPham() + "] đã hết suất ưu đãi. Vui lòng tải lại giỏ hàng!");
+                    }
+                    log.info("Đã cập nhật nguyên tử số lượng đã bán Flash Sale cho biến thể ID [{}] (+{} suất)", item.getMaBienTheId(), slMua);
                 }
             }
         }

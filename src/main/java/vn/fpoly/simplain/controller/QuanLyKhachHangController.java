@@ -99,14 +99,18 @@ public class QuanLyKhachHangController {
      * Chuyển đổi trạng thái hoạt động (Kích hoạt / Tạm khóa) của khách hàng.
      */
     @PostMapping("/doi-trang-thai/{id}")
-    public String doiTrangThai(@PathVariable("id") Long id, RedirectAttributes redirectAttributes) {
+    public String doiTrangThai(@PathVariable("id") Long id,
+                               @RequestParam(value = "hoatDong", required = false) Boolean hoatDong,
+                               RedirectAttributes redirectAttributes) {
         KhachHang kh = khachHangRepository.findById(id).orElse(null);
         if (kh == null) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", "Không tìm thấy khách hàng cần đổi trạng thái!");
             return "redirect:/admin/khach-hang/hien-thi";
         }
 
-        int trangThaiMoi = (kh.getTrangThai() != null && kh.getTrangThai() == 1) ? 0 : 1;
+        int trangThaiMoi = (hoatDong != null)
+                ? (hoatDong ? 1 : 0)
+                : ((kh.getTrangThai() != null && kh.getTrangThai() == 1) ? 0 : 1);
         kh.setTrangThai(trangThaiMoi);
         khachHangRepository.save(kh);
 
@@ -132,12 +136,16 @@ public class QuanLyKhachHangController {
      */
     @PostMapping("/api/doi-trang-thai/{id}")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> doiTrangThaiApi(@PathVariable("id") Long id) {
+    public ResponseEntity<Map<String, Object>> doiTrangThaiApi(
+            @PathVariable("id") Long id,
+            @RequestParam(value = "hoatDong", required = false) Boolean hoatDong) {
         KhachHang kh = khachHangRepository.findById(id).orElse(null);
         if (kh == null) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "Không tìm thấy khách hàng cần đổi trạng thái!"));
         }
-        boolean hoatDongMoi = !(kh.getTrangThai() != null && kh.getTrangThai() == 1);
+        boolean hoatDongMoi = (hoatDong != null)
+                ? hoatDong
+                : !(kh.getTrangThai() != null && kh.getTrangThai() == 1);
         kh.setTrangThai(hoatDongMoi ? 1 : 0);
         khachHangRepository.save(kh);
         String message = (hoatDongMoi ? "Đã mở khóa " : "Đã khóa ") + kh.getHoTen();

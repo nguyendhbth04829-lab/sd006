@@ -628,9 +628,11 @@ public class SanPhamController {
      * Đổi nhanh trạng thái Kinh doanh (Đang mở bán / Ngừng kinh doanh).
      */
     @GetMapping("/doi-trang-thai")
-    public String doiTrangThai(@RequestParam Long id, RedirectAttributes redirectAttributes) {
+    public String doiTrangThai(@RequestParam Long id,
+                               @RequestParam(value = "kichHoat", required = false) Boolean kichHoat,
+                               RedirectAttributes redirectAttributes) {
         try {
-            SanPham sp = sanPhamService.doiTrangThai(id);
+            SanPham sp = sanPhamService.doiTrangThai(id, kichHoat);
             String trangThaiText = Boolean.TRUE.equals(sp.getKichHoat()) ? "ĐANG MỞ BÁN" : "NGỪNG KINH DOANH";
             String msg = "Đã chuyển trạng thái sản phẩm [" + sp.getTenSanPham() + "] sang: " + trangThaiText;
             if (sp.getSoComboDaDongTuDong() != null && sp.getSoComboDaDongTuDong() > 0) {
@@ -648,10 +650,12 @@ public class SanPhamController {
      */
     @PostMapping("/api/doi-trang-thai")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(@RequestParam Long id) {
+    public ResponseEntity<Map<String, Object>> apiDoiTrangThai(
+            @RequestParam Long id,
+            @RequestParam(value = "kichHoat", required = false) Boolean kichHoat) {
         Map<String, Object> resp = new HashMap<>();
         try {
-            SanPham sp = sanPhamService.doiTrangThai(id);
+            SanPham sp = sanPhamService.doiTrangThai(id, kichHoat);
             String msg = Boolean.TRUE.equals(sp.getKichHoat()) ? "Đã mở bán " + sp.getTenSanPham() : "Đã ngừng bán " + sp.getTenSanPham();
             if (sp.getSoComboDaDongTuDong() != null && sp.getSoComboDaDongTuDong() > 0) {
                 msg += " (đóng " + sp.getSoComboDaDongTuDong() + " combo chứa sản phẩm này)";

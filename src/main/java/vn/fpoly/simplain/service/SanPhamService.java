@@ -580,14 +580,20 @@ public class SanPhamService {
     public SanPham them(SanPham sanPham) {
         chuanHoaVaValidateCoBan(sanPham);
 
-        // 1. Kiểm tra danh mục tồn tại
-        if (!danhMucRepository.existsById(sanPham.getMaDanhMucId())) {
-            throw new IllegalArgumentException("Danh mục được chọn không tồn tại trên hệ thống!");
+        // 1. Kiểm tra danh mục tồn tại và còn bật
+        DanhMuc dm = danhMucRepository.findById(sanPham.getMaDanhMucId())
+                .orElseThrow(() -> new IllegalArgumentException("Danh mục được chọn không tồn tại trên hệ thống!"));
+        if (Boolean.FALSE.equals(dm.getKichHoat())) {
+            throw new IllegalArgumentException("Danh mục [" + dm.getTenDanhMuc() + "] hiện đã bị tắt!");
         }
 
-        // 2. Kiểm tra bộ sưu tập tồn tại (nếu có chọn)
-        if (sanPham.getMaBoSuuTapId() != null && !boSuuTapRepository.existsById(sanPham.getMaBoSuuTapId())) {
-            throw new IllegalArgumentException("Bộ sưu tập được chọn không tồn tại trên hệ thống!");
+        // 2. Kiểm tra bộ sưu tập tồn tại và còn bật (nếu có chọn)
+        if (sanPham.getMaBoSuuTapId() != null) {
+            BoSuuTap bst = boSuuTapRepository.findById(sanPham.getMaBoSuuTapId())
+                    .orElseThrow(() -> new IllegalArgumentException("Bộ sưu tập được chọn không tồn tại trên hệ thống!"));
+            if (Boolean.FALSE.equals(bst.getKichHoat())) {
+                throw new IllegalArgumentException("Bộ sưu tập [" + bst.getTenBoSuuTap() + "] hiện đã bị tắt!");
+            }
         }
 
         // 3. Kiểm tra trùng mã sản phẩm
@@ -770,8 +776,18 @@ public class SanPhamService {
      */
     @Transactional
     public SanPham doiTrangThai(Long id) {
+        return doiTrangThai(id, null);
+    }
+
+    /**
+     * Đổi trạng thái Kinh doanh theo trạng thái đích rõ ràng (nếu null thì đảo trạng thái).
+     */
+    @Transactional
+    public SanPham doiTrangThai(Long id, Boolean kichHoatMucTieu) {
         SanPham sp = layTheoId(id);
-        boolean trangThaiMoi = (sp.getKichHoat() == null || !sp.getKichHoat());
+        boolean trangThaiMoi = (kichHoatMucTieu != null)
+                ? kichHoatMucTieu
+                : (sp.getKichHoat() == null || !sp.getKichHoat());
         sp.setKichHoat(trangThaiMoi);
         SanPham saved = sanPhamRepository.save(sp);
         if (!trangThaiMoi) {

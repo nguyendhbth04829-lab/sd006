@@ -33,6 +33,7 @@ import java.nio.file.Paths;
 import java.util.Base64;
 import java.util.List;
 
+import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.*;
@@ -201,5 +202,37 @@ class ThemSanPhamControllerTest {
         assertFalse(anhBt2.isEmpty(), "Biến thể 2 cùng màu phải được gán chung ảnh");
         assertTrue(Boolean.TRUE.equals(anhBt1.get(0).getLaAnhDaiDien()));
         assertEquals(anhBt1.get(0).getDuongDanAnh(), anhBt2.get(0).getDuongDanAnh());
+    }
+
+    @Test
+    @DisplayName("POST /admin/san-pham/them liệt kê đủ các thuộc tính vừa bị tắt (400 JSON) và không lưu sản phẩm")
+    void luuTrangThemSanPham_BaoLoiKhiNhieuThuocTinhBiTat() throws Exception {
+        clTest.setKichHoat(false);
+        chatLieuRepository.save(clTest);
+        mauTest.setKichHoat(false);
+        mauSacRepository.save(mauTest);
+
+        MockMultipartFile anhChinh = new MockMultipartFile("anhChinh", "chinh.png", "image/png", PNG_1X1);
+
+        mockMvc.perform(multipart("/admin/san-pham/them")
+                        .file(anhChinh)
+                        .param("tenSanPham", TEN_SP_TEST)
+                        .param("moTaChiTiet", "Mô tả chi tiết sản phẩm test thuộc tính bị tắt.")
+                        .param("maDanhMucId", String.valueOf(dmTest.getId()))
+                        .param("maChatLieuId", String.valueOf(clTest.getId()))
+                        .param("maFormDangId", String.valueOf(fdTest.getId()))
+                        .param("kichHoat", "true")
+                        .param("btMau", String.valueOf(mauTest.getId()))
+                        .param("btSize", String.valueOf(size1.getId()))
+                        .param("btSku", "")
+                        .param("btGia", "250000"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message", allOf(
+                        containsString(clTest.getTenChatLieu()),
+                        containsString(mauTest.getTenMau())
+                )));
+
+        assertTrue(sanPhamRepository.findByDuongDanSlug(SLUG_SP_TEST).isEmpty());
     }
 }

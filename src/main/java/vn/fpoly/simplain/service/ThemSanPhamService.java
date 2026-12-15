@@ -1,15 +1,22 @@
 package vn.fpoly.simplain.service;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 import vn.fpoly.simplain.dto.BienTheHangLoatItemRequest;
 import vn.fpoly.simplain.dto.ThemNhanhBienTheRequest;
+import vn.fpoly.simplain.entity.BoSuuTap;
+import vn.fpoly.simplain.entity.ChatLieu;
+import vn.fpoly.simplain.entity.DanhMuc;
+import vn.fpoly.simplain.entity.FormDang;
 import vn.fpoly.simplain.entity.KichThuoc;
 import vn.fpoly.simplain.entity.MauSac;
 import vn.fpoly.simplain.entity.SanPham;
 import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
+import vn.fpoly.simplain.repository.BoSuuTapRepository;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
+import vn.fpoly.simplain.repository.DanhMucRepository;
 import vn.fpoly.simplain.repository.FormDangRepository;
 import vn.fpoly.simplain.repository.KichThuocRepository;
 import vn.fpoly.simplain.repository.MauSacRepository;
@@ -19,6 +26,7 @@ import java.math.BigDecimal;
 import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -49,6 +57,13 @@ public class ThemSanPhamService {
     private final ChatLieuRepository chatLieuRepository;
     private final FormDangRepository formDangRepository;
 
+    @Autowired(required = false)
+    private DanhMucRepository danhMucRepository;
+
+    @Autowired(required = false)
+    private BoSuuTapRepository boSuuTapRepository;
+
+    @Autowired
     public ThemSanPhamService(SanPhamService sanPhamService,
                               BienTheSanPhamService bienTheSanPhamService,
                               SanPhamRepository sanPhamRepository,
@@ -124,12 +139,61 @@ public class ThemSanPhamService {
         if (sanPham.getMaFormDangId() == null) {
             throw new IllegalArgumentException("Vui lòng chọn form dáng!");
         }
-        sanPham.setChatLieu(chatLieuRepository.findById(sanPham.getMaChatLieuId())
-                .orElseThrow(() -> new IllegalArgumentException("Chất liệu được chọn không tồn tại!"))
-                .getTenChatLieu());
-        sanPham.setFormDang(formDangRepository.findById(sanPham.getMaFormDangId())
-                .orElseThrow(() -> new IllegalArgumentException("Form dáng được chọn không tồn tại!"))
-                .getTenFormDang());
+
+        // Lần 2: kiểm tra toàn bộ thuộc tính đã chọn còn đang bật hay không trước khi lưu
+        Set<String> dsBiTat = new LinkedHashSet<>();
+        if (danhMucRepository != null && sanPham.getMaDanhMucId() != null) {
+            DanhMuc dm = danhMucRepository.findById(sanPham.getMaDanhMucId())
+                    .orElseThrow(() -> new IllegalArgumentException("Danh mục được chọn không tồn tại!"));
+            if (Boolean.FALSE.equals(dm.getKichHoat())) {
+                dsBiTat.add("Danh mục: " + dm.getTenDanhMuc());
+            }
+        }
+        if (boSuuTapRepository != null && sanPham.getMaBoSuuTapId() != null) {
+            BoSuuTap bst = boSuuTapRepository.findById(sanPham.getMaBoSuuTapId())
+                    .orElseThrow(() -> new IllegalArgumentException("Bộ sưu tập được chọn không tồn tại!"));
+            if (Boolean.FALSE.equals(bst.getKichHoat())) {
+                dsBiTat.add("Bộ sưu tập: " + bst.getTenBoSuuTap());
+            }
+        }
+        ChatLieu cl = chatLieuRepository.findById(sanPham.getMaChatLieuId())
+                .orElseThrow(() -> new IllegalArgumentException("Chất liệu được chọn không tồn tại!"));
+        if (Boolean.FALSE.equals(cl.getKichHoat())) {
+            dsBiTat.add("Chất liệu: " + cl.getTenChatLieu());
+        }
+        sanPham.setChatLieu(cl.getTenChatLieu());
+
+        FormDang fd = formDangRepository.findById(sanPham.getMaFormDangId())
+                .orElseThrow(() -> new IllegalArgumentException("Form dáng được chọn không tồn tại!"));
+        if (Boolean.FALSE.equals(fd.getKichHoat())) {
+            dsBiTat.add("Form dáng: " + fd.getTenFormDang());
+        }
+        sanPham.setFormDang(fd.getTenFormDang());
+
+        if (danhSachBienThe != null) {
+            Set<Long> mauDaKiemTra = new HashSet<>();
+            Set<Long> sizeDaKiemTra = new HashSet<>();
+            for (DongBienThe d : danhSachBienThe) {
+                if (d.maMauSacId() != null && mauDaKiemTra.add(d.maMauSacId())) {
+                    MauSac mau = mauSacRepository.findById(d.maMauSacId())
+                            .orElseThrow(() -> new IllegalArgumentException("Màu sắc không tồn tại!"));
+                    if (Boolean.FALSE.equals(mau.getKichHoat())) {
+                        dsBiTat.add("Màu sắc: " + mau.getTenMau());
+                    }
+                }
+                if (d.maKichThuocId() != null && sizeDaKiemTra.add(d.maKichThuocId())) {
+                    KichThuoc size = kichThuocRepository.findById(d.maKichThuocId())
+                            .orElseThrow(() -> new IllegalArgumentException("Size không tồn tại!"));
+                    if (Boolean.FALSE.equals(size.getKichHoat())) {
+                        dsBiTat.add("Kích thước: " + size.getTenKichThuoc());
+                    }
+                }
+            }
+        }
+        if (!dsBiTat.isEmpty()) {
+            throw new IllegalArgumentException("Không thể thêm sản phẩm vì các thuộc tính sau đã bị tắt: "
+                    + String.join(", ", dsBiTat) + ". Vui lòng chọn lại!");
+        }
 
         List<DongBienThe> dsHopLe = kiemTraBienThe(danhSachBienThe);
         BigDecimal giaThapNhat = dsHopLe.stream().map(DongBienThe::giaBan).min(BigDecimal::compareTo).orElseThrow();

@@ -68,6 +68,16 @@ public class DoiTraService {
     private final FlashSaleService flashSaleService;
     private final VoucherKhachHangService voucherKhachHangService;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    private void khoaThucThe(Object entity) {
+        if (entityManager != null && entity != null && entityManager.contains(entity)) {
+            entityManager.flush();
+            entityManager.refresh(entity, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+    }
+
     private static final List<String> TRANG_THAI_DANG_XU_LY = List.of("CHO_XU_LY", "DA_TIEP_NHAN", "DANG_XU_LY");
 
     private static final Map<String, String> BANK_BIN_MAP = Map.ofEntries(
@@ -506,8 +516,9 @@ public class DoiTraService {
     public YeuCauDoiTra taoYeuCauDoiTra(TaoYeuCauDoiTraRequest req, MultipartFile[] files, Long khachHangId, String soDienThoai) {
         log.info("Bắt đầu xử lý tạo yêu cầu Đổi/Trả cho đơn hàng #{}, khách ID: {}", req.getMaDonHang(), khachHangId);
 
-        // 1. Kiểm tra đơn hàng hợp lệ & quyền sở hữu chống IDOR
+        // 1. Kiểm tra đơn hàng hợp lệ & quyền sở hữu chống IDOR, đồng thời khóa dòng đơn hàng tránh mở 2 tab tạo trùng RMA
         DonHang dh = kiemTraVaLayDonHangCuaKhachHang(req.getMaDonHang(), khachHangId, soDienThoai);
+        khoaThucThe(dh);
 
         // Chặn tạo trùng lặp
         if (yeuCauDoiTraRepository.existsByMaDonHangIdAndTrangThaiIn(dh.getId(), TRANG_THAI_DANG_XU_LY)) {
@@ -930,6 +941,7 @@ public class DoiTraService {
     public YeuCauDoiTra huyYeuCauDoiTraCuaKhach(String maRma, Long khachHangId, String lyDoHuy) {
         YeuCauDoiTra rma = yeuCauDoiTraRepository.findByMaYeuCauRmaAndMaKhachHangId(maRma, khachHangId)
                 .orElseThrow(() -> new IllegalArgumentException("Yêu cầu Đổi/Trả #" + maRma + " không tồn tại hoặc bạn không có quyền thao tác."));
+        khoaThucThe(rma);
 
         String trangThaiCu = rma.getTrangThai();
         if (!"CHO_XU_LY".equalsIgnoreCase(trangThaiCu) && !"DA_TIEP_NHAN".equalsIgnoreCase(trangThaiCu)) {
@@ -1058,7 +1070,7 @@ public class DoiTraService {
             case "DANG_XU_LY":
                 return List.of("DANG_GIAO_MOI", "HOAN_THANH", "TU_CHOI", "DANG_XU_LY");
             case "DANG_GIAO_MOI":
-                return List.of("HOAN_THANH", "DANG_GIAO_MOI");
+                return List.of("HOAN_THANH");
             case "HOAN_THANH":
             case "TU_CHOI":
             case "DA_HUY":
@@ -1106,7 +1118,7 @@ public class DoiTraService {
 
         // 2. Nếu giữ nguyên trạng thái
         if (cur.equalsIgnoreCase(target)) {
-            if ("DANG_XU_LY".equalsIgnoreCase(cur) || "DANG_GIAO_MOI".equalsIgnoreCase(cur)
+            if ("DANG_XU_LY".equalsIgnoreCase(cur)
                     || "DA_TIEP_NHAN".equalsIgnoreCase(cur) || "CHO_XU_LY".equalsIgnoreCase(cur)) {
                 return;
             }
@@ -1165,7 +1177,10 @@ public class DoiTraService {
                 break;
 
             case "DANG_GIAO_MOI":
-                if (!"HOAN_THANH".equalsIgnoreCase(target) && !"DANG_GIAO_MOI".equalsIgnoreCase(target)) {
+                if ("DANG_GIAO_MOI".equalsIgnoreCase(target)) {
+                    throw new IllegalStateException("Phiếu đã ở trạng thái [Đang giao hàng đổi] (có thể vừa được nhân viên khác cập nhật). Vui lòng tải lại trang!");
+                }
+                if (!"HOAN_THANH".equalsIgnoreCase(target)) {
                     throw new IllegalStateException("Hàng đổi đã xuất kho đi giao, không thể chuyển về [" + target
                             + "]. Hãy chọn [Hoàn thành] (hoặc tích Chuyển sang hoàn tiền nếu giao đổi thất bại)!");
                 }
@@ -1241,6 +1256,7 @@ public class DoiTraService {
     public YeuCauDoiTra xetDuyetYeuCauRma(Long id, XetDuyetRmaRequest req, MultipartFile fileBill, NhanVien actor) {
         YeuCauDoiTra rma = yeuCauDoiTraRepository.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy phiếu yêu cầu Đổi/Trả ID: " + id));
+        khoaThucThe(rma);
 
         String trangThaiCu = rma.getTrangThai();
         String trangThaiMoi = req.getTrangThaiMoi();

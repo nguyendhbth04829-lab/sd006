@@ -78,6 +78,14 @@ public interface VoucherSoHuuRepository extends JpaRepository<VoucherSoHuu, Long
     Optional<VoucherSoHuu> findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungFalseOrderByNgayNhanAsc(Long maKhachHangId, Long maGiamGiaId);
 
     /**
+     * Đánh dấu voucher trong ví khách đã sử dụng một cách nguyên tử (chặn 2 tab dùng cùng 1 mã).
+     */
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("UPDATE VoucherSoHuu v SET v.daSuDung = true, v.ngaySuDung = :now " +
+           "WHERE v.id = :id AND (v.daSuDung IS NULL OR v.daSuDung = false)")
+    int danhDauDaSuDungAtomic(@Param("id") Long id, @Param("now") java.time.LocalDateTime now);
+
+    /**
      * Lấy bản ghi voucher đã sử dụng gần nhất để hoàn lại vào ví khi hủy đơn.
      */
     Optional<VoucherSoHuu> findFirstByMaKhachHangIdAndMaGiamGiaIdAndDaSuDungTrueOrderByNgaySuDungDesc(Long maKhachHangId, Long maGiamGiaId);

@@ -49,6 +49,16 @@ public class GiaoDichThanhToanService {
     private final ShopeePayService shopeePayService;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
 
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager entityManager;
+
+    private void khoaDonHang(DonHang dh) {
+        if (entityManager != null && dh != null && entityManager.contains(dh)) {
+            entityManager.flush();
+            entityManager.refresh(dh, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
+    }
+
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @org.springframework.beans.factory.annotation.Value("${simplain.sepay.api-key:SIMPLAIN_SEPAY_2026}")
@@ -208,6 +218,7 @@ public class GiaoDichThanhToanService {
      */
     @Transactional
     public PhuongThucThanhToan doiCongThanhToan(DonHang donHang, Long phuongThucMoiId) {
+        khoaDonHang(donHang);
         if (!donHangCoTheXacNhanThanhToan(donHang)) {
             throw new IllegalStateException("Đơn hàng đã thanh toán hoặc không còn ở trạng thái cho phép đổi cổng!");
         }
@@ -364,6 +375,8 @@ public class GiaoDichThanhToanService {
             return response;
         }
 
+        khoaDonHang(donHang);
+
         // 5. Kiểm tra Idempotent: Nếu đơn hàng đã hoàn thành hoặc đang xử lý, không lặp lại
         if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai())) {
             response.put("RspCode", "02");
@@ -373,6 +386,11 @@ public class GiaoDichThanhToanService {
 
         // 6. Cập nhật giao_dich_thanh_toan (Tiêu chí 3)
         boolean isSuccess = "00".equals(vnpResponseCode);
+        if (isSuccess && !donHangCoTheXacNhanThanhToan(donHang)) {
+            response.put("RspCode", "02");
+            response.put("Message", "Order state does not allow payment confirmation");
+            return response;
+        }
 
         if (giaoDich == null) {
             giaoDich = GiaoDichThanhToan.builder()
@@ -503,6 +521,8 @@ public class GiaoDichThanhToanService {
             return false;
         }
 
+        khoaDonHang(donHang);
+
         boolean isSuccess = "00".equals(vnpResponseCode);
 
         // Idempotent: nếu giao dịch đã xác nhận thành công trước đó (IPN đã chạy), không ghi đè trạng thái đơn
@@ -606,6 +626,8 @@ public class GiaoDichThanhToanService {
             response.put("message", "Invalid amount format");
             return response;
         }
+
+        khoaDonHang(donHang);
 
         // Idempotent
         if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai())) {
@@ -734,6 +756,8 @@ public class GiaoDichThanhToanService {
                 return response;
             }
 
+            khoaDonHang(donHang);
+
             // Idempotent
             if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai())) {
                 response.put("return_code", 1);
@@ -825,6 +849,8 @@ public class GiaoDichThanhToanService {
         } catch (NumberFormatException ex) {
             return false;
         }
+
+        khoaDonHang(donHang);
 
         if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai()) && donHang.isDaThanhToan()) {
             return true;
@@ -920,6 +946,8 @@ public class GiaoDichThanhToanService {
             response.put("message", "Invalid amount format");
             return response;
         }
+
+        khoaDonHang(donHang);
 
         if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai()) && donHang.isDaThanhToan()) {
             response.put("errcode", 0);
@@ -1025,6 +1053,8 @@ public class GiaoDichThanhToanService {
             return false;
         }
 
+        khoaDonHang(donHang);
+
         boolean isSuccess = "0".equals(resultCode);
         if (giaoDich != null && TRANG_THAI_THANH_CONG.equals(giaoDich.getTrangThai()) && donHang.isDaThanhToan()) {
             return isSuccess;
@@ -1058,6 +1088,7 @@ public class GiaoDichThanhToanService {
     public GiaoDichThanhToan giaLapThanhToanThanhCong(String maDonHang) {
         DonHang donHang = donHangRepository.findByMaDonHang(maDonHang)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng #" + maDonHang));
+        khoaDonHang(donHang);
 
         if (!donHangCoTheXacNhanThanhToan(donHang)) {
             throw new IllegalStateException("Đơn hàng #" + maDonHang + " không còn ở trạng thái chờ thanh toán!");
@@ -1169,10 +1200,17 @@ public class GiaoDichThanhToanService {
             resp.put("message", "Không tìm thấy đơn hàng phù hợp trong nội dung chuyển khoản");
             return resp;
         }
+        khoaDonHang(donHang);
         if (donHang.isDaThanhToan()) {
             resp.put("success", true);
             resp.put("maDonHang", maDonHang);
             resp.put("message", "Đơn hàng đã thanh toán trước đó");
+            return resp;
+        }
+        if (!donHangCoTheXacNhanThanhToan(donHang)) {
+            resp.put("success", true);
+            resp.put("maDonHang", maDonHang);
+            resp.put("message", "Đơn hàng không còn ở trạng thái chờ thanh toán");
             return resp;
         }
 

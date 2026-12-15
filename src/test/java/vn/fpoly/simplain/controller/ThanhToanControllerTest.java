@@ -371,4 +371,21 @@ class ThanhToanControllerTest {
         long soLuongTrongGioSau = chiTietGioHangRepository.countByMaGioHangId(gioHangTest.getId());
         assertEquals(soLuongTrongGioTruoc, soLuongTrongGioSau);
     }
+
+    @Test
+    @DisplayName("TC11 - Chặn đặt hàng khi giá sản phẩm vừa thay đổi hoặc biến thể bị khóa kinh doanh")
+    void chanDatHangKhiGiaThayDoiHoacKhoaSanPham() throws Exception {
+        String sdtTest = "094" + String.format("%07d", Math.abs(System.nanoTime() % 10000000));
+        mockMvc.perform(post("/thanh-toan/dat-hang")
+                        .sessionAttr("khachHangHienTai", khachHangTest)
+                        .cookie(new Cookie("simplain_cart_id", String.valueOf(gioHangTest.getId())))
+                        .param("tenNguoiNhan", "Khách Bị Đổi Giá")
+                        .param("soDienThoaiNhan", sdtTest)
+                        .param("diaChiGiaoHang", "12 Cầu Giấy, Hà Nội")
+                        .param("phuongThucThanhToanId", String.valueOf(ptttTest.getId()))
+                        .param("tongTienHangHienThi", "1000"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/thanh-toan"))
+                .andExpect(flash().attribute("thongBaoLoi", org.hamcrest.Matchers.containsString("Giá sản phẩm vừa được cập nhật")));
+    }
 }

@@ -537,9 +537,10 @@
 
         const nut = e.target.closest('.nut-bat-tat');
         if (!nut) return;
+        const mucTieu = nut.getAttribute('aria-checked') !== 'true';
         nut.setAttribute('aria-busy', 'true');
         try {
-            const res = await fetch(goc + '/toggle/' + nut.dataset.id, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } });
+            const res = await fetch(goc + '/toggle/' + nut.dataset.id + '?kichHoat=' + mucTieu, { method: 'POST', credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' } });
             let data = {};
             try { data = await res.json(); } catch (_) { /* phản hồi không phải JSON */ }
             if (!res.ok || !data.success) throw new Error(data.message || 'Không lưu được, thử lại sau');

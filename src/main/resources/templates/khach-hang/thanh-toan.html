@@ -96,6 +96,7 @@
             <!-- Hidden inputs cho trường hợp Mua Ngay 1 sản phẩm -->
             <input type="hidden" th:field="*{bienTheId}" id="inputBienTheId">
             <input type="hidden" th:field="*{soLuong}" id="inputSoLuongMuaNgay">
+            <input type="hidden" name="tongTienHangHienThi" id="inputTongTienHangHienThi" th:value="${chiPhi.tongTienHang}">
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
 
@@ -950,6 +951,10 @@
                 if (elTienHang) {
                     elTienHang.innerText = dinhDangTien(data.tongTienHang);
                     elTienHang.dataset.tongTienHang = data.tongTienHang != null ? data.tongTienHang : 0;
+                }
+                const elTongTienHienThi = document.getElementById('inputTongTienHangHienThi');
+                if (elTongTienHienThi && data.tongTienHang != null) {
+                    elTongTienHienThi.value = data.tongTienHang;
                 }
                 document.getElementById('hienThiTienVoucher').innerText = '- ' + dinhDangTien(data.tienGiamGia);
                 // Mã freeship chỉ trừ vào phí vận chuyển, không trừ vào tiền hàng

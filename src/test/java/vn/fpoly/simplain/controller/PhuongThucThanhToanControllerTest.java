@@ -337,4 +337,19 @@ class PhuongThucThanhToanControllerTest {
                 .andExpect(jsonPath("$.tenPhuongThuc", is("Ví điện tử ZaloPay Test")))
                 .andExpect(jsonPath("$.kichHoat", is(true)));
     }
+
+    @Test
+    @DisplayName("TC4.3 - Gửi trạng thái đích kichHoat=false hai lần không bị đảo ngược lại thành bật")
+    void batTatKichHoat_voiTrangThaiDich_khongDaoNguoc() throws Exception {
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(post("/admin/phuong-thuc-thanh-toan/toggle/" + ptttTest1.getId())
+                            .param("kichHoat", "false")
+                            .header("X-Requested-With", "XMLHttpRequest")
+                            .accept(MediaType.APPLICATION_JSON))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success", is(true)))
+                    .andExpect(jsonPath("$.kichHoat", is(false)));
+        }
+        assertFalse(repository.findById(ptttTest1.getId()).orElseThrow().getKichHoat());
+    }
 }
