@@ -28,10 +28,11 @@ import java.util.*;
 @Service
 public class ZaloPayService {
 
-    public static final String ZALOPAY_DEFAULT_APP_ID = "2553";
-    public static final String ZALOPAY_DEFAULT_KEY1 = "PcY4iZIKFCIdgZvA6ueMcMHHUbRLYjPL";
-    public static final String ZALOPAY_DEFAULT_KEY2 = "kLtgPl8HHhfvMuD2wKfgccY4YqZatOKH";
+    public static final String ZALOPAY_DEFAULT_APP_ID = "2554";
+    public static final String ZALOPAY_DEFAULT_KEY1 = "sdngKKJmqEMzvh5QQcdD2A9XBSKUNaYn";
+    public static final String ZALOPAY_DEFAULT_KEY2 = "trMrHtvjo6myautxDUiAcYsVtaeQ8nhf";
     public static final String ZALOPAY_DEFAULT_ENDPOINT = "https://sb-openapi.zalopay.vn/v2/create";
+    public static final String ZALOPAY_DEFAULT_QUERY_ENDPOINT = "https://sb-openapi.zalopay.vn/v2/query";
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -71,8 +72,7 @@ public class ZaloPayService {
         long amount = soTien.longValue();
 
         SimpleDateFormat sdf = new SimpleDateFormat("yyMMdd");
-        String appTransId = sdf.format(new Date()) + "_" + (System.currentTimeMillis() % 1000000);
-        long appTime = System.currentTimeMillis();
+        sdf.setTimeZone(TimeZone.getTimeZone("Asia/Ho_Chi_Minh"));
         String appUser = "SIMPLAIN_USER";
         String item = "[]";
         String description = "Thanh toan don hang #" + donHang.getMaDonHang() + " qua ZaloPay";
@@ -80,64 +80,73 @@ public class ZaloPayService {
         String embedData = "{\"redirecturl\":\"" + redirectWithOrder + "\",\"maDonHang\":\"" + donHang.getMaDonHang() + "\"}";
         String callbackUrl = returnUrl.replace("/thanh-toan/zalopay-return", "/api/payment/zalopay-ipn");
 
-        // Tạo chuỗi mã hóa MAC theo chuẩn ZaloPay v2:
-        // app_id|app_trans_id|app_user|amount|app_time|embed_data|item
-        String dataToMac = appId + "|" + appTransId + "|" + appUser + "|" + amount + "|" + appTime + "|" + embedData + "|" + item;
-        String mac = CryptoUtils.hmacSHA256(key1, dataToMac);
-
+        String appTransId = "";
         String paymentUrl = null;
         String qrCodeUrl = null;
 
-        // 1. Thử gọi API ZaloPay Sandbox tạo đơn hàng thực tế
-        try {
-            Map<String, String> formParams = new LinkedHashMap<>();
-            formParams.put("app_id", appId);
-            formParams.put("app_user", appUser);
-            formParams.put("app_time", String.valueOf(appTime));
-            formParams.put("amount", String.valueOf(amount));
-            formParams.put("app_trans_id", appTransId);
-            formParams.put("embed_data", embedData);
-            formParams.put("item", item);
-            formParams.put("description", description);
-            formParams.put("bank_code", "");
-            formParams.put("callback_url", callbackUrl);
-            formParams.put("mac", mac);
+        HttpClient client = HttpClient.newBuilder()
+                .version(HttpClient.Version.HTTP_1_1)
+                .connectTimeout(Duration.ofSeconds(8))
+                .build();
 
-            StringBuilder postData = new StringBuilder();
-            for (Map.Entry<String, String> param : formParams.entrySet()) {
-                if (postData.length() != 0) postData.append('&');
-                postData.append(URLEncoder.encode(param.getKey(), StandardCharsets.UTF_8));
-                postData.append('=');
-                postData.append(URLEncoder.encode(param.getValue() != null ? param.getValue() : "", StandardCharsets.UTF_8));
-            }
+        // 1. Gọi API ZaloPay Sandbox (tối đa 2 lần thử nếu gặp lỗi mạng hoặc trùng mã giao dịch thoáng qua)
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            long appTime = System.currentTimeMillis();
+            appTransId = sdf.format(new Date(appTime)) + "_SIM"
+                    + String.format("%08d", appTime % 100_000_000L)
+                    + "_" + (1000 + java.util.concurrent.ThreadLocalRandom.current().nextInt(9000));
+            // app_id|app_trans_id|app_user|amount|app_time|embed_data|item
+            String dataToMac = appId + "|" + appTransId + "|" + appUser + "|" + amount + "|" + appTime + "|" + embedData + "|" + item;
+            String mac = CryptoUtils.hmacSHA256(key1, dataToMac);
 
-            HttpClient client = HttpClient.newBuilder()
-                    .connectTimeout(Duration.ofSeconds(4))
-                    .build();
+            try {
+                Map<String, String> formParams = new LinkedHashMap<>();
+                formParams.put("app_id", appId);
+                formParams.put("app_user", appUser);
+                formParams.put("app_time", String.valueOf(appTime));
+                formParams.put("amount", String.valueOf(amount));
+                formParams.put("app_trans_id", appTransId);
+                formParams.put("embed_data", embedData);
+                formParams.put("item", item);
+                formParams.put("description", description);
+                formParams.put("bank_code", "");
+                formParams.put("callback_url", callbackUrl);
+                formParams.put("mac", mac);
 
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(endpoint))
-                    .header("Content-Type", "application/x-www-form-urlencoded")
-                    .timeout(Duration.ofSeconds(4))
-                    .POST(HttpRequest.BodyPublishers.ofString(postData.toString()))
-                    .build();
+                StringBuilder postData = new StringBuilder();
+                for (Map.Entry<String, String> param : formParams.entrySet()) {
+                    if (postData.length() != 0) postData.append('&');
+                    postData.append(URLEncoder.encode(param.getKey(), StandardCharsets.UTF_8));
+                    postData.append('=');
+                    postData.append(URLEncoder.encode(param.getValue() != null ? param.getValue() : "", StandardCharsets.UTF_8));
+                }
 
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            log.info("ZaloPay Create Order API status: {}, body: {}", response.statusCode(), response.body());
+                HttpRequest request = HttpRequest.newBuilder()
+                        .uri(URI.create(endpoint))
+                        .header("Content-Type", "application/x-www-form-urlencoded")
+                        .timeout(Duration.ofSeconds(8))
+                        .POST(HttpRequest.BodyPublishers.ofString(postData.toString()))
+                        .build();
 
-            if (response.statusCode() == 200) {
-                JsonNode resJson = objectMapper.readTree(response.body());
-                if (resJson.has("return_code") && resJson.get("return_code").asInt() == 1) {
-                    if (resJson.has("order_url") && !resJson.get("order_url").asText().isBlank()) {
-                        paymentUrl = resJson.get("order_url").asText();
-                    }
-                    if (resJson.has("qr_code") && !resJson.get("qr_code").asText().isBlank()) {
-                        qrCodeUrl = resJson.get("qr_code").asText();
+                HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+                log.info("ZaloPay Create Order API (lần {}) status: {}, body: {}", attempt, response.statusCode(), response.body());
+
+                if (response.statusCode() == 200) {
+                    JsonNode resJson = objectMapper.readTree(response.body());
+                    if (resJson.has("return_code") && resJson.get("return_code").asInt() == 1) {
+                        if (resJson.has("order_url") && !resJson.get("order_url").asText().isBlank()) {
+                            paymentUrl = resJson.get("order_url").asText();
+                        }
+                        if (resJson.has("qr_code") && !resJson.get("qr_code").asText().isBlank()) {
+                            qrCodeUrl = resJson.get("qr_code").asText();
+                        }
+                        break;
                     }
                 }
+            } catch (Exception e) {
+                log.warn("ZaloPay API Sandbox lần {} thất bại ({}){}", attempt, e.getMessage(),
+                        attempt < 2 ? ", đang thử lại..." : ", dùng ZaloPay Gateway giả lập nội bộ.");
             }
-        } catch (Exception e) {
-            log.warn("Không thể gọi ZaloPay API Sandbox trực tiếp ({}), sử dụng ZaloPay Gateway giả lập nội bộ.", e.getMessage());
         }
 
         // 2. Fallback an toàn: Sử dụng trang ZaloPay Gateway của hệ thống để không bao giờ bị lỗi 404
@@ -152,12 +161,14 @@ public class ZaloPayService {
         if (qrCodeUrl != null && !qrCodeUrl.isBlank()) {
             String trimmedQr = qrCodeUrl.trim();
             if (!trimmedQr.startsWith("http://") && !trimmedQr.startsWith("https://") && !trimmedQr.startsWith("data:image/")) {
-                qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=" + urlEncode(trimmedQr);
+                qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=" + urlEncode(trimmedQr);
             }
         }
         if (qrCodeUrl == null || qrCodeUrl.isBlank()) {
-            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
-                    + urlEncode("ZALOPAY|DH=" + donHang.getMaDonHang() + "|AMOUNT=" + amount);
+            String qrData = (paymentUrl != null && paymentUrl.startsWith("http"))
+                    ? paymentUrl
+                    : ("ZALOPAY|DH=" + donHang.getMaDonHang() + "|AMOUNT=" + amount);
+            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=" + urlEncode(qrData);
         }
 
         log.info("Khởi tạo thanh toán ZaloPay thành công cho đơn [{}], AppTransId: {}, URL: {}",
@@ -247,6 +258,61 @@ public class ZaloPayService {
                 + "|" + params.getOrDefault("status", "");
         String calculated = CryptoUtils.hmacSHA256(secret, rawData);
         return calculated.equalsIgnoreCase(checksum);
+    }
+
+    /**
+     * Chủ động truy vấn trạng thái giao dịch ZaloPay v2/query theo {@code app_trans_id}
+     * (dùng để đồng bộ khi chạy localhost không nhận được webhook IPN).
+     */
+    public Optional<JsonNode> truyVanTrangThaiGiaoDich(String appTransId, PhuongThucThanhToan pttt) {
+        if (appTransId == null || appTransId.isBlank()) {
+            return Optional.empty();
+        }
+        String appId = ZALOPAY_DEFAULT_APP_ID;
+        String key1 = ZALOPAY_DEFAULT_KEY1;
+        String endpoint = ZALOPAY_DEFAULT_ENDPOINT;
+        if (pttt != null && pttt.getCauHinh() != null && !pttt.getCauHinh().isBlank()) {
+            try {
+                JsonNode json = objectMapper.readTree(pttt.getCauHinh());
+                if (json.has("app_id") && !json.get("app_id").asText().isBlank()) {
+                    appId = json.get("app_id").asText().trim();
+                }
+                if (json.has("key1") && !json.get("key1").asText().isBlank()) {
+                    key1 = json.get("key1").asText().trim();
+                }
+                if (json.has("endpoint") && !json.get("endpoint").asText().isBlank()) {
+                    endpoint = json.get("endpoint").asText().trim();
+                }
+            } catch (Exception ignored) {
+            }
+        }
+        String queryEndpoint = endpoint.contains("/v2/create")
+                ? endpoint.replace("/v2/create", "/v2/query")
+                : ZALOPAY_DEFAULT_QUERY_ENDPOINT;
+        String mac = CryptoUtils.hmacSHA256(key1, appId + "|" + appTransId + "|" + key1);
+
+        try {
+            String form = "app_id=" + urlEncode(appId)
+                    + "&app_trans_id=" + urlEncode(appTransId)
+                    + "&mac=" + urlEncode(mac);
+            HttpClient client = HttpClient.newBuilder()
+                    .version(HttpClient.Version.HTTP_1_1)
+                    .connectTimeout(Duration.ofSeconds(4))
+                    .build();
+            HttpRequest req = HttpRequest.newBuilder()
+                    .uri(URI.create(queryEndpoint))
+                    .header("Content-Type", "application/x-www-form-urlencoded")
+                    .timeout(Duration.ofSeconds(4))
+                    .POST(HttpRequest.BodyPublishers.ofString(form))
+                    .build();
+            HttpResponse<String> res = client.send(req, HttpResponse.BodyHandlers.ofString());
+            if (res.statusCode() == 200 && res.body() != null && !res.body().isBlank()) {
+                return Optional.of(objectMapper.readTree(res.body()));
+            }
+        } catch (Exception e) {
+            log.warn("Không thể truy vấn trạng thái ZaloPay cho app_trans_id={}: {}", appTransId, e.getMessage());
+        }
+        return Optional.empty();
     }
 
     private String urlEncode(String val) {

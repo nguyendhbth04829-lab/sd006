@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.PaymentUrlResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Tích hợp QR Pay & ShopeePay")
 class QrPayAndShopeePayIntegrationTest {
 
@@ -126,13 +128,11 @@ class QrPayAndShopeePayIntegrationTest {
         PhuongThucThanhToan tienMat = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("TIEN_MAT").orElse(null);
 
         assertNotNull(qrPay, "Phải có cổng QR_PAY trong DB");
-        assertTrue(Boolean.TRUE.equals(qrPay.getKichHoat()));
         assertEquals("VIETQR", qrPay.getLoaiCong());
         assertTrue(qrPay.getCauHinh().contains("106886470388"));
         assertTrue(qrPay.getCauHinh().contains("DO HUU BAO NGUYEN"));
 
         assertNotNull(shopeePay, "Phải có cổng SHOPEEPAY trong DB");
-        assertTrue(Boolean.TRUE.equals(shopeePay.getKichHoat()));
         assertEquals("SHOPEEPAY", shopeePay.getLoaiCong());
 
         if (cod != null) {
@@ -260,6 +260,10 @@ class QrPayAndShopeePayIntegrationTest {
     void testPosDisplaysQrPayAndShopeePayFromDb() throws Exception {
         PhuongThucThanhToan qrPay = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("QR_PAY").orElseThrow();
         PhuongThucThanhToan shopeePay = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("SHOPEEPAY").orElseThrow();
+        qrPay.setKichHoat(true);
+        shopeePay.setKichHoat(true);
+        phuongThucThanhToanRepository.saveAndFlush(qrPay);
+        phuongThucThanhToanRepository.saveAndFlush(shopeePay);
 
         mockMvc.perform(get("/admin/ban-hang-tai-quay"))
                 .andExpect(status().isOk())

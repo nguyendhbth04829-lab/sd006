@@ -8,6 +8,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.config.CatalogAndCarrierDataConfig;
 import vn.fpoly.simplain.entity.VaiTro;
 import vn.fpoly.simplain.repository.VaiTroRepository;
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Hồi quy Nhóm 10: Khởi động lại server, ảnh 404 & giao diện dùng chung")
 class KhoiDongLaiAnhVaGiaoDienChungRegressionTest {
 

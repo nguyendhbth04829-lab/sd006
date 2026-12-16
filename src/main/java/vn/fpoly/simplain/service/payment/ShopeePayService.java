@@ -106,7 +106,7 @@ public class ShopeePayService {
             taiKhoanVi = "SPAY126245928556540";
         }
 
-        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=" + urlEncode(qrPayload);
+        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=" + urlEncode(qrPayload);
 
         String sandboxGatewayUrl = "/thanh-toan/shopeepay-gateway?orderId=" + urlEncode(maGiaoDichNoiBo)
                 + "&amount=" + amount

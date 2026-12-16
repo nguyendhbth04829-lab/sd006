@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.*;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
@@ -30,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Tích hợp Bán hàng trực tiếp tại quầy (POS)")
 class BanHangTaiQuayControllerTest {
 
@@ -217,9 +219,9 @@ class BanHangTaiQuayControllerTest {
         DonHang dhDb = donHangRepository.findById(donHangId).orElseThrow();
         assertEquals("TAI_QUAY", dhDb.getLoaiDonHang());
         assertEquals("HOAN_THANH", dhDb.getTrangThaiDonHang().getMaTrangThai());
-        assertEquals(new BigDecimal("750000.00"), dhDb.getTongThanhToan());
-        assertEquals(new BigDecimal("1000000.00"), dhDb.getTienKhachDua());
-        assertEquals(new BigDecimal("250000.00"), dhDb.getTienThuaTraKhach());
+        assertEquals(0, new BigDecimal("750000").compareTo(dhDb.getTongThanhToan()));
+        assertEquals(0, new BigDecimal("1000000").compareTo(dhDb.getTienKhachDua()));
+        assertEquals(0, new BigDecimal("250000").compareTo(dhDb.getTienThuaTraKhach()));
 
         // 5. Kiểm tra Tồn kho đã được trừ đúng 3 cái
         BienTheSanPham btSau = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();

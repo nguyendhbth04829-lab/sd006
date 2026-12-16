@@ -26,6 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * - Tiêu chí 4: Chặn COD vĩnh viễn với số điện thoại / khách hàng có lịch sử từ 2 lần bom hàng (giao thất bại).
  */
 @SpringBootTest
+@Transactional
 @DisplayName("Kiểm thử Nghiệp vụ Chống ôm hàng cả kho & Chống bom hàng COD")
 class AntiHoardingAndAntiBoomTest {
 

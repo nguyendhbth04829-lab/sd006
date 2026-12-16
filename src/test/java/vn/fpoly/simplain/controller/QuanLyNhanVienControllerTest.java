@@ -385,12 +385,12 @@ class QuanLyNhanVienControllerTest {
             jakarta.servlet.http.Cookie tokenCookie = loginResult.getResponse().getCookie(NhanVienController.COOKIE_ADMIN_TOKEN);
             jakarta.servlet.http.HttpSession loginSession = loginResult.getRequest().getSession();
 
-            // 4. Truy cập Dashboard với tài khoản thu ngân bán hàng
-            mockMvc.perform(get("/admin/dashboard")
+            // 4. Truy cập màn hình POS đúng vai trò thu ngân bán hàng
+            mockMvc.perform(get("/admin/ban-hang-tai-quay")
                             .cookie(tokenCookie)
                             .session((org.springframework.mock.web.MockHttpSession) loginSession))
                     .andExpect(status().isOk())
-                    .andExpect(view().name("admin/dashboard"));
+                    .andExpect(view().name("admin/ban-hang-tai-quay/index"));
         }
     }
 }

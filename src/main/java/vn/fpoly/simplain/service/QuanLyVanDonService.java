@@ -265,8 +265,10 @@ public class QuanLyVanDonService {
                         loyaltyHoiVienService.hoanDiemKhiHuyDon(
                                 khIdMat, donHang.getId(), donHang.getMaDonHang(), donHang.getTienCoolcashDung());
                     }
-                    // Hoàn lại lượt sử dụng Voucher & ví voucher khi đơn thất lạc toàn bộ (không hoàn thành)
-                    if (donHang.getMaGiamGiaId() != null && voucherKhachHangService != null) {
+                    // Hoàn lại lượt sử dụng Voucher, ví voucher & suất Flash Sale khi đơn thất lạc toàn bộ
+                    if (hoanKhuyenMaiService != null) {
+                        hoanKhuyenMaiService.hoanVoucherVaSuatFlashSale(donHang, allItems);
+                    } else if (donHang.getMaGiamGiaId() != null && voucherKhachHangService != null) {
                         voucherKhachHangService.hoanLuotSuDungVoucherKhiHuyDon(
                                 donHang.getMaGiamGiaId(), khIdMat, donHang.getTienGiamGia());
                     }

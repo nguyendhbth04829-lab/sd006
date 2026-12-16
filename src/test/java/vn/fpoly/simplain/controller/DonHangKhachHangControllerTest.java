@@ -8,6 +8,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.CapNhatTrangThaiVanDonRequest;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Web MVC Theo dõi Lịch sử đơn hàng cá nhân (US23)")
 class DonHangKhachHangControllerTest {
 

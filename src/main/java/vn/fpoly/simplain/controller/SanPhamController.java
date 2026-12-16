@@ -34,6 +34,7 @@ import vn.fpoly.simplain.interceptor.PhanQuyenAdminInterceptor;
 import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
 import vn.fpoly.simplain.repository.BoSuuTapRepository;
 import vn.fpoly.simplain.repository.ChatLieuRepository;
+import vn.fpoly.simplain.repository.ChiTietPhieuNhapHangRepository;
 import vn.fpoly.simplain.repository.FormDangRepository;
 import vn.fpoly.simplain.repository.HinhAnhRepository;
 import vn.fpoly.simplain.repository.KichThuocRepository;
@@ -76,6 +77,9 @@ public class SanPhamController {
     public void setThemSanPhamService(ThemSanPhamService themSanPhamService) {
         this.themSanPhamService = themSanPhamService;
     }
+
+    @Autowired(required = false)
+    private ChiTietPhieuNhapHangRepository chiTietPhieuNhapHangRepository;
     private final PhanQuyenAdminInterceptor phanQuyenAdminInterceptor;
 
     @Autowired
@@ -1490,6 +1494,17 @@ public class SanPhamController {
             List<BienTheSanPham> ds = bienTheSanPhamService.layDanhSachTheoSanPhamId(sanPhamId);
             List<HinhAnh> dsAnhSp = sanPhamService.layDanhSachHinhAnhSanPham(sanPhamId);
 
+            Map<Long, BigDecimal> mapGiaNhapGanNhat = new HashMap<>();
+            if (xemGiaVon && chiTietPhieuNhapHangRepository != null && !ds.isEmpty()) {
+                for (Object[] row : chiTietPhieuNhapHangRepository.timTatCaLichSuGiaNhapHoanTat()) {
+                    if (row != null && row.length >= 2 && row[0] instanceof Long btId && row[1] instanceof BigDecimal gia) {
+                        if (gia.compareTo(BigDecimal.ZERO) >= 0) {
+                            mapGiaNhapGanNhat.putIfAbsent(btId, gia);
+                        }
+                    }
+                }
+            }
+
             List<Map<String, Object>> dtos = ds.stream().map(bt -> {
                 Map<String, Object> m = new HashMap<>();
                 m.put("id", bt.getId());
@@ -1504,6 +1519,7 @@ public class SanPhamController {
                 m.put("soLuongTon", tonKho);
                 m.put("giaBan", bt.getGiaBan());
                 m.put("giaGoc", xemGiaVon ? (bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO) : null);
+                m.put("giaNhapGanNhat", xemGiaVon ? mapGiaNhapGanNhat.get(bt.getId()) : null);
                 m.put("kichHoat", bt.getKichHoat());
                 m.put("hetHang", tonKho <= 0);
                 m.put("sapHetHang", tonKho > 0 && tonKho <= 10);

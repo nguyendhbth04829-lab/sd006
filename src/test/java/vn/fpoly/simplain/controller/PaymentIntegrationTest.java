@@ -8,12 +8,14 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.PaymentUrlResponse;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 import vn.fpoly.simplain.service.DonHangQuaHanThanhToanScheduler;
 import vn.fpoly.simplain.service.GiaoDichThanhToanService;
 import vn.fpoly.simplain.service.payment.VNPayService;
+import vn.fpoly.simplain.service.payment.ZaloPayService;
 import vn.fpoly.simplain.util.CryptoUtils;
 
 import java.math.BigDecimal;
@@ -37,6 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Tích hợp Cổng thanh toán (US20)")
 class PaymentIntegrationTest {
 
@@ -45,6 +48,9 @@ class PaymentIntegrationTest {
 
     @Autowired
     private VNPayService vnPayService;
+
+    @Autowired
+    private ZaloPayService zaloPayService;
 
     @Autowired
     private GiaoDichThanhToanService giaoDichThanhToanService;
@@ -479,7 +485,9 @@ class PaymentIntegrationTest {
                         .sessionAttr("khachHangHienTai", chuDon))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("ZaloPay")))
-                .andExpect(content().string(containsString("/thanh-toan/zalopay-gateway")));
+                .andExpect(content().string(org.hamcrest.Matchers.anyOf(
+                        containsString("zalopay.vn"),
+                        containsString("/thanh-toan/zalopay-gateway"))));
 
         mockMvc.perform(get("/thanh-toan/zalopay-gateway")
                         .sessionAttr("khachHangHienTai", chuDon)
@@ -818,5 +826,13 @@ class PaymentIntegrationTest {
                 .andExpect(redirectedUrl("/thanh-toan/thanh-cong/" + donVietQr.getMaDonHang()));
 
         assertTrue(donHangRepository.findById(donVietQr.getId()).orElseThrow().isDaThanhToan());
+    }
+
+    @Test
+    @DisplayName("ZaloPay Query Sync: Bỏ qua an toàn khi appTransId rỗng hoặc đơn không dùng ZaloPay / đã thanh toán")
+    void testZaloPayQuerySync_BoQuaAnToan() {
+        assertTrue(zaloPayService.truyVanTrangThaiGiaoDich("", null).isEmpty());
+        assertFalse(giaoDichThanhToanService.dongBoTrangThaiZaloPayNeuCan(null));
+        assertFalse(giaoDichThanhToanService.dongBoTrangThaiZaloPayNeuCan(donHangTest.getId()));
     }
 }

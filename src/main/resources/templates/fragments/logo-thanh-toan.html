@@ -4,9 +4,17 @@
 
 <!-- Fragment SVG logo chuẩn thương hiệu cho các cổng thanh toán: VNPAY, MOMO, ZALOPAY, COD -->
 <th:block th:fragment="badge(maPt, loaiCong, bieuTuong)">
-    <div th:with="code=${(maPt != null ? maPt.toUpperCase() : '') + ' ' + (loaiCong != null ? loaiCong.toUpperCase() : '')}"
+    <div th:with="code=${(maPt != null ? maPt.toUpperCase() : '') + ' ' + (loaiCong != null ? loaiCong.toUpperCase() : '')},
+                  coAnh=${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"
          class="w-full h-full flex items-center justify-center">
 
+        <!-- Ưu tiên ảnh logo đã thiết lập trong Admin -->
+        <div th:if="${coAnh}"
+             class="w-full h-full rounded-lg bg-white border border-neutral-200 flex items-center justify-center overflow-hidden">
+            <img loading="lazy" decoding="async" th:src="${bieuTuong}" alt="Cổng thanh toán" class="w-full h-full object-contain p-1">
+        </div>
+
+        <th:block th:if="${!coAnh}">
         <!-- VNPay -->
         <div th:if="${#strings.contains(code, 'VNPAY')}"
              class="w-full h-full rounded-lg bg-[#F0F7FF] border border-[#BFD9F8] flex flex-col items-center justify-center px-1 select-none">
@@ -60,15 +68,12 @@
             <i class="fa-solid fa-money-bill-wave text-lg"></i>
         </div>
 
-        <!-- Khác: ưu tiên ảnh upload nếu có -->
+        <!-- Khác: icon FontAwesome mặc định -->
         <div th:if="${!#strings.contains(code, 'VNPAY') and !#strings.contains(code, 'MOMO') and !#strings.contains(code, 'ZALO') and !#strings.contains(code, 'SHOPEE') and !#strings.contains(code, 'QR_PAY') and !#strings.contains(code, 'VIETQR') and !#strings.contains(code, 'CHUYEN_KHOAN') and !#strings.contains(code, 'COD') and !#strings.contains(code, 'TIEN_MAT')}"
              class="w-full h-full rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center overflow-hidden">
-            <img loading="lazy" decoding="async"
-                 th:if="${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"
-                 th:src="${bieuTuong}" alt="Cổng thanh toán" class="w-full h-full object-contain p-1">
-            <i th:unless="${bieuTuong != null and (bieuTuong.startsWith('/uploads/') or bieuTuong.startsWith('http') or bieuTuong.contains('.'))}"
-               th:class="${bieuTuong != null ? bieuTuong : 'fa-solid fa-qrcode text-neutral-700 text-lg'}"></i>
+            <i th:class="${bieuTuong != null ? bieuTuong : 'fa-solid fa-qrcode text-neutral-700 text-lg'}"></i>
         </div>
+        </th:block>
     </div>
 </th:block>
 

@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -14,6 +15,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Kiểm thử khởi tạo cây danh mục chuẩn 5 Danh mục Cha và 19 Danh mục Con.
  */
 @SpringBootTest
+@Transactional
 @DisplayName("Kiểm thử khởi tạo cây Danh mục chuẩn (5 Cha - 19 Con)")
 class DanhMucDataConfigTest {
 

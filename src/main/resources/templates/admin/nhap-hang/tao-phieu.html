@@ -10,6 +10,109 @@
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b-nh2">
+    <style>
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .khong-spinner::-webkit-outer-spin-button,
+        .khong-spinner::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        .khong-spinner { -moz-appearance: textfield; appearance: textfield; }
+        .bc-modal-shell {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border: 1px solid var(--ops-border, #E2E2DE);
+        }
+        #oTim {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        #oTim::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+        .bc-select {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        .bc-chip {
+            height: 32px; padding: 0 12px; border-radius: 999px;
+            border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff);
+            font-size: 13px; font-weight: 500; color: var(--ops-ink, #3D3D39);
+            white-space: nowrap; cursor: pointer;
+            transition: background-color .12s, border-color .12s, color .12s;
+        }
+        .bc-chip:hover { border-color: var(--ops-muted, #8A8A84); }
+        .bc-chip[aria-pressed="true"] { background: #161615; border-color: #161615; color: #fff; }
+        html.dark .bc-chip[aria-pressed="true"] { background: var(--accent, #EA580C); border-color: var(--accent, #EA580C); color: #fff; }
+        .bc-chip-con { height: 28px; font-size: 12px; }
+        #bcLuoi, #bcChiTietBody { overscroll-behavior: contain; }
+        .bc-detail-pane { background: var(--ops-subtle, #F7F7F5); border-color: var(--ops-border, #E2E2DE); }
+        .bc-card-box { background: var(--ops-surface, #fff); border: 1px solid var(--ops-border, #E2E2DE); border-radius: 8px; }
+        .bc-the {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 84px;
+            border: 1px solid var(--ops-border, #E5E5E2); border-radius: 8px;
+            background: var(--ops-surface, #fff); cursor: pointer; text-align: left;
+            transition: border-color .12s, background-color .12s, box-shadow .12s;
+        }
+        .bc-the:hover { border-color: var(--ops-muted, #A8A8A2); }
+        .bc-the.co-trong-gio { border-color: #FDBA74; }
+        .bc-the.dang-chon { border-color: var(--accent, #C2410C); box-shadow: var(--ops-ring, 0 0 0 3px rgba(194, 65, 12, 0.16)); background: #FFF7ED; }
+        html.dark .bc-the.co-trong-gio { border-color: #9A3412; }
+        html.dark .bc-the.dang-chon { background: rgba(234, 88, 12, 0.12); }
+        .bc-mau-btn {
+            display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+            border-radius: 6px; border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff); color: var(--ops-ink, #161615);
+            font-size: 13px; font-weight: 500; cursor: pointer;
+            transition: border-color .12s, background-color .12s;
+        }
+        .bc-mau-btn:hover { border-color: var(--ops-muted, #8A8A84); }
+        .bc-mau-btn[aria-pressed="true"] { border-color: var(--accent, #C2410C); background: #FFF7ED; color: #9A3412; font-weight: 600; }
+        html.dark .bc-mau-btn[aria-pressed="true"] { background: rgba(234, 88, 12, 0.16); color: #FDBA74; }
+        .bc-size-btn {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 44px; padding: 4px 8px; border-radius: 6px;
+            border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff); color: var(--ops-ink, #161615);
+            cursor: pointer; transition: border-color .12s, background-color .12s;
+        }
+        .bc-size-btn:hover:not(:disabled) { border-color: var(--ops-muted, #8A8A84); }
+        .bc-size-btn[aria-pressed="true"] { border-color: var(--accent, #C2410C); background: #FFF7ED; color: #9A3412; box-shadow: 0 0 0 1px var(--accent, #C2410C); }
+        html.dark .bc-size-btn[aria-pressed="true"] { background: rgba(234, 88, 12, 0.16); color: #FDBA74; }
+        .bc-dem {
+            display: inline-flex; align-items: center; border: 1px solid var(--ops-border, #D4D4D0);
+            border-radius: 6px; height: 32px; overflow: hidden; flex-shrink: 0;
+            background: var(--ops-surface, #fff);
+        }
+        .bc-dem button {
+            width: 30px; height: 100%; display: flex; align-items: center; justify-content: center;
+            color: var(--ops-ink, #3D3D39); cursor: pointer;
+        }
+        .bc-dem button:hover:not(:disabled) { background: rgba(194, 65, 12, 0.10); color: var(--accent, #C2410C); }
+        .bc-dem button:disabled { color: var(--ops-muted, #A8A8A2); opacity: 0.45; cursor: not-allowed; }
+        .bc-dem input {
+            width: 44px; height: 100%; border: 0; border-left: 1px solid var(--ops-border, #E5E5E2);
+            border-right: 1px solid var(--ops-border, #E5E5E2);
+            background: transparent; text-align: center; font-size: 13px; font-weight: 600;
+            font-variant-numeric: tabular-nums; color: var(--ops-ink, #161615); outline: none; padding: 0;
+        }
+        .bc-dem.co input { color: var(--accent, #C2410C); }
+        .bc-so {
+            min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+            background: #C2410C; color: #fff; font-size: 12px; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .bc-thumb {
+            position: relative; overflow: hidden; border-radius: 6px;
+            border: 1px solid var(--ops-border, #E2E2DE);
+            background: var(--ops-subtle, #F7F7F5);
+            color: var(--ops-muted, #8A8A84);
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        html.dark .bc-thumb { background: rgba(255, 255, 255, 0.06); color: #A1A19A; }
+        html.dark .bc-btn-done { background: #F5F5F2; color: #161615; }
+        html.dark .bc-btn-done:hover { background: #E2E2DE; }
+    </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -115,57 +218,73 @@
   </div>
 </main>
 
-<!-- Thêm sản phẩm vào phiếu -->
-<div id="modalChonSanPhamNhap" class="nh-modal" role="dialog" aria-modal="true" aria-labelledby="tieuDeChon">
-    <div class="nh-modal-hop max-w-5xl flex flex-col overflow-hidden" style="max-height: 88vh">
-        <div class="flex items-center justify-between gap-3 px-5 py-3 border-b border-neutral-200 shrink-0">
-            <div class="flex items-baseline gap-3">
-                <h2 id="tieuDeChon" class="text-base font-semibold text-neutral-900">Thêm sản phẩm</h2>
-                <span id="soBienThe" class="text-xs text-neutral-500 tabular-nums"></span>
+<!-- Thêm sản phẩm vào phiếu (Master–Detail 2 cột giống POS) -->
+<div id="modalChonSanPhamNhap" class="fixed inset-0 bg-neutral-900/55 z-[70] hidden items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChon">
+    <div class="bc-modal-shell rounded-lg shadow-xl w-full max-w-6xl h-[min(88vh,780px)] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+                <h2 id="tieuDeChon" class="text-base font-semibold">Chọn sản phẩm nhập</h2>
+                <span id="bcDemKetQua" class="text-xs text-[var(--ops-muted,#6E6E68)] tabular-nums"></span>
             </div>
-            <button type="button" id="dongModalChon" class="w-8 h-8 rounded-md text-neutral-500 hover:bg-neutral-100 inline-flex items-center justify-center" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+            <button type="button" id="dongModalChon" aria-label="Đóng (Esc)" title="Đóng (Esc)"
+                    class="w-9 h-9 rounded-md inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark text-base"></i>
+            </button>
         </div>
 
-        <div class="p-3 border-b border-neutral-200 shrink-0 space-y-2">
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] space-y-2.5 shrink-0">
             <div class="flex flex-wrap items-center gap-2">
                 <div class="relative flex-1 min-w-[220px]">
-                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
-                    <input type="search" id="oTim" autocomplete="off" placeholder="Tìm tên, mã sản phẩm, SKU, mã vạch, màu, size" class="sp-o w-full pl-8" aria-label="Tìm sản phẩm">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
+                    <input type="search" id="oTim" autocomplete="off" spellcheck="false"
+                           placeholder="Tìm tên sản phẩm, SKU, mã vạch, màu hoặc size..."
+                           aria-label="Tìm sản phẩm"
+                           class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
+                    <button type="button" id="bcXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
                 </div>
-                <select id="locDanhMuc" class="sp-o w-44" aria-label="Danh mục">
-                    <option value="">Tất cả danh mục</option>
-                    <optgroup th:each="cha : ${danhSachDanhMucCha}" th:label="${cha.tenDanhMuc}">
-                        <option th:value="${cha.id}" th:text="${'Tất cả ' + cha.tenDanhMuc}"></option>
-                        <th:block th:each="dm : ${danhSachDanhMuc}" th:if="${dm.maDanhMucCha != null and dm.maDanhMucCha == cha.id}">
-                            <option th:value="${dm.id}" th:text="${dm.tenDanhMuc}"></option>
-                        </th:block>
-                    </optgroup>
+                <button type="button" id="bcLocSapHet" class="bc-chip" aria-pressed="false">Sắp hết / Hết hàng</button>
+                <button type="button" id="bcLocTrongPhieu" class="bc-chip" aria-pressed="false">Trong phiếu (<span id="bcDemTrongPhieuChip" class="tabular-nums">0</span>)</button>
+                <select id="bcSapXep" aria-label="Sắp xếp sản phẩm" class="bc-select h-8 px-2.5 rounded-md border text-[13px] font-medium cursor-pointer focus:outline-none focus:border-[#C2410C]">
+                    <option value="ton-tang">Tồn kho ít trước</option>
+                    <option value="gia-tang">Giá nhập thấp → cao</option>
+                    <option value="gia-giam">Giá nhập cao → thấp</option>
+                    <option value="ten-az">Tên A → Z</option>
                 </select>
-                <select id="locMau" class="sp-o w-36" aria-label="Màu sắc">
-                    <option value="">Mọi màu</option>
-                    <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}"></option>
-                </select>
-                <select id="locSize" class="sp-o w-32" aria-label="Kích thước">
-                    <option value="">Mọi size</option>
-                    <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}"></option>
-                </select>
-                <select id="locTon" class="sp-o w-36" aria-label="Tồn kho">
-                    <option value="TAT_CA">Mọi tồn kho</option>
-                    <option value="HET_HANG">Hết hàng</option>
-                    <option value="SAP_HET">Sắp hết (≤ 10)</option>
-                    <option value="CON_HANG">Còn hàng</option>
-                </select>
+                <button type="button" id="xoaLocChon" data-xoa-loc class="hidden h-8 px-2.5 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer">Xóa lọc</button>
             </div>
-            <div class="flex items-center justify-between gap-3 flex-wrap">
-                <label class="flex items-center gap-2 text-xs text-neutral-600">
-                    Số lượng mỗi lần thêm
-                    <input type="number" id="soMoiLan" value="1" min="1" step="1" class="sp-o h-8 w-20 nh-o-so" aria-label="Số lượng mỗi lần thêm">
-                </label>
-                <button type="button" id="xoaLocChon" class="hidden text-xs font-medium text-neutral-500 hover:text-neutral-900">Xóa lọc</button>
+
+            <div id="bcDanhMuc" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none">
+                <button type="button" class="bc-chip" data-dm="" aria-pressed="true">Tất cả</button>
+                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}" class="bc-chip" th:data-dm="${dmCha.id}" aria-pressed="false" th:text="${dmCha.tenDanhMuc}">Áo</button>
+            </div>
+            <div id="bcDanhMucCon" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none"></div>
+            <div id="dataDanhMucConNh" class="hidden">
+                <span th:each="dm : ${danhSachDanhMuc}" th:if="${dm.maDanhMucCha != null}"
+                      th:data-id="${dm.id}" th:data-cha="${dm.maDanhMucCha}" th:data-ten="${dm.tenDanhMuc}"></span>
             </div>
         </div>
 
-        <div id="luoiChon" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 bg-[#F7F7F5] content-start"></div>
+        <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+            <div id="bcLuoi" class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start items-start"></div>
+            <aside id="bcChiTiet" aria-label="Chi tiết phân loại sản phẩm"
+                   class="bc-detail-pane w-full md:w-[370px] lg:w-[410px] shrink-0 border-t md:border-t-0 md:border-l flex flex-col min-h-0 max-h-[44vh] md:max-h-none overflow-hidden">
+                <div id="bcChiTietBody" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4"></div>
+            </aside>
+        </div>
+
+        <div class="px-4 py-3 border-t border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div id="bcTomTatPhieu" class="text-sm tabular-nums flex flex-wrap items-center gap-2"></div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="hidden lg:inline text-xs text-[var(--ops-muted,#6E6E68)]">Lên/xuống chọn · Enter thêm · Esc đóng</span>
+                <button type="button" id="nutXongChon" aria-label="Xong (Esc)"
+                        class="bc-btn-done h-10 px-5 rounded-md bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold cursor-pointer">
+                    Xong <kbd class="ml-1 text-xs font-mono opacity-75">Esc</kbd>
+                </button>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -278,8 +397,47 @@ window.NH_DU_LIEU = {
             ds.push(m);
             tbody.appendChild(taoDong(m));
         }
-        capNhatDong(m); tinhTong(); nhay(id); capNhatThe(id);
+        capNhatDong(m); tinhTong(); nhay(id);
+        if (BoChon && BoChon.dangMo()) BoChon.capNhat();
         return m;
+    }
+
+    function datSoLuongTrongPhieu(it, targetQtyRaw) {
+        const id = Number(it.bienTheId);
+        const target = Math.max(0, Math.round(Number(targetQtyRaw) || 0));
+        const idx = ds.findIndex(x => x.bienTheId === id);
+        if (target <= 0) {
+            if (idx >= 0) {
+                ds.splice(idx, 1);
+                const tr = dongCua(id);
+                if (tr) tr.remove();
+                tinhTong();
+            }
+            return 0;
+        }
+        let m = idx >= 0 ? ds[idx] : null;
+        if (m) {
+            m.soLuong = target;
+            const tr = dongCua(id);
+            if (tr) tr.querySelector('[data-sl]').value = m.soLuong;
+        } else {
+            m = {
+                bienTheId: id,
+                maSku: it.maSku,
+                maVach: it.maVach || it.maSku,
+                tenSanPham: it.tenSanPham,
+                tenMauSac: it.tenMauSac,
+                maKichThuoc: it.maKichThuoc,
+                anhUrl: it.anhUrl || '',
+                tonKhoHienTai: it.tonKhoHienTai || 0,
+                soLuong: target,
+                giaNhap: Math.round(Number(it.giaNhapGoiY != null ? it.giaNhapGoiY : (it.giaBan || 0) * 0.6) || 0)
+            };
+            ds.push(m);
+            tbody.appendChild(taoDong(m));
+        }
+        capNhatDong(m); tinhTong(); nhay(id);
+        return m.soLuong;
     }
 
     tbody.addEventListener('input', e => {
@@ -290,6 +448,7 @@ window.NH_DU_LIEU = {
         else if (e.target.matches('[data-gia]')) m.giaNhap = parseFloat(e.target.value) || 0;
         else return;
         capNhatDong(m); tinhTong();
+        if (BoChon && BoChon.dangMo()) BoChon.capNhat();
     });
     tbody.addEventListener('click', e => {
         const nut = e.target.closest('[data-xoa]');
@@ -298,14 +457,15 @@ window.NH_DU_LIEU = {
         const id = Number(tr.dataset.id);
         ds.splice(ds.findIndex(x => x.bienTheId === id), 1);
         tr.remove();
-        tinhTong(); capNhatThe(id);
+        tinhTong();
+        if (BoChon && BoChon.dangMo()) BoChon.capNhat();
     });
     $('nutXoaHet').addEventListener('click', () => {
         if (!ds.length || !confirm('Xóa tất cả mặt hàng trong phiếu?')) return;
-        const cu = ds.map(m => m.bienTheId);
         ds.length = 0;
         tbody.querySelectorAll('tr[data-id]').forEach(tr => tr.remove());
-        tinhTong(); cu.forEach(capNhatThe);
+        tinhTong();
+        if (BoChon && BoChon.dangMo()) BoChon.capNhat();
     });
 
     // ---------- Quét mã vạch / SKU ----------
@@ -349,7 +509,7 @@ window.NH_DU_LIEU = {
     let bo = '', lanCuoi = 0;
     window.addEventListener('keydown', e => {
         if (e.key === 'F2') { e.preventDefault(); oQuet.focus(); oQuet.select(); return; }
-        if (e.key === 'Escape' && modal.classList.contains('mo')) { dongModal(); return; }
+        if (e.key === 'Escape' && BoChon && BoChon.dangMo()) { e.preventDefault(); BoChon.dong(); return; }
         const a = document.activeElement;
         if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
         const bay = Date.now();
@@ -407,106 +567,725 @@ window.NH_DU_LIEU = {
     }
     nutCamera.addEventListener('click', () => camBat ? tatCamera() : batCamera());
 
-    // ---------- Hộp thêm sản phẩm ----------
-    const luoi = $('luoiChon'), oTim = $('oTim');
-    const locs = ['locDanhMuc', 'locMau', 'locSize', 'locTon'].map($);
-    let mapBt = {}, token = 0, henGio;
+    // ---------- Hộp thêm sản phẩm (Master–Detail 2 cột giống POS) ----------
+    const BoChon = (function () {
+        let duLieu = [];
+        let nhom = [];
+        let spDangChonId = null;
+        let mauDangChon = null;
+        let btDangChonId = null;
+        let dmCha = null, dmCon = null;
+        let chiSapHet = false;
+        let chiTrongPhieu = false;
+        let sapXep = 'ton-tang';
+        let yeuCau = 0;
+        let soLucMo = 0;
+        let phanTuTruocKhiMo = null;
+        let dangCapNhatNoiBo = false;
 
-    function moModal(tuKhoa) {
-        modal.classList.add('mo');
-        if (tuKhoa != null) oTim.value = tuKhoa;
-        taiDanhSach();
-        setTimeout(() => oTim.focus(), 50);
-    }
-    function dongModal() { modal.classList.remove('mo'); }
+        const tien = n => fmt(Math.round(Number(n) || 0)) + ' đ';
+        const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+        const THU_TU = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', 'XXXL', '4XL', '5XL'];
+        const hangSize = x => { const i = THU_TU.indexOf(String(x || '').toUpperCase()); return i >= 0 ? i : (isNaN(parseFloat(x)) ? 100 : 50 + parseFloat(x) / 1000); };
+        const giaCuaBt = b => Number(b.giaNhapGoiY != null ? b.giaNhapGoiY : (b.giaBan || 0) * 0.6) || 0;
+
+        function mapPhieu() {
+            const m = {};
+            ds.forEach(it => { m[it.bienTheId] = it.soLuong || 0; });
+            return m;
+        }
+        function tongSlPhieu() {
+            return ds.reduce((t, it) => t + (it.soLuong || 0), 0);
+        }
+        function tongTienPhieu() {
+            return ds.reduce((t, it) => t + (it.soLuong || 0) * (it.giaNhap || 0), 0);
+        }
+
+        function anh(url, sizeCls) {
+            const cls = sizeCls || 'w-12 h-12';
+            const img = url
+                ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onload="this.classList.remove('opacity-0')" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-150">`
+                : '';
+            return `<span class="bc-thumb ${cls}"><i class="fa-solid fa-shirt" aria-hidden="true"></i>${img}</span>`;
+        }
+
+        async function taiDuLieu(ngam) {
+            const ma = ++yeuCau;
+            const dm = dmCon || dmCha;
+            if (!ngam) {
+                $('bcLuoi').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải sản phẩm…</div>';
+                $('bcChiTietBody').innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải…</div>';
+            }
+            try {
+                const url = '/admin/nhap-hang/api/tim-kiem-bien-the' + (dm ? '?maDanhMucId=' + encodeURIComponent(dm) : '');
+                const res = await fetch(url, { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('Mã lỗi ' + res.status);
+                const list = await res.json();
+                if (ma !== yeuCau || !Array.isArray(list)) return;
+                duLieu = list;
+                loc();
+            } catch (err) {
+                if (ma === yeuCau && !ngam) {
+                    $('bcLuoi').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-red-600">Không tải được danh sách: ' + esc(err.message) + '</div>';
+                    $('bcChiTietBody').innerHTML = '';
+                }
+            }
+        }
+
+        function capNhatTrangThaiBoLocUi() {
+            const coTu = Boolean($('oTim').value.trim());
+            $('bcXoaTim').classList.toggle('hidden', !coTu);
+            const coLoc = Boolean(coTu || dmCha || dmCon || chiSapHet || chiTrongPhieu || sapXep !== 'ton-tang');
+            $('xoaLocChon').classList.toggle('hidden', !coLoc);
+            $('bcDemTrongPhieuChip').textContent = String(tongSlPhieu());
+        }
+
+        function chonMacDinhBienThe(sp) {
+            if (!sp || !sp.ds.length) {
+                mauDangChon = null;
+                btDangChonId = null;
+                return;
+            }
+            const thuTuUuTien = [];
+            if (sp.coKhopThuocTinh && sp.khopBtIds.length) {
+                const tapKhop = new Set(sp.khopBtIds);
+                sp.ds.forEach(b => { if (tapKhop.has(b.bienTheId) && (b.tonKhoHienTai || 0) <= 0) thuTuUuTien.push(b); });
+                sp.ds.forEach(b => { if (tapKhop.has(b.bienTheId) && (b.tonKhoHienTai || 0) > 0) thuTuUuTien.push(b); });
+            }
+            const itTon = sp.ds.find(b => (b.tonKhoHienTai || 0) <= 10);
+            const chon = thuTuUuTien[0] || itTon || sp.ds[0];
+            mauDangChon = chon ? (chon.tenMauSac || 'Mặc định') : null;
+            btDangChonId = chon ? chon.bienTheId : null;
+        }
+
+        function dongBoBienTheChoSanPham(sp) {
+            if (!sp || !sp.ds.length) { mauDangChon = null; btDangChonId = null; return; }
+            const hienTai = sp.ds.find(b => b.bienTheId === btDangChonId);
+            if (hienTai && !sp.coKhopThuocTinh) {
+                mauDangChon = hienTai.tenMauSac || 'Mặc định';
+                return;
+            }
+            chonMacDinhBienThe(sp);
+        }
+
+        function loc() {
+            const rawTu = $('oTim').value.trim();
+            const tu = boDau(rawTu).split(/\s+/).filter(Boolean);
+            const g = mapPhieu();
+            const map = new Map();
+
+            duLieu.forEach(b => {
+                const k = String(b.maSanPhamId || b.tenSanPham);
+                if (!map.has(k)) {
+                    map.set(k, { id: k, ten: b.tenSanPham, anh: b.anhUrl, ds: [], khop: !tu.length, khopBtIds: [], coKhopThuocTinh: false });
+                }
+                const sp = map.get(k);
+                if (!sp.anh && b.anhUrl) sp.anh = b.anhUrl;
+                sp.ds.push(b);
+                if (tu.length) {
+                    const hayDayDu = boDau([b.tenSanPham, b.maSanPham, b.maSku, b.maVach, b.tenMauSac, b.maKichThuoc, b.tenKichThuoc].join(' '));
+                    if (tu.every(t => hayDayDu.includes(t))) {
+                        sp.khop = true;
+                        sp.khopBtIds.push(b.bienTheId);
+                        const hayThuocTinh = boDau([b.maSku, b.maVach, b.tenMauSac, b.maKichThuoc, b.tenKichThuoc].join(' '));
+                        if (tu.some(t => hayThuocTinh.includes(t))) sp.coKhopThuocTinh = true;
+                    }
+                }
+            });
+
+            nhom = Array.from(map.values()).filter(sp => sp.khop);
+            nhom.forEach(sp => {
+                sp.ds.sort((a, b) => String(a.tenMauSac || '').localeCompare(String(b.tenMauSac || ''), 'vi') || hangSize(a.maKichThuoc) - hangSize(b.maKichThuoc));
+                sp.ton = sp.ds.reduce((t, b) => t + Math.max(0, b.tonKhoHienTai || 0), 0);
+                sp.tonMin = sp.ds.length ? Math.min(...sp.ds.map(b => Math.max(0, b.tonKhoHienTai || 0))) : 0;
+                sp.trongPhieu = sp.ds.reduce((t, b) => t + (g[b.bienTheId] || 0), 0);
+                const gias = sp.ds.map(giaCuaBt);
+                sp.giaMin = gias.length ? Math.min(...gias) : 0;
+                sp.giaMax = gias.length ? Math.max(...gias) : 0;
+            });
+
+            if (chiSapHet) nhom = nhom.filter(sp => sp.ds.some(b => (b.tonKhoHienTai || 0) <= 10));
+            if (chiTrongPhieu) nhom = nhom.filter(sp => sp.trongPhieu > 0);
+
+            if (sapXep === 'ton-tang') nhom.sort((a, b) => a.tonMin - b.tonMin || a.ton - b.ton || a.ten.localeCompare(b.ten, 'vi'));
+            else if (sapXep === 'gia-tang') nhom.sort((a, b) => a.giaMin - b.giaMin || a.ten.localeCompare(b.ten, 'vi'));
+            else if (sapXep === 'gia-giam') nhom.sort((a, b) => b.giaMax - a.giaMax || a.ten.localeCompare(b.ten, 'vi'));
+            else if (sapXep === 'ten-az') nhom.sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+
+            const spCu = nhom.find(x => x.id === spDangChonId);
+            if (spCu) {
+                dongBoBienTheChoSanPham(spCu);
+            } else {
+                const uuTien = nhom[0] || null;
+                spDangChonId = uuTien ? uuTien.id : null;
+                chonMacDinhBienThe(uuTien);
+            }
+
+            capNhatTrangThaiBoLocUi();
+            ve();
+        }
+
+        function giaKhoang(sp) {
+            return sp.giaMax > sp.giaMin ? tien(sp.giaMin).replace(' đ', '') + ' – ' + tien(sp.giaMax) : tien(sp.giaMin);
+        }
+
+        function demHtml(b, g) {
+            const sl = g[b.bienTheId] || 0;
+            return `<div class="bc-dem ${sl ? 'co' : ''}" data-dem="${b.bienTheId}">
+                <button type="button" data-giam="${b.bienTheId}" ${sl > 0 ? '' : 'disabled'} aria-label="Giảm số lượng"><i class="fa-solid fa-minus text-xs"></i></button>
+                <input type="number" inputmode="numeric" class="khong-spinner" min="0" value="${sl}" data-nhap-sl="${b.bienTheId}" aria-label="Số lượng ${esc(b.maSku || '')}">
+                <button type="button" data-tang="${b.bienTheId}" aria-label="Tăng số lượng"><i class="fa-solid fa-plus text-xs"></i></button>
+            </div>`;
+        }
+
+        function hanhDongDonHtml(sp, g) {
+            if (sp.ds.length !== 1) return '';
+            const bt = sp.ds[0];
+            const sl = g[bt.bienTheId] || 0;
+            if (sl > 0) return `<div data-don-action="${esc(sp.id)}" class="shrink-0">${demHtml(bt, g)}</div>`;
+            return `<div data-don-action="${esc(sp.id)}" class="shrink-0">
+                <button type="button" data-them-nhanh="${bt.bienTheId}" class="h-8 px-2.5 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-semibold cursor-pointer whitespace-nowrap">+ Thêm</button>
+            </div>`;
+        }
+
+        function chamMauHtml(sp) {
+            const daCo = new Set();
+            const mau = [];
+            sp.ds.forEach(b => {
+                const hex = (b.maMauHex || '').trim();
+                const key = (b.tenMauSac || '') + '|' + hex;
+                if (!daCo.has(key)) { daCo.add(key); mau.push({ ten: b.tenMauSac || '', hex: mauHopLe(hex) }); }
+            });
+            const hien = mau.slice(0, 5).map(m => `<span class="w-2.5 h-2.5 rounded-full border border-black/20 inline-block" style="background:${esc(m.hex)}" title="${esc(m.ten)}"></span>`).join('');
+            const them = mau.length > 5 ? `<span class="text-xs text-[var(--ops-muted,#6E6E68)]">+${mau.length - 5}</span>` : '';
+            return hien ? `<div class="flex items-center gap-1 mt-1">${hien}${them}</div>` : '';
+        }
+
+        function tonLabelHtml(ton) {
+            if (ton <= 0) return '<span class="text-red-600 font-medium">hết hàng</span>';
+            if (ton <= 10) return '<span class="text-amber-700 font-medium">sắp hết (' + ton + ')</span>';
+            return 'tồn ' + ton;
+        }
+
+        function subTextHtml(sp) {
+            const coKhopRieng = sp.coKhopThuocTinh && sp.khopBtIds.length > 0 && sp.khopBtIds.length < sp.ds.length;
+            if (sp.ds.length === 1) {
+                const ton = Math.max(0, sp.ds[0].tonKhoHienTai || 0);
+                return `<span class="font-mono">${esc(sp.ds[0].maSku || '')}</span> · ${tonLabelHtml(ton)}`;
+            }
+            return `${sp.ds.length} phân loại · ${tonLabelHtml(sp.ton)}${coKhopRieng ? ` · <span class="text-[#C2410C] font-medium">${sp.khopBtIds.length} khớp</span>` : ''}`;
+        }
+
+        function veLuoi() {
+            const luoi = $('bcLuoi');
+            const tongSp = nhom.length;
+            $('bcDemKetQua').textContent = tongSp ? `${tongSp} sản phẩm` : '0 sản phẩm';
+            if (!tongSp) {
+                luoi.innerHTML = `<div class="col-span-full py-12 px-4 text-center space-y-3">
+                    <p class="text-sm text-[var(--ops-muted,#6E6E68)]">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+                    <button type="button" data-xoa-loc class="h-9 px-4 rounded-md border border-[var(--ops-border,#D4D4D0)] text-sm font-medium hover:border-[#C2410C] hover:text-[#C2410C] cursor-pointer">Xóa toàn bộ bộ lọc</button>
+                </div>`;
+                return;
+            }
+            const g = mapPhieu();
+            const cuon = luoi.scrollTop;
+            luoi.innerHTML = nhom.map(sp => {
+                const dangChon = sp.id === spDangChonId;
+                const trong = sp.trongPhieu;
+                return `<div class="bc-the ${dangChon ? 'dang-chon' : ''} ${trong ? 'co-trong-gio' : ''}" data-sp="${esc(sp.id)}" tabindex="0" aria-current="${dangChon}">
+                    ${anh(sp.anh, 'w-12 h-12')}
+                    <div class="flex-1 min-w-0">
+                        <div class="text-[13px] font-semibold leading-snug line-clamp-2" title="${esc(sp.ten)}">${esc(sp.ten)}</div>
+                        <div class="flex items-center gap-2 mt-1 flex-wrap">
+                            <span class="text-[13px] text-[#C2410C] font-semibold tabular-nums" title="Giá nhập gợi ý">${giaKhoang(sp)}</span>
+                            ${sp.ds.length > 1 ? chamMauHtml(sp) : ''}
+                        </div>
+                        <div class="text-xs mt-0.5 text-[var(--ops-muted,#6E6E68)] truncate" data-ton-sp="${esc(sp.id)}">${subTextHtml(sp)}</div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1.5 shrink-0">
+                        <div data-so-slot="${esc(sp.id)}">${trong ? `<span class="bc-so" title="Đang có trong phiếu">${trong}</span>` : ''}</div>
+                        ${hanhDongDonHtml(sp, g)}
+                    </div>
+                </div>`;
+            }).join('');
+            luoi.scrollTop = cuon;
+        }
+
+        function phieuCuaSpHtml(sp, g) {
+            const dongTrong = sp.ds.filter(b => (g[b.bienTheId] || 0) > 0);
+            if (!dongTrong.length) return '';
+            return `<div class="space-y-2 pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+                <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Đang có trong phiếu (${dongTrong.reduce((t, b) => t + (g[b.bienTheId] || 0), 0)} món)</div>
+                <div class="space-y-1.5">
+                    ${dongTrong.map(b => `<div class="bc-card-box px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-medium truncate flex items-center gap-1.5">
+                                <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
+                                <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.maKichThuoc || 'Freesize')}</b></span>
+                            </div>
+                            <div class="text-[var(--ops-muted,#6E6E68)] font-mono truncate">${esc(b.maSku || '')} · ${tien(giaCuaBt(b))}</div>
+                        </div>
+                        ${demHtml(b, g)}
+                    </div>`).join('')}
+                </div>
+            </div>`;
+        }
+
+        function veChiTiet() {
+            const body = $('bcChiTietBody');
+            const sp = nhom.find(x => x.id === spDangChonId);
+            if (!sp) {
+                body.innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Chọn một sản phẩm ở danh sách bên trái để xem màu, size và tồn kho.</div>';
+                return;
+            }
+            const g = mapPhieu();
+            const tonTong = sp.ton;
+
+            const mapMau = new Map();
+            sp.ds.forEach(b => {
+                const tenMau = b.tenMauSac || 'Mặc định';
+                if (!mapMau.has(tenMau)) mapMau.set(tenMau, { ten: tenMau, hex: mauHopLe(b.maMauHex), slPhieu: 0 });
+                const m = mapMau.get(tenMau);
+                m.slPhieu += (g[b.bienTheId] || 0);
+            });
+            const dsMau = Array.from(mapMau.values());
+            if (!mauDangChon || !mapMau.has(mauDangChon)) {
+                mauDangChon = dsMau[0] ? dsMau[0].ten : 'Mặc định';
+            }
+
+            const dsSizeTheoMau = sp.ds.filter(b => (b.tenMauSac || 'Mặc định') === mauDangChon);
+            let bt = dsSizeTheoMau.find(b => b.bienTheId === btDangChonId) || dsSizeTheoMau.find(b => (b.tonKhoHienTai || 0) <= 10) || dsSizeTheoMau[0] || sp.ds[0];
+            btDangChonId = bt ? bt.bienTheId : null;
+
+            const tapKhop = sp.coKhopThuocTinh ? new Set(sp.khopBtIds) : new Set();
+            const dsKhop = sp.coKhopThuocTinh ? sp.ds.filter(b => tapKhop.has(b.bienTheId)) : [];
+            const khopHtml = dsKhop.length && dsKhop.length < sp.ds.length ? `<div class="bc-card-box p-2.5 space-y-2 border-[#FDBA74]">
+                <div class="text-xs font-semibold text-[#C2410C]">Biến thể khớp từ khóa (${dsKhop.length})</div>
+                <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                    ${dsKhop.map(b => {
+                        const tonB = Math.max(0, b.tonKhoHienTai || 0);
+                        return `<div class="flex items-center justify-between gap-2 text-xs pt-1.5 first:pt-0 border-t first:border-t-0 border-[var(--ops-border,#E2E2DE)]">
+                            <div class="min-w-0">
+                                <div class="font-medium flex items-center gap-1.5 truncate">
+                                    <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
+                                    <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.maKichThuoc || 'Freesize')}</b></span>
+                                </div>
+                                <div class="text-[var(--ops-muted,#6E6E68)] tabular-nums"><span class="font-mono">${esc(b.maSku || '')}</span> · ${tien(giaCuaBt(b))} · <span data-bt-ton="${b.bienTheId}">${tonB > 0 ? 'tồn ' + tonB : '<span class="text-red-600">hết</span>'}</span></div>
+                            </div>
+                            ${demHtml(b, g)}
+                        </div>`;
+                    }).join('')}
+                </div>
+            </div>` : '';
+
+            const mauHtml = dsMau.length > 1 || (dsMau[0] && dsMau[0].ten !== 'Mặc định') ? `<div class="space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Màu sắc: <span class="text-[var(--ops-ink,#161615)]">${esc(mauDangChon)}</span></div>
+                <div class="flex flex-wrap gap-1.5">
+                    ${dsMau.map(m => `<button type="button" class="bc-mau-btn" data-chon-mau="${esc(m.ten)}" aria-pressed="${m.ten === mauDangChon}">
+                        <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:${esc(m.hex)}"></span>
+                        <span>${esc(m.ten)}</span>
+                        ${m.slPhieu > 0 ? `<span class="text-xs font-mono text-[#C2410C]">(${m.slPhieu})</span>` : ''}
+                    </button>`).join('')}
+                </div>
+            </div>` : '';
+
+            const sizeHtml = `<div class="space-y-1.5">
+                <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Kích thước (${dsSizeTheoMau.length})</div>
+                <div class="grid grid-cols-3 gap-1.5">
+                    ${dsSizeTheoMau.map(b => {
+                        const tonB = Math.max(0, b.tonKhoHienTai || 0);
+                        const slB = g[b.bienTheId] || 0;
+                        const active = bt && bt.bienTheId === b.bienTheId;
+                        return `<button type="button" class="bc-size-btn" data-chon-size="${b.bienTheId}" aria-pressed="${active}">
+                            <span class="text-[13px] font-semibold flex items-center gap-1">${esc(b.maKichThuoc || 'Freesize')}${slB > 0 ? `<span class="w-1.5 h-1.5 rounded-full bg-[#C2410C]"></span>` : ''}</span>
+                            <span class="text-xs ${tonB <= 0 ? 'text-red-600' : 'text-[var(--ops-muted,#6E6E68)]'} tabular-nums" data-bt-size="${b.bienTheId}">${tonB > 0 ? 'tồn ' + tonB : 'hết'}${slB > 0 ? ' · ×' + slB : ''}</span>
+                        </button>`;
+                    }).join('')}
+                </div>
+            </div>`;
+
+            const slChon = bt ? (g[bt.bienTheId] || 0) : 0;
+            const tonChon = bt ? Math.max(0, bt.tonKhoHienTai || 0) : 0;
+            const btBoxHtml = bt ? `<div class="bc-card-box p-3 space-y-3">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold">${esc(bt.tenMauSac || 'Mặc định')} · ${esc(bt.maKichThuoc || 'Freesize')}</div>
+                        <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">SKU: ${esc(bt.maSku || '—')}${bt.maVach ? ' · ' + esc(bt.maVach) : ''}</div>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <div class="text-base font-semibold text-[#C2410C] tabular-nums" title="Giá nhập gợi ý">${tien(giaCuaBt(bt))}</div>
+                        <div class="text-[11px] text-[var(--ops-muted,#6E6E68)] tabular-nums">Bán: ${tien(bt.giaBan)}</div>
+                        <div class="text-xs tabular-nums ${tonChon > 0 ? (tonChon <= 10 ? 'text-amber-700' : 'text-emerald-700') : 'text-red-600'}" data-bt-ton="${bt.bienTheId}">${tonChon > 0 ? 'Tồn ' + tonChon : 'Hết hàng'}</div>
+                    </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+                    ${demHtml(bt, g)}
+                    ${slChon > 0
+                        ? `<button type="button" data-xoa-sp="${bt.bienTheId}" class="h-8 px-3 rounded-md border border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer">Bỏ khỏi phiếu</button>`
+                        : `<button type="button" id="bcNutThemChinh" data-tang="${bt.bienTheId}" class="flex-1 h-8 px-3 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-semibold cursor-pointer">+ Thêm vào phiếu</button>`}
+                </div>
+            </div>` : '';
+
+            body.innerHTML = `<div class="flex items-start gap-3 pb-3 border-b border-[var(--ops-border,#E2E2DE)]">
+                ${anh(sp.anh, 'w-14 h-14')}
+                <div class="min-w-0 flex-1">
+                    <div class="text-sm font-semibold leading-snug">${esc(sp.ten)}</div>
+                    <div class="text-xs text-[var(--ops-muted,#6E6E68)] mt-1 tabular-nums" data-ct-tong-ton="${esc(sp.id)}">${sp.ds.length} phân loại · ${tonTong > 0 ? 'tổng tồn ' + tonTong : '<span class="text-red-600 font-medium">hết hàng</span>'}</div>
+                </div>
+            </div>
+            ${khopHtml}
+            ${mauHtml}
+            ${sizeHtml}
+            ${btBoxHtml}
+            <div id="bcChiTietGio">${phieuCuaSpHtml(sp, g)}</div>`;
+        }
+
+        function veTomTatPhieu() {
+            const tong = tongSlPhieu();
+            const chenh = tong - soLucMo;
+            const badgeThem = chenh > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold">+${chenh} mới</span>` : '';
+            $('bcTomTatPhieu').innerHTML = `<span class="text-[var(--ops-muted,#6E6E68)]">Đang chọn:</span> <b>${tong} món</b> <span class="text-[var(--ops-muted,#6E6E68)]">·</span> <b class="text-[#C2410C]">${tien(tongTienPhieu())}</b> ${badgeThem}`;
+            $('bcDemTrongPhieuChip').textContent = String(tong);
+        }
+
+        function ve() {
+            veLuoi();
+            veChiTiet();
+            veTomTatPhieu();
+        }
+
+        function dongBoSauDoiSoLuong(bienTheId, spId, oldSl, newSl) {
+            const g = mapPhieu();
+            const sl = g[bienTheId] || newSl;
+
+            document.querySelectorAll(`[data-dem="${bienTheId}"]`).forEach(dem => {
+                dem.classList.toggle('co', sl > 0);
+                const btnGiam = dem.querySelector(`[data-giam="${bienTheId}"]`);
+                const inp = dem.querySelector(`[data-nhap-sl="${bienTheId}"]`);
+                if (btnGiam) btnGiam.disabled = sl <= 0;
+                if (inp) inp.value = String(sl);
+            });
+
+            const sp = nhom.find(x => x.id === spId);
+            if (sp) {
+                sp.trongPhieu = sp.ds.reduce((t, x) => t + (g[x.bienTheId] || 0), 0);
+                const card = document.querySelector(`#bcLuoi .bc-the[data-sp="${CSS.escape(sp.id)}"]`);
+                if (card) {
+                    card.classList.toggle('co-trong-gio', sp.trongPhieu > 0);
+                    const slotSo = card.querySelector(`[data-so-slot="${CSS.escape(sp.id)}"]`);
+                    if (slotSo) slotSo.innerHTML = sp.trongPhieu > 0 ? `<span class="bc-so" title="Đang có trong phiếu">${sp.trongPhieu}</span>` : '';
+                    if (sp.ds.length === 1 && ((oldSl === 0) !== (sl === 0))) {
+                        const slotDon = card.querySelector(`[data-don-action="${CSS.escape(sp.id)}"]`);
+                        if (slotDon) {
+                            const prevBtn = slotDon.querySelector('button');
+                            const hadFocus = prevBtn && document.activeElement === prevBtn;
+                            slotDon.outerHTML = hanhDongDonHtml(sp, g);
+                            if (hadFocus) {
+                                const newFocus = card.querySelector(`[data-don-action="${CSS.escape(sp.id)}"] [data-tang], [data-don-action="${CSS.escape(sp.id)}"] [data-them-nhanh]`);
+                                if (newFocus) newFocus.focus();
+                            }
+                        }
+                    }
+                }
+
+                if (spDangChonId === sp.id) {
+                    const sizeSub = document.querySelector(`[data-bt-size="${bienTheId}"]`);
+                    if (sizeSub) {
+                        const b = sp.ds.find(x => x.bienTheId === bienTheId);
+                        const tonB = Math.max(0, (b && b.tonKhoHienTai) || 0);
+                        sizeSub.textContent = (tonB > 0 ? 'tồn ' + tonB : 'hết') + (sl > 0 ? ' · ×' + sl : '');
+                    }
+                    const gioBox = $('bcChiTietGio');
+                    if (gioBox && (!gioBox.contains(document.activeElement) || sl === 0)) {
+                        gioBox.innerHTML = phieuCuaSpHtml(sp, g);
+                    }
+                    if (btDangChonId === bienTheId && ((oldSl === 0) !== (sl === 0))) {
+                        const activeEl = document.activeElement;
+                        const keepSel = activeEl && activeEl.matches && activeEl.matches(`[data-nhap-sl="${bienTheId}"], [data-tang="${bienTheId}"], [data-giam="${bienTheId}"]`)
+                            ? activeEl.getAttribute('data-nhap-sl') ? 'inp' : (activeEl.getAttribute('data-tang') ? 'tang' : 'giam')
+                            : null;
+                        veChiTiet();
+                        if (keepSel) {
+                            const sel = keepSel === 'inp' ? `[data-nhap-sl="${bienTheId}"]` : (keepSel === 'tang' ? `[data-tang="${bienTheId}"]` : `[data-giam="${bienTheId}"]`);
+                            const target = $('bcChiTietBody').querySelector(sel);
+                            if (target && !target.disabled) target.focus();
+                        }
+                    }
+                }
+            }
+            veTomTatPhieu();
+            capNhatTrangThaiBoLocUi();
+        }
+
+        function datSoLuong(bienTheId, targetQtyRaw) {
+            const b = duLieu.find(x => x.bienTheId === bienTheId);
+            if (!b) return;
+            const g = mapPhieu();
+            const slCu = g[bienTheId] || 0;
+            const targetQty = Math.max(0, Math.round(Number(targetQtyRaw) || 0));
+            if (targetQty === slCu) {
+                document.querySelectorAll(`[data-nhap-sl="${bienTheId}"]`).forEach(inp => { inp.value = String(slCu); });
+                return;
+            }
+            if (targetQty > slCu) bip(true);
+            dangCapNhatNoiBo = true;
+            try {
+                const slMoi = datSoLuongTrongPhieu(b, targetQty);
+                const spId = String(b.maSanPhamId || b.tenSanPham);
+                dongBoSauDoiSoLuong(bienTheId, spId, slCu, slMoi);
+            } finally {
+                dangCapNhatNoiBo = false;
+            }
+        }
+
+        function chonSanPham(spId, scrollCard) {
+            const sp = nhom.find(x => x.id === spId);
+            if (!sp) return;
+            spDangChonId = sp.id;
+            chonMacDinhBienThe(sp);
+            document.querySelectorAll('#bcLuoi .bc-the').forEach(card => {
+                const active = card.dataset.sp === sp.id;
+                card.classList.toggle('dang-chon', active);
+                card.setAttribute('aria-current', String(active));
+                if (active && scrollCard) card.scrollIntoView({ block: 'nearest' });
+            });
+            veChiTiet();
+        }
+
+        function veDanhMucCon() {
+            const box = $('bcDanhMucCon');
+            const dsDm = dmCha ? Array.from(document.querySelectorAll(`#dataDanhMucConNh span[data-cha="${dmCha}"]`)) : [];
+            box.classList.toggle('hidden', !dsDm.length);
+            if (!dsDm.length) { box.innerHTML = ''; return; }
+            const tatCaBtn = `<button type="button" class="bc-chip bc-chip-con" data-dm-con="" aria-pressed="${dmCon == null}">Tất cả</button>`;
+            box.innerHTML = tatCaBtn + dsDm.map(n => `<button type="button" class="bc-chip bc-chip-con" data-dm-con="${n.dataset.id}" aria-pressed="${String(dmCon) === n.dataset.id}">${esc(n.dataset.ten)}</button>`).join('');
+        }
+
+        function xoaToanBoBoLoc() {
+            $('oTim').value = '';
+            dmCha = null;
+            dmCon = null;
+            chiSapHet = false;
+            chiTrongPhieu = false;
+            sapXep = 'ton-tang';
+            $('bcLocSapHet').setAttribute('aria-pressed', 'false');
+            $('bcLocTrongPhieu').setAttribute('aria-pressed', 'false');
+            $('bcSapXep').value = 'ton-tang';
+            $('bcDanhMuc').querySelectorAll('[data-dm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dm === ''));
+            veDanhMucCon();
+            taiDuLieu();
+            $('oTim').focus();
+        }
+
+        function enterTimKiem() {
+            const kw = $('oTim').value.trim().toLowerCase();
+            if (!kw) return;
+            const dung = duLieu.filter(b => (b.maSku || '').toLowerCase() === kw || (b.maVach || '').toLowerCase() === kw);
+            if (dung.length === 1) {
+                const sl = mapPhieu()[dung[0].bienTheId] || 0;
+                datSoLuong(dung[0].bienTheId, sl + 1);
+                $('oTim').select();
+                return;
+            }
+            if (nhom.length === 1) {
+                const sp = nhom[0];
+                const tap = sp.coKhopThuocTinh && sp.khopBtIds.length ? sp.ds.filter(b => sp.khopBtIds.includes(b.bienTheId)) : sp.ds;
+                if (tap.length === 1) {
+                    const sl = mapPhieu()[tap[0].bienTheId] || 0;
+                    datSoLuong(tap[0].bienTheId, sl + 1);
+                    return;
+                }
+            }
+            const target = $('bcChiTietBody').querySelector('#bcNutThemChinh:not(:disabled), [data-nhap-sl]:not(:disabled), button:not(:disabled)');
+            if (target) target.focus();
+        }
+
+        function diChuyenLuaChon(buoc) {
+            if (!nhom.length) return;
+            const idx = nhom.findIndex(x => x.id === spDangChonId);
+            const next = idx < 0 ? 0 : Math.max(0, Math.min(nhom.length - 1, idx + buoc));
+            chonSanPham(nhom[next].id, true);
+        }
+
+        function bayFocusModal(e) {
+            if (e.key !== 'Tab' || modal.classList.contains('hidden')) return;
+            const focusables = Array.from(modal.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]'))
+                .filter(el => el.offsetParent !== null);
+            if (!focusables.length) return;
+            const first = focusables[0];
+            const last = focusables[focusables.length - 1];
+            if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+                e.preventDefault(); last.focus();
+            } else if (!e.shiftKey && document.activeElement === last) {
+                e.preventDefault(); first.focus();
+            }
+        }
+
+        function khoiTao() {
+            const o = $('oTim');
+            let hen = null;
+            o.addEventListener('input', () => { clearTimeout(hen); hen = setTimeout(loc, 120); });
+            o.addEventListener('keydown', e => {
+                if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enterTimKiem(); }
+                else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+            });
+
+            $('bcXoaTim').addEventListener('click', () => { o.value = ''; loc(); o.focus(); });
+
+            $('bcLocSapHet').addEventListener('click', () => {
+                chiSapHet = !chiSapHet;
+                $('bcLocSapHet').setAttribute('aria-pressed', String(chiSapHet));
+                loc();
+            });
+
+            $('bcLocTrongPhieu').addEventListener('click', () => {
+                chiTrongPhieu = !chiTrongPhieu;
+                $('bcLocTrongPhieu').setAttribute('aria-pressed', String(chiTrongPhieu));
+                loc();
+            });
+
+            $('bcSapXep').addEventListener('change', e => {
+                sapXep = e.target.value || 'ton-tang';
+                loc();
+            });
+
+            modal.addEventListener('click', e => {
+                if (e.target.closest('[data-xoa-loc]')) xoaToanBoBoLoc();
+            });
+            $('dongModalChon').addEventListener('click', dong);
+            $('nutXongChon').addEventListener('click', dong);
+            modal.addEventListener('mousedown', e => { if (e.target === modal) dong(); });
+            modal.addEventListener('keydown', bayFocusModal);
+
+            $('bcLuoi').addEventListener('click', e => {
+                const themNhanh = e.target.closest('[data-them-nhanh]');
+                if (themNhanh) { e.stopPropagation(); datSoLuong(Number(themNhanh.dataset.themNhanh), 1); return; }
+                const tang = e.target.closest('[data-tang]');
+                if (tang) { e.stopPropagation(); const id = Number(tang.dataset.tang); datSoLuong(id, (mapPhieu()[id] || 0) + 1); return; }
+                const giam = e.target.closest('[data-giam]');
+                if (giam) { e.stopPropagation(); if (!giam.disabled) { const id = Number(giam.dataset.giam); datSoLuong(id, (mapPhieu()[id] || 0) - 1); } return; }
+                if (e.target.closest('[data-nhap-sl]')) { e.stopPropagation(); return; }
+                const card = e.target.closest('.bc-the[data-sp]');
+                if (card) chonSanPham(card.dataset.sp, false);
+            });
+
+            $('bcLuoi').addEventListener('keydown', e => {
+                const card = e.target.closest('.bc-the[data-sp]');
+                if (!card || e.target.closest('input, button')) return;
+                if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chonSanPham(card.dataset.sp, false); }
+                else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+            });
+
+            $('bcChiTietBody').addEventListener('click', e => {
+                const mauBtn = e.target.closest('[data-chon-mau]');
+                if (mauBtn) {
+                    mauDangChon = mauBtn.dataset.chonMau;
+                    const sp = nhom.find(x => x.id === spDangChonId);
+                    if (sp) {
+                        const dsMauNay = sp.ds.filter(b => (b.tenMauSac || 'Mặc định') === mauDangChon);
+                        const itTon = dsMauNay.find(b => (b.tonKhoHienTai || 0) <= 10) || dsMauNay[0];
+                        btDangChonId = itTon ? itTon.bienTheId : null;
+                    }
+                    veChiTiet();
+                    return;
+                }
+                const sizeBtn = e.target.closest('[data-chon-size]');
+                if (sizeBtn) {
+                    btDangChonId = Number(sizeBtn.dataset.chonSize);
+                    veChiTiet();
+                    return;
+                }
+                const tang = e.target.closest('[data-tang]');
+                if (tang) {
+                    const id = Number(tang.dataset.tang);
+                    datSoLuong(id, (mapPhieu()[id] || 0) + 1);
+                    return;
+                }
+                const giam = e.target.closest('[data-giam]');
+                if (giam && !giam.disabled) {
+                    const id = Number(giam.dataset.giam);
+                    datSoLuong(id, (mapPhieu()[id] || 0) - 1);
+                    return;
+                }
+                const xoa = e.target.closest('[data-xoa-sp]');
+                if (xoa) datSoLuong(Number(xoa.dataset.xoaSp), 0);
+            });
+
+            const onFocusInput = e => { const inp = e.target.closest('[data-nhap-sl]'); if (inp) inp.select(); };
+            const onChangeInput = e => { const inp = e.target.closest('[data-nhap-sl]'); if (inp) datSoLuong(Number(inp.dataset.nhapSl), inp.value); };
+            const onKeyInput = e => {
+                const inp = e.target.closest('[data-nhap-sl]');
+                if (inp && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); datSoLuong(Number(inp.dataset.nhapSl), inp.value); }
+            };
+            ['bcLuoi', 'bcChiTietBody'].forEach(id => {
+                $(id).addEventListener('focusin', onFocusInput);
+                $(id).addEventListener('change', onChangeInput);
+                $(id).addEventListener('keydown', onKeyInput);
+            });
+
+            $('bcDanhMuc').addEventListener('click', e => {
+                const c = e.target.closest('[data-dm]');
+                if (!c) return;
+                dmCha = !c.dataset.dm ? null : (dmCha === c.dataset.dm ? null : c.dataset.dm);
+                dmCon = null;
+                $('bcDanhMuc').querySelectorAll('[data-dm]').forEach(x => {
+                    x.setAttribute('aria-pressed', String(dmCha === null ? x.dataset.dm === '' : x.dataset.dm === dmCha));
+                });
+                veDanhMucCon();
+                taiDuLieu();
+            });
+
+            $('bcDanhMucCon').addEventListener('click', e => {
+                const c = e.target.closest('[data-dm-con]');
+                if (!c) return;
+                dmCon = !c.dataset.dmCon ? null : (dmCon === c.dataset.dmCon ? null : c.dataset.dmCon);
+                $('bcDanhMucCon').querySelectorAll('[data-dm-con]').forEach(x => {
+                    x.setAttribute('aria-pressed', String(dmCon === null ? x.dataset.dmCon === '' : x.dataset.dmCon === dmCon));
+                });
+                taiDuLieu();
+            });
+        }
+        khoiTao();
+
+        function mo(tuKhoa) {
+            phanTuTruocKhiMo = document.activeElement;
+            soLucMo = tongSlPhieu();
+            chiTrongPhieu = false;
+            $('bcLocTrongPhieu').setAttribute('aria-pressed', 'false');
+            $('oTim').value = tuKhoa != null ? tuKhoa : '';
+            spDangChonId = null;
+            mauDangChon = null;
+            btDangChonId = null;
+            capNhatTrangThaiBoLocUi();
+            veTomTatPhieu();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            const o = $('oTim');
+            o.focus(); o.select();
+            taiDuLieu();
+        }
+        function dong() {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            const chenh = tongSlPhieu() - soLucMo;
+            if (chenh > 0) thongBao('Đã thêm ' + chenh + ' sản phẩm vào phiếu nhập', 'success');
+            else if (chenh < 0) thongBao('Đã giảm ' + (-chenh) + ' sản phẩm khỏi phiếu nhập', 'success');
+            if (phanTuTruocKhiMo && phanTuTruocKhiMo.isConnected && !modal.contains(phanTuTruocKhiMo)) {
+                try { phanTuTruocKhiMo.focus(); } catch (_) {}
+            }
+            phanTuTruocKhiMo = null;
+        }
+        return {
+            mo,
+            dong,
+            dangMo: () => !modal.classList.contains('hidden'),
+            capNhat() { if (!dangCapNhatNoiBo && this.dangMo()) loc(); }
+        };
+    })();
+    function moModal(tuKhoa) { BoChon.mo(tuKhoa); }
     $('nutThemSp').addEventListener('click', () => moModal());
-    $('dongModalChon').addEventListener('click', dongModal);
-    modal.addEventListener('mousedown', e => { if (e.target === modal) dongModal(); });
-
-    const coLoc = () => oTim.value.trim() !== '' || locs[0].value || locs[1].value || locs[2].value || locs[3].value !== 'TAT_CA';
-    oTim.addEventListener('input', () => { clearTimeout(henGio); henGio = setTimeout(taiDanhSach, 250); });
-    locs.forEach(s => s.addEventListener('change', taiDanhSach));
-    $('xoaLocChon').addEventListener('click', () => {
-        oTim.value = ''; locs[0].value = ''; locs[1].value = ''; locs[2].value = ''; locs[3].value = 'TAT_CA';
-        taiDanhSach(); oTim.focus();
-    });
-
-    async function taiDanhSach() {
-        const tk = ++token;
-        $('xoaLocChon').classList.toggle('hidden', !coLoc());
-        const p = new URLSearchParams();
-        if (oTim.value.trim()) p.set('q', oTim.value.trim());
-        if (locs[0].value) p.set('maDanhMucId', locs[0].value);
-        if (locs[1].value) p.set('maMauSacId', locs[1].value);
-        if (locs[2].value) p.set('maKichThuocId', locs[2].value);
-        if (locs[3].value) p.set('tonKho', locs[3].value);
-        if (!luoi.children.length) luoi.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-neutral-500">Đang tải…</div>';
-        try {
-            const res = await fetch('/admin/nhap-hang/api/tim-kiem-bien-the?' + p.toString(), { credentials: 'same-origin' });
-            if (!res.ok) throw new Error('Mã lỗi ' + res.status);
-            const list = await res.json();
-            if (tk === token) veDanhSach(Array.isArray(list) ? list : []);
-        } catch (err) {
-            if (tk === token) luoi.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-red-600">Không tải được danh sách: ' + esc(err.message) + '</div>';
-        }
-    }
-
-    const TOI_DA = 100;
-    function veDanhSach(list) {
-        mapBt = {};
-        $('soBienThe').textContent = list.length.toLocaleString('vi-VN') + ' biến thể';
-        if (!list.length) {
-            luoi.innerHTML = '<div class="col-span-full py-10 text-center text-sm text-neutral-500">Không tìm thấy sản phẩm nào</div>';
-            return;
-        }
-        luoi.innerHTML = list.slice(0, TOI_DA).map(it => {
-            mapBt[it.bienTheId] = it;
-            const ton = it.tonKhoHienTai != null ? it.tonKhoHienTai : 0;
-            const tonHtml = ton <= 0 ? '<span class="text-red-600">Hết hàng</span>'
-                : ton <= 10 ? '<span class="text-amber-700">Sắp hết: ' + ton + '</span>'
-                : '<span class="text-neutral-500">Kho: ' + ton + '</span>';
-            const anh = it.anhUrl
-                ? '<img src="' + esc(it.anhUrl) + '" alt="" loading="lazy" decoding="async" class="w-14 h-14 rounded-md object-cover bg-neutral-100 border border-neutral-200 shrink-0">'
-                : '<div class="w-14 h-14 rounded-md bg-neutral-100 border border-neutral-200 flex items-center justify-center text-neutral-400 shrink-0"><i class="fa-solid fa-shirt"></i></div>';
-            return '<div class="bg-white border border-neutral-200 rounded-lg p-3 flex gap-3" data-the="' + it.bienTheId + '">' + anh +
-                '<div class="flex-1 min-w-0">' +
-                '<div class="text-sm font-medium text-neutral-900 truncate" title="' + esc(it.tenSanPham) + '">' + esc(it.tenSanPham) + '</div>' +
-                '<div class="text-xs text-neutral-500 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5"><span class="sp-mono">' + esc(it.maSku) + '</span>' +
-                '<span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full border border-black/10" style="background:' + mauHopLe(it.maMauHex) + '"></span>' + esc(it.tenMauSac) + '</span>' +
-                '<span>' + esc(it.maKichThuoc) + '</span></div>' +
-                '<div class="flex items-end justify-between gap-2 mt-2 text-xs">' +
-                '<div><div class="text-sm font-medium text-neutral-900 tabular-nums" title="Giá nhập gợi ý">' + fmt(it.giaNhapGoiY) + ' đ</div><div class="text-neutral-500 tabular-nums">Bán: ' + fmt(it.giaBan) + ' đ</div></div>' +
-                '<div class="text-right"><div>' + tonHtml + '</div><div data-trong-phieu class="text-[#C2410C] font-medium hidden"></div></div></div>' +
-                '<button type="button" data-them="' + it.bienTheId + '" class="sp-nut w-full justify-center mt-2"><i class="fa-solid fa-plus text-neutral-500"></i>Thêm vào phiếu</button>' +
-                '</div></div>';
-        }).join('') + (list.length > TOI_DA
-            ? '<div class="col-span-full text-center text-xs text-neutral-500 py-1">Đang hiển thị ' + TOI_DA + ' trên ' + list.length.toLocaleString('vi-VN') + ' biến thể, nhập từ khóa hoặc chọn bộ lọc để thu hẹp.</div>' : '');
-        list.slice(0, TOI_DA).forEach(it => capNhatThe(it.bienTheId));
-    }
-
-    function capNhatThe(id) {
-        const the = luoi.querySelector('[data-the="' + id + '"]');
-        if (!the) return;
-        const m = ds.find(x => x.bienTheId === Number(id));
-        const nhan = the.querySelector('[data-trong-phieu]');
-        nhan.textContent = m ? 'Trong phiếu: ' + m.soLuong : '';
-        nhan.classList.toggle('hidden', !m);
-        the.classList.toggle('border-neutral-200', !m);
-        the.classList.toggle('border-[#C2410C]/40', !!m);
-    }
-
-    luoi.addEventListener('click', e => {
-        const nut = e.target.closest('[data-them]');
-        const it = nut && mapBt[nut.dataset.them];
-        if (!it) return;
-        bip(true);
-        themMatHang({
-            bienTheId: it.bienTheId, maSku: it.maSku, maVach: it.maVach || it.maSku, tenSanPham: it.tenSanPham,
-            tenMauSac: it.tenMauSac, maKichThuoc: it.maKichThuoc, anhUrl: it.anhUrl || '', tonKhoHienTai: it.tonKhoHienTai || 0,
-            soLuong: Math.max(1, parseInt($('soMoiLan').value) || 1),
-            giaNhap: it.giaNhapGoiY != null ? it.giaNhapGoiY : (it.giaBan || 0) * 0.6
-        });
-    });
 
     // ---------- Nhà cung cấp ----------
     const chonNcc = $('chonNcc'), thongTinNcc = $('thongTinNcc');

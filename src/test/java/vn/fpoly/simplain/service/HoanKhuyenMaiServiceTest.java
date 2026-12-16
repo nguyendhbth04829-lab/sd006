@@ -92,4 +92,28 @@ class HoanKhuyenMaiServiceTest {
         verifyNoInteractions(voucherKhachHangService);
         verify(chiTietFlashSaleRepository).datSuatFlashSaleDaBanVeKhong(88L, 3);
     }
+
+    @Test
+    @DisplayName("Trùng nhiều đợt Flash Sale cùng giá: bỏ qua bản ghi đã bán = 0, trừ đúng bản ghi đang có lượt bán")
+    void trungNhieuDotFlashSale_boQuaBanGhiBangKhong() {
+        DonHang dh = DonHang.builder().id(3L).maDonHang("DH003").ngayTao(NGAY_DAT).build();
+        ChiTietDonHang monFlash = ChiTietDonHang.builder().id(31L).maBienTheId(301L)
+                .donGia(new BigDecimal("120000")).soLuong(1).build();
+
+        ChiTietFlashSale dotCuTat = ChiTietFlashSale.builder().id(10L).maBienTheId(301L)
+                .giaFlashSale(new BigDecimal("120000")).soLuongDaBan(0).build();
+        ChiTietFlashSale dotMoiBat = ChiTietFlashSale.builder().id(99L).maBienTheId(301L)
+                .giaFlashSale(new BigDecimal("120000")).soLuongDaBan(3).build();
+
+        when(chiTietFlashSaleRepository.timSuatFlashSaleCuaDonHang(301L, new BigDecimal("120000"), NGAY_DAT))
+                .thenReturn(List.of(dotCuTat, dotMoiBat));
+        when(chiTietFlashSaleRepository.hoanSuatFlashSaleAtomic(10L, 1)).thenReturn(0);
+        when(chiTietFlashSaleRepository.hoanSuatFlashSaleAtomic(99L, 1)).thenReturn(1);
+
+        hoanKhuyenMaiService.hoanVoucherVaSuatFlashSale(dh, List.of(monFlash));
+
+        verify(chiTietFlashSaleRepository).hoanSuatFlashSaleAtomic(10L, 1);
+        verify(chiTietFlashSaleRepository).hoanSuatFlashSaleAtomic(99L, 1);
+        verify(chiTietFlashSaleRepository, never()).datSuatFlashSaleDaBanVeKhong(anyLong(), anyInt());
+    }
 }

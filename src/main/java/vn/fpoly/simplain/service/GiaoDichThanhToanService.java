@@ -285,7 +285,7 @@ public class GiaoDichThanhToanService {
                             .map(GiaoDichThanhToan::getMaGiaoDichNoiBo)
                             .orElse(donHang.getMaDonHang());
             return shopeePayService.taoUrlReturnHopLe(donHang, orderId, pttt, baseUrl + "/thanh-toan/shopeepay-return", thanhCong);
-        } else if ("VIETQR".equals(congChuan) || "QR_PAY".equals(congChuan) || "QRPAY".equals(congChuan)) {
+        } else if (!congChuan.isEmpty()) {
             String txnRef = (maGiaoDich != null && !maGiaoDich.isBlank())
                     ? maGiaoDich
                     : giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHang.getId())
@@ -597,9 +597,10 @@ public class GiaoDichThanhToanService {
             return response;
         }
 
-        // Xác thực chữ ký MoMo bằng secret_key cấu hình trong DB (fallback mặc định nếu chưa cấu hình)
+        // Xác thực chữ ký MoMo bằng secret_key và access_key cấu hình trong DB (fallback mặc định nếu chưa cấu hình)
         String secretKey = laySecretKeyMoMo(donHang.getPhuongThucThanhToan());
-        boolean valid = moMoService.xacThucChuKy(momoParams, secretKey);
+        String accessKey = layAccessKeyMoMo(donHang.getPhuongThucThanhToan());
+        boolean valid = moMoService.xacThucChuKy(momoParams, secretKey, accessKey);
         if (!valid) {
             response.put("status", 400);
             response.put("message", "Invalid signature");
@@ -878,6 +879,70 @@ public class GiaoDichThanhToanService {
             donHangRepository.save(donHang);
         }
 
+        return true;
+    }
+
+    /**
+     * Chủ động đồng bộ trạng thái thanh toán từ ZaloPay API {@code v2/query} khi chạy localhost (không có webhook IPN).
+     */
+    @Transactional
+    public boolean dongBoTrangThaiZaloPayNeuCan(Long donHangId) {
+        if (donHangId == null) {
+            return false;
+        }
+        DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
+        if (donHang == null || donHang.isDaThanhToan() || !donHangCoTheXacNhanThanhToan(donHang)) {
+            return false;
+        }
+        PhuongThucThanhToan pttt = donHang.getPhuongThucThanhToan();
+        if (pttt == null) {
+            return false;
+        }
+        String maCong = pttt.getMaPhuongThuc() != null ? pttt.getMaPhuongThuc().toUpperCase(java.util.Locale.ROOT) : "";
+        String loaiCong = pttt.getLoaiCong() != null ? pttt.getLoaiCong().toUpperCase(java.util.Locale.ROOT) : "";
+        if (!"ZALOPAY".equals(loaiCong) && !maCong.contains("ZALOPAY")) {
+            return false;
+        }
+
+        GiaoDichThanhToan giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHangId).orElse(null);
+        if (giaoDich == null || !TRANG_THAI_CHO.equals(giaoDich.getTrangThai())) {
+            return false;
+        }
+        String appTransId = giaoDich.getMaGiaoDichCong();
+        if (appTransId == null || appTransId.isBlank()) {
+            return false;
+        }
+
+        com.fasterxml.jackson.databind.JsonNode res = zaloPayService.truyVanTrangThaiGiaoDich(appTransId, pttt).orElse(null);
+        if (res == null || res.path("return_code").asInt(-1) != 1) {
+            return false;
+        }
+
+        BigDecimal tongThu = BigDecimal.valueOf(res.path("amount").asLong(0) + res.path("discount_amount").asLong(0));
+        if (donHang.getTongThanhToan() == null || donHang.getTongThanhToan().compareTo(tongThu) != 0) {
+            log.warn("ZaloPay Query Sync: Số tiền không khớp cho đơn #{}! Đơn: {}, ZaloPay: {}",
+                    donHang.getMaDonHang(), donHang.getTongThanhToan(), tongThu);
+            return false;
+        }
+
+        khoaDonHang(donHang);
+        if (donHang.isDaThanhToan()) {
+            return true;
+        }
+        if (!donHangCoTheXacNhanThanhToan(donHang)) {
+            return false;
+        }
+
+        long zpTransId = res.path("zp_trans_id").asLong(0);
+        giaoDich.setMaGiaoDichCong(zpTransId > 0 ? String.valueOf(zpTransId) : appTransId);
+        giaoDich.setTrangThai(TRANG_THAI_THANH_CONG);
+        giaoDich.setDuLieuPhanHoi(res.toString());
+        giaoDichRepository.save(giaoDich);
+
+        xacNhanDonHangDaThanhToan(donHang);
+
+        log.info("ZaloPay Query Sync: Xác nhận thanh toán thành công đơn #{}, Số tiền: {}đ",
+                donHang.getMaDonHang(), tongThu);
         return true;
     }
 
@@ -1345,18 +1410,26 @@ public class GiaoDichThanhToanService {
     }
 
     private String laySecretKeyMoMo(PhuongThucThanhToan pttt) {
+        return layCauHinhMoMo(pttt, MoMoService.MOMO_DEFAULT_SECRET_KEY, "secret_key", "secretKey");
+    }
+
+    private String layAccessKeyMoMo(PhuongThucThanhToan pttt) {
+        return layCauHinhMoMo(pttt, MoMoService.MOMO_DEFAULT_ACCESS_KEY, "access_key", "accessKey");
+    }
+
+    private String layCauHinhMoMo(PhuongThucThanhToan pttt, String macDinh, String... keys) {
         if (pttt != null && pttt.getCauHinh() != null && !pttt.getCauHinh().isBlank()) {
             try {
                 com.fasterxml.jackson.databind.JsonNode json = objectMapper.readTree(pttt.getCauHinh());
-                if (json.has("secret_key") && !json.get("secret_key").asText().isBlank()) {
-                    return json.get("secret_key").asText().trim();
-                } else if (json.has("secretKey") && !json.get("secretKey").asText().isBlank()) {
-                    return json.get("secretKey").asText().trim();
+                for (String key : keys) {
+                    if (json.has(key) && !json.get(key).asText().isBlank()) {
+                        return json.get(key).asText().trim();
+                    }
                 }
             } catch (Exception ignored) {
             }
         }
-        return MoMoService.MOMO_DEFAULT_SECRET_KEY;
+        return macDinh;
     }
 
     private String layKey2ZaloPay(PhuongThucThanhToan pttt) {

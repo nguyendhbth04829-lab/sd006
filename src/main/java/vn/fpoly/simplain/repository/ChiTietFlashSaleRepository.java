@@ -35,7 +35,8 @@ public interface ChiTietFlashSaleRepository extends JpaRepository<ChiTietFlashSa
     @Query("SELECT c FROM ChiTietFlashSale c JOIN c.flashSale fs " +
            "WHERE c.maBienTheId = :bienTheId " +
            "AND fs.kichHoat = true " +
-           "AND fs.thoiGianBatDau <= :now AND fs.thoiGianKetThuc >= :now")
+           "AND fs.thoiGianBatDau <= :now AND fs.thoiGianKetThuc >= :now " +
+           "ORDER BY c.id DESC")
     List<ChiTietFlashSale> timChiTietFlashSaleDangApDung(@Param("bienTheId") Long bienTheId, @Param("now") java.time.LocalDateTime now);
 
     @Query("SELECT c FROM ChiTietFlashSale c JOIN c.flashSale fs " +
@@ -55,7 +56,7 @@ public interface ChiTietFlashSaleRepository extends JpaRepository<ChiTietFlashSa
            "WHERE c.maBienTheId = :bienTheId " +
            "AND c.giaFlashSale = :gia " +
            "AND fs.thoiGianBatDau <= :thoiDiem AND fs.thoiGianKetThuc >= :thoiDiem " +
-           "ORDER BY c.id ASC")
+           "ORDER BY fs.kichHoat DESC, c.soLuongDaBan DESC, c.id DESC")
     List<ChiTietFlashSale> timSuatFlashSaleCuaDonHang(@Param("bienTheId") Long bienTheId,
                                                      @Param("gia") java.math.BigDecimal gia,
                                                      @Param("thoiDiem") java.time.LocalDateTime thoiDiem);

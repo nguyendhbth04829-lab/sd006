@@ -238,7 +238,7 @@ class YeuCauNghiepVuVaPhanQuyenTest {
         assertTrue(shipVoucher.isVoucherVanChuyen());
 
         ValidateVoucherResultDto kqShip = voucherKhachHangService.kiemTraVoucherOnline(
-                shipCode, new BigDecimal("200000"), null, true, new BigDecimal("20000"));
+                shipCode, new BigDecimal("200000"), 1L, true, new BigDecimal("20000"));
         assertTrue(kqShip.isHopLe());
         assertTrue(kqShip.isVoucherVanChuyen());
         assertEquals(0, new BigDecimal("20000").compareTo(kqShip.getTienGiam()));

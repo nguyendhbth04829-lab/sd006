@@ -95,13 +95,13 @@ public class MoMoService {
             String jsonPayload = objectMapper.writeValueAsString(requestBody);
 
             java.net.http.HttpClient client = java.net.http.HttpClient.newBuilder()
-                    .connectTimeout(java.time.Duration.ofSeconds(3))
+                    .connectTimeout(java.time.Duration.ofSeconds(8))
                     .build();
 
             java.net.http.HttpRequest request = java.net.http.HttpRequest.newBuilder()
                     .uri(java.net.URI.create(endpoint))
                     .header("Content-Type", "application/json")
-                    .timeout(java.time.Duration.ofSeconds(3))
+                    .timeout(java.time.Duration.ofSeconds(8))
                     .POST(java.net.http.HttpRequest.BodyPublishers.ofString(jsonPayload))
                     .build();
 
@@ -135,11 +135,11 @@ public class MoMoService {
         if (qrCodeUrl != null && !qrCodeUrl.isBlank()) {
             String trimmedQr = qrCodeUrl.trim();
             if (!trimmedQr.startsWith("http://") && !trimmedQr.startsWith("https://") && !trimmedQr.startsWith("data:image/")) {
-                qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data=" + URLEncoderWrapper(trimmedQr);
+                qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data=" + URLEncoderWrapper(trimmedQr);
             }
         }
         if (qrCodeUrl == null || qrCodeUrl.isBlank()) {
-            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+            qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data="
                     + URLEncoderWrapper("MOMO|DH=" + donHang.getMaDonHang() + "|AMOUNT=" + amount);
         }
 
@@ -229,9 +229,17 @@ public class MoMoService {
     }
 
     /**
-     * Xác thực chữ ký số webhook IPN từ MoMo (US20 - Tiêu chí 2).
+     * Xác thực chữ ký số webhook IPN / Return URL từ MoMo (US20 - Tiêu chí 2).
      */
     public boolean xacThucChuKy(Map<String, String> params, String secretKey) {
+        return xacThucChuKy(params, secretKey, null);
+    }
+
+    /**
+     * Xác thực chữ ký số webhook IPN / Return URL từ MoMo.
+     * MoMo Sandbox/Production thực tế không gửi {@code accessKey} về Return URL nên fallback về cấu hình cổng.
+     */
+    public boolean xacThucChuKy(Map<String, String> params, String secretKey, String configuredAccessKey) {
         if (params == null || params.isEmpty()) {
             return false;
         }
@@ -243,7 +251,10 @@ public class MoMoService {
 
         String secret = (secretKey != null && !secretKey.isBlank()) ? secretKey : MOMO_DEFAULT_SECRET_KEY;
 
-        String accessKey = params.getOrDefault("accessKey", "");
+        String paramAccessKey = params.get("accessKey");
+        String accessKey = (paramAccessKey != null && !paramAccessKey.isBlank())
+                ? paramAccessKey
+                : ((configuredAccessKey != null && !configuredAccessKey.isBlank()) ? configuredAccessKey : "");
         String amount = params.getOrDefault("amount", "");
         String extraData = params.getOrDefault("extraData", "");
         String message = params.getOrDefault("message", "");

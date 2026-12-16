@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import vn.fpoly.simplain.dto.CapNhatTrangThaiVanDonRequest;
 import vn.fpoly.simplain.dto.DatHangRequest;
 import vn.fpoly.simplain.dto.GioHangResponse;
 import vn.fpoly.simplain.dto.ItemGioHangDto;
@@ -49,6 +50,9 @@ class FlashSaleMuaHangIntegrationTest {
 
     @Autowired
     private PhuongThucThanhToanRepository phuongThucThanhToanRepository;
+
+    @Autowired
+    private QuanLyVanDonService quanLyVanDonService;
 
     @Test
     @DisplayName("Khách mua sản phẩm Flash Sale được áp dụng giá sốc và giới hạn số lượng mở bán")
@@ -157,5 +161,107 @@ class FlashSaleMuaHangIntegrationTest {
         List<ChiTietFlashSale> dsMoi = chiTietFlashSaleRepository.timChiTietFlashSaleDangApDung(bt.getId(), LocalDateTime.now());
         assertFalse(dsMoi.isEmpty());
         assertEquals(2, dsMoi.get(0).getSoLuongDaBan(), "Số lượng đã bán của Flash Sale phải tự động tăng lên 2 sau khi đặt hàng thành công");
+    }
+
+    @Test
+    @DisplayName("Đặt 3 đơn rồi hủy cả 3 đơn khi có đợt Flash Sale cũ đã tắt trùng khung giờ & giá -> cả 3 biến thể đều hoàn đủ về 0")
+    void testDat3DonHuy3Don_HoanDuSuatChoCa3SanPhamKhiCoDotCuDaTat() {
+        MauSac ms = mauSacRepository.findAll().stream().findFirst().orElseThrow();
+        KichThuoc kt = kichThuocRepository.findAll().stream().findFirst().orElseThrow();
+        String suffix = String.valueOf(System.nanoTime());
+
+        SanPham sp = sanPhamRepository.findAll().stream()
+                .filter(s -> Boolean.TRUE.equals(s.getKichHoat()))
+                .findFirst().orElseThrow();
+        BienTheSanPham bt1 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
+                .maSku("SKU-FS3-A-" + suffix).maVachBarcode("BC-FS3-A-" + suffix)
+                .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
+        BienTheSanPham bt2 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
+                .maSku("SKU-FS3-B-" + suffix).maVachBarcode("BC-FS3-B-" + suffix)
+                .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
+        BienTheSanPham bt3 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
+                .maSku("SKU-FS3-C-" + suffix).maVachBarcode("BC-FS3-C-" + suffix)
+                .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
+
+        BigDecimal giaFs = new BigDecimal("199000");
+
+        // Đợt cũ đã tắt nhưng khung giờ trùm lên hiện tại và có chung 2 biến thể bt1, bt2 cùng giá
+        FlashSale fsCuTat = flashSaleRepository.save(FlashSale.builder()
+                .tieuDe("Flash Sale Cũ Đã Tắt " + suffix)
+                .thoiGianBatDau(LocalDateTime.now().minusDays(2))
+                .thoiGianKetThuc(LocalDateTime.now().plusDays(10))
+                .kichHoat(false)
+                .build());
+        ChiTietFlashSale ctCu1 = chiTietFlashSaleRepository.save(ChiTietFlashSale.builder()
+                .maFlashSaleId(fsCuTat.getId()).maBienTheId(bt1.getId())
+                .giaFlashSale(giaFs).soLuongMoBan(5).soLuongDaBan(0).build());
+        ChiTietFlashSale ctCu2 = chiTietFlashSaleRepository.save(ChiTietFlashSale.builder()
+                .maFlashSaleId(fsCuTat.getId()).maBienTheId(bt2.getId())
+                .giaFlashSale(giaFs).soLuongMoBan(5).soLuongDaBan(0).build());
+
+        // Đợt mới đang bật có cả 3 biến thể bt1, bt2, bt3
+        FlashSale fsMoiBat = flashSaleRepository.save(FlashSale.builder()
+                .tieuDe("Flash Sale Mới Đang Bật " + suffix)
+                .thoiGianBatDau(LocalDateTime.now().minusHours(1))
+                .thoiGianKetThuc(LocalDateTime.now().plusHours(2))
+                .kichHoat(true)
+                .build());
+        ChiTietFlashSale ctMoi1 = chiTietFlashSaleRepository.save(ChiTietFlashSale.builder()
+                .maFlashSaleId(fsMoiBat.getId()).maBienTheId(bt1.getId())
+                .giaFlashSale(giaFs).soLuongMoBan(5).soLuongDaBan(0).build());
+        ChiTietFlashSale ctMoi2 = chiTietFlashSaleRepository.save(ChiTietFlashSale.builder()
+                .maFlashSaleId(fsMoiBat.getId()).maBienTheId(bt2.getId())
+                .giaFlashSale(giaFs).soLuongMoBan(5).soLuongDaBan(0).build());
+        ChiTietFlashSale ctMoi3 = chiTietFlashSaleRepository.save(ChiTietFlashSale.builder()
+                .maFlashSaleId(fsMoiBat.getId()).maBienTheId(bt3.getId())
+                .giaFlashSale(giaFs).soLuongMoBan(5).soLuongDaBan(0).build());
+
+        PhuongThucThanhToan pttt = phuongThucThanhToanRepository.findAll().stream()
+                .filter(p -> Boolean.TRUE.equals(p.getKichHoat()))
+                .findFirst().orElseThrow();
+
+        // Đặt 3 đơn, mỗi đơn mua 1 cái cho cả 3 sản phẩm Flash Sale
+        List<DonHang> donDaDat = new java.util.ArrayList<>();
+        for (int i = 0; i < 3; i++) {
+            GioHang gio = gioHangService.layHoacTaoGioHang(null, null);
+            for (Long btId : List.of(bt1.getId(), bt2.getId(), bt3.getId())) {
+                ThemGioHangRequest themReq = new ThemGioHangRequest();
+                themReq.setMaBienTheId(btId);
+                themReq.setSoLuong(1);
+                gioHangService.themBienTheVaoGio(null, gio.getId(), themReq);
+            }
+            DatHangRequest datReq = new DatHangRequest();
+            datReq.setTenNguoiNhan("Khách Test FS " + i);
+            datReq.setSoDienThoaiNhan("09" + String.format("%08d", Math.abs(System.nanoTime()) % 100_000_000L));
+            datReq.setDiaChiGiaoHang("123 Đường Test, Hà Nội");
+            datReq.setPhuongThucThanhToanId(pttt.getId());
+            donDaDat.add(donHangService.taoDonHangTuGioHang(null, gio.getId(), datReq));
+        }
+
+        assertEquals(3, chiTietFlashSaleRepository.findById(ctMoi1.getId()).orElseThrow().getSoLuongDaBan());
+        assertEquals(3, chiTietFlashSaleRepository.findById(ctMoi2.getId()).orElseThrow().getSoLuongDaBan());
+        assertEquals(3, chiTietFlashSaleRepository.findById(ctMoi3.getId()).orElseThrow().getSoLuongDaBan());
+
+        // Hủy cả 3 đơn
+        for (DonHang dh : donDaDat) {
+            quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(),
+                    CapNhatTrangThaiVanDonRequest.builder()
+                            .maTrangThai("DA_HUY")
+                            .ghiChu("Hủy đơn test hoàn suất Flash Sale")
+                            .build(),
+                    null);
+        }
+
+        assertEquals(0, chiTietFlashSaleRepository.findById(ctMoi1.getId()).orElseThrow().getSoLuongDaBan(),
+                "SP1 (có trong đợt cũ đã tắt) phải được hoàn đủ về 0");
+        assertEquals(0, chiTietFlashSaleRepository.findById(ctMoi2.getId()).orElseThrow().getSoLuongDaBan(),
+                "SP2 (có trong đợt cũ đã tắt) phải được hoàn đủ về 0");
+        assertEquals(0, chiTietFlashSaleRepository.findById(ctMoi3.getId()).orElseThrow().getSoLuongDaBan(),
+                "SP3 phải được hoàn đủ về 0");
+        assertEquals(0, chiTietFlashSaleRepository.findById(ctCu1.getId()).orElseThrow().getSoLuongDaBan());
+        assertEquals(0, chiTietFlashSaleRepository.findById(ctCu2.getId()).orElseThrow().getSoLuongDaBan());
     }
 }

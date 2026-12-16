@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.CapNhatTrangThaiVanDonRequest;
 import vn.fpoly.simplain.dto.ChiTietDonHangItemRequest;
 import vn.fpoly.simplain.dto.TaoDonHangMod4Request;
@@ -33,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Tích hợp Tạo mới Đơn hàng & Trừ tồn kho thật (US21)")
 class DonHangApiControllerTest {
 

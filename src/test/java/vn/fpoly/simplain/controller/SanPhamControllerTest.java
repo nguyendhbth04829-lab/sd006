@@ -8,14 +8,27 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
+import vn.fpoly.simplain.entity.BienTheSanPham;
 import vn.fpoly.simplain.entity.BoSuuTap;
+import vn.fpoly.simplain.entity.ChiTietPhieuNhapHang;
 import vn.fpoly.simplain.entity.DanhMuc;
+import vn.fpoly.simplain.entity.KichThuoc;
+import vn.fpoly.simplain.entity.MauSac;
+import vn.fpoly.simplain.entity.NhaCungCap;
+import vn.fpoly.simplain.entity.PhieuNhapHang;
 import vn.fpoly.simplain.entity.SanPham;
+import vn.fpoly.simplain.repository.BienTheSanPhamRepository;
 import vn.fpoly.simplain.repository.BoSuuTapRepository;
+import vn.fpoly.simplain.repository.ChiTietPhieuNhapHangRepository;
 import vn.fpoly.simplain.repository.DanhMucRepository;
+import vn.fpoly.simplain.repository.KichThuocRepository;
+import vn.fpoly.simplain.repository.MauSacRepository;
+import vn.fpoly.simplain.repository.NhaCungCapRepository;
+import vn.fpoly.simplain.repository.PhieuNhapHangRepository;
 import vn.fpoly.simplain.repository.SanPhamRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.junit.jupiter.api.Assertions.*;
@@ -54,6 +67,24 @@ class SanPhamControllerTest {
 
     @Autowired
     private vn.fpoly.simplain.repository.HinhAnhRepository hinhAnhRepository;
+
+    @Autowired
+    private BienTheSanPhamRepository bienTheSanPhamRepository;
+
+    @Autowired
+    private MauSacRepository mauSacRepository;
+
+    @Autowired
+    private KichThuocRepository kichThuocRepository;
+
+    @Autowired
+    private NhaCungCapRepository nhaCungCapRepository;
+
+    @Autowired
+    private PhieuNhapHangRepository phieuNhapHangRepository;
+
+    @Autowired
+    private ChiTietPhieuNhapHangRepository chiTietPhieuNhapHangRepository;
 
     private static final String SLUG_DM_TEST_1 = "dm-san-pham-test-us08-1";
     private static final String SLUG_DM_TEST_2 = "dm-san-pham-test-us08-2";
@@ -400,5 +431,100 @@ class SanPhamControllerTest {
 
         assertFalse(sanPhamRepository.findById(sp.getId()).orElseThrow().getKichHoat());
         sanPhamRepository.deleteById(sp.getId());
+    }
+
+    @Test
+    @DisplayName("API biến thể theo sản phẩm trả về cả giá vốn AVCO (giaGoc) và giá nhập gần nhất (giaNhapGanNhat)")
+    void apiLayBienTheTheoSanPham_traVeGiaVonVaGiaNhapGanNhat() throws Exception {
+        long ts = System.currentTimeMillis();
+        MauSac mau = mauSacRepository.findAll().stream().findFirst().orElseThrow();
+        KichThuoc size = kichThuocRepository.findAll().stream().findFirst().orElseThrow();
+
+        SanPham sp = sanPhamRepository.save(SanPham.builder()
+                .maDanhMucId(dmTest1.getId())
+                .maSanPham(MA_SP_TEST_1)
+                .tenSanPham("Sản Phẩm Test Giá Vốn Và Nhập Gần Nhất")
+                .duongDanSlug(SLUG_SP_TEST_1)
+                .chatLieu("100% Cotton")
+                .formDang("Regular Fit")
+                .moTaChiTiet("Mô tả sản phẩm kiểm tra API giá vốn và giá nhập gần nhất.")
+                .giaCoBan(new BigDecimal("250000"))
+                .kichHoat(true)
+                .build());
+
+        BienTheSanPham bt = bienTheSanPhamRepository.save(BienTheSanPham.builder()
+                .maSanPhamId(sp.getId())
+                .maMauSacId(mau.getId())
+                .maKichThuocId(size.getId())
+                .maSku("SKU-GIA-GN-" + ts)
+                .soLuong(20)
+                .giaBan(new BigDecimal("250000"))
+                .giaGoc(new BigDecimal("135000"))
+                .kichHoat(true)
+                .build());
+
+        NhaCungCap ncc = nhaCungCapRepository.save(NhaCungCap.builder()
+                .maNhaCungCap("NCC-TST-" + ts)
+                .tenNhaCungCap("NCC Test Giá Nhập " + ts)
+                .chinhHang(true)
+                .kichHoat(true)
+                .ngayTao(LocalDateTime.now())
+                .build());
+
+        PhieuNhapHang p1 = null;
+        PhieuNhapHang p2 = null;
+        try {
+            p1 = phieuNhapHangRepository.save(PhieuNhapHang.builder()
+                    .maPhieuNhap("PN-OLD-" + ts)
+                    .maNhaCungCapId(ncc.getId())
+                    .ngayNhap(LocalDateTime.now().minusDays(2))
+                    .tongSoLuong(10)
+                    .tongTien(new BigDecimal("1000000"))
+                    .trangThai("DA_NHAP")
+                    .build());
+            chiTietPhieuNhapHangRepository.save(ChiTietPhieuNhapHang.builder()
+                    .maPhieuNhapId(p1.getId())
+                    .maBienTheId(bt.getId())
+                    .soLuongNhap(10)
+                    .giaNhap(new BigDecimal("100000"))
+                    .thanhTien(new BigDecimal("1000000"))
+                    .build());
+
+            p2 = phieuNhapHangRepository.save(PhieuNhapHang.builder()
+                    .maPhieuNhap("PN-NEW-" + ts)
+                    .maNhaCungCapId(ncc.getId())
+                    .ngayNhap(LocalDateTime.now())
+                    .tongSoLuong(10)
+                    .tongTien(new BigDecimal("1500000"))
+                    .trangThai("DA_NHAP")
+                    .build());
+            chiTietPhieuNhapHangRepository.save(ChiTietPhieuNhapHang.builder()
+                    .maPhieuNhapId(p2.getId())
+                    .maBienTheId(bt.getId())
+                    .soLuongNhap(10)
+                    .giaNhap(new BigDecimal("150000"))
+                    .thanhTien(new BigDecimal("1500000"))
+                    .build());
+
+            mockMvc.perform(get("/admin/san-pham/api/bien-the-theo-san-pham")
+                            .param("sanPhamId", String.valueOf(sp.getId())))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.success").value(true))
+                    .andExpect(jsonPath("$.coQuyenXemGiaVon").value(true))
+                    .andExpect(jsonPath("$.danhSachBienThe[0].giaGoc").value(135000))
+                    .andExpect(jsonPath("$.danhSachBienThe[0].giaNhapGanNhat").value(150000));
+        } finally {
+            if (p1 != null) {
+                chiTietPhieuNhapHangRepository.deleteAll(chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(p1.getId()));
+                phieuNhapHangRepository.deleteById(p1.getId());
+            }
+            if (p2 != null) {
+                chiTietPhieuNhapHangRepository.deleteAll(chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(p2.getId()));
+                phieuNhapHangRepository.deleteById(p2.getId());
+            }
+            nhaCungCapRepository.deleteById(ncc.getId());
+            bienTheSanPhamRepository.deleteById(bt.getId());
+            sanPhamRepository.deleteById(sp.getId());
+        }
     }
 }

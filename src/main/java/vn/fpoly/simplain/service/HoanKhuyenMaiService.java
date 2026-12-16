@@ -73,13 +73,23 @@ public class HoanKhuyenMaiService {
                 continue; // Món mua giá thường
             }
 
-            ChiTietFlashSale suat = dsSuat.get(0);
-            int soDong = chiTietFlashSaleRepository.hoanSuatFlashSaleAtomic(suat.getId(), item.getSoLuong());
-            if (soDong == 0) {
-                chiTietFlashSaleRepository.datSuatFlashSaleDaBanVeKhong(suat.getId(), item.getSoLuong());
+            ChiTietFlashSale daTru = null;
+            for (ChiTietFlashSale suat : dsSuat) {
+                if (chiTietFlashSaleRepository.hoanSuatFlashSaleAtomic(suat.getId(), item.getSoLuong()) > 0) {
+                    daTru = suat;
+                    break;
+                }
+            }
+            if (daTru == null) {
+                ChiTietFlashSale fallback = dsSuat.stream()
+                        .filter(c -> c.getSoLuongDaBan() != null && c.getSoLuongDaBan() > 0)
+                        .findFirst()
+                        .orElse(dsSuat.get(0));
+                chiTietFlashSaleRepository.datSuatFlashSaleDaBanVeKhong(fallback.getId(), item.getSoLuong());
+                daTru = fallback;
             }
             log.info("Đã trả {} suất Flash Sale (chi_tiet_flash_sale ID [{}]) của đơn #{}",
-                    item.getSoLuong(), suat.getId(), donHang.getMaDonHang());
+                    item.getSoLuong(), daTru.getId(), donHang.getMaDonHang());
         }
     }
 }

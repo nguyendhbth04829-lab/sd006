@@ -47,7 +47,7 @@ class VoucherFreeshipTaiQuayTest {
     @DisplayName("Nhận tại quầy: mã freeship bị từ chối, tiền giảm = 0")
     void nhanTaiQuayTuChoi() {
         coVoucher("FREESHIP30K", "Miễn phí vận chuyển 30K", "FIXED_AMOUNT", "30000");
-        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), null, false, BigDecimal.ZERO);
+        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), 1L, false, BigDecimal.ZERO);
         assertFalse(kq.isHopLe());
         assertEquals(0, kq.getTienGiam().signum());
         assertTrue(kq.getThongBao().contains("chỉ áp dụng cho đơn giao hàng"));
@@ -57,14 +57,14 @@ class VoucherFreeshipTaiQuayTest {
     @DisplayName("Giao hàng chưa có phí ship: chưa áp dụng được")
     void giaoHangChuaCoPhiShip() {
         coVoucher("FREESHIP30K", "Miễn phí vận chuyển 30K", "FIXED_AMOUNT", "30000");
-        assertFalse(service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), null, true, BigDecimal.ZERO).isHopLe());
+        assertFalse(service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), 1L, true, BigDecimal.ZERO).isHopLe());
     }
 
     @Test
     @DisplayName("Giao hàng: giảm đúng giá trị mã khi phí ship lớn hơn")
     void giaoHangGiamDungGiaTri() {
         coVoucher("FREESHIP30K", "Miễn phí vận chuyển 30K", "FIXED_AMOUNT", "30000");
-        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), null, true, new BigDecimal("35000"));
+        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP30K", new BigDecimal("750000"), 1L, true, new BigDecimal("35000"));
         assertTrue(kq.isHopLe());
         assertTrue(kq.isVoucherVanChuyen());
         assertEquals(0, kq.getTienGiam().compareTo(new BigDecimal("30000")));
@@ -74,7 +74,7 @@ class VoucherFreeshipTaiQuayTest {
     @DisplayName("Giao hàng: mức giảm không vượt quá phí ship thực tế")
     void giaoHangKhongVuotPhiShip() {
         coVoucher("FREESHIP50K", "Miễn phí vận chuyển 50K", "FIXED_AMOUNT", "50000");
-        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP50K", new BigDecimal("750000"), null, true, new BigDecimal("25000"));
+        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("FREESHIP50K", new BigDecimal("750000"), 1L, true, new BigDecimal("25000"));
         assertTrue(kq.isHopLe());
         assertEquals(0, kq.getTienGiam().compareTo(new BigDecimal("25000")));
     }
@@ -83,9 +83,19 @@ class VoucherFreeshipTaiQuayTest {
     @DisplayName("Mã giảm tiền hàng thường vẫn dùng được khi nhận tại quầy")
     void maThuongVanDungDuoc() {
         coVoucher("COOL20", "Giảm 20% tối đa 40K", "PERCENT", "20");
-        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("COOL20", new BigDecimal("750000"), null, false, BigDecimal.ZERO);
+        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("COOL20", new BigDecimal("750000"), 1L, false, BigDecimal.ZERO);
         assertTrue(kq.isHopLe());
         assertFalse(kq.isVoucherVanChuyen());
+    }
+
+    @Test
+    @DisplayName("Khách vãng lai (chưa chọn khách hàng): từ chối áp voucher")
+    void khachVangLaiBiTuChoi() {
+        coVoucher("COOL20", "Giảm 20% tối đa 40K", "PERCENT", "20");
+        ValidateVoucherResultDto kq = service.kiemTraVoucherTaiQuay("COOL20", new BigDecimal("750000"), null, false, BigDecimal.ZERO);
+        assertFalse(kq.isHopLe());
+        assertEquals(0, kq.getTienGiam().signum());
+        assertTrue(kq.getThongBao().contains("khách hàng có tài khoản"));
     }
 
     @Test

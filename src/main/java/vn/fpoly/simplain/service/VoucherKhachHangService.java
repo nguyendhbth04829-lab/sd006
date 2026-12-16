@@ -40,6 +40,8 @@ public class VoucherKhachHangService {
     private jakarta.persistence.EntityManager entityManager;
 
     private static final DateTimeFormatter DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
+    public static final String THONG_BAO_CAN_TAI_KHOAN_VOUCHER =
+            "Mã giảm giá chỉ áp dụng cho khách hàng có tài khoản. Vui lòng đăng nhập hoặc chọn/tạo khách hàng trước khi áp mã.";
 
     // =========================================================================
     // TIÊU CHÍ 1: THU THẬP & LƯU VOUCHER VÀO VÍ VOUCHER_SO_HUU (US27)
@@ -255,19 +257,26 @@ public class VoucherKhachHangService {
         }
 
         // 7. Kiểm tra giới hạn sử dụng của từng khách hàng
-        if (khachHangId != null) {
-            int maxPerUser = voucher.getGioiHanMoiUser() != null ? voucher.getGioiHanMoiUser() : 1;
-            long soDonDaDung = donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHangId, voucher.getId());
-            if (soDonDaDung >= maxPerUser) {
-                return ValidateVoucherResultDto.builder()
-                        .hopLe(false)
-                        .maCode(code)
-                        .voucherId(voucher.getId())
-                        .tienGiam(BigDecimal.ZERO)
-                        .thongBao("Bạn đã sử dụng hết số lượt cho phép của mã '" + voucher.getMaCode() +
-                                "' (Tối đa " + maxPerUser + " lượt/khách hàng).")
-                        .build();
-            }
+        if (khachHangId == null) {
+            return ValidateVoucherResultDto.builder()
+                    .hopLe(false)
+                    .maCode(code)
+                    .voucherId(voucher.getId())
+                    .tienGiam(BigDecimal.ZERO)
+                    .thongBao(THONG_BAO_CAN_TAI_KHOAN_VOUCHER)
+                    .build();
+        }
+        int maxPerUser = voucher.getGioiHanMoiUser() != null ? voucher.getGioiHanMoiUser() : 1;
+        long soDonDaDung = donHangRepository.demSoDonApDungVoucherCuaKhachHang(khachHangId, voucher.getId());
+        if (soDonDaDung >= maxPerUser) {
+            return ValidateVoucherResultDto.builder()
+                    .hopLe(false)
+                    .maCode(code)
+                    .voucherId(voucher.getId())
+                    .tienGiam(BigDecimal.ZERO)
+                    .thongBao("Bạn đã sử dụng hết số lượt cho phép của mã '" + voucher.getMaCode() +
+                            "' (Tối đa " + maxPerUser + " lượt/khách hàng).")
+                    .build();
         }
 
         // 8. Kiểm tra giá trị đơn hàng tối thiểu (Minimum Order Value)
@@ -530,9 +539,12 @@ public class VoucherKhachHangService {
     @Transactional
     public void ghiNhanSuDungVoucher(Long voucherId, Long khachHangId, BigDecimal tienGiam) {
         if (voucherId == null) return;
+        if (khachHangId == null) {
+            throw new IllegalStateException(THONG_BAO_CAN_TAI_KHOAN_VOUCHER);
+        }
 
         // Khóa dòng khách hàng tới hết transaction để 2 tab của cùng khách dùng 1 mã phải xếp hàng
-        if (khachHangId != null && entityManager != null) {
+        if (entityManager != null) {
             entityManager.flush();
             entityManager.createNativeQuery("SELECT id FROM khach_hang WITH (UPDLOCK, ROWLOCK) WHERE id = ?1")
                     .setParameter(1, khachHangId)

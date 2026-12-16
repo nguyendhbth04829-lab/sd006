@@ -135,7 +135,7 @@ public class VNPayService {
         String paymentUrl = payUrl + "?" + query.toString() + "&vnp_SecureHash=" + secureHash;
 
         // 3. Tạo mã QR thuần từ đường dẫn thanh toán VNPay (tránh gắn nhầm logo VietQR ngân hàng)
-        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&data="
+        String qrCodeUrl = "https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&data="
                 + URLEncoder.encode(paymentUrl, StandardCharsets.UTF_8);
 
         log.info("Generate VNPay URL thành công cho đơn [{}], TxnRef: {}", donHang.getMaDonHang(), maGiaoDichNoiBo);

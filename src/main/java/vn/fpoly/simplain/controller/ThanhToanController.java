@@ -398,11 +398,7 @@ public class ThanhToanController {
                     && paymentInfo.getPaymentUrl().contains("vnp_TmnCode=SIMPLAIN01");
             boolean dungCongSandboxChinh = choPhepCongSandbox
                     && paymentInfo.getSandboxGatewayUrl() != null
-                    && (laUrlNoiBo || laVnpayDemo || "VNPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
-                    || "MOMO".equalsIgnoreCase(paymentInfo.getLoaiCong())
-                    || "ZALOPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
-                    || "SHOPEEPAY".equalsIgnoreCase(paymentInfo.getLoaiCong())
-                    || "VIETQR".equalsIgnoreCase(paymentInfo.getLoaiCong()));
+                    && (laUrlNoiBo || laVnpayDemo);
 
             model.addAttribute("donHang", donHang);
             model.addAttribute("paymentInfo", paymentInfo);
@@ -855,6 +851,12 @@ public class ThanhToanController {
         String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
         boolean daHuy = vuaHuyQuaHan || "DA_HUY".equalsIgnoreCase(maTt);
         long soGiayConLai = quanLyVanDonService.tinhSoGiayConLaiThanhToan(donHang);
+
+        if (!daHuy && !donHang.isDaThanhToan()) {
+            if (giaoDichThanhToanService.dongBoTrangThaiZaloPayNeuCan(donHang.getId())) {
+                donHang = donHangService.layTheoMaDonHang(maDonHang);
+            }
+        }
 
         String trangThai = giaoDichThanhToanService.kiemTraTrangThaiDonHang(maDonHang);
         if (daHuy) {

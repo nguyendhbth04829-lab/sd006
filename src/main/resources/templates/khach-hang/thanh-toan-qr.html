@@ -25,6 +25,8 @@
                isZalo=${!isVnpay and !isMomo and #strings.contains(gatewayCode, 'ZALO')},
                isShopee=${!isVnpay and !isMomo and !isZalo and #strings.contains(gatewayCode, 'SHOPEE')},
                isQrPay=${!isVnpay and !isMomo and !isZalo and !isShopee},
+               ptBieuTuong=${donHang.phuongThucThanhToan != null ? donHang.phuongThucThanhToan.bieuTuong : null},
+               coAnhLogo=${ptBieuTuong != null and (ptBieuTuong.startsWith('/uploads/') or ptBieuTuong.startsWith('http') or ptBieuTuong.contains('.'))},
                brandAccent=${isVnpay ? '#005BAA' : (isMomo ? '#A50064' : (isZalo ? '#0068FF' : (isShopee ? '#EE4D2D' : '#005BAA')))}">
 
     <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
@@ -75,7 +77,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-neutral-200">
                         <div class="flex items-center gap-3.5">
                             <div class="w-14 h-11 flex-shrink-0">
-                                <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${paymentInfo.maPhuongThuc}, ${paymentInfo.loaiCong}, null)}"></th:block>
+                                <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${paymentInfo.maPhuongThuc}, ${paymentInfo.loaiCong}, ${ptBieuTuong})}"></th:block>
                             </div>
                             <div>
                                 <div class="text-xs font-medium uppercase tracking-wider text-neutral-500">Cổng thanh toán được mã hóa</div>
@@ -105,6 +107,12 @@
                                  alt="Mã QR Thanh Toán"
                                  onerror="this.onerror=null;var b=this.getAttribute('data-backup-qr');this.src=(b && b.trim()) ? b : ('https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + encodeURIComponent(this.alt || 'SIMPLAIN'));"
                                  class="w-56 h-56 sm:w-60 sm:h-60 object-contain mx-auto bg-white">
+
+                            <!-- Logo cổng thanh toán ở chính giữa mã QR (trừ VietQR vì ảnh VietQR đã gắn sẵn logo) -->
+                            <div th:if="${paymentInfo.loaiCong != 'VIETQR' and (isZalo or isMomo or isVnpay or isShopee or coAnhLogo)}"
+                                 class="pointer-events-none absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-11 h-11 p-1 bg-white rounded-lg shadow-sm border border-neutral-100 flex items-center justify-center">
+                                <th:block th:replace="~{fragments/logo-thanh-toan :: badge(${paymentInfo.maPhuongThuc}, ${paymentInfo.loaiCong}, ${ptBieuTuong})}"></th:block>
+                            </div>
                         </div>
 
                         <!-- Nhãn chuẩn VietinBank / VietQR / Napas 247 cho QR Pay hoặc ShopeePay -->
@@ -203,6 +211,21 @@
                                     th:style="'background-color:' + ${brandAccent}">
                                 <i class="fa-solid fa-circle-check"></i>
                                 <span>Giả lập chuyển khoản thành công</span>
+                            </button>
+                        </form>
+
+                        <!-- Giả lập thanh toán thành công cho ZaloPay, MoMo, VNPay, ShopeePay và cổng khác qua Return URL đã ký HMAC -->
+                        <form th:if="${paymentInfo.loaiCong != 'VIETQR' and choPhepCongSandbox}"
+                              th:action="@{/thanh-toan/sandbox-xac-nhan}" method="post"
+                              onsubmit="return confirm('Xác nhận giả lập thanh toán thành công cho đơn hàng này?')">
+                            <input type="hidden" name="cong"
+                                   th:value="${paymentInfo.loaiCong != null and !#strings.isEmpty(paymentInfo.loaiCong) ? paymentInfo.loaiCong : 'VIETQR'}">
+                            <input type="hidden" name="maDonHang" th:value="${donHang.maDonHang}">
+                            <input type="hidden" name="thanhCong" value="true">
+                            <button type="submit"
+                                    class="w-full h-11 px-4 rounded-lg border border-emerald-700 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i class="fa-solid fa-circle-check"></i>
+                                <span>Giả lập thanh toán thành công</span>
                             </button>
                         </form>
 

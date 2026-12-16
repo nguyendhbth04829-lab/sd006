@@ -14,6 +14,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
@@ -28,6 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @TestPropertySource(properties = "simplain.admin.yeu-cau-dang-nhap=true")
 @DisplayName("Hồi quy Nhóm 9: Bảo mật, Đăng nhập & Phân quyền")
 class BaoMatDangNhapPhanQuyenRegressionTest {

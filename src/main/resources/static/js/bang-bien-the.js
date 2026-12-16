@@ -74,9 +74,10 @@
             theoMau[k].push(bt);
         });
         var html = '<div class="overflow-x-auto"><table class="bt-bang"><thead><tr>' +
-            '<th class="w-12"></th><th>SKU</th><th>Size</th><th class="w-32 text-right">Giá bán</th><th class="w-44">Mã vạch</th>' +
-            '<th class="text-right">Tồn kho</th>' + (tt.xemGiaVon ? '<th class="text-right">Giá vốn</th>' : '') +
-            '<th class="text-center w-20">Đang bán</th></tr></thead><tbody>';
+            '<th class="w-14"></th><th class="min-w-[180px]">SKU</th><th class="w-24">Size</th>' +
+            '<th class="w-36 text-right" style="padding-right:20px">Giá bán</th><th class="w-48" style="padding-left:20px">Mã vạch</th>' +
+            '<th class="w-24 text-right">Tồn kho</th>' + (tt.xemGiaVon ? '<th class="w-36 text-right">Giá vốn</th>' : '') +
+            '<th class="text-center w-24">Đang bán</th></tr></thead><tbody>';
         nhom.forEach(function (dsMau) {
             var dau = dsMau[0];
             var ton = dsMau.reduce(function (t, b) { return t + (b.kichHoat ? (b.soLuongTon || 0) : 0); }, 0);
@@ -101,7 +102,11 @@
                     '<td class="text-right tabular-nums font-medium ' + mauTon + '">' + fmt(t) + '</td>' +
                     (tt.xemGiaVon ? '<td data-o-gia-von class="text-right tabular-nums ' + (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? 'text-red-600' : 'text-neutral-500') + '"' +
                         (Number(bt.giaGoc) > 0 && Number(bt.giaBan) < Number(bt.giaGoc) ? ' title="Giá bán đang thấp hơn giá vốn"' : '') + '>' +
-                        (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</td>' : '') +
+                        '<div class="whitespace-nowrap">' + (Number(bt.giaGoc) > 0 ? fmt(bt.giaGoc) : '—') + '</div>' +
+                        (bt.giaNhapGanNhat !== null && bt.giaNhapGanNhat !== undefined && Number(bt.giaNhapGanNhat) >= 0 && Number(bt.giaNhapGanNhat) !== Number(bt.giaGoc || 0)
+                            ? '<div class="text-[11px] font-normal text-neutral-400 whitespace-nowrap" title="Giá nhập ở phiếu nhập kho gần nhất">Gần nhất: ' + fmt(bt.giaNhapGanNhat) + '</div>'
+                            : '') +
+                        '</td>' : '') +
                     '<td class="text-center"><button type="button" role="switch" class="sp-switch bt-ban align-middle" aria-checked="' + !!bt.kichHoat + '" aria-label="Đang bán ' + esc(bt.maSku) + '"></button></td></tr>';
             });
         });
