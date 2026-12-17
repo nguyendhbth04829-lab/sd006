@@ -79,9 +79,8 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
             }
             // Chưa đăng nhập hoặc tài khoản vừa bị khóa / vô hiệu hóa: chặn truy cập
             if (laYeuCauAjax(request)) {
-                response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-                response.setContentType("application/json;charset=UTF-8");
-                response.getWriter().write("{\"trangThai\":401,\"thanhCong\":false,\"thongBao\":\"Phiên đăng nhập đã hết hạn, tài khoản bị khóa hoặc bạn chưa đăng nhập.\"}");
+                ghiJsonLoiQuyen(response, HttpServletResponse.SC_UNAUTHORIZED,
+                        "Phiên đăng nhập đã hết hạn, tài khoản bị khóa hoặc bạn chưa đăng nhập. Vui lòng tải lại trang để đăng nhập lại.");
                 return false;
             }
             response.sendRedirect("/admin/dang-nhap");
@@ -112,13 +111,12 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
 
         // 5. Từ chối truy cập (Bị chặn do không đủ quyền)
         if (laYeuCauAjax(request)) {
-            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType("application/json;charset=UTF-8");
             ChucNangHeThong cnYeuCau = ChucNangHeThong.timTheoMa(quyenYeuCau);
             String tenMaQuyenBaoLoi = (cnYeuCau != null && cnYeuCau.getMaQuyenNhomCha() != null)
                     ? cnYeuCau.getMaQuyenNhomCha() + "] (" + quyenYeuCau + ")"
                     : quyenYeuCau + "]";
-            response.getWriter().write("{\"trangThai\":403,\"thanhCong\":false,\"thongBao\":\"Tài khoản của bạn không có quyền truy cập chức năng [" + tenMaQuyenBaoLoi + "\"}");
+            ghiJsonLoiQuyen(response, HttpServletResponse.SC_FORBIDDEN,
+                    "Tài khoản của bạn không có quyền truy cập chức năng [" + tenMaQuyenBaoLoi + ". Vui lòng tải lại trang để cập nhật quyền mới nhất.");
             return false;
         }
 
@@ -142,6 +140,17 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         String thongBao = URLEncoder.encode("Tài khoản quyền [" + nhanVien.getTenVaiTro() + "] không có quyền truy cập trang này!", StandardCharsets.UTF_8);
         response.sendRedirect("/admin/dashboard?tuChoiQuyen=" + thongBao);
         return false;
+    }
+
+    private static void ghiJsonLoiQuyen(HttpServletResponse response, int status, String msg) throws java.io.IOException {
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        String safeMsg = msg.replace("\\", "\\\\").replace("\"", "\\\"");
+        response.getWriter().write("{\"trangThai\":" + status
+                + ",\"thanhCong\":false,\"success\":false"
+                + ",\"thongBao\":\"" + safeMsg
+                + "\",\"message\":\"" + safeMsg
+                + "\",\"error\":\"" + safeMsg + "\"}");
     }
 
     private static boolean laYeuCauAjax(HttpServletRequest request) {

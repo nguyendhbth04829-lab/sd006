@@ -28,10 +28,13 @@ import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.LichSuTrangThaiDonHangRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
+import vn.fpoly.simplain.service.DoiTraService;
 import vn.fpoly.simplain.service.DonHangQuaHanThanhToanScheduler;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.NhanVienService;
 import vn.fpoly.simplain.service.QuanLyVanDonService;
+
+import java.math.BigDecimal;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -119,7 +122,44 @@ public class QuanLyDonHangController {
             soLuongTab.put(ma, dem.apply(ma));
         }
 
+        Map<Long, String> vietQrHoanTienMap = new HashMap<>();
+        Map<Long, BigDecimal> soTienHoanMap = new HashMap<>();
+        Map<Long, String> noiDungHoanMap = new HashMap<>();
+        for (DonHang dh : trangDonHang.getContent()) {
+            if ("DA_HOAN_TIEN".equalsIgnoreCase(dh.getTrangThaiHoanTien())
+                    || dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()) {
+                continue;
+            }
+            BigDecimal soTienHoan = chiTietDonHangRepository.findByMaDonHangId(dh.getId()).stream()
+                    .filter(ct -> "MAT_HANG".equalsIgnoreCase(ct.getTrangThaiItem()))
+                    .map(ct -> {
+                        if (ct.getThanhTien() != null) return ct.getThanhTien();
+                        BigDecimal gia = ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO;
+                        int sl = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
+                        return gia.multiply(BigDecimal.valueOf(sl));
+                    })
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
+                soTienHoan = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
+            }
+            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
+            }
+            String noiDung = ("HOAN TIEN " + (dh.getMaDonHang() != null ? dh.getMaDonHang() : "")).trim();
+            soTienHoanMap.put(dh.getId(), soTienHoan);
+            noiDungHoanMap.put(dh.getId(), noiDung);
+            String bin = DoiTraService.timMaBinNganHang(dh.getNganHangHoanTien());
+            String qrUrl = DoiTraService.taoUrlVietQrHoanTien(
+                    bin, dh.getSoTaiKhoanHoanTien().trim(), soTienHoan, noiDung, dh.getChuTaiKhoanHoanTien());
+            if (qrUrl != null) {
+                vietQrHoanTienMap.put(dh.getId(), qrUrl);
+            }
+        }
+
         model.addAttribute("trangDonHang", trangDonHang);
+        model.addAttribute("vietQrHoanTienMap", vietQrHoanTienMap);
+        model.addAttribute("soTienHoanMap", soTienHoanMap);
+        model.addAttribute("noiDungHoanMap", noiDungHoanMap);
         model.addAttribute("dsTrangThai", dsTrangThai);
         model.addAttribute("tuKhoa", tuKhoa != null ? tuKhoa : "");
         model.addAttribute("maTrangThai", maTrangThai != null ? maTrangThai : "");

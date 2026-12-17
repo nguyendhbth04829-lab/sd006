@@ -16,6 +16,12 @@
 <div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('danh-muc')}"></div>
 
 <main class="lg:pl-64 flex-grow min-w-0 w-full" data-api-bat-tat="/admin/danh-muc/api/doi-trang-thai">
+  <style>
+      .nhan-an-cha { display: none !important; }
+      tr.cha-tat:not(.ngung) .nhan-an-cha { display: inline-flex !important; }
+      tr.cha-tat .sp-switch[aria-checked="true"] { background-color: #a3a3a3 !important; border-color: #a3a3a3 !important; }
+      tr.cha-tat .sp-ten { color: #737373; }
+  </style>
   <div class="p-4 sm:p-6 space-y-4">
 
     <!-- Tiêu đề -->
@@ -140,13 +146,17 @@
                                 </div>
                             </td>
                         </tr>
-                        <tr th:each="con : ${goc.danhMucConList}" class="sp-dong" th:classappend="${con.kichHoat != true} ? 'ngung'"
+                        <tr th:each="con : ${goc.danhMucConList}" class="sp-dong"
+                            th:classappend="${(con.kichHoat != true ? 'ngung ' : '') + (goc.kichHoat != true ? 'cha-tat' : '')}"
                             th:data-id="${con.id}" th:data-cha="${goc.id}">
                             <td>
                                 <div class="flex items-center gap-2 pl-8">
                                     <span class="dm-nhanh"></span>
                                     <span class="min-w-0">
-                                        <span class="sp-ten block font-medium text-neutral-900 truncate" th:text="${con.tenDanhMuc}">Áo Polo Nam</span>
+                                        <span class="inline-flex items-center flex-wrap gap-1">
+                                            <span class="sp-ten font-medium text-neutral-900 truncate" th:text="${con.tenDanhMuc}">Áo Polo Nam</span>
+                                            <span class="nhan-an-cha items-center rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">Ẩn theo cha</span>
+                                        </span>
                                         <span class="block text-xs text-neutral-500 mt-0.5 sp-mono truncate" th:text="'/' + ${con.duongDanSlug}">/ao-polo-nam</span>
                                     </span>
                                 </div>
@@ -190,12 +200,17 @@
                         </tr>
                         </thead>
                         <tbody>
-                        <tr th:each="dm : ${listDanhMuc}" class="sp-dong" th:classappend="${dm.kichHoat != true} ? 'ngung'" th:data-id="${dm.id}">
+                        <tr th:each="dm : ${listDanhMuc}" class="sp-dong"
+                            th:classappend="${(dm.kichHoat != true ? 'ngung ' : '') + (dm.maDanhMucCha != null and danhMucChaDangTatIds != null and danhMucChaDangTatIds.contains(dm.maDanhMucCha) ? 'cha-tat' : '')}"
+                            th:data-id="${dm.id}" th:data-cha="${dm.maDanhMucCha}">
                             <td class="text-center">
                                 <input type="checkbox" name="ids" th:value="${dm.id}" class="o-chon rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C] cursor-pointer" th:aria-label="'Chọn ' + ${dm.tenDanhMuc}">
                             </td>
                             <td class="min-w-[240px]">
-                                <span class="sp-ten block font-medium text-neutral-900 truncate" th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
+                                <span class="inline-flex items-center flex-wrap gap-1">
+                                    <span class="sp-ten font-medium text-neutral-900 truncate" th:text="${dm.tenDanhMuc}">Áo Polo Nam</span>
+                                    <span class="nhan-an-cha items-center rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">Ẩn theo cha</span>
+                                </span>
                                 <span class="block text-xs text-neutral-500 mt-0.5 sp-mono truncate" th:text="'/' + ${dm.duongDanSlug}">/ao-polo-nam</span>
                             </td>
                             <td class="whitespace-nowrap text-neutral-700">
@@ -331,6 +346,21 @@
     ten.addEventListener('input', () => {
         if (slug.value === '' || slug.value === tuSinh) { tuSinh = taoSlug(ten.value); slug.value = tuSinh; }
     });
+
+    // Khi gạt công tắc danh mục cha, cập nhật màu công tắc và nhãn "Ẩn theo cha" ở các danh mục con ngay trên giao diện
+    const mainEl = document.querySelector('main');
+    if (mainEl && window.MutationObserver) {
+        new MutationObserver(muts => {
+            muts.forEach(m => {
+                const nut = m.target;
+                if (!nut.classList || !nut.classList.contains('nut-bat')) return;
+                const dong = nut.closest('tr[data-id]');
+                if (!dong) return;
+                const chaDangTat = nut.getAttribute('aria-checked') !== 'true';
+                document.querySelectorAll('tr[data-cha="' + dong.dataset.id + '"]').forEach(r => r.classList.toggle('cha-tat', chaDangTat));
+            });
+        }).observe(mainEl, { subtree: true, attributes: true, attributeFilter: ['aria-checked'] });
+    }
 })();
 </script>
 <script src="/js/thuoc-tinh-quan-tri.js?v=20261213a"></script>

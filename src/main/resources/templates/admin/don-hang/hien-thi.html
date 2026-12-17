@@ -131,7 +131,10 @@
                         th:data-refund-name="${dh.chuTaiKhoanHoanTien}" th:data-refund-note="${dh.ghiChuHoanTien}"
                         th:data-refund-status="${dh.trangThaiHoanTien}" th:data-refund-bill="${dh.anhBillHoanTien}"
                         th:data-refund-trans="${dh.maGiaoDichHoanTien}"
-                        th:data-refund-date="${dh.ngayHoanTien != null ? #temporals.format(dh.ngayHoanTien, 'dd/MM/yyyy HH:mm') : null}">
+                        th:data-refund-date="${dh.ngayHoanTien != null ? #temporals.format(dh.ngayHoanTien, 'dd/MM/yyyy HH:mm') : null}"
+                        th:data-refund-qr="${vietQrHoanTienMap != null ? vietQrHoanTienMap[dh.id] : ''}"
+                        th:data-refund-amount="${soTienHoanMap != null and soTienHoanMap[dh.id] != null ? #numbers.formatDecimal(soTienHoanMap[dh.id], 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"
+                        th:data-refund-content="${noiDungHoanMap != null ? noiDungHoanMap[dh.id] : ''}">
 
                         <td class="whitespace-nowrap">
                             <div class="flex items-center gap-1.5">
@@ -292,11 +295,20 @@
                     <span class="font-semibold text-neutral-900">Hoàn tiền cho khách</span>
                     <span id="ctHoanTienNhan" class="dh-nhan"></span>
                 </div>
-                <div id="ctTaiKhoan" class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5 bg-neutral-50 border border-neutral-200 rounded-lg p-3 text-[13px]">
-                    <div><span class="text-neutral-500">Ngân hàng:</span> <b id="ctNganHang" class="text-neutral-900"></b></div>
-                    <div><span class="text-neutral-500">Số tài khoản:</span> <b id="ctSoTaiKhoan" class="sp-mono text-neutral-900"></b></div>
-                    <div><span class="text-neutral-500">Chủ tài khoản:</span> <b id="ctChuTaiKhoan" class="text-neutral-900"></b></div>
-                    <div><span class="text-neutral-500">Ghi chú của khách:</span> <span id="ctGhiChuHoanTien" class="text-neutral-700"></span></div>
+                <div id="ctTaiKhoan" class="flex flex-col sm:flex-row gap-4 items-start bg-neutral-50 border border-neutral-200 rounded-lg p-3 text-[13px]">
+                    <div class="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1.5">
+                        <div><span class="text-neutral-500">Ngân hàng:</span> <b id="ctNganHang" class="text-neutral-900"></b></div>
+                        <div><span class="text-neutral-500">Số tài khoản:</span> <b id="ctSoTaiKhoan" class="sp-mono text-neutral-900"></b></div>
+                        <div><span class="text-neutral-500">Chủ tài khoản:</span> <b id="ctChuTaiKhoan" class="text-neutral-900"></b></div>
+                        <div id="ctWrapSoTienHoan" class="hidden"><span class="text-neutral-500">Số tiền cần hoàn:</span> <b id="ctSoTienHoan" class="text-neutral-900 tabular-nums"></b></div>
+                        <div id="ctWrapNoiDungHoan" class="hidden sm:col-span-2"><span class="text-neutral-500">Nội dung CK:</span> <b id="ctNoiDungHoan" class="sp-mono text-neutral-900"></b></div>
+                        <div class="sm:col-span-2"><span class="text-neutral-500">Ghi chú của khách:</span> <span id="ctGhiChuHoanTien" class="text-neutral-700"></span></div>
+                    </div>
+                    <div id="ctBoxVietQr" class="hidden shrink-0 text-center">
+                        <img id="ctImgVietQr" alt="Mã VietQR hoàn tiền cho khách" loading="lazy"
+                             class="w-36 h-36 object-contain border border-neutral-200 rounded bg-white">
+                        <span class="block text-xs text-neutral-500 mt-1">Quét để chuyển hoàn</span>
+                    </div>
                 </div>
                 <div id="ctThieuTaiKhoan" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-lg p-3 text-[13px]">
                     Khách chưa gửi số tài khoản nhận hoàn tiền. Liên hệ số <strong id="ctSdtLienHe" class="sp-mono text-neutral-900"></strong> hoặc chờ khách cập nhật.
@@ -651,6 +663,17 @@
             $('ctSoTaiKhoan').textContent = accSo;
             $('ctChuTaiKhoan').textContent = d.refundName || '';
             $('ctGhiChuHoanTien').textContent = d.refundNote || 'Không có';
+            const refundAmt = (d.refundAmount || '').trim();
+            const refundContent = (d.refundContent || '').trim();
+            const refundQr = (d.refundQr || '').trim();
+            $('ctWrapSoTienHoan').classList.toggle('hidden', refundAmt === '');
+            $('ctSoTienHoan').textContent = refundAmt;
+            $('ctWrapNoiDungHoan').classList.toggle('hidden', refundContent === '');
+            $('ctNoiDungHoan').textContent = refundContent;
+            const coQr = !daHoan && accSo !== '' && refundQr !== '';
+            $('ctBoxVietQr').classList.toggle('hidden', !coQr);
+            if (coQr) { $('ctImgVietQr').src = refundQr; }
+            else { $('ctImgVietQr').removeAttribute('src'); }
             $('ctSdtLienHe').textContent = d.phone || '';
             $('ctDaHoanTien').classList.toggle('hidden', !daHoan);
             $('formXacNhanHoanTien').classList.toggle('hidden', daHoan);

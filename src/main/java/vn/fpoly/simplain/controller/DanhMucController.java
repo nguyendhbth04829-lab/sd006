@@ -14,6 +14,8 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import vn.fpoly.simplain.entity.DanhMuc;
 import vn.fpoly.simplain.service.DanhMucService;
@@ -50,9 +52,16 @@ public class DanhMucController {
         Pageable pageable = PageRequest.of(page, size, Sort.by("thuTuHienThi").ascending().and(Sort.by("id").descending()));
         Page<DanhMuc> danhMucPage = danhMucService.layDanhSachPhanTrang(ten, maDanhMucCha, capDanhMuc, kichHoat, pageable);
 
+        List<DanhMuc> listTatCa = danhMucService.layTatCa();
+        Set<Long> danhMucChaDangTatIds = listTatCa.stream()
+                .filter(d -> d.getId() != null && !Boolean.TRUE.equals(d.getKichHoat()))
+                .map(DanhMuc::getId)
+                .collect(Collectors.toSet());
+
         model.addAttribute("listDanhMuc", danhMucPage.getContent());
         model.addAttribute("pageData", danhMucPage);
-        model.addAttribute("listTatCa", danhMucService.layTatCa());
+        model.addAttribute("listTatCa", listTatCa);
+        model.addAttribute("danhMucChaDangTatIds", danhMucChaDangTatIds);
         model.addAttribute("listDanhMucGoc", danhMucService.layDanhSachDanhMucGoc());
         model.addAttribute("cayDanhMuc", danhMucService.layCayDanhMuc(ten, kichHoat));
         model.addAttribute("thongKePhanCap", danhMucService.demThongKePhanCap());
@@ -161,9 +170,8 @@ public class DanhMucController {
     public String doiTrangThai(@RequestParam Long id, RedirectAttributes redirectAttributes) {
         try {
             DanhMuc dm = danhMucService.doiTrangThai(id);
-            String trangThaiText = Boolean.TRUE.equals(dm.getKichHoat()) ? "HOẠT ĐỘNG" : "ĐÃ ẨN";
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã chuyển trạng thái danh mục [" + dm.getTenDanhMuc() + "] sang: " + trangThaiText);
+            DanhMuc chaTat = timDanhMucChaDangTat(dm);
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", taoThongBaoDoiTrangThai(dm, chaTat));
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -180,15 +188,43 @@ public class DanhMucController {
         try {
             DanhMuc dm = danhMucService.doiTrangThai(id);
             boolean bat = Boolean.TRUE.equals(dm.getKichHoat());
+            DanhMuc chaTat = timDanhMucChaDangTat(dm);
             resp.put("success", true);
             resp.put("kichHoat", bat);
-            resp.put("message", (bat ? "Đã bật sử dụng danh mục " : "Đã ngừng sử dụng danh mục ") + dm.getTenDanhMuc());
+            resp.put("chaDangTat", chaTat != null);
+            resp.put("message", taoThongBaoDoiTrangThai(dm, chaTat));
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             resp.put("success", false);
             resp.put("message", e.getMessage());
             return ResponseEntity.badRequest().body(resp);
         }
+    }
+
+    private DanhMuc timDanhMucChaDangTat(DanhMuc dm) {
+        if (dm == null || dm.getMaDanhMucCha() == null) {
+            return null;
+        }
+        try {
+            DanhMuc cha = danhMucService.layTheoId(dm.getMaDanhMucCha());
+            return !Boolean.TRUE.equals(cha.getKichHoat()) ? cha : null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static String taoThongBaoDoiTrangThai(DanhMuc dm, DanhMuc chaTat) {
+        boolean bat = Boolean.TRUE.equals(dm.getKichHoat());
+        if (chaTat != null) {
+            if (bat) {
+                return "Đã bật danh mục [" + dm.getTenDanhMuc()
+                        + "], nhưng đang tạm ẩn ngoài cửa hàng vì danh mục cha ["
+                        + chaTat.getTenDanhMuc() + "] đang tắt.";
+            }
+            return "Đã tắt danh mục [" + dm.getTenDanhMuc()
+                    + "] (danh mục cha [" + chaTat.getTenDanhMuc() + "] hiện cũng đang tắt).";
+        }
+        return (bat ? "Đã bật sử dụng danh mục " : "Đã ngừng sử dụng danh mục ") + dm.getTenDanhMuc();
     }
 
     /**

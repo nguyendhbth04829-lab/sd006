@@ -248,28 +248,23 @@ public class NhanVienService {
         if ("ADMIN".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
             return Arrays.stream(ChucNangHeThong.values()).map(ChucNangHeThong::getMaQuyen).collect(Collectors.toList());
         }
-        List<String> list = new ArrayList<>();
         if (vaiTroQuyenHanRepository != null && vaiTro.getId() != null) {
             List<VaiTroQuyenHan> dbList = vaiTroQuyenHanRepository.findByMaVaiTroId(vaiTro.getId());
-            if (dbList != null && !dbList.isEmpty()) {
-                list = dbList.stream().map(VaiTroQuyenHan::getMaQuyen).collect(Collectors.toList());
-            }
+            return (dbList == null)
+                    ? new ArrayList<>()
+                    : dbList.stream().map(VaiTroQuyenHan::getMaQuyen).collect(Collectors.toList());
         }
-        if (list.isEmpty()) {
-            if ("BAN_HANG".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "THONG_KE_DOANH_THU", "BAN_HANG_POS", "DON_HANG",
-                        "SAN_PHAM", "BIEN_THE", "VOUCHER", "COMBO", "FLASH_SALE");
-            }
-            if ("CSKH".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "DANH_GIA", "SAN_PHAM");
-            }
-            // Vai trò NHAN_VIEN (sau migration 3 vai trò) chưa được gán quyền: quyền bán hàng & vận hành cơ bản
-            if ("NHAN_VIEN".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
-                return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG", "DANH_GIA");
-            }
+        if ("BAN_HANG".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
+            return List.of("DASHBOARD", "THONG_KE_DOANH_THU", "BAN_HANG_POS", "DON_HANG",
+                    "SAN_PHAM", "BIEN_THE", "VOUCHER", "COMBO", "FLASH_SALE");
         }
-        // Quyền đã lưu trong DB là nguồn chân lý (không tự thêm DOI_TRA khi Admin đã bỏ tick)
-        return list;
+        if ("CSKH".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
+            return List.of("DASHBOARD", "DOI_TRA", "DON_HANG", "KHACH_HANG", "DANH_GIA", "SAN_PHAM");
+        }
+        if ("NHAN_VIEN".equalsIgnoreCase(vaiTro.getMaVaiTro())) {
+            return List.of("DASHBOARD", "BAN_HANG_POS", "DON_HANG", "DOI_TRA", "KHACH_HANG", "DANH_GIA");
+        }
+        return new ArrayList<>();
     }
 
     /**

@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.entity.VaiTro;
 import vn.fpoly.simplain.repository.NhanVienRepository;
@@ -34,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @DisplayName("Kiểm thử Web MVC Quản lý Nhân sự CRUD & Phân quyền (US04)")
 class QuanLyNhanVienControllerTest {
 
@@ -351,6 +353,7 @@ class QuanLyNhanVienControllerTest {
         NhanVien bh1 = nhanVienRepository.findByTenDangNhap("bh1").orElse(null);
         if (bh1 != null) {
             bh1.setTrangThai(1);
+            bh1.setMatKhauHash("hashed_pass_123");
             nhanVienRepository.save(bh1);
 
             // 1. Kiểm tra màn hình xem chi tiết / chỉnh sửa không bị lỗi Thymeleaf SpringEL

@@ -2097,7 +2097,7 @@ public class DoiTraService {
         dto.setVietQrChuyenHoanUrl(taoUrlVietQrHoanTien(bin, dto.getSoTaiKhoan(), dto.getSoTienHoanDuKienNeuChuyenHoan(), noiDung, dto.getTenChuTaiKhoan()));
     }
 
-    private String taoUrlVietQrHoanTien(String bin, String soTaiKhoan, BigDecimal soTien, String noiDung, String tenChuTk) {
+    public static String taoUrlVietQrHoanTien(String bin, String soTaiKhoan, BigDecimal soTien, String noiDung, String tenChuTk) {
         if (bin == null || soTaiKhoan == null || soTaiKhoan.isBlank()
                 || soTien == null || soTien.compareTo(BigDecimal.ZERO) <= 0) {
             return null;
@@ -2110,7 +2110,7 @@ public class DoiTraService {
                 + (!accNameEnc.isEmpty() ? "&accountName=" + accNameEnc : "");
     }
 
-    private String timMaBinNganHang(String tenNganHang) {
+    public static String timMaBinNganHang(String tenNganHang) {
         if (tenNganHang == null || tenNganHang.isBlank()) return null;
         String decomposed = Normalizer.normalize(tenNganHang, Normalizer.Form.NFD);
         String clean = decomposed.replaceAll("\\p{InCombiningDiacriticalMarks}+", "")

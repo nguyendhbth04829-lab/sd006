@@ -11,13 +11,29 @@
         body { font-family: 'Be Vietnam Pro', sans-serif; }
     </style>
 </head>
-<body class="bg-white text-neutral-800 min-h-screen flex flex-col justify-between">
+<body class="bg-white text-neutral-800 min-h-screen flex flex-col justify-between"
+      th:with="ma=${status != null ? status : 500}, laAdmin=${path != null and #strings.startsWith(path, '/admin')}">
 
-    <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+    <th:block th:unless="${laAdmin}">
+        <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
+    </th:block>
+
+    <header th:if="${laAdmin}" class="bg-[#121212] text-white border-b border-neutral-800">
+        <div class="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 h-14 flex items-center justify-between">
+            <a href="/admin/dashboard" class="inline-flex items-baseline gap-2">
+                <span class="font-bold tracking-wider text-base text-white">SIMPLAIN</span>
+                <span class="text-xs text-neutral-400">Quản trị</span>
+            </a>
+            <a href="/admin/dang-xuat"
+               class="inline-flex items-center gap-2 h-9 px-3.5 rounded bg-neutral-800 hover:bg-neutral-700 text-xs font-semibold text-white transition">
+                <i class="fa-solid fa-right-from-bracket"></i>
+                <span>Đăng xuất</span>
+            </a>
+        </div>
+    </header>
 
     <!-- Trang lỗi -->
-    <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
-          th:with="ma=${status != null ? status : 500}, laAdmin=${path != null and #strings.startsWith(path, '/admin')}">
+    <main class="flex-grow w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-16 sm:py-24">
         <div class="grid grid-cols-1 md:grid-cols-12 gap-8 md:gap-12 items-center">
             <div class="md:col-span-5">
                 <div class="font-display text-[96px] sm:text-[140px] leading-none text-neutral-200 select-none tabular-nums" aria-hidden="true" th:text="${ma}">404</div>
@@ -31,17 +47,37 @@
                 <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 404}">
                     Đường dẫn có thể đã thay đổi hoặc sản phẩm không còn bán. Bạn thử tìm sản phẩm khác hoặc quay về trang chủ.
                 </p>
-                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 403}">
+                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 403 and laAdmin}">
+                    Tài khoản của bạn chưa được cấp quyền truy cập chức năng này. Vui lòng liên hệ Quản trị viên hoặc đăng xuất để đăng nhập bằng tài khoản khác.
+                </p>
+                <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma == 403 and !laAdmin}">
                     Hãy đăng nhập bằng tài khoản có quyền phù hợp rồi thử lại.
                 </p>
                 <p class="text-[15px] leading-6 text-neutral-700" th:if="${ma != 404 and ma != 403}">
                     Hệ thống chưa xử lý được yêu cầu này. Bạn tải lại trang sau ít phút; nếu vẫn lỗi, gọi 1900 272 737 để được hỗ trợ.
                 </p>
-                <div class="flex flex-col sm:flex-row gap-3 pt-2">
-                    <a th:href="${laAdmin} ? '/admin/dashboard' : '/'"
-                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition"
-                       th:text="${laAdmin} ? 'Về trang quản trị' : 'Về trang chủ'">Về trang chủ</a>
-                    <a th:unless="${laAdmin}" href="/cua-hang"
+                <div class="flex flex-col sm:flex-row gap-3 pt-2" th:if="${laAdmin}">
+                    <a th:if="${ma == 403}" href="/admin/dang-xuat"
+                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition">
+                        Đăng xuất &amp; đổi tài khoản
+                    </a>
+                    <a th:if="${ma == 403}" href="/admin/dashboard"
+                       class="inline-flex items-center justify-center h-12 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm transition">
+                        Thử tải lại trang quản trị
+                    </a>
+                    <a th:unless="${ma == 403}" href="/admin/dashboard"
+                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition">
+                        Về trang quản trị
+                    </a>
+                    <a th:unless="${ma == 403}" href="/admin/dang-xuat"
+                       class="inline-flex items-center justify-center h-12 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm transition">
+                        Đăng xuất
+                    </a>
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 pt-2" th:unless="${laAdmin}">
+                    <a href="/"
+                       class="inline-flex items-center justify-center h-12 px-6 bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition">Về trang chủ</a>
+                    <a href="/cua-hang"
                        class="inline-flex items-center justify-center h-12 px-6 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-semibold text-sm transition">Xem tất cả sản phẩm</a>
                 </div>
                 <p th:if="${path != null}" class="text-xs text-neutral-500 pt-4 break-all">
@@ -51,6 +87,11 @@
         </div>
     </main>
 
-    <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+    <th:block th:unless="${laAdmin}">
+        <th:block th:replace="~{fragments/footer-khach :: footer}"></th:block>
+    </th:block>
+    <footer th:if="${laAdmin}" class="border-t border-neutral-200 py-5 text-center text-xs text-neutral-500">
+        &copy; 2026 Simplain. Hệ thống quản trị nội bộ.
+    </footer>
 </body>
 </html>
