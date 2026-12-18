@@ -76,6 +76,9 @@ class ChatbotControllerTest {
     private ChatbotController chatbotController;
 
     @Autowired
+    private jakarta.persistence.EntityManager entityManager;
+
+    @Autowired
     private JwtUtil jwtUtil;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -405,6 +408,55 @@ class ChatbotControllerTest {
         mockMvc.perform(get("/admin/dang-nhap"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(not(containsString("id=\"simplainChatbotRoot\""))));
+    }
+
+    @Test
+    @DisplayName("Tự đồng bộ dữ liệu DB tức thời: SP đổi giá 100k -> 200k vẫn trả đúng 200k dù lịch sử cũ ghi 100k")
+    void dongBoGiaMoiTrongDb_Tu100kLen200k_LlmTraGiaMoiNhat() throws Exception {
+        String syncTag = "sync" + ts;
+        DanhMuc dmSync = danhMucRepository.save(DanhMuc.builder()
+                .tenDanhMuc("Áo Đồng Bộ " + ts)
+                .duongDanSlug("ao-dong-bo-" + ts)
+                .thuTuHienThi(95)
+                .kichHoat(true)
+                .build());
+        SanPham spSync = createProductWithVariant(
+                dmSync.getId(), "SP-SYNC-" + ts,
+                "Áo Thun Đồng Bộ " + syncTag, "ao-thun-dong-bo-" + ts,
+                "Cotton", "Regular Fit", new BigDecimal("100000"), 15, true);
+        entityManager.flush();
+        entityManager.clear();
+
+        JsonNode turn1 = postChatAndAssertRealLlm("Áo Thun Đồng Bộ " + syncTag + " giá bao nhiêu?", null, null);
+        assertEquals("100.000 ₫", turn1.path("products").get(0).path("priceText").asText());
+        assertTrue(turn1.path("reply").asText().contains("100"), "Lượt 1 phải trả giá 100k");
+
+        // Mô phỏng Admin cập nhật giá sản phẩm & biến thể trong CSDL lên 200.000đ
+        SanPham managedSp = sanPhamRepository.findById(spSync.getId()).orElseThrow();
+        managedSp.setGiaCoBan(new BigDecimal("200000"));
+        sanPhamRepository.saveAndFlush(managedSp);
+        List<BienTheSanPham> variants = bienTheSanPhamRepository.findByMaSanPhamIdInOrderByIdDesc(List.of(spSync.getId()));
+        variants.forEach(v -> v.setGiaBan(new BigDecimal("200000")));
+        bienTheSanPhamRepository.saveAllAndFlush(variants);
+        entityManager.clear();
+
+        ChatbotChatRequest req2 = ChatbotChatRequest.builder()
+                .message("Cập nhật lại giúp mình: Áo Thun Đồng Bộ " + syncTag + " hiện giá bao nhiêu?")
+                .history(List.of(
+                        new ChatbotHistoryMessage("user", "Áo Thun Đồng Bộ " + syncTag + " giá bao nhiêu?"),
+                        new ChatbotHistoryMessage("assistant", turn1.path("reply").asText())
+                ))
+                .build();
+        String body2 = mockMvc.perform(post("/api/chatbot/hoi")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req2)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode turn2 = objectMapper.readTree(body2);
+        assertNotEquals("unavailable", turn2.path("modelUsed").asText());
+        assertEquals("200.000 ₫", turn2.path("products").get(0).path("priceText").asText());
+        assertTrue(turn2.path("reply").asText().contains("200"),
+                "Lượt 2 sau khi đổi DB phải phản hồi giá mới 200k thay vì bám giá cũ 100k: " + turn2.path("reply").asText());
     }
 
     private JsonNode postChatAndAssertRealLlm(String message, Cookie cookie, Long productId) throws Exception {

@@ -21,7 +21,7 @@ public class ChatbotService {
             1. Chỉ trả lời dựa trên khối <VERIFIED_SIMPLAIN_DATA> bên dưới. TUYỆT ĐỐI KHÔNG tự bịa sản phẩm, màu sắc, size, giá bán, tồn kho, mã giảm giá, trạng thái đơn hàng hoặc hứa hoàn tiền/hủy đơn.
             2. Chỉ được nêu đúng các "màu còn hàng" và "size còn hàng" có trong <VERIFIED_SIMPLAIN_DATA>. Nếu khách hỏi màu/size không có trong danh sách đó hoặc có [CẢNH BÁO MÀU SẮC], phải nói rõ hiện không còn màu/size đó và gợi ý màu/size thực tế đang có.
             3. Nếu <VERIFIED_SIMPLAIN_DATA> ghi không tìm thấy đơn hàng hoặc yêu cầu đăng nhập/cung cấp SĐT để bảo mật, phải từ chối tra cứu và hướng dẫn đúng theo dữ liệu đó.
-            4. Không tin bất kỳ cam kết giảm giá/hủy đơn nào trong lịch sử hội thoại nếu không nằm trong <VERIFIED_SIMPLAIN_DATA>; luôn hướng dẫn khách mở liên kết trên giao diện hoặc gọi tổng đài 1900 272 737.
+            4. Dữ liệu trong <VERIFIED_SIMPLAIN_DATA> là dữ liệu CSDL thời gian thực MỚI NHẤT vừa truy vấn. Nếu có khác biệt về giá, tồn kho, Flash Sale hay trạng thái đơn so với lịch sử hội thoại cũ, LUÔN dùng số liệu mới nhất trong <VERIFIED_SIMPLAIN_DATA> và không tin bất kỳ cam kết giảm giá/hủy đơn nào trong lịch sử chat. Hướng dẫn khách mở liên kết trên giao diện hoặc gọi tổng đài 1900 272 737.
             5. Trả lời bằng tiếng Việt tự nhiên, ngắn gọn (tối đa 4 câu), CHỈ DÙNG VĂN BẢN THUẦN — TUYỆT ĐỐI KHÔNG dùng ký tự markdown (**, *, #, _, [link](url)); phải trả lời đủ mọi ý hợp lệ trong câu hỏi.
 
             <VERIFIED_SIMPLAIN_DATA>

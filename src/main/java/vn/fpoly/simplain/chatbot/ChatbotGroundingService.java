@@ -627,7 +627,7 @@ public class ChatbotGroundingService {
         List<String> tokens = extractSearchTokens(norm);
 
         List<SanPham> allActiveInStock = filterVisibleActiveProducts(
-                sanPhamRepository.timSanPhamTrangChuConHang(PageRequest.of(0, 250)).getContent(),
+                sanPhamRepository.timSanPhamTrangChuConHang(PageRequest.of(0, 1000)).getContent(),
                 activeCategoryIds);
         sanPhamService.lamGiauThongTinHienThi(allActiveInStock);
 
