@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--
+    Khung Chatbot trợ lý mua sắm nổi (Floating Widget) chỉ dùng cho giao diện khách hàng.
+    Tích hợp qua footer-khach.html để phủ các trang Storefront và không xuất hiện ở CMS Admin hay cổng thanh toán.
+-->
+<th:block th:fragment="chatbot">
+    <div id="simplainChatbotRoot" class="fixed bottom-20 lg:bottom-6 right-5 z-40">
+        <!-- Nút mở khung chat -->
+        <button id="simplainChatbotToggle"
+                type="button"
+                aria-label="Mở trợ lý tư vấn Simplain"
+                aria-expanded="false"
+                aria-controls="simplainChatbotPanel"
+                class="h-12 px-4 rounded-none bg-[#2F4A3A] hover:bg-[#233A2D] text-white border border-white/20 shadow-[0_10px_28px_rgba(22,22,21,0.18)] inline-flex items-center gap-2.5 text-sm font-semibold transition cursor-pointer">
+            <i class="fa-solid fa-comments text-base" aria-hidden="true"></i>
+            <span class="hidden sm:inline">Trợ lý Simplain</span>
+        </button>
+
+        <!-- Cửa sổ hội thoại -->
+        <section id="simplainChatbotPanel"
+                 role="dialog"
+                 aria-label="Trợ lý mua sắm Simplain"
+                 class="hidden fixed bottom-20 lg:bottom-20 right-4 sm:right-5 w-[calc(100vw-2rem)] sm:w-[390px] h-[min(560px,calc(100vh-8rem))] rounded-none bg-white border border-neutral-200 shadow-[0_16px_44px_rgba(22,22,21,0.18)] flex flex-col overflow-hidden z-40">
+
+            <!-- Header -->
+            <div class="bg-[#2F4A3A] text-white px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <span class="w-8 h-8 rounded-none bg-white/15 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-bag-shopping text-sm" aria-hidden="true"></i>
+                    </span>
+                    <div class="min-w-0">
+                        <div class="text-sm font-semibold leading-5 truncate">Trợ lý Simplain</div>
+                        <div class="text-xs text-white/80 flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-none bg-emerald-300 inline-block" aria-hidden="true"></span>
+                            <span>Tư vấn &amp; Tra cứu 24/7</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                    <button id="simplainChatbotReset"
+                            type="button"
+                            title="Bắt đầu cuộc trò chuyện mới"
+                            aria-label="Làm mới hội thoại"
+                            class="w-8 h-8 rounded-none hover:bg-white/15 flex items-center justify-center text-white/90 transition cursor-pointer">
+                        <i class="fa-solid fa-rotate-right text-xs" aria-hidden="true"></i>
+                    </button>
+                    <button id="simplainChatbotClose"
+                            type="button"
+                            title="Thu gọn hộp thoại"
+                            aria-label="Đóng trợ lý tư vấn"
+                            class="w-8 h-8 rounded-none hover:bg-white/15 flex items-center justify-center text-white/90 transition cursor-pointer">
+                        <i class="fa-solid fa-xmark text-sm" aria-hidden="true"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Danh sách tin nhắn -->
+            <div id="simplainChatbotMessages"
+                 class="flex-1 overflow-y-auto p-3.5 space-y-3 bg-[#F7F7F5] text-sm leading-6"></div>
+
+            <!-- Nút gợi ý bấm nhanh -->
+            <div id="simplainChatbotQuickReplies"
+                 class="px-3.5 py-2 bg-white border-t border-neutral-200 flex flex-wrap gap-1.5 shrink-0"></div>
+
+            <!-- Ô nhập câu hỏi -->
+            <form id="simplainChatbotForm"
+                  class="p-2.5 bg-white border-t border-neutral-200 flex items-center gap-2 shrink-0">
+                <label for="simplainChatbotInput" class="sr-only">Nhập câu hỏi cho trợ lý Simplain</label>
+                <input id="simplainChatbotInput"
+                       type="text"
+                       maxlength="500"
+                       autocomplete="off"
+                       placeholder="Hỏi sản phẩm, size, phí ship, mã đơn DH..."
+                       class="flex-1 min-w-0 h-10 px-3 bg-neutral-50 border border-neutral-300 text-sm text-neutral-900 placeholder:text-neutral-500 focus:border-[#2F4A3A] focus:bg-white outline-none">
+                <button id="simplainChatbotSend"
+                        type="submit"
+                        aria-label="Gửi tin nhắn"
+                        class="h-10 px-3.5 bg-[#2F4A3A] hover:bg-[#233A2D] disabled:opacity-50 text-white text-sm font-medium inline-flex items-center justify-center transition cursor-pointer shrink-0">
+                    <i class="fa-solid fa-paper-plane text-xs" aria-hidden="true"></i>
+                </button>
+            </form>
+        </section>
+    </div>
+
+    <script src="/js/chatbot-store.js?v=20261218b" defer></script>
+</th:block>
+</body>
+</html>
