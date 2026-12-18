@@ -489,6 +489,8 @@ public class DanhMucService {
         }
         public String getMa() { return ma; }
         public String getTen() { return ten; }
+        /** Giá trị tham số lọc ?gioiTinh= trên /cua-hang (NAM / NU). */
+        public String getGioiTinh() { return "nu".equals(ma) ? "NU" : "NAM"; }
         public Long getIdGoc() { return idGoc; }
         public List<NhomMenu> getNhom() { return nhom; }
         /** Có chứa danh mục đang lọc hay không (để tô đậm nút Nam/Nữ). */
@@ -497,10 +499,6 @@ public class DanhMucService {
 
     private enum GioiTinh { NAM, NU, CHUNG }
 
-    // Loại đồ chỉ dành cho nữ (bảng danh_muc không có cột giới tính nên phân theo tên)
-    private static final List<String> TU_KHOA_DO_NU = List.of(
-            "vay", "dam", "ao kieu", "tui xach", "trang suc", "vong tay", "day chuyen", "nhan", "khan choang");
-
     private static String chuanHoaTen(String ten) {
         if (ten == null) return "";
         String s = java.text.Normalizer.normalize(ten, java.text.Normalizer.Form.NFD)
@@ -508,24 +506,14 @@ public class DanhMucService {
         return " " + s.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").trim() + " ";
     }
 
-    private static GioiTinh phanLoaiGioiTinh(String ten) {
-        String s = chuanHoaTen(ten);
-        if (s.contains(" nam ")) return GioiTinh.NAM;
-        if (s.contains(" nu ")) return GioiTinh.NU;
-        for (String tk : TU_KHOA_DO_NU) {
-            if (s.contains(" " + tk + " ")) return GioiTinh.NU;
-        }
-        return GioiTinh.CHUNG;
-    }
-
     /**
      * Dựng mega menu Nam và Nữ từ cây danh mục thật trong CSDL (chỉ danh mục đang kích hoạt).
      * <ul>
      *   <li>Mỗi danh mục gốc là một cột; danh mục con là các mục bên dưới.</li>
-     *   <li>Danh mục có chữ "nam"/"nữ" trong tên (hoặc là đồ nữ như váy, đầm, túi xách, trang sức...) chỉ vào menu tương ứng;
-     *       còn lại (giày dép, phụ kiện, hoodie...) là đồ chung, có ở cả hai menu.</li>
-     *   <li>Ẩn danh mục con chưa có sản phẩm đang bán (tính cả cháu) để khách không bấm vào trang trống;
-     *       ẩn cột không còn mục nào.</li>
+     *   <li>Menu Nam chỉ hiện danh mục có sản phẩm đang bán với gioi_tinh NAM hoặc UNISEX;
+     *       menu Nữ chỉ hiện danh mục có sản phẩm NU hoặc UNISEX (tính cả cháu).</li>
+     *   <li>Mọi link trong menu mang tham số gioiTinh để trang /cua-hang lọc đúng giới tính.</li>
+     *   <li>Cột có tên gắn giới tính (vd. "Trang phục nữ") đứng trước trong menu tương ứng; ẩn cột không còn mục nào.</li>
      * </ul>
      */
     @Transactional(readOnly = true)
@@ -537,15 +525,24 @@ public class DanhMucService {
             if (dm.getMaDanhMucCha() != null) conTheoCha.computeIfAbsent(dm.getMaDanhMucCha(), k -> new ArrayList<>()).add(dm);
         }
 
-        Map<Long, Long> soSpTrucTiep = new HashMap<>();
+        Map<Long, Long> trucTiepNam = new HashMap<>(), trucTiepNu = new HashMap<>();
         try {
             jdbcTemplate.query(
-                    "SELECT [ma_danh_muc_id], COUNT(*) AS cnt FROM [san_pham] WHERE [ma_danh_muc_id] IS NOT NULL AND [kich_hoat] = 1 GROUP BY [ma_danh_muc_id]",
-                    rs -> { soSpTrucTiep.put(rs.getLong("ma_danh_muc_id"), rs.getLong("cnt")); });
+                    "SELECT [ma_danh_muc_id], " +
+                    " SUM(CASE WHEN [gioi_tinh] IN ('NAM', 'UNISEX') THEN 1 ELSE 0 END) AS so_nam, " +
+                    " SUM(CASE WHEN [gioi_tinh] IN ('NU', 'UNISEX') THEN 1 ELSE 0 END) AS so_nu " +
+                    "FROM [san_pham] WHERE [ma_danh_muc_id] IS NOT NULL AND [kich_hoat] = 1 GROUP BY [ma_danh_muc_id]",
+                    rs -> {
+                        trucTiepNam.put(rs.getLong("ma_danh_muc_id"), rs.getLong("so_nam"));
+                        trucTiepNu.put(rs.getLong("ma_danh_muc_id"), rs.getLong("so_nu"));
+                    });
         } catch (Exception ignored) {
         }
-        Map<Long, Long> soSpTong = new HashMap<>();
-        for (DanhMuc dm : tatCa) demSanPhamDeQuy(dm.getId(), conTheoCha, soSpTrucTiep, soSpTong, new HashSet<>());
+        Map<Long, Long> tongNam = new HashMap<>(), tongNu = new HashMap<>();
+        for (DanhMuc dm : tatCa) {
+            demSanPhamDeQuy(dm.getId(), conTheoCha, trucTiepNam, tongNam, new HashSet<>());
+            demSanPhamDeQuy(dm.getId(), conTheoCha, trucTiepNu, tongNu, new HashSet<>());
+        }
 
         List<NhomMenu> nhomNam = new ArrayList<>(), nhomNu = new ArrayList<>();
         List<NhomMenu> chungNam = new ArrayList<>(), chungNu = new ArrayList<>();
@@ -553,20 +550,20 @@ public class DanhMucService {
 
         for (DanhMuc goc : tatCa) {
             if (goc.getMaDanhMucCha() != null) continue;
-            GioiTinh gtGoc = phanLoaiGioiTinh(goc.getTenDanhMuc());
+            // Chỉ để xếp thứ tự cột: cột có chữ "nam"/"nữ" trong tên đứng đầu menu tương ứng
+            String tenGoc = chuanHoaTen(goc.getTenDanhMuc());
+            GioiTinh gtGoc = tenGoc.contains(" nam ") ? GioiTinh.NAM : tenGoc.contains(" nu ") ? GioiTinh.NU : GioiTinh.CHUNG;
             List<DanhMuc> conNam = new ArrayList<>(), conNu = new ArrayList<>();
             for (DanhMuc con : conTheoCha.getOrDefault(goc.getId(), Collections.emptyList())) {
-                if (soSpTong.getOrDefault(con.getId(), 0L) <= 0) continue;
-                GioiTinh gt = gtGoc != GioiTinh.CHUNG ? gtGoc : phanLoaiGioiTinh(con.getTenDanhMuc());
-                if (gt != GioiTinh.NU) conNam.add(con);
-                if (gt != GioiTinh.NAM) conNu.add(con);
+                if (tongNam.getOrDefault(con.getId(), 0L) > 0) conNam.add(con);
+                if (tongNu.getOrDefault(con.getId(), 0L) > 0) conNu.add(con);
             }
             if (gtGoc == GioiTinh.NAM && idGocNam == null && !conNam.isEmpty()) idGocNam = goc.getId();
             if (gtGoc == GioiTinh.NU && idGocNu == null && !conNu.isEmpty()) idGocNu = goc.getId();
-            if (!conNam.isEmpty()) (gtGoc == GioiTinh.CHUNG ? chungNam : nhomNam).add(new NhomMenu(goc.getId(), goc.getTenDanhMuc(), conNam));
-            if (!conNu.isEmpty()) (gtGoc == GioiTinh.CHUNG ? chungNu : nhomNu).add(new NhomMenu(goc.getId(), goc.getTenDanhMuc(), conNu));
+            if (!conNam.isEmpty()) (gtGoc == GioiTinh.NAM ? nhomNam : chungNam).add(new NhomMenu(goc.getId(), goc.getTenDanhMuc(), conNam));
+            if (!conNu.isEmpty()) (gtGoc == GioiTinh.NU ? nhomNu : chungNu).add(new NhomMenu(goc.getId(), goc.getTenDanhMuc(), conNu));
         }
-        // Nhóm riêng của giới tính lên trước, nhóm đồ chung theo sau
+        // Nhóm riêng của giới tính lên trước, nhóm còn lại theo sau
         nhomNam.addAll(chungNam);
         nhomNu.addAll(chungNu);
 

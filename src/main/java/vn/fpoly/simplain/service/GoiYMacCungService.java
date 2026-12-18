@@ -19,7 +19,8 @@ import java.util.*;
  * <ol>
  *   <li>Chỉ áp dụng cho đồ mặc phần trên (áo, hoodie, sweater...) và phần dưới (quần, váy, chân váy);
  *       sản phẩm khác (giày, phụ kiện, đầm, đồ bộ...) không có gợi ý nên phần "Mặc cùng" bị ẩn.</li>
- *   <li>Áo gợi ý quần/váy, quần/váy gợi ý áo; cùng giới tính (theo nhóm danh mục Nam/Nữ) hoặc nhóm dùng chung.</li>
+ *   <li>Áo gợi ý quần/váy, quần/váy gợi ý áo; cùng giới tính theo cột san_pham.gioi_tinh
+ *       (đồ Nam chỉ gợi ý NAM/UNISEX, đồ Nữ chỉ gợi ý NU/UNISEX).</li>
  *   <li>Chỉ lấy sản phẩm đang bán và còn hàng.</li>
  *   <li>Ưu tiên: nằm chung gói combo &gt; cùng bộ sưu tập &gt; sản phẩm nổi bật &gt; mới nhất. Tối đa 3 sản phẩm.</li>
  * </ol>
@@ -28,7 +29,6 @@ import java.util.*;
 public class GoiYMacCungService {
 
     private enum Loai { TREN, DUOI, KHAC }
-    private enum GioiTinh { NAM, NU, CHUNG }
 
     private final SanPhamRepository sanPhamRepository;
     private final DanhMucRepository danhMucRepository;
@@ -53,7 +53,7 @@ public class GoiYMacCungService {
         Loai loaiHienTai = phanLoai(spHienTai, mapDanhMuc);
         if (loaiHienTai == Loai.KHAC) return List.of();
         Loai loaiCanTim = loaiHienTai == Loai.TREN ? Loai.DUOI : Loai.TREN;
-        GioiTinh gtHienTai = gioiTinh(spHienTai.getMaDanhMucId(), mapDanhMuc);
+        String gtHienTai = SanPham.chuanHoaGioiTinh(spHienTai.getGioiTinh());
 
         Set<Long> cungCombo = new HashSet<>();
         try {
@@ -76,8 +76,7 @@ public class GoiYMacCungService {
             if (!Boolean.TRUE.equals(sp.getKichHoat()) || Objects.equals(sp.getId(), spHienTai.getId())) continue;
             if (sp.getMaDanhMucId() == null || !conHang.contains(sp.getId())) continue;
             if (phanLoai(sp, mapDanhMuc) != loaiCanTim) continue;
-            GioiTinh gt = gioiTinh(sp.getMaDanhMucId(), mapDanhMuc);
-            if (gtHienTai != GioiTinh.CHUNG && gt != GioiTinh.CHUNG && gt != gtHienTai) continue;
+            if (!cungGioiTinh(gtHienTai, sp.getGioiTinh())) continue;
             ungVien.add(sp);
         }
 
@@ -148,16 +147,10 @@ public class GoiYMacCungService {
         return null;
     }
 
-    private GioiTinh gioiTinh(Long maDanhMucId, Map<Long, DanhMuc> map) {
-        Long id = maDanhMucId;
-        for (int i = 0; id != null && i < 10; i++) {
-            DanhMuc dm = map.get(id);
-            if (dm == null) break;
-            String s = chuanHoa(dm.getTenDanhMuc());
-            if (s.contains(" nam ")) return GioiTinh.NAM;
-            if (s.contains(" nu ")) return GioiTinh.NU;
-            id = dm.getMaDanhMucCha();
-        }
-        return GioiTinh.CHUNG;
+    /** Đồ Nam ghép với NAM/UNISEX, đồ Nữ ghép với NU/UNISEX, đồ Unisex ghép với tất cả. */
+    static boolean cungGioiTinh(String gtHienTai, String gtUngVien) {
+        String a = SanPham.chuanHoaGioiTinh(gtHienTai);
+        String b = SanPham.chuanHoaGioiTinh(gtUngVien);
+        return "UNISEX".equals(a) || "UNISEX".equals(b) || a.equals(b);
     }
 }

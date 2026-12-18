@@ -117,7 +117,11 @@ public class BoSuuTapService {
      */
     @Transactional(readOnly = true)
     public List<BoSuuTap> layTatCa() {
-        List<BoSuuTap> list = boSuuTapRepository.findAll();
+        List<BoSuuTap> list = new java.util.ArrayList<>(boSuuTapRepository.findAll());
+        // Thứ tự hiển thị cố định (thu_tu_hien_thi tăng dần, chưa đặt thì xếp cuối), sau đó theo ID
+        list.sort(java.util.Comparator
+                .comparing(BoSuuTap::getThuTuHienThi, java.util.Comparator.nullsLast(Integer::compare))
+                .thenComparing(BoSuuTap::getId, java.util.Comparator.nullsLast(Long::compare)));
         Map<Long, Long> countMap = demSoSanPhamTheoBoSuuTap();
         list.forEach(b -> b.setSoSanPham(countMap.getOrDefault(b.getId(), 0L)));
         return list;

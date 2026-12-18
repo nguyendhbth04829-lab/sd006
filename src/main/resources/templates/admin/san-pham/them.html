@@ -268,6 +268,14 @@
                             </select>
                             <p class="tsp-loi" data-loi="maFormDangId"></p>
                         </div>
+                        <div>
+                            <label class="tsp-label" for="gioiTinh">Giới tính<span class="bb">*</span></label>
+                            <select id="gioiTinh" name="gioiTinh" class="tsp-input">
+                                <option value="UNISEX" selected>Unisex (Nam và Nữ)</option>
+                                <option value="NAM">Nam</option>
+                                <option value="NU">Nữ</option>
+                            </select>
+                        </div>
                     </div>
                 </section>
                 </div>
@@ -952,7 +960,7 @@
         xoaHetLoi();
         if (!kiemTra()) return;
         var fd = new FormData();
-        ['tenSanPham', 'maSanPham', 'moTaChiTiet', 'huongDanChonSize', 'maDanhMucId', 'maBoSuuTapId', 'maChatLieuId', 'maFormDangId']
+        ['tenSanPham', 'maSanPham', 'moTaChiTiet', 'huongDanChonSize', 'maDanhMucId', 'maBoSuuTapId', 'maChatLieuId', 'maFormDangId', 'gioiTinh']
             .forEach(function (id) { fd.append(id, $(id).value.trim()); });
         fd.append('kichHoat', $('kichHoat').checked);
         fd.append('anhChinh', anhChinh);

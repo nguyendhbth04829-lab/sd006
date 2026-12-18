@@ -47,6 +47,12 @@ public class BoSuuTap {
     private Boolean kichHoat = true;
 
     /**
+     * Thứ tự hiển thị trên Hero trang chủ và trang /bo-suu-tap (số nhỏ đứng trước; NULL xếp cuối).
+     */
+    @Column(name = "thu_tu_hien_thi")
+    private Integer thuTuHienThi;
+
+    /**
      * Số lượng sản phẩm đang thuộc bộ sưu tập này (phục vụ hiển thị trên giao diện Web).
      */
     @Transient

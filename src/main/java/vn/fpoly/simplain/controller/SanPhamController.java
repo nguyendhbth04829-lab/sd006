@@ -329,6 +329,7 @@ public class SanPhamController {
             @RequestParam(required = false) Long maBoSuuTapId,
             @RequestParam(required = false) Long maChatLieuId,
             @RequestParam(required = false) Long maFormDangId,
+            @RequestParam(required = false) String gioiTinh,
             @RequestParam(defaultValue = "false") boolean kichHoat,
             @RequestParam(defaultValue = "false") boolean noiBat,
             @RequestParam(value = "btMau", required = false) List<Long> btMau,
@@ -350,6 +351,7 @@ public class SanPhamController {
             sp.setMaBoSuuTapId(maBoSuuTapId);
             sp.setMaChatLieuId(maChatLieuId);
             sp.setMaFormDangId(maFormDangId);
+            sp.setGioiTinh(SanPham.chuanHoaGioiTinh(gioiTinh));
             sp.setKichHoat(kichHoat);
             sp.setNoiBat(false);
 

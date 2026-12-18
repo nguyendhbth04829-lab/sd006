@@ -5,6 +5,8 @@
     Thẻ sản phẩm storefront (ảnh 3:4, tên, giá, chấm màu, tim yêu thích).
     Dùng: <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
     Cần simplain-store.js (toggleYeuThichStorefront). danhSachYeuThichIds có thể null.
+    Thống kê trên thẻ chỉ hiện khi nơi gọi đặt biến cheDoThongKe: 'ban-chay' (Đã bán N) hoặc 'danh-gia' (sao + tim),
+    vì cùng một sản phẩm có thể xuất hiện ở nhiều mục trên trang chủ.
 -->
 <article th:fragment="the(sp)" class="group flex flex-col min-w-0"
          th:with="daThich=${danhSachYeuThichIds != null and #lists.contains(danhSachYeuThichIds, sp.id)},
@@ -13,7 +15,7 @@
         <img loading="lazy" decoding="async" th:src="${anh}" th:alt="${sp.tenSanPham}" width="600" height="800"
              onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/san-pham.jpg'; } else { this.onerror = null; this.style.visibility = 'hidden'; }"
              class="w-full h-full object-cover object-top transition-opacity duration-200 group-hover:opacity-90">
-        <span th:if="${sp.noiBat}" class="absolute top-3 left-3 bg-white text-neutral-900 text-xs font-medium px-2 py-1">Bán chạy</span>
+        <span th:if="${sp.noiBat}" class="absolute top-3 left-3 bg-white text-neutral-900 text-xs font-medium px-2 py-1">Nổi bật</span>
         <span th:if="${sp.tongTonKho <= 0}" class="absolute bottom-3 left-3 bg-white text-neutral-700 text-xs px-2 py-1">Tạm hết hàng</span>
     </a>
     <button type="button"
@@ -33,6 +35,21 @@
             <span th:text="${#numbers.formatDecimal(sp.giaThapNhat != null ? sp.giaThapNhat : sp.giaCoBan, 0, 'POINT', 0, 'COMMA') + ' ₫'}">299.000 ₫</span>
             <span th:if="${sp.giaCaoNhat != null and sp.giaThapNhat != null and sp.giaCaoNhat.compareTo(sp.giaThapNhat) > 0}"
                   class="font-normal text-neutral-500" th:text="${'– ' + #numbers.formatDecimal(sp.giaCaoNhat, 0, 'POINT', 0, 'COMMA') + ' ₫'}"></span>
+        </p>
+        <p th:if="${(cheDoThongKe == 'ban-chay' and sp.soDaBan != null and sp.soDaBan > 0) or (cheDoThongKe == 'danh-gia' and (sp.diemDanhGia != null or (sp.soLuotThich != null and sp.soLuotThich > 0)))}"
+           class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-neutral-600">
+            <span th:if="${cheDoThongKe == 'danh-gia' and sp.diemDanhGia != null}" class="inline-flex items-center gap-1"
+                  th:title="${'Điểm đánh giá trung bình ' + sp.diemDanhGia + '/5 từ ' + sp.soDanhGia + ' đánh giá'}">
+                <i class="fa-solid fa-star text-[11px] text-[#B7791F]" aria-hidden="true"></i>
+                <span class="font-semibold text-neutral-900" th:text="${#numbers.formatDecimal(sp.diemDanhGia, 1, 1, 'POINT')}">4.9</span>
+                <span th:text="${'(' + sp.soDanhGia + ')'}">(8)</span>
+            </span>
+            <span th:if="${cheDoThongKe == 'danh-gia' and sp.soLuotThich != null and sp.soLuotThich > 0}" class="inline-flex items-center gap-1"
+                  th:title="${sp.soLuotThich + ' lượt yêu thích'}">
+                <i class="fa-solid fa-heart text-[11px] text-[#B42318]" aria-hidden="true"></i>
+                <span th:text="${sp.soLuotThich}">12</span>
+            </span>
+            <span th:if="${cheDoThongKe == 'ban-chay' and sp.soDaBan != null and sp.soDaBan > 0}" th:text="${'Đã bán ' + sp.soDaBan}">Đã bán 12</span>
         </p>
         <div th:if="${sp.danhSachMauSac != null and not #lists.isEmpty(sp.danhSachMauSac)}" class="flex items-center gap-1.5 pt-1">
             <span th:each="ms, it : ${sp.danhSachMauSac}" th:if="${it.index < 5}"

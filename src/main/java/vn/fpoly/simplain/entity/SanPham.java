@@ -108,6 +108,14 @@ public class SanPham {
     @Column(name = "kich_hoat")
     private Boolean kichHoat = true;
 
+    /**
+     * Giới tính sản phẩm hướng tới: NAM, NU hoặc UNISEX (đồ dùng chung).
+     * Lọc "Nam" trên Storefront trả về NAM + UNISEX, lọc "Nữ" trả về NU + UNISEX.
+     */
+    @Builder.Default
+    @Column(name = "gioi_tinh", length = 16, nullable = false, columnDefinition = "VARCHAR(16) NOT NULL DEFAULT 'UNISEX'")
+    private String gioiTinh = "UNISEX";
+
     @Column(name = "ngay_tao")
     private LocalDateTime ngayTao;
 
@@ -125,7 +133,49 @@ public class SanPham {
         if (this.kichHoat == null) {
             this.kichHoat = true;
         }
+        this.gioiTinh = chuanHoaGioiTinh(this.gioiTinh);
     }
+
+    @PreUpdate
+    protected void onUpdate() {
+        this.gioiTinh = chuanHoaGioiTinh(this.gioiTinh);
+    }
+
+    /** Chuẩn hóa giá trị giới tính về NAM / NU / UNISEX (mặc định UNISEX). */
+    public static String chuanHoaGioiTinh(String giaTri) {
+        if (giaTri == null) return "UNISEX";
+        String v = giaTri.trim().toUpperCase(java.util.Locale.ROOT);
+        return switch (v) {
+            case "NAM" -> "NAM";
+            case "NU", "NỮ" -> "NU";
+            default -> "UNISEX";
+        };
+    }
+
+    /** Nhãn tiếng Việt của giới tính để hiển thị. */
+    public String getTenGioiTinh() {
+        return switch (chuanHoaGioiTinh(gioiTinh)) {
+            case "NAM" -> "Nam";
+            case "NU" -> "Nữ";
+            default -> "Unisex";
+        };
+    }
+
+    /** Số lượng đã bán trong khoảng thời gian đang xét (chỉ dùng hiển thị mục Bán chạy). */
+    @Transient
+    private Long soDaBan;
+
+    /** Điểm đánh giá trung bình (1-5 sao) để hiển thị trên thẻ sản phẩm. */
+    @Transient
+    private Double diemDanhGia;
+
+    /** Số lượt đánh giá. */
+    @Transient
+    private Long soDanhGia;
+
+    /** Số lượt thêm vào danh sách yêu thích. */
+    @Transient
+    private Long soLuotThich;
 
     /**
      * Trường tạm phục vụ hiển thị tên danh mục trên giao diện Web.

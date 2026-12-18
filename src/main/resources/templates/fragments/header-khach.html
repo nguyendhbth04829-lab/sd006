@@ -57,7 +57,7 @@
                          class="h-[66px] flex items-center">
                         <button type="button" data-mega-nut
                                 class="px-3 xl:px-4 py-2 transition cursor-pointer"
-                                th:classappend="${menu.chua(maDanhMucId)} ? ${lopActive} : ${lopThuong}"
+                                th:classappend="${gioiTinh != null ? gioiTinh == menu.gioiTinh : menu.chua(maDanhMucId)} ? ${lopActive} : ${lopThuong}"
                                 th:attr="aria-controls='panel-mega-' + ${menu.ma}"
                                 aria-haspopup="true" aria-expanded="false">
                             <span th:text="${menu.ten}">Nam</span>
@@ -70,30 +70,31 @@
                                  class="pointer-events-auto mx-auto max-w-[1240px] bg-white border border-neutral-200 border-t-0 shadow-[0_8px_24px_rgba(22,22,21,0.08)] flex max-h-[calc(100vh-7rem)] overflow-y-auto">
                                 <!-- Cột trái: lối tắt -->
                                 <div class="w-52 shrink-0 bg-neutral-50 border-r border-neutral-200 p-6 space-y-1 text-sm">
-                                    <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc})} : @{/cua-hang}"
+                                    <a th:href="@{/cua-hang(gioiTinh=${menu.gioiTinh})}"
                                        class="flex items-center justify-between gap-2 py-2 font-semibold text-neutral-900 hover:underline underline-offset-4">
                                         <span th:text="'Tất cả đồ ' + ${#strings.toLowerCase(menu.ten)}">Tất cả đồ nam</span>
                                         <i class="fa-solid fa-arrow-right text-xs"></i>
                                     </a>
-                                    <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc},sapXep='moi-nhat')} : @{/cua-hang(sapXep='moi-nhat')}"
+                                    <a th:href="@{/cua-hang(gioiTinh=${menu.gioiTinh},sapXep='moi-nhat')}"
                                        class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Sản phẩm mới</a>
                                     <a href="/bo-suu-tap" class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Bộ sưu tập</a>
+                                    <a th:href="@{/cua-hang(gioiTinh=${menu.gioiTinh},sapXep='ban-chay')}" class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Bán chạy</a>
                                     <a href="/cua-hang" class="block py-2 text-neutral-700 hover:text-neutral-900 hover:underline underline-offset-4">Tất cả sản phẩm</a>
                                 </div>
 
                                 <!-- Các cột nhóm danh mục -->
                                 <div class="flex-1 min-w-0 p-6 xl:p-8 grid grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-7 content-start">
                                     <div th:each="nhom : ${menu.nhom}" class="min-w-0">
-                                        <a th:href="@{/cua-hang(maDanhMucId=${nhom.id})}"
+                                        <a th:href="@{/cua-hang(maDanhMucId=${nhom.id},gioiTinh=${menu.gioiTinh})}"
                                            th:classappend="${maDanhMucId != null and maDanhMucId == nhom.id} ? 'text-[#2F4A3A]' : 'text-neutral-900'"
                                            class="group/nhom flex items-center gap-2 pb-2 mb-1.5 border-b border-neutral-200 text-[13px] font-semibold uppercase tracking-[0.04em] hover:text-[#2F4A3A]">
                                             <span th:text="${nhom.ten}" class="truncate">Áo</span>
                                             <i class="fa-solid fa-arrow-right text-[11px] transition-transform group-hover/nhom:translate-x-0.5"></i>
                                         </a>
                                         <a th:each="con : ${nhom.danhSachCon}"
-                                           th:href="@{/cua-hang(maDanhMucId=${con.id})}"
+                                           th:href="@{/cua-hang(maDanhMucId=${con.id},gioiTinh=${menu.gioiTinh})}"
                                            th:text="${con.tenDanhMuc}"
-                                           th:classappend="${maDanhMucId != null and maDanhMucId == con.id} ? 'text-[#2F4A3A] font-semibold' : 'text-neutral-600 hover:text-neutral-900'"
+                                           th:classappend="${maDanhMucId != null and maDanhMucId == con.id and (gioiTinh == null or gioiTinh == menu.gioiTinh)} ? 'text-[#2F4A3A] font-semibold' : 'text-neutral-600 hover:text-neutral-900'"
                                            class="block py-1.5 text-sm transition">Áo thun</a>
                                     </div>
                                 </div>
@@ -112,11 +113,12 @@
 
             <!-- Giữa: tìm kiếm (phần co giãn) -->
             <form action="/cua-hang" method="get" role="search"
-                  class="hidden md:flex w-64 lg:w-[240px] xl:w-[380px] 2xl:w-[420px] shrink-0 items-center relative">
+                  class="hidden md:flex w-64 lg:w-[240px] xl:w-[360px] 2xl:w-[420px] lg:ml-4 xl:ml-8 shrink-0 items-center relative">
                 <input type="hidden" name="maDanhMucId" th:if="${maDanhMucId != null}" th:value="${maDanhMucId}">
                 <input type="hidden" name="maMauSacId" th:if="${maMauSacId != null}" th:value="${maMauSacId}">
                 <input type="hidden" name="maKichThuocId" th:if="${maKichThuocId != null}" th:value="${maKichThuocId}">
                 <input type="hidden" name="mucGia" th:if="${mucGia != null and !mucGia.isEmpty()}" th:value="${mucGia}">
+                <input type="hidden" name="gioiTinh" th:if="${gioiTinh != null and !gioiTinh.isEmpty()}" th:value="${gioiTinh}">
                 <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-neutral-500 text-xs pointer-events-none"></i>
                 <input type="search" name="tuKhoa" th:value="${tuKhoa}"
                        placeholder="Tìm áo polo, sơ mi, quần short..." aria-label="Tìm sản phẩm"
@@ -262,23 +264,23 @@
                 <a href="/" class="block px-3 py-2.5 hover:bg-neutral-50"
                    th:classappend="${active == 'trang-chu'} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">Trang chủ</a>
                 <a href="/cua-hang" class="block px-3 py-2.5 text-neutral-700 hover:bg-neutral-50">Tất cả sản phẩm</a>
-                <details th:each="menu : ${menuGT}" class="group/gt" th:attr="open=${menu.chua(maDanhMucId)} ? 'open' : null">
+                <details th:each="menu : ${menuGT}" class="group/gt" th:attr="open=${gioiTinh != null ? gioiTinh == menu.gioiTinh : menu.chua(maDanhMucId)} ? 'open' : null">
                     <summary class="flex items-center justify-between px-3 py-2.5 cursor-pointer list-none [&::-webkit-details-marker]:hidden hover:bg-neutral-50"
-                             th:classappend="${menu.chua(maDanhMucId)} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">
+                             th:classappend="${gioiTinh != null ? gioiTinh == menu.gioiTinh : menu.chua(maDanhMucId)} ? 'font-semibold text-neutral-900' : 'text-neutral-700'">
                         <span th:text="${menu.ten}">Nam</span>
                         <i class="fa-solid fa-chevron-down text-[10px] text-neutral-400 transition-transform group-open/gt:rotate-180"></i>
                     </summary>
                     <div class="pl-3 pb-2">
-                        <a th:href="${menu.idGoc != null} ? @{/cua-hang(maDanhMucId=${menu.idGoc})} : @{/cua-hang}"
+                        <a th:href="@{/cua-hang(gioiTinh=${menu.gioiTinh})}"
                            th:text="'Tất cả đồ ' + ${#strings.toLowerCase(menu.ten)}"
                            class="block px-3 py-2 font-semibold text-neutral-900 hover:bg-neutral-50">Tất cả đồ nam</a>
                         <div th:each="nhom : ${menu.nhom}" class="mt-1">
-                            <a th:href="@{/cua-hang(maDanhMucId=${nhom.id})}" th:text="${nhom.ten}"
+                            <a th:href="@{/cua-hang(maDanhMucId=${nhom.id},gioiTinh=${menu.gioiTinh})}" th:text="${nhom.ten}"
                                class="block px-3 pt-2 pb-1 text-xs font-semibold uppercase tracking-[0.04em] text-neutral-500 hover:text-neutral-900">Áo</a>
                             <a th:each="con : ${nhom.danhSachCon}"
-                               th:href="@{/cua-hang(maDanhMucId=${con.id})}"
+                               th:href="@{/cua-hang(maDanhMucId=${con.id},gioiTinh=${menu.gioiTinh})}"
                                th:text="${con.tenDanhMuc}"
-                               th:classappend="${maDanhMucId != null and maDanhMucId == con.id} ? 'font-semibold text-neutral-900' : 'text-neutral-700'"
+                               th:classappend="${maDanhMucId != null and maDanhMucId == con.id and (gioiTinh == null or gioiTinh == menu.gioiTinh)} ? 'font-semibold text-neutral-900' : 'text-neutral-700'"
                                class="block px-3 py-1.5 hover:bg-neutral-50">Áo thun</a>
                         </div>
                     </div>
@@ -327,7 +329,11 @@
             if (nutLen) {
                 var capNhatNutLen = function () {
                     // Ẩn khi đã cuộn tới vùng footer để không che chữ / link ở cuối trang
-                    var ganCuoiTrang = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 320);
+                    // Ẩn ngay khi footer bắt đầu lọt vào màn hình (footer cao hơn 320px nên không dựa vào khoảng cách cố định)
+                    var footer = document.querySelector('footer');
+                    var ganCuoiTrang = footer
+                        ? footer.getBoundingClientRect().top < window.innerHeight - 8
+                        : (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 320);
                     var hien = window.scrollY > 600 && !ganCuoiTrang;
                     nutLen.classList.toggle('opacity-0', !hien);
                     nutLen.classList.toggle('pointer-events-none', !hien);

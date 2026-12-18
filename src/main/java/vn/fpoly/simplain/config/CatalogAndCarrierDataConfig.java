@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
@@ -470,14 +471,15 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
                     "SELECT [id] FROM [danh_muc] WHERE [duong_dan_slug] = ?", (rs, rowNum) -> rs.getLong("id"), slug);
             if (!ids.isEmpty()) {
                 Long id = ids.get(0);
-                // Bảo toàn ten_danh_muc hiện có (tôn trọng chỉnh sửa Admin & test hồi quy), chỉ đồng bộ cha/thứ tự/bật kích hoạt
+                // Bảo toàn ten_danh_muc và kich_hoat hiện có (Admin có thể ẩn danh mục rỗng như Trang sức/Kính mắt),
+                // chỉ đồng bộ cha/thứ tự; kich_hoat = 1 chỉ đặt khi tạo mới danh mục
                 if (maCha == null) {
                     jdbcTemplate.update(
-                            "UPDATE [danh_muc] SET [ma_danh_muc_cha] = NULL, [thu_tu_hien_thi] = ?, [kich_hoat] = 1 WHERE [id] = ?",
+                            "UPDATE [danh_muc] SET [ma_danh_muc_cha] = NULL, [thu_tu_hien_thi] = ? WHERE [id] = ?",
                             thuTu, id);
                 } else {
                     jdbcTemplate.update(
-                            "UPDATE [danh_muc] SET [ma_danh_muc_cha] = ?, [thu_tu_hien_thi] = ?, [kich_hoat] = 1 WHERE [id] = ?",
+                            "UPDATE [danh_muc] SET [ma_danh_muc_cha] = ?, [thu_tu_hien_thi] = ? WHERE [id] = ?",
                             maCha, thuTu, id);
                 }
                 return id;
@@ -497,6 +499,12 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
     }
 
     private void khoiTaoSanPhamMauChoCacDanhMuc() {
+        // Chỉ sinh bộ sản phẩm mẫu khi DB chưa có sản phẩm nào (DB demo đã nạp bộ SP-TL-* thì bỏ qua)
+        Integer tongSanPham = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM [san_pham]", Integer.class);
+        if (tongSanPham != null && tongSanPham > 0) {
+            log.info("Bỏ qua khởi tạo sản phẩm mẫu: bảng san_pham đã có {} sản phẩm", tongSanPham);
+            return;
+        }
         List<SpMau> listSp = List.of(
                 // 1. ÁO (ao-thun, ao-polo, ao-so-mi, ao-khoac)
                 new SpMau("SP-AOTHUN-BASIC-01", "Áo Thun Unisex Cotton Compact 240gsm Co Giãn 4 Chiều", "ao-thun-unisex-cotton-compact-240gsm", "ao-thun",
@@ -1152,6 +1160,8 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
             String maSp = (String) spRow.get("ma_san_pham");
             String tenSp = (String) spRow.get("ten_san_pham");
             String dmSlug = (String) spRow.get("dm_slug");
+            // Bộ SP demo SP-TL-* đã đủ biến thể, ảnh đúng màu trong /images/san-pham-demo/ và không dùng video /uploads
+            if (maSp != null && maSp.startsWith("SP-TL-")) continue;
             long giaBan = spRow.get("gia_co_ban") instanceof Number n ? Math.max(50000L, n.longValue()) : 299000L;
 
             String anhMacDinhSp = layAnhMacDinhTheoDanhMuc(dmSlug);
@@ -1284,6 +1294,15 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
             } catch (Exception e) {
                 return false;
             }
+        }
+        if (u.startsWith("/images/")) {
+            // Ảnh tĩnh đóng gói trong classpath (src/main/resources/static/images/...), ví dụ /images/san-pham-demo/*.webp
+            try {
+                ClassPathResource res = new ClassPathResource("static" + u);
+                if (res.exists()) return true;
+            } catch (Exception ignored) {
+            }
+            return Files.isRegularFile(Paths.get("src", "main", "resources", "static", u.substring(1)));
         }
         return u.startsWith("http://") || u.startsWith("https://");
     }

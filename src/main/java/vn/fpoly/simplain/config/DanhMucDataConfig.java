@@ -120,6 +120,11 @@ public class DanhMucDataConfig implements CommandLineRunner {
      * đồng thời đồng bộ tham chiếu cũ trên [san_pham] nếu bảng sản phẩm đã tồn tại.
      */
     public void khoiTaoCayDanhMucChuan() {
+        // Cây 5 Cha - 19 Con là cây cũ; khi DB đã có cây chuẩn 8 Cha - 32 Con (CatalogAndCarrierDataConfig)
+        // thì không tạo lại các danh mục cũ đã dọn (thoi-trang-nam, ao-nam, vi-va-balo, phu-kien, kinh...).
+        if (layIdDanhMucTheoSlug("trang-phuc-nu") != null) {
+            return;
+        }
         record DanhMucConInfo(String ten, String slug) {}
         record DanhMucChaInfo(String ten, String slug, int thuTu, List<DanhMucConInfo> danhMucCon) {}
 

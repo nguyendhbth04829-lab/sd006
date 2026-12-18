@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cửa hàng Thời trang Nam — Tìm kiếm &amp; Lọc Sản phẩm | SIMPLAIN STORE</title>
+    <title>Cửa hàng Thời trang — Tìm kiếm &amp; Lọc Sản phẩm | SIMPLAIN STORE</title>
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -25,14 +25,14 @@
         <div class="flex items-end justify-between gap-4 mb-5">
             <div>
                 <h1 class="font-display text-4xl text-neutral-900"
-                    th:text="${nhanhDanhMucDangChon != null ? nhanhDanhMucDangChon.tenDanhMuc : 'Tất cả sản phẩm'}">Tất cả sản phẩm</h1>
+                    th:text="${tieuDeTrang != null ? tieuDeTrang : (nhanhDanhMucDangChon != null ? nhanhDanhMucDangChon.tenDanhMuc : 'Tất cả sản phẩm')}">Tất cả sản phẩm</h1>
             </div>
-            <a th:if="${maDanhMucId != null}" href="/cua-hang" class="text-sm text-neutral-900 underline underline-offset-4 shrink-0">Tất cả danh mục</a>
+            <a th:if="${maDanhMucId != null}" th:href="@{/cua-hang(gioiTinh=${gioiTinh})}" class="text-sm text-neutral-900 underline underline-offset-4 shrink-0">Tất cả danh mục</a>
         </div>
         <div th:if="${oDanhMuc != null and !oDanhMuc.isEmpty()}" data-bang-chuyen class="relative">
             <div data-ray class="no-scrollbar flex gap-3 sm:gap-4 overflow-x-auto snap-x">
                 <a th:each="dm, it : ${oDanhMuc}"
-                   th:href="@{/cua-hang(maDanhMucId=${dm.id})}"
+                   th:href="@{/cua-hang(maDanhMucId=${dm.id},gioiTinh=${gioiTinh})}"
                    th:with="dangChon=${maDanhMucId != null and maDanhMucId == dm.id},
                             anh=${anhDanhMuc != null and anhDanhMuc.get(dm.id) != null ? anhDanhMuc.get(dm.id) : '/images/tam/danh-muc-' + (it.index % 8 + 1) + '.jpg'}"
                    th:attr="aria-current=${dangChon} ? 'page' : null"
@@ -125,6 +125,24 @@
                         </div>
                     </div>
 
+                    <!-- GIỚI TÍNH: Nam = NAM + UNISEX, Nữ = NU + UNISEX, Unisex = chỉ UNISEX -->
+                    <details class="bo-loc-nhom border-t border-neutral-200 mt-4" open>
+                        <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
+                            <span class="text-sm font-semibold text-neutral-900">Giới tính</span>
+                            <i class="fa-solid fa-chevron-down text-xs text-neutral-500 transition-transform duration-200" aria-hidden="true"></i>
+                        </summary>
+                        <div class="pb-5 grid grid-cols-2 gap-1.5 text-sm">
+                            <label th:each="gtMa : ${#strings.arraySplit('TAT,NAM,NU,UNISEX', ',')}"
+                                   th:with="dangChonGt=${(gtMa == 'TAT' and gioiTinh == null) or gtMa == gioiTinh}"
+                                   th:classappend="${dangChonGt} ? 'bg-neutral-900 text-white border-neutral-900 font-medium' : 'bg-white text-neutral-700 border-neutral-400 hover:border-neutral-900'"
+                                   class="flex items-center justify-center h-10 px-2 border cursor-pointer transition select-none">
+                                <input type="radio" name="gioiTinh" th:value="${gtMa}" th:checked="${dangChonGt}"
+                                       onchange="locSanPhamDayDu()" class="sr-only">
+                                <span th:text="${gtMa == 'NAM' ? 'Nam' : (gtMa == 'NU' ? 'Nữ' : (gtMa == 'UNISEX' ? 'Unisex' : 'Tất cả'))}">Tất cả</span>
+                            </label>
+                        </div>
+                    </details>
+
                     <details class="bo-loc-nhom border-t border-neutral-200" th:open="${maDanhMucId != null}">
                         <summary class="flex items-center justify-between gap-3 py-4 cursor-pointer select-none">
                             <span class="text-sm font-semibold text-neutral-900">Danh mục</span>
@@ -138,7 +156,7 @@
                                 <span class="flex items-center gap-2">
                                     <input type="radio" name="maDanhMucId" value=""
                                            th:checked="${maDanhMucId == null}"
-                                           onchange="locSanPhamAjax()"
+                                           onchange="locSanPhamDayDu()"
                                            class="accent-blue-600">
                                     <span class="font-medium">Tất cả sản phẩm</span>
                                 </span>
@@ -152,7 +170,7 @@
                                     <span class="flex items-center gap-2">
                                         <input type="radio" name="maDanhMucId" th:value="${cha.id}"
                                                th:checked="${maDanhMucId != null and maDanhMucId == cha.id}"
-                                               onchange="locSanPhamAjax()"
+                                               onchange="locSanPhamDayDu()"
                                                class="accent-blue-600">
                                         <i class="fa-solid fa-folder text-xs" th:classappend="${maDanhMucId != null and maDanhMucId == cha.id} ? 'text-white' : 'text-neutral-500'"></i>
                                         <span th:text="${cha.tenDanhMuc}">Áo</span>
@@ -170,7 +188,7 @@
                                         <span class="flex items-center gap-1.5">
                                             <input type="radio" name="maDanhMucId" th:value="${con.id}"
                                                    th:checked="${maDanhMucId != null and maDanhMucId == con.id}"
-                                                   onchange="locSanPhamAjax()"
+                                                   onchange="locSanPhamDayDu()"
                                                    class="accent-blue-600">
                                             <span th:text="${con.tenDanhMuc}">Áo thun</span>
                                         </span>
@@ -364,6 +382,7 @@
                                     class="appearance-none h-10 pl-0 pr-7 bg-transparent border-0 border-b border-neutral-900 rounded-none focus:outline-none focus:border-b-2 text-sm font-medium text-neutral-900 cursor-pointer">
                                 <option value="noi-bat" th:selected="${sapXep == null or sapXep == 'noi-bat'}">Mặc định</option>
                                 <option value="moi-nhat" th:selected="${sapXep == 'moi-nhat'}">Mới nhất</option>
+                                <option value="ban-chay" th:selected="${sapXep == 'ban-chay'}">Bán chạy 30 ngày</option>
                                 <option value="gia-tang" th:selected="${sapXep == 'gia-tang'}">Giá thấp đến cao</option>
                                 <option value="gia-giam" th:selected="${sapXep == 'gia-giam'}">Giá cao đến thấp</option>
                                 <option value="ten-az" th:selected="${sapXep == 'ten-az'}">Tên A đến Z</option>
@@ -377,7 +396,7 @@
                 <!-- GRID SẢN PHẨM (3 CỘT TRÊN DESKTOP, 2 CỘT TABLET, 1 CỘT MOBILE) -->
                 <div th:if="${not #lists.isEmpty(danhSachSanPham)}"
                      class="luoi-san-pham grid grid-cols-2 xl:grid-cols-3 gap-x-4 gap-y-10 sm:gap-x-6">
-                    <th:block th:each="sp : ${danhSachSanPham}"><article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article></th:block>
+                    <th:block th:each="sp : ${danhSachSanPham}" th:with="cheDoThongKe=${sapXep == 'ban-chay' ? 'ban-chay' : 'khong'}"><article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article></th:block>
                 </div>
 
                 <!-- Trạng thái Không tìm thấy sản phẩm nào khớp bộ lọc -->
@@ -436,7 +455,7 @@
                     <div class="flex items-center gap-1 flex-wrap justify-center">
 
                         <!-- Nút Về Trang Đầu « -->
-                        <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                        <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                            onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                            th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
                            class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
@@ -446,7 +465,7 @@
                         </a>
 
                         <!-- Nút Trang Trước ‹ -->
-                        <a th:href="@{/cua-hang(page=${cp > 0 ? cp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                        <a th:href="@{/cua-hang(page=${cp > 0 ? cp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                            onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                            th:classappend="${cp <= 0} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
                            class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
@@ -457,7 +476,7 @@
 
                         <!-- Nút trang 1 nếu startPage > 0 -->
                         <th:block th:if="${startPage > 0}">
-                            <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                            <a th:href="@{/cua-hang(page=0, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                                onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                                class="w-10 h-10 border border-neutral-400 bg-white hover:border-neutral-900 text-neutral-700 font-medium flex items-center justify-center text-sm transition cursor-pointer">
                                 1
@@ -467,7 +486,7 @@
 
                         <!-- Các nút số trang trong khoảng [startPage, endPage] -->
                         <th:block th:each="i : ${#numbers.sequence(startPage, endPage)}">
-                            <a th:href="@{/cua-hang(page=${i}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                            <a th:href="@{/cua-hang(page=${i}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                                onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                                th:text="${i + 1}"
                                th:classappend="${i == cp} ? 'bg-neutral-900 text-white font-semibold border-neutral-900 pointer-events-none' : 'bg-white hover:border-neutral-900 text-neutral-700 border-neutral-400 font-medium cursor-pointer'"
@@ -479,7 +498,7 @@
                         <!-- Dấu ... và trang cuối nếu endPage < tp - 1 -->
                         <th:block th:if="${endPage < tp - 1}">
                             <span th:if="${endPage < tp - 2}" class="px-1 text-neutral-500">...</span>
-                            <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                            <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                                onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                                th:text="${tp}"
                                class="w-10 h-10 border border-neutral-400 bg-white hover:border-neutral-900 text-neutral-700 font-medium flex items-center justify-center text-sm transition cursor-pointer">
@@ -488,7 +507,7 @@
                         </th:block>
 
                         <!-- Nút Trang Sau › -->
-                        <a th:href="@{/cua-hang(page=${cp + 1}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                        <a th:href="@{/cua-hang(page=${cp + 1}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                            onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                            th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
                            class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
@@ -498,7 +517,7 @@
                         </a>
 
                         <!-- Nút Đến Trang Cuối » -->
-                        <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, sapXep=${sapXep})}"
+                        <a th:href="@{/cua-hang(page=${tp > 0 ? tp - 1 : 0}, tuKhoa=${tuKhoa}, maDanhMucId=${maDanhMucId}, maBoSuuTapId=${maBoSuuTapId}, maMauSacId=${maMauSacId}, maKichThuocId=${maKichThuocId}, mucGia=${mucGia}, giaTu=${giaTu}, giaDen=${giaDen}, gioiTinh=${gioiTinh}, sapXep=${sapXep})}"
                            onclick="event.preventDefault(); locSanPhamAjax(this.getAttribute('href'), true);"
                            th:classappend="${cp >= tp - 1} ? 'opacity-40 cursor-not-allowed pointer-events-none bg-white text-neutral-400 border-neutral-300' : 'hover:border-neutral-900 text-neutral-700 border-neutral-400 bg-white cursor-pointer'"
                            class="h-10 px-3 border text-sm font-medium transition flex items-center gap-1"
@@ -598,16 +617,24 @@
             locSanPhamAjax();
         }
 
+        // Lọc tải lại cả trang (cập nhật tiêu đề, ô danh mục và trạng thái nút chọn trên cột lọc)
+        function locSanPhamDayDu() {
+            const form = document.getElementById('formBoLocStorefront');
+            const params = new URLSearchParams(new FormData(form));
+            for (const [k, v] of [...params.entries()]) { if (v === '' || (k === 'gioiTinh' && v === 'TAT')) params.delete(k); }
+            window.location.href = '/cua-hang' + (params.toString() ? '?' + params.toString() : '');
+        }
+
         function chonMauSac(id) {
             const input = document.getElementById('inputMaMauSacId');
             input.value = (input.value === String(id)) ? '' : id;
-            locSanPhamAjax();
+            locSanPhamDayDu();
         }
 
         function chonKichThuoc(id) {
             const input = document.getElementById('inputMaKichThuocId');
             input.value = (input.value === String(id)) ? '' : id;
-            locSanPhamAjax();
+            locSanPhamDayDu();
         }
 
         function doiSapXep(giaTri) {

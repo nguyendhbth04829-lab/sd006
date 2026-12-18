@@ -182,16 +182,20 @@ public class DataEncodingFixerConfig {
                 } catch (Exception ignored) {}
 
                 // 14. Khởi tạo Danh mục chuẩn & Sản phẩm mẫu [san_pham] nếu bảng đang trống (US08)
+                // Chỉ tạo 2 danh mục cũ ao-polo-nam / ao-thun-nam khi DB chưa có sản phẩm nào; DB demo đã có bộ SP-TL-*
+                // dùng cây 8 Cha - 32 Con nên không tự mọc lại danh mục rác đã dọn.
+                Integer tongSanPhamHienCo = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM [san_pham]", Integer.class);
+                boolean dbChuaCoSanPham = tongSanPhamHienCo == null || tongSanPhamHienCo == 0;
                 Integer countDanhMucAoPolo = jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-polo-nam'", Integer.class);
-                if (countDanhMucAoPolo != null && countDanhMucAoPolo == 0) {
+                if (dbChuaCoSanPham && countDanhMucAoPolo != null && countDanhMucAoPolo == 0) {
                     jdbcTemplate.execute(
                             "INSERT INTO [danh_muc] ([ma_danh_muc_cha], [ten_danh_muc], [duong_dan_slug], [thu_tu_hien_thi], [kich_hoat]) VALUES " +
                             "(NULL, N'Áo Polo Nam', 'ao-polo-nam', 1, 1);");
                 }
                 Integer countDanhMucAoThun = jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-thun-nam'", Integer.class);
-                if (countDanhMucAoThun != null && countDanhMucAoThun == 0) {
+                if (dbChuaCoSanPham && countDanhMucAoThun != null && countDanhMucAoThun == 0) {
                     jdbcTemplate.execute(
                             "INSERT INTO [danh_muc] ([ma_danh_muc_cha], [ten_danh_muc], [duong_dan_slug], [thu_tu_hien_thi], [kich_hoat]) VALUES " +
                             "(NULL, N'Áo Thun Nam', 'ao-thun-nam', 2, 1);");

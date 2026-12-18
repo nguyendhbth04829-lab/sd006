@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Simplain — Thời trang nam tối giản</title>
+    <title>Simplain — Thời trang tối giản</title>
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -53,7 +53,7 @@
             <img src="/images/tam/bo-suu-tap-1.jpg" alt="" class="absolute inset-0 w-full h-full object-cover">
             <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/40 to-transparent"></div>
             <div class="absolute left-0 bottom-0 px-4 sm:px-6 lg:px-8 xl:px-12 pb-16 space-y-4 max-w-3xl">
-                <h2 class="font-display text-4xl sm:text-6xl text-white">Thời trang nam tối giản</h2>
+                <h2 class="font-display text-4xl sm:text-6xl text-white">Thời trang tối giản</h2>
                 <a href="/cua-hang" class="inline-flex items-center gap-2 h-12 px-7 bg-white text-neutral-900 text-sm font-semibold">Mua ngay <i class="fa-solid fa-arrow-right text-xs"></i></a>
             </div>
         </div>
@@ -83,15 +83,18 @@
     </section>
 
     <main class="flex-1 w-full pb-4">
-    <!-- b) Mới về -->
-    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm mới về" th:if="${sanPhamMoiVe != null and !sanPhamMoiVe.isEmpty()}">
+    <!-- b) Bán chạy 30 ngày qua: chỉ dữ liệu bán thật (đơn hoàn thành), ngay sau Hero -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm bán chạy" th:if="${sanPhamBanChay != null and !sanPhamBanChay.isEmpty()}">
         <div class="flex items-end justify-between gap-4 mb-6">
-            <h2 class="font-display text-4xl text-neutral-900">Mới về</h2>
-            <a href="/cua-hang?sapXep=moi-nhat" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
+            <div>
+                <h2 class="font-display text-4xl text-neutral-900">Bán chạy</h2>
+                <p class="mt-1 text-sm text-neutral-500" th:text="${'Bán chạy ' + (soNgayBanChay != null ? soNgayBanChay : 30) + ' ngày qua, theo số lượng đã bán thực tế'}">Bán chạy 30 ngày qua</p>
+            </div>
+            <a href="/cua-hang?sapXep=ban-chay" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
         </div>
         <div data-bang-chuyen class="relative">
             <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
-                <div th:each="sp : ${sanPhamMoiVe}" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
+                <div th:each="sp : ${sanPhamBanChay}" th:with="cheDoThongKe='ban-chay'" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
                     <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
                 </div>
             </div>
@@ -301,6 +304,52 @@
     </section>
 
 
+    <!-- c) Mới về (sau Flash sale & combo) -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm mới về" th:if="${sanPhamMoiVe != null and !sanPhamMoiVe.isEmpty()}">
+        <div class="flex items-end justify-between gap-4 mb-6">
+            <h2 class="font-display text-4xl text-neutral-900">Mới về</h2>
+            <a href="/cua-hang?sapXep=moi-nhat" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
+        </div>
+        <div data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
+                <div th:each="sp : ${sanPhamMoiVe}" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
+                    <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
+                </div>
+            </div>
+            <button type="button" data-truoc aria-label="Xem sản phẩm trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <button type="button" data-sau aria-label="Xem sản phẩm tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </section>
+    <!-- d) Được yêu thích: điểm đánh giá 4-5 sao / nhiều lượt tim -->
+    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm được yêu thích" th:if="${sanPhamDuocYeuThich != null and !sanPhamDuocYeuThich.isEmpty()}">
+        <div class="flex items-end justify-between gap-4 mb-6">
+            <div>
+                <h2 class="font-display text-4xl text-neutral-900">Được yêu thích</h2>
+                <p class="mt-1 text-sm text-neutral-500">Đánh giá 4–5 sao từ khách đã mua và nhiều lượt thả tim</p>
+            </div>
+        </div>
+        <div data-bang-chuyen class="relative">
+            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
+                <div th:each="sp : ${sanPhamDuocYeuThich}" th:with="cheDoThongKe='danh-gia'" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
+                    <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
+                </div>
+            </div>
+            <button type="button" data-truoc aria-label="Xem sản phẩm trước"
+                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-left text-sm"></i>
+            </button>
+            <button type="button" data-sau aria-label="Xem sản phẩm tiếp theo"
+                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
+                <i class="fa-solid fa-chevron-right text-sm"></i>
+            </button>
+        </div>
+    </section>
     <!-- d) Bộ sưu tập nổi bật -->
     <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Bộ sưu tập nổi bật" th:if="${boSuuTapNoiBat != null and !boSuuTapNoiBat.isEmpty()}">
         <div class="flex items-end justify-between gap-4 mb-6">
@@ -330,28 +379,6 @@
             </button>
             <button type="button" data-sau aria-label="Bộ sưu tập tiếp theo"
                     class="hidden md:flex absolute right-1 lg:-right-5 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
-                <i class="fa-solid fa-chevron-right text-sm"></i>
-            </button>
-        </div>
-    </section>
-    <!-- e) Bán chạy -->
-    <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-16" aria-label="Sản phẩm bán chạy" th:if="${sanPhamBanChay != null and !sanPhamBanChay.isEmpty()}">
-        <div class="flex items-end justify-between gap-4 mb-6">
-            <h2 class="font-display text-4xl text-neutral-900">Bán chạy</h2>
-            <a href="/cua-hang" class="text-sm text-neutral-900 underline underline-offset-4 hover:text-neutral-600 shrink-0">Xem tất cả</a>
-        </div>
-        <div data-bang-chuyen class="relative">
-            <div data-ray class="no-scrollbar flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory">
-                <div th:each="sp : ${sanPhamBanChay}" class="snap-start shrink-0 w-[calc((100%-1rem)/2)] sm:w-[calc((100%-3rem)/3)] lg:w-[calc((100%-4.5rem)/4)]">
-                    <article th:replace="~{fragments/the-san-pham :: the(${sp})}"></article>
-                </div>
-            </div>
-            <button type="button" data-truoc aria-label="Xem sản phẩm trước"
-                    class="hidden md:flex absolute left-1 lg:-left-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
-                <i class="fa-solid fa-chevron-left text-sm"></i>
-            </button>
-            <button type="button" data-sau aria-label="Xem sản phẩm tiếp theo"
-                    class="hidden md:flex absolute right-1 lg:-right-5 top-[38%] -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white border border-neutral-300 items-center justify-center text-neutral-900 hover:border-neutral-900 transition disabled:opacity-30 disabled:cursor-default cursor-pointer">
                 <i class="fa-solid fa-chevron-right text-sm"></i>
             </button>
         </div>

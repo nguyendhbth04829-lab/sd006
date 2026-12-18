@@ -183,6 +183,48 @@ public class SanPhamService {
                                                 String sapXep,
                                                 int page,
                                                 int size) {
+        return timKiemVaLocStorefront(tuKhoa, maDanhMucId, maBoSuuTapId, maMauSacId, maKichThuocId,
+                mucGia, giaTu, giaDen, null, sapXep, page, size);
+    }
+
+    /**
+     * Danh sách giới tính được tính là khớp khi khách lọc: Nam gồm NAM + UNISEX, Nữ gồm NU + UNISEX,
+     * Unisex chỉ gồm UNISEX. Trả về null nếu không lọc theo giới tính.
+     */
+    public static List<String> danhSachGioiTinhKhop(String gioiTinh) {
+        if (gioiTinh == null || gioiTinh.isBlank()) return null;
+        return switch (gioiTinh.trim().toUpperCase(java.util.Locale.ROOT)) {
+            case "NAM" -> List.of("NAM", "UNISEX");
+            case "NU" -> List.of("NU", "UNISEX");
+            case "UNISEX" -> List.of("UNISEX");
+            default -> null;
+        };
+    }
+
+    /** Chuẩn hóa tham số lọc giới tính trên URL (NAM / NU / UNISEX), giá trị lạ coi như không lọc. */
+    public static String chuanHoaThamSoGioiTinh(String gioiTinh) {
+        List<String> ds = danhSachGioiTinhKhop(gioiTinh);
+        return ds == null ? null : gioiTinh.trim().toUpperCase(java.util.Locale.ROOT);
+    }
+
+    /**
+     * Tìm kiếm và lọc Storefront có thêm bộ lọc giới tính (gioiTinh = NAM / NU / UNISEX hoặc null).
+     */
+    @Transactional(readOnly = true)
+    public Page<SanPham> timKiemVaLocStorefront(String tuKhoa,
+                                                Long maDanhMucId,
+                                                Long maBoSuuTapId,
+                                                Long maMauSacId,
+                                                Long maKichThuocId,
+                                                String mucGia,
+                                                BigDecimal giaTu,
+                                                BigDecimal giaDen,
+                                                String gioiTinh,
+                                                String sapXep,
+                                                int page,
+                                                int size) {
+        String gioiTinhLoc = chuanHoaThamSoGioiTinh(gioiTinh);
+        List<String> danhSachGioiTinh = danhSachGioiTinhKhop(gioiTinhLoc);
         String tuKhoaChuan = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
 
         // Chuẩn hóa khoảng giá từ nút chọn nhanh (mucGia) hoặc từ ô nhập tùy chỉnh (giaTu, giaDen)
@@ -238,6 +280,27 @@ public class SanPhamService {
             danhSachDanhMucId.add(-1L);
         }
 
+        List<String> dsGioiTinhThamSo = danhSachGioiTinh != null ? danhSachGioiTinh : List.of("-");
+
+        // Sắp xếp "Bán chạy": xếp theo số lượng đã bán trong 30 ngày qua (đơn hoàn thành), rồi phân trang trong bộ nhớ
+        if (sapXep != null && "ban-chay".equalsIgnoreCase(sapXep.trim())) {
+            List<SanPham> tatCa = new ArrayList<>(sanPhamRepository.timKiemStorefront(
+                    tuKhoaChuan, locTheoDanhMuc, danhSachDanhMucId, maBoSuuTapId, minPrice, maxPrice,
+                    maMauSacId, maKichThuocId, gioiTinhLoc, dsGioiTinhThamSo,
+                    PageRequest.of(0, 2000, Sort.by(Sort.Direction.DESC, "id"))).getContent());
+            Map<Long, Long> daBan = laySoLuongDaBanGanDay(SO_NGAY_BAN_CHAY);
+            tatCa.sort(java.util.Comparator.comparing((SanPham sp) -> daBan.getOrDefault(sp.getId(), 0L)).reversed()
+                    .thenComparing(SanPham::getId, java.util.Comparator.reverseOrder()));
+            int kichThuocTrang = Math.max(size, 1);
+            int trang = Math.max(page, 0);
+            int tu = Math.min(trang * kichThuocTrang, tatCa.size());
+            int den = Math.min(tu + kichThuocTrang, tatCa.size());
+            List<SanPham> noiDung = new ArrayList<>(tatCa.subList(tu, den));
+            lamGiauThongTinHienThi(noiDung);
+            for (SanPham sp : noiDung) sp.setSoDaBan(daBan.getOrDefault(sp.getId(), 0L));
+            return new org.springframework.data.domain.PageImpl<>(noiDung, PageRequest.of(trang, kichThuocTrang), tatCa.size());
+        }
+
         // Thiết lập tiêu chí sắp xếp trên Grid sản phẩm
         Sort sort = taoSortStorefront(sapXep);
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(size, 1), sort);
@@ -251,11 +314,192 @@ public class SanPhamService {
                 maxPrice,
                 maMauSacId,
                 maKichThuocId,
+                gioiTinhLoc,
+                dsGioiTinhThamSo,
                 pageable
         );
 
         lamGiauThongTinHienThi(pageData.getContent());
         return pageData;
+    }
+
+    /**
+     * Màu sắc đang thực sự được dùng bởi biến thể đang bán (biến thể và sản phẩm đều kich_hoat = 1),
+     * phục vụ bộ lọc Màu sắc ở /cua-hang (không đổ toàn bộ bảng mau_sac có màu trùng/không dùng).
+     */
+    @Transactional(readOnly = true)
+    public List<MauSac> layMauSacDangBan() {
+        List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT bt.[ma_mau_sac_id] FROM [bien_the_san_pham] bt JOIN [san_pham] sp ON sp.[id] = bt.[ma_san_pham_id] " +
+                "WHERE bt.[kich_hoat] = 1 AND sp.[kich_hoat] = 1 AND bt.[ma_mau_sac_id] IS NOT NULL " +
+                "GROUP BY bt.[ma_mau_sac_id] ORDER BY COUNT(*) DESC", Long.class);
+        Map<Long, MauSac> theoId = new HashMap<>();
+        for (MauSac ms : mauSacRepository.findAllById(ids)) theoId.put(ms.getId(), ms);
+        List<MauSac> ketQua = new ArrayList<>();
+        for (Long id : ids) if (theoId.containsKey(id)) ketQua.add(theoId.get(id));
+        return ketQua;
+    }
+
+    /**
+     * Kích thước đang được dùng bởi biến thể đang bán, sắp thứ tự hợp lý:
+     * size chữ (XS, S, M, L, XL, 2XL, 3XL) → số quần → số giày → Freesize → còn lại (vd. chiều dài thắt lưng).
+     */
+    @Transactional(readOnly = true)
+    public List<KichThuoc> layKichThuocDangBan() {
+        List<Long> ids = jdbcTemplate.queryForList(
+                "SELECT DISTINCT bt.[ma_kich_thuoc_id] FROM [bien_the_san_pham] bt JOIN [san_pham] sp ON sp.[id] = bt.[ma_san_pham_id] " +
+                "WHERE bt.[kich_hoat] = 1 AND sp.[kich_hoat] = 1 AND bt.[ma_kich_thuoc_id] IS NOT NULL", Long.class);
+        List<KichThuoc> ketQua = new ArrayList<>(kichThuocRepository.findAllById(ids));
+        ketQua.sort(Comparator.comparingInt(SanPhamService::hangKichThuoc)
+                .thenComparing(kt -> kt.getMaKichThuoc() != null ? kt.getMaKichThuoc() : ""));
+        return ketQua;
+    }
+
+    private static final List<String> THU_TU_SIZE_CHU = List.of("XXS", "XS", "S", "M", "L", "XL", "2XL", "XXL", "3XL", "XXXL", "4XL");
+
+    /** Thứ hạng sắp xếp của một kích thước (số nhỏ đứng trước). */
+    static int hangKichThuoc(KichThuoc kt) {
+        String ma = kt.getMaKichThuoc() != null ? kt.getMaKichThuoc().trim().toUpperCase(Locale.ROOT) : "";
+        int viTriChu = THU_TU_SIZE_CHU.indexOf(ma);
+        if (viTriChu >= 0) return viTriChu;
+        if (ma.matches("\\d{1,3}")) return 100 + Integer.parseInt(ma); // số quần (26-34) rồi số giày (35-46)
+        if (ma.contains("FREE")) return 1000;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(\\d+)").matcher(ma);
+        return m.find() ? 2000 + Integer.parseInt(m.group(1)) : 3000;
+    }
+
+    /** Số đánh giá tối thiểu để điểm sao được dùng xếp hạng "Được yêu thích" (tránh 1 đánh giá 5 sao đứng đầu). */
+    public static final int SO_DANH_GIA_TOI_THIEU = 3;
+
+    /** Khoảng thời gian (ngày) tính "Bán chạy" trên trang chủ và sắp xếp ban-chay ở /cua-hang. */
+    public static final int SO_NGAY_BAN_CHAY = 30;
+
+    /**
+     * Tổng số lượng đã bán theo sản phẩm trong {@code soNgay} ngày gần nhất, chỉ tính đơn đã HOÀN THÀNH
+     * (không tính dòng hàng đã trả). Khóa là ID sản phẩm.
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, Long> laySoLuongDaBanGanDay(int soNgay) {
+        Map<Long, Long> ketQua = new HashMap<>();
+        try {
+            jdbcTemplate.query(
+                    "SELECT bt.[ma_san_pham_id] AS sp_id, SUM(ct.[so_luong]) AS sl " +
+                    "FROM [chi_tiet_don_hang] ct " +
+                    "JOIN [bien_the_san_pham] bt ON bt.[id] = ct.[ma_bien_the_id] " +
+                    "JOIN [don_hang] d ON d.[id] = ct.[ma_don_hang_id] " +
+                    "JOIN [trang_thai_don_hang] tt ON tt.[id] = d.[ma_trang_thai_id] " +
+                    "WHERE tt.[ma_trang_thai] = 'HOAN_THANH' AND d.[ngay_tao] >= DATEADD(DAY, ?, GETDATE()) " +
+                    "AND (ct.[trang_thai_item] IS NULL OR ct.[trang_thai_item] NOT IN ('DA_TRA', 'DA_TRA_HANG')) " +
+                    "GROUP BY bt.[ma_san_pham_id]",
+                    rs -> { ketQua.put(rs.getLong("sp_id"), rs.getLong("sl")); },
+                    -Math.max(soNgay, 1));
+        } catch (Exception ignored) {
+        }
+        return ketQua;
+    }
+
+    /**
+     * Sản phẩm bán chạy trong {@code soNgay} ngày qua (đơn hoàn thành), chỉ lấy sản phẩm đang bán còn hàng.
+     * Không bù bằng sản phẩm nổi bật: mục chỉ hiển thị dữ liệu bán thật, mỗi thẻ có soDaBan > 0.
+     */
+    @Transactional(readOnly = true)
+    public List<SanPham> laySanPhamBanChayGanDay(int soNgay, int gioiHan) {
+        Map<Long, Long> daBan = laySoLuongDaBanGanDay(soNgay);
+        if (daBan.isEmpty()) return new ArrayList<>();
+        List<Long> ids = daBan.entrySet().stream()
+                .filter(e -> e.getValue() != null && e.getValue() > 0)
+                .sorted(Map.Entry.<Long, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .map(Map.Entry::getKey).toList();
+        Map<Long, SanPham> theoId = new HashMap<>();
+        for (SanPham sp : sanPhamRepository.findAllById(ids)) theoId.put(sp.getId(), sp);
+        List<SanPham> ungVien = new ArrayList<>();
+        for (Long id : ids) {
+            SanPham sp = theoId.get(id);
+            if (sp != null && Boolean.TRUE.equals(sp.getKichHoat())) ungVien.add(sp);
+        }
+        lamGiauThongTinHienThi(ungVien);
+        List<SanPham> ketQua = new ArrayList<>();
+        for (SanPham sp : ungVien) {
+            if (ketQua.size() >= gioiHan) break;
+            if (sp.getSoBienThe() > 0 && sp.getTongTonKho() > 0) {
+                sp.setSoDaBan(daBan.get(sp.getId()));
+                ketQua.add(sp);
+            }
+        }
+        return ketQua;
+    }
+
+    /**
+     * Thống kê đánh giá và lượt yêu thích theo sản phẩm: [điểm trung bình, số đánh giá, số lượt tim].
+     */
+    @Transactional(readOnly = true)
+    public Map<Long, double[]> layThongKeDanhGiaVaYeuThich() {
+        Map<Long, double[]> ketQua = new HashMap<>();
+        try {
+            jdbcTemplate.query(
+                    "SELECT [ma_san_pham_id] AS sp_id, AVG(CAST([so_sao] AS FLOAT)) AS diem, COUNT(*) AS so FROM [danh_gia_san_pham] GROUP BY [ma_san_pham_id]",
+                    rs -> { ketQua.computeIfAbsent(rs.getLong("sp_id"), k -> new double[3]);
+                            ketQua.get(rs.getLong("sp_id"))[0] = rs.getDouble("diem");
+                            ketQua.get(rs.getLong("sp_id"))[1] = rs.getLong("so"); });
+            jdbcTemplate.query(
+                    "SELECT [ma_san_pham_id] AS sp_id, COUNT(*) AS so FROM [san_pham_yeu_thich] GROUP BY [ma_san_pham_id]",
+                    rs -> { ketQua.computeIfAbsent(rs.getLong("sp_id"), k -> new double[3])[2] = rs.getLong("so"); });
+        } catch (Exception ignored) {
+        }
+        return ketQua;
+    }
+
+    /** Gắn điểm đánh giá, số đánh giá và số lượt tim lên danh sách sản phẩm (để thẻ sản phẩm hiển thị). */
+    public void ganThongKeDanhGia(List<SanPham> ds, Map<Long, double[]> thongKe) {
+        if (ds == null || thongKe == null) return;
+        for (SanPham sp : ds) {
+            double[] tk = thongKe.get(sp.getId());
+            if (tk == null) continue;
+            if (tk[1] > 0) {
+                sp.setDiemDanhGia(Math.round(tk[0] * 10.0) / 10.0);
+                sp.setSoDanhGia((long) tk[1]);
+            }
+            if (tk[2] > 0) sp.setSoLuotThich((long) tk[2]);
+        }
+    }
+
+    /**
+     * Sản phẩm được yêu thích: điểm trung bình từ 4.0 sao (có ít nhất 3 đánh giá) hoặc nhiều lượt tim (>= 3).
+     * Sắp theo điểm sao, rồi số đánh giá, rồi số lượt tim. Chỉ lấy sản phẩm đang bán còn hàng,
+     * bỏ qua các ID trong {@code loaiTru} (vd. đã hiện ở mục Bán chạy).
+     */
+    @Transactional(readOnly = true)
+    public List<SanPham> laySanPhamDuocYeuThich(int gioiHan, Collection<Long> loaiTru) {
+        Map<Long, double[]> thongKe = layThongKeDanhGiaVaYeuThich();
+        Set<Long> boQua = loaiTru != null ? new HashSet<>(loaiTru) : Collections.emptySet();
+        List<Long> ids = thongKe.entrySet().stream()
+                .filter(e -> !boQua.contains(e.getKey()))
+                .filter(e -> (e.getValue()[1] >= SO_DANH_GIA_TOI_THIEU && e.getValue()[0] >= 4.0) || e.getValue()[2] >= 3)
+                .sorted((x, y) -> {
+                    int c = Double.compare(y.getValue()[1] >= SO_DANH_GIA_TOI_THIEU ? y.getValue()[0] : 0,
+                            x.getValue()[1] >= SO_DANH_GIA_TOI_THIEU ? x.getValue()[0] : 0);
+                    if (c != 0) return c;
+                    c = Double.compare(y.getValue()[1], x.getValue()[1]);
+                    if (c != 0) return c;
+                    c = Double.compare(y.getValue()[2], x.getValue()[2]);
+                    return c != 0 ? c : Long.compare(x.getKey(), y.getKey());
+                })
+                .map(Map.Entry::getKey).toList();
+        Map<Long, SanPham> theoId = new HashMap<>();
+        for (SanPham sp : sanPhamRepository.findAllById(ids)) theoId.put(sp.getId(), sp);
+        List<SanPham> ungVien = new ArrayList<>();
+        for (Long id : ids) {
+            SanPham sp = theoId.get(id);
+            if (sp != null && Boolean.TRUE.equals(sp.getKichHoat())) ungVien.add(sp);
+        }
+        lamGiauThongTinHienThi(ungVien);
+        List<SanPham> ketQua = new ArrayList<>();
+        for (SanPham sp : ungVien) {
+            if (ketQua.size() >= gioiHan) break;
+            if (sp.getSoBienThe() > 0 && sp.getTongTonKho() > 0) ketQua.add(sp);
+        }
+        ganThongKeDanhGia(ketQua, thongKe);
+        return ketQua;
     }
 
     /**
@@ -279,7 +523,7 @@ public class SanPhamService {
             case "gia-giam" -> Sort.by(Sort.Direction.DESC, "giaCoBan").and(Sort.by(Sort.Direction.DESC, "id"));
             case "ten-az" -> Sort.by(Sort.Direction.ASC, "tenSanPham");
             case "ten-za" -> Sort.by(Sort.Direction.DESC, "tenSanPham");
-            case "moi-nhat" -> Sort.by(Sort.Direction.DESC, "id");
+            case "moi-nhat" -> Sort.by(Sort.Direction.DESC, "ngayTao").and(Sort.by(Sort.Direction.DESC, "id"));
             default -> Sort.by(Sort.Direction.DESC, "noiBat").and(Sort.by(Sort.Direction.DESC, "id"));
         };
     }
@@ -491,6 +735,17 @@ public class SanPhamService {
     /**
      * Lấy danh sách sản phẩm liên quan cùng danh mục trên Storefront (US11).
      */
+    @Transactional(readOnly = true)
+    public List<SanPham> laySanPhamLienQuanStorefront(Long sanPhamHienTaiId, Long maDanhMucId, String gioiTinh, int gioiHan) {
+        String gt = SanPham.chuanHoaGioiTinh(gioiTinh);
+        if ("UNISEX".equals(gt)) return laySanPhamLienQuanStorefront(sanPhamHienTaiId, maDanhMucId, gioiHan);
+        List<SanPham> ds = sanPhamRepository.timSanPhamLienQuanTheoGioiTinh(
+                sanPhamHienTaiId != null ? sanPhamHienTaiId : -1L, maDanhMucId, danhSachGioiTinhKhop(gt),
+                org.springframework.data.domain.PageRequest.of(0, Math.max(gioiHan, 1)));
+        lamGiauThongTinHienThi(ds);
+        return ds;
+    }
+
     @Transactional(readOnly = true)
     public List<SanPham> laySanPhamLienQuanStorefront(Long sanPhamHienTaiId, Long maDanhMucId, int gioiHan) {
         // Chỉ lấy đúng số dòng cần (trước đây nạp toàn bộ bảng sản phẩm vào RAM ở mọi trang chi tiết)
@@ -730,6 +985,7 @@ public class SanPhamService {
 
         hienTai.setNoiBat(duLieuMoi.getNoiBat());
         hienTai.setKichHoat(duLieuMoi.getKichHoat());
+        if (duLieuMoi.getGioiTinh() != null) hienTai.setGioiTinh(SanPham.chuanHoaGioiTinh(duLieuMoi.getGioiTinh()));
 
         SanPham saved = sanPhamRepository.save(hienTai);
         if (daCoBienThe && apDungGiaChoBienThe && duLieuMoi.getGiaCoBan() != null) {

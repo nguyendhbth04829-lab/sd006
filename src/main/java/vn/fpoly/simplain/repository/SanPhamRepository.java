@@ -122,7 +122,8 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
            " EXISTS (SELECT 1 FROM BienTheSanPham btGia WHERE btGia.maSanPhamId = sp.id AND btGia.kichHoat = true AND (:giaTu IS NULL OR btGia.giaBan >= :giaTu) AND (:giaDen IS NULL OR btGia.giaBan <= :giaDen)) OR " +
            " (NOT EXISTS (SELECT 1 FROM BienTheSanPham btAny WHERE btAny.maSanPhamId = sp.id AND btAny.kichHoat = true) AND (:giaTu IS NULL OR sp.giaCoBan >= :giaTu) AND (:giaDen IS NULL OR sp.giaCoBan <= :giaDen))) AND " +
            "(:maMauSacId IS NULL OR EXISTS (SELECT 1 FROM BienTheSanPham btMau WHERE btMau.maSanPhamId = sp.id AND btMau.kichHoat = true AND btMau.maMauSacId = :maMauSacId)) AND " +
-           "(:maKichThuocId IS NULL OR EXISTS (SELECT 1 FROM BienTheSanPham btSize WHERE btSize.maSanPhamId = sp.id AND btSize.kichHoat = true AND btSize.maKichThuocId = :maKichThuocId))")
+           "(:maKichThuocId IS NULL OR EXISTS (SELECT 1 FROM BienTheSanPham btSize WHERE btSize.maSanPhamId = sp.id AND btSize.kichHoat = true AND btSize.maKichThuocId = :maKichThuocId)) AND " +
+           "(:gioiTinh IS NULL OR sp.gioiTinh IN :danhSachGioiTinh)")
     Page<SanPham> timKiemStorefront(@Param("tuKhoa") String tuKhoa,
                                     @Param("locTheoDanhMuc") boolean locTheoDanhMuc,
                                     @Param("danhSachDanhMucId") List<Long> danhSachDanhMucId,
@@ -131,6 +132,8 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
                                     @Param("giaDen") BigDecimal giaDen,
                                     @Param("maMauSacId") Long maMauSacId,
                                     @Param("maKichThuocId") Long maKichThuocId,
+                                    @Param("gioiTinh") String gioiTinh,
+                                    @Param("danhSachGioiTinh") List<String> danhSachGioiTinh,
                                     Pageable pageable);
 
     /**
@@ -232,4 +235,13 @@ public interface SanPhamRepository extends JpaRepository<SanPham, Long> {
     java.util.List<SanPham> timSanPhamLienQuan(@org.springframework.data.repository.query.Param("idHienTai") Long idHienTai,
                                                @org.springframework.data.repository.query.Param("maDanhMucId") Long maDanhMucId,
                                                org.springframework.data.domain.Pageable pageable);
+
+    /** Sản phẩm liên quan cùng nhóm giới tính (vd. đồ Nam chỉ gợi ý NAM/UNISEX); cùng danh mục xếp trước. */
+    @org.springframework.data.jpa.repository.Query("SELECT sp FROM SanPham sp WHERE sp.kichHoat = true AND sp.id <> :idHienTai " +
+           "AND sp.gioiTinh IN :danhSachGioiTinh " +
+           "ORDER BY CASE WHEN sp.maDanhMucId = :maDanhMucId THEN 0 ELSE 1 END, sp.id DESC")
+    java.util.List<SanPham> timSanPhamLienQuanTheoGioiTinh(@org.springframework.data.repository.query.Param("idHienTai") Long idHienTai,
+                                                           @org.springframework.data.repository.query.Param("maDanhMucId") Long maDanhMucId,
+                                                           @org.springframework.data.repository.query.Param("danhSachGioiTinh") java.util.List<String> danhSachGioiTinh,
+                                                           org.springframework.data.domain.Pageable pageable);
 }

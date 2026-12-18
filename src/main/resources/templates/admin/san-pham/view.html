@@ -215,6 +215,14 @@
                         </select>
                         <span class="ssp-loi" th:if="${#fields.hasErrors('formDang')}" th:errors="*{formDang}"></span>
                     </div>
+                    <div>
+                        <label class="ssp-label" for="gioiTinh">Giới tính<span class="bb">*</span></label>
+                        <select th:field="*{gioiTinh}" class="ssp-input">
+                            <option value="UNISEX">Unisex (Nam và Nữ)</option>
+                            <option value="NAM">Nam</option>
+                            <option value="NU">Nữ</option>
+                        </select>
+                    </div>
                 </div>
             </section>
 
