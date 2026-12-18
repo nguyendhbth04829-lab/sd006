@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.*;
 import vn.fpoly.simplain.entity.*;
+import vn.fpoly.simplain.exception.GiaoCaException;
 import vn.fpoly.simplain.exception.KhongDuTonKhoException;
 import vn.fpoly.simplain.exception.TrungSoDienThoaiException;
 import vn.fpoly.simplain.repository.*;
@@ -55,6 +56,7 @@ public class BanHangTaiQuayService {
     private final DanhMucRepository danhMucRepository;
     private final VoucherKhachHangService voucherKhachHangService;
     private final PhiVanChuyenService phiVanChuyenService;
+    private final GiaoCaService giaoCaService;
 
     public static final String NHAN_TAI_QUAY = "NHAN_TAI_QUAY";
     public static final String GIAO_HANG = "GIAO_HANG";
@@ -590,6 +592,10 @@ public class BanHangTaiQuayService {
             throw new IllegalArgumentException("Thông tin thanh toán không hợp lệ!");
         }
 
+        // Giao ca: khóa dòng ca đang mở TRƯỚC khi khóa hoa_don_cho (thứ tự khóa thống nhất toàn hệ thống),
+        // chỉ chủ ca được thanh toán. Đóng ca cũng khóa dòng này nên không đơn nào lọt vào ca đang đóng.
+        CaLamViec caDangMo = giaoCaService.khoaCaChoThanhToan(nhanVienThuNgan);
+
         HoaDonCho hdc = hoaDonChoRepository.findById(req.getMaHoaDonChoId())
                 .orElseThrow(() -> new IllegalArgumentException("Hóa đơn chờ không tồn tại!"));
         // Khóa dòng hóa đơn chờ (UPDLOCK) tới hết transaction: bấm "Thanh toán" 2 lần thì lần sau phải chờ
@@ -619,6 +625,11 @@ public class BanHangTaiQuayService {
         }
         PhuongThucThanhToan pttt = phuongThucThanhToanRepository.findById(req.getMaPhuongThucId())
                 .orElseThrow(() -> new IllegalArgumentException("Phương thức thanh toán được chọn không tồn tại!"));
+        // Giao ca: chỉ nhận phương thức dùng được tại quầy (tiền mặt, QR/chuyển khoản, ShopeePay) và đang bật
+        if (GiaoCaService.nhomPhuongThucPos(pttt) == null || !Boolean.TRUE.equals(pttt.getKichHoat())) {
+            throw new GiaoCaException(org.springframework.http.HttpStatus.BAD_REQUEST, "PHUONG_THUC_KHONG_HOP_LE_POS",
+                    "Phương thức thanh toán [" + pttt.getTenPhuongThuc() + "] không dùng được tại quầy. Chọn Tiền mặt, QR chuyển khoản hoặc ShopeePay.");
+        }
 
         Map<Long, SanPham> mapSp = sanPhamRepository.findAll().stream()
                 .collect(Collectors.toMap(SanPham::getId, sp -> sp, (a, b) -> a));
@@ -767,10 +778,9 @@ public class BanHangTaiQuayService {
                 throw new IllegalArgumentException("Tiền khách đưa (" + tienKhachDua + " đ) chưa đủ để thanh toán tổng tiền (" + tongThanhToan + " đ)!");
             }
         } else {
-            // Thanh toán chuyển khoản / QR thì tiền khách đưa mặc định = tổng thanh toán
-            if (tienKhachDua.compareTo(BigDecimal.ZERO) <= 0) {
-                tienKhachDua = tongThanhToan;
-            }
+            // Thanh toán chuyển khoản / QR / ví: tiền khách đưa luôn đúng bằng tổng thanh toán, không tin số client gửi
+            // (tránh còn sót số tiền khách đưa cũ khi đổi từ tiền mặt sang QR làm sai đối chiếu ca)
+            tienKhachDua = tongThanhToan;
         }
 
         BigDecimal tienThuaTraKhach = tienKhachDua.subtract(tongThanhToan);
@@ -804,6 +814,7 @@ public class BanHangTaiQuayService {
                 .tienGiamGia(tienGiamGia)
                 .tienCoolcashDung(tienCoolcashDung)
                 .maGiamGiaId(maGiamGiaId)
+                .maCaLamViecId(caDangMo.getId())
                 .phiVanChuyen(phiVanChuyen)
                 .phiThuHoCod(BigDecimal.ZERO)
                 .tongThanhToan(tongThanhToan)

@@ -386,6 +386,10 @@
                    th:attr="aria-current=${menuActive == 'pos' ? 'page' : null}"
                    th:classappend="${menuActive == 'pos'} ? 'is-active' : ''"
                    class="sp-nav-link"><i class="fa-solid fa-cash-register" aria-hidden="true"></i><span>Bán tại quầy</span></a>
+                <a href="/admin/giao-ca" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('BAN_HANG_POS')}"
+                   th:attr="aria-current=${menuActive == 'giao-ca' ? 'page' : null}"
+                   th:classappend="${menuActive == 'giao-ca'} ? 'is-active' : ''"
+                   class="sp-nav-link"><i class="fa-solid fa-user-clock" aria-hidden="true"></i><span>Giao ca</span></a>
                 <a href="/admin/don-hang/hien-thi" th:if="${quyenSet == null or quyenSet.contains('ALL') or quyenSet.contains('DON_HANG')}"
                    th:attr="aria-current=${menuActive == 'don-hang' ? 'page' : null}"
                    th:classappend="${menuActive == 'don-hang'} ? 'is-active' : ''"
@@ -509,6 +513,7 @@
                     <span th:case="'dashboard'" class="font-semibold text-neutral-900">Tổng quan</span>
                     <span th:case="'thong-ke-doanh-thu'" class="font-semibold text-neutral-900">Thống kê doanh thu</span>
                     <span th:case="'pos'" class="font-semibold text-neutral-900">Bán tại quầy</span>
+                    <span th:case="'giao-ca'" class="font-semibold text-neutral-900">Giao ca</span>
                     <span th:case="'don-hang'" class="font-semibold text-neutral-900">Đơn hàng</span>
                     <span th:case="'doi-tra'" class="font-semibold text-neutral-900">Đổi / Trả hàng</span>
                     <span th:case="'san-pham'" class="font-semibold text-neutral-900">Sản phẩm</span>

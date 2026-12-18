@@ -61,6 +61,14 @@ public class DonHang {
     @Column(name = "ma_giam_gia_id")
     private Long maGiamGiaId;
 
+    /**
+     * Ca làm việc mà đơn POS được thanh toán (module Giao ca). Gắn 1 lần lúc tạo, không bao giờ sửa.
+     * Đơn online và đơn POS cũ (trước khi có module) để NULL. Không trả ra JSON.
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    @Column(name = "ma_ca_lam_viec_id", updatable = false)
+    private Long maCaLamViecId;
+
     @Column(name = "ma_van_don", length = 50)
     private String maVanDon;
 

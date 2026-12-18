@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giao ca | SIMPLAIN CMS</title>
+    <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
+<style>
+        /* Cột xem chi tiết luôn ghim bên phải, không bị đẩy ra sau thanh cuộn ngang */
+        .gc-cot-ghim { position: sticky; right: 0; }
+        tr.sp-dong > td.gc-cot-ghim { background-color: #fff; box-shadow: -6px 0 6px -6px rgba(0,0,0,.15); }
+        html.dark tr.sp-dong > td.gc-cot-ghim { background-color: #181817; }
+    </style>
+</head>
+<body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
+
+<div th:replace="~{admin/fragments/menu-quan-tri :: menuQuanTri('giao-ca')}"></div>
+
+<main class="lg:pl-64 flex-grow min-w-0 w-full">
+  <div class="p-4 sm:p-6 space-y-4">
+
+    <div class="flex items-center justify-between gap-3 flex-wrap">
+        <h1 class="text-2xl font-semibold text-neutral-900">Giao ca</h1>
+        <a href="/admin/ban-hang-tai-quay" class="sp-nut"><i class="fa-solid fa-cash-register mr-1"></i>Về màn hình bán tại quầy</a>
+    </div>
+    <p class="text-sm text-neutral-500" th:text="${laAdmin} ? 'Toàn bộ ca của cửa hàng. Ca đang mở không hiện số tiền cho tới khi đóng ca (đếm mù).' : 'Các ca bạn đã mở. Ca đang mở không hiện số tiền cho tới khi đóng ca (đếm mù).'">Mô tả</p>
+
+    <div th:if="${thongBaoLoi != null}" class="border border-red-200 bg-red-50 text-red-700 text-sm rounded-lg px-3 py-2" th:text="${thongBaoLoi}">Lỗi</div>
+
+    <form th:action="@{/admin/giao-ca}" method="get" class="bg-white border border-neutral-200 rounded-lg p-3" role="search">
+        <div class="flex flex-wrap items-end gap-3 text-sm">
+            <label class="flex flex-col gap-1">Từ ngày
+                <input type="date" name="tuNgay" th:value="${tuNgay}" class="sp-o">
+            </label>
+            <label class="flex flex-col gap-1">Đến ngày
+                <input type="date" name="denNgay" th:value="${denNgay}" class="sp-o">
+            </label>
+            <label class="flex flex-col gap-1" th:if="${laAdmin}">Nhân viên
+                <select name="nhanVienId" class="sp-o w-56">
+                    <option value="">Mọi nhân viên</option>
+                    <option th:each="nv : ${dsNhanVien}" th:value="${nv.id}" th:text="${nv.hoTen + ' (' + nv.maNhanVien + ')'}"
+                            th:selected="${nhanVienId != null and nhanVienId == nv.id}">NV</option>
+                </select>
+            </label>
+            <label class="flex flex-col gap-1">Trạng thái
+                <select name="trangThai" class="sp-o w-40">
+                    <option value="">Tất cả</option>
+                    <option value="DANG_MO" th:selected="${trangThai == 'DANG_MO'}">Đang mở</option>
+                    <option value="DA_DONG" th:selected="${trangThai == 'DA_DONG'}">Đã đóng</option>
+                </select>
+            </label>
+            <button type="submit" class="sp-nut" style="background:#161615;color:#fff;border-color:#161615">Lọc</button>
+            <a href="/admin/giao-ca" class="text-neutral-500 hover:text-neutral-900">Xóa lọc</a>
+        </div>
+    </form>
+
+    <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden" th:if="${dsCa != null}">
+        <div class="overflow-x-auto ops-table-wrap">
+            <table class="sp-bang">
+                <thead>
+                <tr>
+                    <th>Mã ca</th>
+                    <th>Người mở</th>
+                    <th>Mở / Đóng</th>
+                    <th class="text-right">Đơn POS</th>
+                    <th class="text-right">Doanh thu POS</th>
+                    <th class="text-right">Chênh lệch</th>
+                    <th>Trạng thái</th>
+                    <th class="w-px gc-cot-ghim"><span class="sr-only">Thao tác</span></th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr class="sp-dong" th:each="ca : ${dsCa}">
+                    <td class="sp-mono text-xs font-semibold text-neutral-900 whitespace-nowrap" th:text="${ca.maCa}">CA-...</td>
+                    <td th:text="${ca.tenChuCa}">NV</td>
+                    <td class="tabular-nums whitespace-nowrap text-xs leading-5">
+                        <div th:text="${#temporals.format(ca.thoiGianMo, 'dd/MM/yyyy HH:mm')}">-</div>
+                        <div class="text-neutral-500" th:text="${ca.thoiGianDong != null ? #temporals.format(ca.thoiGianDong, 'dd/MM/yyyy HH:mm') : '-'}">-</div>
+                    </td>
+                    <td class="text-right tabular-nums" th:text="${ca['soDonPos'] != null ? ca['soDonPos'] : '-'}">-</td>
+                    <td class="text-right tabular-nums" th:text="${ca['tongDoanhThuPos'] != null ? #numbers.formatDecimal(ca['tongDoanhThuPos'], 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}">-</td>
+                    <td class="text-right tabular-nums font-medium"
+                        th:classappend="${ca['chenhLech'] != null and ca['chenhLech'].signum() != 0} ? 'text-red-600' : 'text-neutral-900'"
+                        th:text="${ca['chenhLech'] != null ? #numbers.formatDecimal(ca['chenhLech'], 0, 'POINT', 0, 'COMMA') + ' đ' : '-'}">-</td>
+                    <td>
+                        <div class="flex flex-wrap gap-1 min-w-[96px]">
+                        <span class="ql-nhan whitespace-nowrap" th:classappend="${ca.trangThai == 'DANG_MO'} ? 'cam' : 'xanh'"
+                              th:text="${ca.trangThai == 'DANG_MO'} ? 'Đang mở' : 'Đã đóng'">TT</span>
+                        <span th:if="${ca.laDongHo}" class="ql-nhan whitespace-nowrap">Đóng hộ</span>
+                        <span th:if="${ca.quaHan}" class="ql-nhan do whitespace-nowrap" title="Ca mở quá 12 giờ, kiểm tra và đóng hộ nếu bị bỏ quên">Quá 12 giờ</span>
+                        </div>
+                    </td>
+                    <td class="text-right whitespace-nowrap gc-cot-ghim">
+                        <a th:href="@{/admin/giao-ca/{id}(id=${ca.id})}" class="sp-nut-icon" aria-label="Xem chi tiết ca" title="Xem chi tiết"><i class="fa-regular fa-eye"></i></a>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(dsCa)}">
+                    <td colspan="8" class="py-16 text-center text-neutral-500">Chưa có ca làm việc nào</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+  </div>
+</main>
+</body>
+</html>

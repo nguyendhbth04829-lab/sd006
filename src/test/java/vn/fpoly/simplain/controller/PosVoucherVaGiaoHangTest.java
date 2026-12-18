@@ -46,8 +46,24 @@ class PosVoucherVaGiaoHangTest {
     private PhuongThucThanhToan tienMat;
     private KhachHang khachHang;
 
+    // Giao ca: thanh toán POS bắt buộc có ca DANG_MO của chính thu ngân
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplateGiaoCa;
+    @Autowired private VaiTroRepository vaiTroRepositoryGiaoCa;
+    @Autowired private VaiTroQuyenHanRepository vaiTroQuyenHanRepositoryGiaoCa;
+    @Autowired private NhanVienRepository nhanVienRepositoryGiaoCa;
+    @Autowired private vn.fpoly.simplain.service.GiaoCaService giaoCaServiceTest;
+    private org.springframework.mock.web.MockHttpSession sessionCa;
+
     @BeforeEach
     void setUp() {
+        // Giao ca: tạm đóng ca thật (nếu có) trong transaction test rồi mở ca test cho thu ngân test
+        vn.fpoly.simplain.giaoca.GiaoCaTestHelper.tamDongCaThatTrongTransaction(jdbcTemplateGiaoCa);
+        NhanVien thuNganTest = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.taoNhanVienPos(
+                vaiTroRepositoryGiaoCa, vaiTroQuyenHanRepositoryGiaoCa, nhanVienRepositoryGiaoCa);
+        giaoCaServiceTest.moCa(thuNganTest, vn.fpoly.simplain.dto.MoCaRequest.builder()
+                .tienDauCa(BigDecimal.ZERO).ghiChu("Ca test tự động").build());
+        sessionCa = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.session(thuNganTest);
+
         tienMat = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("TIEN_MAT")
                 .orElseGet(() -> phuongThucThanhToanRepository.save(PhuongThucThanhToan.builder()
                         .maPhuongThuc("TIEN_MAT").tenPhuongThuc("Tiền mặt tại quầy")
@@ -102,7 +118,7 @@ class PosVoucherVaGiaoHangTest {
                 .andExpect(jsonPath("$.tienGiam").value(40000.0));
 
         Long hdcId = taoHoaDonCoHang(2);
-        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -129,7 +145,7 @@ class PosVoucherVaGiaoHangTest {
     @DisplayName("Voucher không hợp lệ tại quầy: báo lỗi, không tạo đơn")
     void voucherKhongHopLeTaiQuay() throws Exception {
         Long hdcId = taoHoaDonCoHang(1);
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -143,7 +159,7 @@ class PosVoucherVaGiaoHangTest {
     @DisplayName("Đơn POS giao hàng: phí ship theo tỉnh, trạng thái Giao hàng -> chỉ được chuyển sang Đã nhận")
     void donPosGiaoHangChiCoHaiTrangThai() throws Exception {
         Long hdcId = taoHoaDonCoHang(1);
-        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -174,7 +190,7 @@ class PosVoucherVaGiaoHangTest {
     @DisplayName("Đơn POS giao hàng thiếu địa chỉ: báo lỗi")
     void donPosGiaoHangThieuDiaChi() throws Exception {
         Long hdcId = taoHoaDonCoHang(1);
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -217,7 +233,7 @@ class PosVoucherVaGiaoHangTest {
 
         // Thanh toán thẳng (bỏ qua giao diện) cũng bị máy chủ chặn, không tạo đơn
         Long hdcId = taoHoaDonCoHang(1);
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -252,7 +268,7 @@ class PosVoucherVaGiaoHangTest {
         // Thanh toán: 250.000 - 30.000 (freeship) + 35.000 ship = 255.000
         MaGiamGia v = taoVoucherFreeship("30000");
         Long hdcId = taoHoaDonCoHang(1);
-        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
@@ -289,7 +305,7 @@ class PosVoucherVaGiaoHangTest {
                 .andExpect(jsonPath("$.thongBao").value(org.hamcrest.Matchers.containsString("khách hàng có tài khoản")));
 
         Long hdcId = taoHoaDonCoHang(1);
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())

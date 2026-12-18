@@ -74,6 +74,9 @@ public class NhanVienController {
     @Autowired(required = false)
     private vn.fpoly.simplain.service.BanHangTaiQuayService banHangTaiQuayService;
 
+    @Autowired(required = false)
+    private vn.fpoly.simplain.service.GiaoCaService giaoCaService;
+
     @Autowired
     public NhanVienController(NhanVienService nhanVienService,
                               DashboardService dashboardService,
@@ -163,10 +166,13 @@ public class NhanVienController {
         try {
             XacThucNhanVienResponse xacThuc = nhanVienService.dangNhap(dangNhapRequest);
 
-            // Xóa sạch hóa đơn chờ cũ tại quầy sau khi đăng nhập thành công
+            // Xóa sạch hóa đơn chờ cũ tại quầy sau khi đăng nhập thành công,
+            // TRỪ KHI đang có ca làm việc mở (giỏ chờ thuộc ca đó, xóa sẽ phá đối chiếu đóng ca)
             if (banHangTaiQuayService != null) {
                 try {
-                    banHangTaiQuayService.xoaTatCaHoaDonCho();
+                    if (giaoCaService == null || !giaoCaService.coCaDangMoCoKhoa()) {
+                        banHangTaiQuayService.xoaTatCaHoaDonCho();
+                    }
                 } catch (Exception ignored) {
                 }
             }

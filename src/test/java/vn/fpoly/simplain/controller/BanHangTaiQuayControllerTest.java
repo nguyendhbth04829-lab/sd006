@@ -70,8 +70,24 @@ class BanHangTaiQuayControllerTest {
     private BienTheSanPham bienTheTest;
     private PhuongThucThanhToan ptttTienMat;
 
+    // Giao ca: thanh toán POS bắt buộc có ca DANG_MO của chính thu ngân
+    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplateGiaoCa;
+    @Autowired private VaiTroRepository vaiTroRepositoryGiaoCa;
+    @Autowired private VaiTroQuyenHanRepository vaiTroQuyenHanRepositoryGiaoCa;
+    @Autowired private NhanVienRepository nhanVienRepositoryGiaoCa;
+    @Autowired private vn.fpoly.simplain.service.GiaoCaService giaoCaServiceTest;
+    private org.springframework.mock.web.MockHttpSession sessionCa;
+
     @BeforeEach
     void setUp() {
+        // Giao ca: tạm đóng ca thật (nếu có) trong transaction test rồi mở ca test cho thu ngân test
+        vn.fpoly.simplain.giaoca.GiaoCaTestHelper.tamDongCaThatTrongTransaction(jdbcTemplateGiaoCa);
+        NhanVien thuNganTest = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.taoNhanVienPos(
+                vaiTroRepositoryGiaoCa, vaiTroQuyenHanRepositoryGiaoCa, nhanVienRepositoryGiaoCa);
+        giaoCaServiceTest.moCa(thuNganTest, vn.fpoly.simplain.dto.MoCaRequest.builder()
+                .tienDauCa(BigDecimal.ZERO).ghiChu("Ca test tự động").build());
+        sessionCa = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.session(thuNganTest);
+
         // Đảm bảo có phương thức thanh toán TIEN_MAT
         ptttTienMat = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("TIEN_MAT")
                 .orElseGet(() -> phuongThucThanhToanRepository.save(PhuongThucThanhToan.builder()
@@ -198,7 +214,7 @@ class BanHangTaiQuayControllerTest {
                 .ghiChu("Khách mua trực tiếp tại quầy")
                 .build();
 
-        String resCheckoutStr = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String resCheckoutStr = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ttReq)))
                 .andExpect(status().isOk())
@@ -256,7 +272,7 @@ class BanHangTaiQuayControllerTest {
                 .tienKhachDua(new BigDecimal("100000"))
                 .build();
 
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ttReq)))
                 .andExpect(status().isBadRequest())
@@ -297,7 +313,7 @@ class BanHangTaiQuayControllerTest {
                 .tienKhachDua(new BigDecimal("250000"))
                 .build();
 
-        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ttReq1)))
                 .andExpect(status().isOk())
@@ -344,7 +360,7 @@ class BanHangTaiQuayControllerTest {
                 .tienKhachDua(new BigDecimal("230000")) // 250k - 20k = 230k
                 .build();
 
-        String resCheckout2 = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String resCheckout2 = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(ttReq2)))
                 .andExpect(status().isOk())
@@ -493,7 +509,7 @@ class BanHangTaiQuayControllerTest {
             bienTheTest.setKichHoat(false);
             bienTheSanPhamRepository.save(bienTheTest);
 
-            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+            mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                     .maHoaDonChoId(hdcId).maPhuongThucId(ptttTienMat.getId())
@@ -506,7 +522,7 @@ class BanHangTaiQuayControllerTest {
             bienTheTest.setGiaBan(new BigDecimal("300000"));
             bienTheSanPhamRepository.save(bienTheTest);
 
-            String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+            String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                     .maHoaDonChoId(hdcId).maPhuongThucId(ptttTienMat.getId())
@@ -552,7 +568,7 @@ class BanHangTaiQuayControllerTest {
                                 .maHoaDonChoId(hdcId).maBienTheId(bienTheTest.getId()).soLuong(1).build())))
                 .andExpect(status().isOk());
 
-        String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan")
+        String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId)

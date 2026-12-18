@@ -155,7 +155,8 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
 
     private static boolean laYeuCauAjax(HttpServletRequest request) {
         String uri = request.getRequestURI();
-        if (uri != null && (uri.startsWith("/api/") || uri.startsWith("/admin/api/"))) {
+        // Mọi route API (kể cả /admin/ban-hang-tai-quay/api/**, /admin/giao-ca/api/**) luôn trả JSON 401/403, không 302 HTML
+        if (uri != null && (uri.startsWith("/api/") || uri.startsWith("/admin/api/") || uri.contains("/api/"))) {
             return true;
         }
         String contentType = request.getContentType();
@@ -177,7 +178,8 @@ public class PhanQuyenAdminInterceptor implements HandlerInterceptor {
         if (uri.startsWith("/admin/thong-ke-doanh-thu")) {
             return ChucNangHeThong.THONG_KE_DOANH_THU.getMaQuyen();
         }
-        if (uri.startsWith("/admin/ban-hang-tai-quay") || uri.startsWith("/admin/pos")) {
+        if (uri.startsWith("/admin/ban-hang-tai-quay") || uri.startsWith("/admin/pos")
+                || uri.startsWith("/admin/giao-ca")) {
             return ChucNangHeThong.BAN_HANG_POS.getMaQuyen();
         }
         if (uri.startsWith("/admin/don-hang")) {
