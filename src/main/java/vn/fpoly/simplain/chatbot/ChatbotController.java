@@ -6,6 +6,7 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -14,8 +15,11 @@ import vn.fpoly.simplain.controller.KhachHangController;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.service.KhachHangService;
 
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * REST Controller phục vụ khung Chatbot tư vấn khách hàng trên Storefront Simplain.
@@ -26,8 +30,12 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ChatbotController {
 
+    private static final int MAX_REQUESTS_PER_MINUTE = 25;
+    private static final long RATE_WINDOW_MS = 60_000L;
+
     private final ChatbotService chatbotService;
     private final KhachHangService khachHangService;
+    private final Map<String, Deque<Long>> rateBuckets = new ConcurrentHashMap<>();
 
     /**
      * Lấy lời chào và bộ nút gợi ý câu hỏi ban đầu khi mở khung chat.
@@ -44,10 +52,46 @@ public class ChatbotController {
      */
     @Operation(summary = "Gửi câu hỏi tới trợ lý cửa hàng Simplain")
     @PostMapping("/hoi")
-    public ResponseEntity<ChatbotChatResponse> askChatbot(@Valid @RequestBody ChatbotChatRequest request,
-                                                          HttpServletRequest httpRequest) {
+    public ResponseEntity<?> askChatbot(@Valid @RequestBody ChatbotChatRequest request,
+                                        HttpServletRequest httpRequest) {
+        String clientKey = resolveClientIp(httpRequest);
+        if (!allowRequest(clientKey, System.currentTimeMillis())) {
+            Map<String, Object> body = new LinkedHashMap<>();
+            body.put("thanhCong", false);
+            body.put("thongBao", "Bạn đang gửi yêu cầu quá nhanh. Vui lòng đợi ít giây rồi thử lại.");
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(body);
+        }
         ThongTinKhachHangResponse kh = resolveCustomer(httpRequest);
         return ResponseEntity.ok(chatbotService.chat(request, kh));
+    }
+
+    boolean allowRequest(String clientKey, long nowMs) {
+        if (rateBuckets.size() > 1000) {
+            rateBuckets.entrySet().removeIf(e -> e.getValue().isEmpty());
+        }
+        Deque<Long> bucket = rateBuckets.computeIfAbsent(clientKey, k -> new ArrayDeque<>());
+        synchronized (bucket) {
+            while (!bucket.isEmpty() && nowMs - bucket.peekFirst() > RATE_WINDOW_MS) {
+                bucket.pollFirst();
+            }
+            if (bucket.size() >= MAX_REQUESTS_PER_MINUTE) {
+                return false;
+            }
+            bucket.addLast(nowMs);
+            return true;
+        }
+    }
+
+    private String resolveClientIp(HttpServletRequest request) {
+        if (request == null) {
+            return "unknown";
+        }
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        String addr = request.getRemoteAddr();
+        return (addr != null && !addr.isBlank()) ? addr : "unknown";
     }
 
     /**

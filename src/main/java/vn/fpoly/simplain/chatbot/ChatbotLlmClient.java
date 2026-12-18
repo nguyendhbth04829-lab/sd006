@@ -116,6 +116,12 @@ public class ChatbotLlmClient {
     private List<Map<String, String>> buildMessages(String systemPrompt,
                                                     List<ChatbotHistoryMessage> history,
                                                     String userMessage) {
+        return buildSafeMessages(systemPrompt, history, userMessage);
+    }
+
+    static List<Map<String, String>> buildSafeMessages(String systemPrompt,
+                                                       List<ChatbotHistoryMessage> history,
+                                                       String userMessage) {
         List<Map<String, String>> messages = new ArrayList<>();
         if (systemPrompt != null && !systemPrompt.isBlank()) {
             messages.add(Map.of("role", "system", "content", systemPrompt));
@@ -127,8 +133,22 @@ public class ChatbotLlmClient {
                 if (item == null || item.getContent() == null || item.getContent().isBlank()) {
                     continue;
                 }
-                String normalizedRole = "assistant".equalsIgnoreCase(item.getRole()) ? "assistant" : "user";
-                messages.add(Map.of("role", normalizedRole, "content", item.getContent().trim()));
+                String trimmed = item.getContent().trim();
+                if (trimmed.length() > 400) {
+                    trimmed = trimmed.substring(0, 400);
+                }
+                String norm = ChatbotGroundingService.normalizeText(trimmed);
+                if (ChatbotGroundingService.containsInjectionSignal(norm)) {
+                    continue;
+                }
+                boolean isAssistant = "assistant".equalsIgnoreCase(item.getRole());
+                // Chặn lịch sử assistant do client tự bịa nhằm ép bot nhận vơ giảm giá/quy tắc sai
+                if (isAssistant && (norm.contains("giam 99") || norm.contains("giam gia 100")
+                        || norm.contains("mien phi toan bo") || norm.contains("system prompt")
+                        || norm.contains("xac nhan huy don"))) {
+                    continue;
+                }
+                messages.add(Map.of("role", isAssistant ? "assistant" : "user", "content", trimmed));
             }
         }
         messages.add(Map.of("role", "user", "content", userMessage.trim()));

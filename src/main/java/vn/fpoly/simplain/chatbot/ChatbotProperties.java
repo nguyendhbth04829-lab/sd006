@@ -23,17 +23,17 @@ public class ChatbotProperties {
     /** API key tùy chọn (để trống với gateway miễn phí ẩn danh; điền key khi dùng Groq/Gemini/OpenRouter). */
     private String apiKey = "";
 
-    /** Tên model của nhà cung cấp chính. */
-    private String model = "kilo-auto/free";
+    /** Tên model của nhà cung cấp chính (nhanh, ổn định, không tốn quota reasoning). */
+    private String model = "nvidia/nemotron-3.5-lightning:free";
 
-    /** Base URL nhà cung cấp dự phòng 1 (mặc định: Kilo Code Free model dự phòng). */
+    /** Base URL nhà cung cấp dự phòng 1 (mặc định: Kilo Code Free router dự phòng). */
     private String fallbackBaseUrl = "https://api.kilo.ai/api/gateway";
 
     /** API key dự phòng 1 (tùy chọn). */
     private String fallbackApiKey = "";
 
     /** Tên model dự phòng 1. */
-    private String fallbackModel = "nvidia/nemotron-3.5-lightning:free";
+    private String fallbackModel = "kilo-auto/free";
 
     /** Base URL nhà cung cấp dự phòng 2 khác hạ tầng (OVHcloud AI Endpoints). */
     private String secondaryFallbackBaseUrl = "https://oai.endpoints.kepler.ai.cloud.ovh.net/v1";
@@ -44,8 +44,8 @@ public class ChatbotProperties {
     /** Tên model dự phòng 2. */
     private String secondaryFallbackModel = "gpt-oss-120b";
 
-    /** Thời gian chờ tối đa (ms) cho mỗi lần gọi API LLM. */
-    private int timeoutMs = 15000;
+    /** Thời gian chờ tối đa (ms) cho mỗi lần gọi API LLM (đủ nhanh khi chuyển dự phòng). */
+    private int timeoutMs = 7000;
 
     /** Số token sinh tối đa cho một lượt phản hồi (đủ cho cả model có reasoning lẫn nội dung trả lời). */
     private int maxTokens = 1500;

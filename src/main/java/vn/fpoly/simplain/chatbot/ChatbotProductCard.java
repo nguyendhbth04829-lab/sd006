@@ -48,4 +48,10 @@ public class ChatbotProductCard {
 
     @Schema(description = "Form dáng sản phẩm", example = "Regular Fit")
     private String fit;
+
+    @Schema(description = "Các màu sắc hiện còn tồn kho", example = "[\"Trắng\", \"Xanh Navy\"]")
+    private java.util.List<String> availableColors;
+
+    @Schema(description = "Các kích thước hiện còn tồn kho", example = "[\"M\", \"L\"]")
+    private java.util.List<String> availableSizes;
 }

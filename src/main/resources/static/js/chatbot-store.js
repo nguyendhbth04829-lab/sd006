@@ -55,9 +55,22 @@
         return null;
     }
 
+    function stripMarkdownForDisplay(text) {
+        if (!text) return '';
+        return String(text)
+            .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1')
+            .replace(/\*\*([^*]+)\*\*/g, '$1')
+            .replace(/__([^_]+)__/g, '$1')
+            .replace(/`([^`]+)`/g, '$1')
+            .replace(/^[ \t]*#{1,6}[ \t]+/gm, '')
+            .replace(/^[ \t]*[*-][ \t]+/gm, '• ')
+            .trim();
+    }
+
     function setOpen(open) {
         state.open = Boolean(open);
         panel.classList.toggle('hidden', !state.open);
+        toggleBtn.classList.toggle('hidden', state.open);
         toggleBtn.setAttribute('aria-expanded', state.open ? 'true' : 'false');
         saveState();
         if (state.open) {
@@ -176,7 +189,7 @@
 
         var textEl = document.createElement('div');
         textEl.className = 'text-sm whitespace-pre-line break-words';
-        textEl.textContent = entry.reply;
+        textEl.textContent = stripMarkdownForDisplay(entry.reply);
         card.appendChild(textEl);
 
         if (entry.products && entry.products.length > 0) {
@@ -207,7 +220,11 @@
             if (!href) return;
             var link = document.createElement('a');
             link.href = href;
-            link.className = 'flex items-center gap-2.5 p-2 border border-neutral-200 bg-neutral-50 hover:border-neutral-900 transition no-underline text-neutral-900';
+            link.className = 'flex items-center gap-2.5 p-2 border border-neutral-200 bg-neutral-50 hover:border-[#2F4A3A] transition no-underline text-neutral-900';
+            link.addEventListener('click', function () {
+                state.open = false;
+                saveState();
+            });
 
             var img = document.createElement('img');
             img.src = safeInternalUrl(p.imageUrl) || '/images/tam/san-pham.jpg';
@@ -235,7 +252,10 @@
 
             var meta = document.createElement('div');
             meta.className = 'text-xs text-neutral-500 truncate';
-            meta.textContent = (p.categoryName ? p.categoryName + ' • ' : '') + (p.inStock ? 'Còn hàng' : 'Hết hàng');
+            var sizeHint = Array.isArray(p.availableSizes) && p.availableSizes.length > 0
+                ? ' • Size: ' + p.availableSizes.slice(0, 4).join(', ')
+                : '';
+            meta.textContent = (p.categoryName ? p.categoryName + ' • ' : '') + (p.inStock ? 'Còn hàng' : 'Hết hàng') + sizeHint;
             info.appendChild(meta);
 
             link.appendChild(info);
@@ -309,6 +329,10 @@
                 a.href = href;
                 a.className = 'inline-flex items-center px-2.5 py-1 border border-neutral-300 bg-white hover:border-[#2F4A3A] text-xs font-medium text-neutral-900 transition no-underline';
                 a.textContent = act.label || 'Xem chi tiết';
+                a.addEventListener('click', function () {
+                    state.open = false;
+                    saveState();
+                });
                 row.appendChild(a);
             });
         }
