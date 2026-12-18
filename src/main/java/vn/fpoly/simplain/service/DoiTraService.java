@@ -64,7 +64,6 @@ public class DoiTraService {
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
     private final ChiTietFlashSaleRepository chiTietFlashSaleRepository;
     private final DanhGiaSanPhamRepository danhGiaSanPhamRepository;
-    private final LichSuDoiTraRepository lichSuDoiTraRepository;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final FlashSaleService flashSaleService;
     private final VoucherKhachHangService voucherKhachHangService;
@@ -900,15 +899,6 @@ public class DoiTraService {
             chiTietSanPhamDoiTraRepository.save(ctDoiTra);
         }
 
-        // Ghi Timeline lịch sử RMA đầu tiên
-        String tenKhach = (dh.getTenNguoiNhan() != null && !dh.getTenNguoiNhan().isBlank())
-                ? dh.getTenNguoiNhan() : "Khách hàng";
-        String nhanNhomLyDo = "NHU_CAU_CA_NHAN".equals(nhomLyDo) ? "Đổi size/màu theo nhu cầu" : "Lỗi sản phẩm / Giao sai";
-        ghiLichSuRma(saved.getId(), null, "CHO_XU_LY",
-                "Khách hàng gửi yêu cầu Đổi/Trả",
-                nhanNhomLyDo + ": " + req.getLyDo().trim(),
-                tenKhach, "KHACH_HANG");
-
         // 8. Chuyển đổi trạng thái đơn hàng sang DANG_DOI_TRA (Chuẩn Shopee Workflow)
         TrangThaiDonHang ttDangDoiTra = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
                 .orElse(dh.getTrangThaiDonHang());
@@ -956,9 +946,6 @@ public class DoiTraService {
         String ghiChuHuy = (lyDoHuy != null && !lyDoHuy.isBlank()) ? lyDoHuy.trim() : "Khách hàng chủ động hủy yêu cầu Đổi/Trả";
         rma.setTrangThai("DA_HUY");
         yeuCauDoiTraRepository.saveAndFlush(rma);
-
-        String tenKhach = (rma.getTenNguoiNhan() != null && !rma.getTenNguoiNhan().isBlank()) ? rma.getTenNguoiNhan() : "Khách hàng";
-        ghiLichSuRma(rma.getId(), trangThaiCu, "DA_HUY", "Khách hàng tự hủy yêu cầu", ghiChuHuy, tenKhach, "KHACH_HANG");
 
         // Khôi phục đơn hàng về HOAN_THANH (hoặc trạng thái trước nếu vẫn còn sản phẩm đã đổi/trả)
         if (rma.getMaDonHangId() != null) {
@@ -1404,17 +1391,6 @@ public class DoiTraService {
         YeuCauDoiTra saved = yeuCauDoiTraRepository.saveAndFlush(entityToSave);
         rma = saved;
 
-        // Ghi Timeline lịch sử RMA (không ghi đè lịch sử bước trước)
-        String tenActorLog = actor != null ? (actor.getHoTen() != null && !actor.getHoTen().isBlank() ? actor.getHoTen() : actor.getTenDangNhap()) : "CSKH";
-        String hanhDongRma = switch (trangThaiMoi.toUpperCase(Locale.ROOT)) {
-            case "DA_TIEP_NHAN" -> "CSKH duyệt tiếp nhận yêu cầu (chờ gửi hàng về kho)";
-            case "DANG_XU_LY" -> "Kho đã nhận hàng & bắt đầu kiểm định chất lượng";
-            case "HOAN_THANH" -> "Hoàn tất kiểm định & đóng phiếu Đổi/Trả";
-            case "TU_CHOI" -> "CSKH từ chối yêu cầu Đổi/Trả";
-            default -> "Cập nhật xử lý RMA";
-        };
-        ghiLichSuRma(saved.getId(), trangThaiCu, trangThaiMoi, hanhDongRma, ghiChuMoi, tenActorLog, "ADMIN");
-
         // 4. Đồng bộ trạng thái đơn hàng tương ứng với tiến trình xét duyệt RMA (Chuẩn Shopee)
         try {
             DonHang dh = null;
@@ -1492,8 +1468,8 @@ public class DoiTraService {
                 } else if ("DA_TIEP_NHAN".equalsIgnoreCase(trangThaiMoi)) {
                     ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
                             .orElse(dh.getTrangThaiDonHang());
-                    moTaLog = String.format("CSKH [%s] đã DUYỆT TIẾP NHẬN yêu cầu Đổi/Trả [#%s]. Hướng dẫn khách hàng gửi hàng về kho để kiểm định.",
-                            tenActor, rma.getMaYeuCauRma());
+                    moTaLog = String.format("CSKH [%s] đã DUYỆT TIẾP NHẬN yêu cầu Đổi/Trả [#%s]. Hướng dẫn khách hàng gửi hàng về kho để kiểm định.%s",
+                            tenActor, rma.getMaYeuCauRma(), ghiChuMoi.isBlank() ? "" : " Ghi chú: " + ghiChuMoi);
                 } else if ("DANG_XU_LY".equalsIgnoreCase(trangThaiMoi)) {
                     ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
                             .orElse(dh.getTrangThaiDonHang());
@@ -1516,7 +1492,7 @@ public class DoiTraService {
                         .ngayChuyen(LocalDateTime.now())
                         .nguoiThucHien(actor)
                         .build();
-                lichSuTrangThaiDonHangRepository.save(logEntry);
+                lichSuTrangThaiDonHangRepository.saveAndFlush(logEntry);
             }
         } catch (Exception ex) {
             log.warn("Không thể đồng bộ trạng thái đơn hàng khi CSKH xét duyệt RMA: {}", ex.getMessage());
@@ -1656,9 +1632,7 @@ public class DoiTraService {
         BigDecimal tongTienUocTinh = rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0
                 ? rma.getSoTienHoan() : tongTien;
 
-        List<LichSuDoiTra> danhSachLichSu = (lichSuDoiTraRepository != null && rma.getId() != null)
-                ? lichSuDoiTraRepository.findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rma.getId())
-                : new ArrayList<>();
+        List<YeuCauDoiTraDetailDto.LichSuDoiTraItemDto> danhSachLichSu = layDanhSachLichSuRmaTuDonHang(rma, dh);
 
         boolean coTheKhachHuy = "CHO_XU_LY".equalsIgnoreCase(rma.getTrangThai())
                 || "DA_TIEP_NHAN".equalsIgnoreCase(rma.getTrangThai());
@@ -1702,23 +1676,64 @@ public class DoiTraService {
         return true;
     }
 
-    private void ghiLichSuRma(Long rmaId, String trangThaiCu, String trangThaiMoi,
-                              String hanhDong, String ghiChu, String nguoiThucHien, String vaiTro) {
-        if (rmaId == null || lichSuDoiTraRepository == null) return;
-        try {
-            lichSuDoiTraRepository.save(LichSuDoiTra.builder()
-                    .maYeuCauDoiTraId(rmaId)
-                    .trangThaiCu(trangThaiCu)
-                    .trangThaiMoi(trangThaiMoi)
+    /**
+     * Dựng Timeline xử lý phiếu Đổi/Trả trực tiếp từ bảng lich_su_trang_thai_don_hang (lọc theo mã phiếu #RMA-...).
+     */
+    private List<YeuCauDoiTraDetailDto.LichSuDoiTraItemDto> layDanhSachLichSuRmaTuDonHang(YeuCauDoiTra rma, DonHang dh) {
+        if (lichSuTrangThaiDonHangRepository == null || rma == null
+                || rma.getMaDonHangId() == null || rma.getMaYeuCauRma() == null || rma.getMaYeuCauRma().isBlank()) {
+            return new ArrayList<>();
+        }
+        String maRma = rma.getMaYeuCauRma().trim();
+        List<LichSuTrangThaiDonHang> logs = lichSuTrangThaiDonHangRepository.layLichSuTheoDonHangIdAsc(rma.getMaDonHangId());
+        if (logs == null || logs.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        List<YeuCauDoiTraDetailDto.LichSuDoiTraItemDto> ketQua = new ArrayList<>();
+        for (LichSuTrangThaiDonHang ls : logs) {
+            String ghiChu = ls.getGhiChu();
+            if (ghiChu == null || !ghiChu.contains(maRma)) {
+                continue;
+            }
+            String hanhDong;
+            if (ghiChu.contains("đã gửi Yêu cầu Đổi/Trả")) {
+                hanhDong = "Khách hàng gửi yêu cầu Đổi/Trả";
+            } else if (ghiChu.contains("đã hủy yêu cầu Đổi/Trả")) {
+                hanhDong = "Khách hàng tự hủy yêu cầu";
+            } else if (ghiChu.contains("DUYỆT TIẾP NHẬN")) {
+                hanhDong = "CSKH duyệt tiếp nhận yêu cầu (chờ gửi hàng về kho)";
+            } else if (ghiChu.contains("ĐANG KIỂM ĐỊNH CHẤT LƯỢNG")) {
+                hanhDong = "Kho đã nhận hàng & bắt đầu kiểm định chất lượng";
+            } else if (ghiChu.contains("đã hoàn tất")) {
+                hanhDong = "Hoàn tất kiểm định & đóng phiếu Đổi/Trả";
+            } else if (ghiChu.contains("TỪ CHỐI")) {
+                hanhDong = "CSKH từ chối yêu cầu Đổi/Trả";
+            } else {
+                hanhDong = "Cập nhật xử lý RMA";
+            }
+
+            String nguoiThucHien;
+            if (ls.getNguoiThucHien() != null) {
+                String hoTen = ls.getNguoiThucHien().getHoTen();
+                nguoiThucHien = (hoTen != null && !hoTen.isBlank()) ? hoTen : ls.getNguoiThucHien().getTenDangNhap();
+            } else if (ghiChu.startsWith("Khách hàng")) {
+                String tenKhach = (dh != null && dh.getTenNguoiNhan() != null && !dh.getTenNguoiNhan().isBlank())
+                        ? dh.getTenNguoiNhan()
+                        : (rma.getTenNguoiNhan() != null && !rma.getTenNguoiNhan().isBlank() ? rma.getTenNguoiNhan() : "Khách hàng");
+                nguoiThucHien = tenKhach;
+            } else {
+                nguoiThucHien = "CSKH / Hệ thống";
+            }
+
+            ketQua.add(YeuCauDoiTraDetailDto.LichSuDoiTraItemDto.builder()
                     .hanhDong(hanhDong)
                     .ghiChu(ghiChu)
                     .nguoiThucHien(nguoiThucHien)
-                    .vaiTroNguoiThucHien(vaiTro)
-                    .thoiGian(LocalDateTime.now())
+                    .thoiGian(ls.getNgayChuyen())
                     .build());
-        } catch (Exception ex) {
-            log.warn("Không thể lưu lịch sử RMA #{}: {}", rmaId, ex.getMessage());
         }
+        return ketQua;
     }
 
     private String formatTenPhuongThucGuiTra(String ma) {

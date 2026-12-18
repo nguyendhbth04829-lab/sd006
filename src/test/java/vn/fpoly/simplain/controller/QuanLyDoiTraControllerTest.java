@@ -529,9 +529,6 @@ class QuanLyDoiTraControllerTest {
         assertEquals(linkBill, updated.getHinhAnhBill());
     }
 
-    @Autowired
-    private LichSuDoiTraRepository lichSuDoiTraRepositoryForAdminTest;
-
     @Test
     @DisplayName("TC20: Chi tiết Admin tự động sinh mã VietQR hoàn tiền chính xác cho ngân hàng Vietcombank")
     void testChiTietAdminHienThiVietQrHoanTienTuDong() throws Exception {
@@ -591,9 +588,11 @@ class QuanLyDoiTraControllerTest {
         assertEquals(tonCuTruoc, tonCuSau, "Item QC PHE_PHAM_HONG không được cộng lại tồn kho");
         assertEquals(tonMoiTruoc - 1, tonMoiSau, "SKU đổi mới phải trừ đúng 1 cái khỏi tồn kho");
 
-        List<LichSuDoiTra> timeline = lichSuDoiTraRepositoryForAdminTest
-                .findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rmaChoXuLyDoiHang.getId());
-        assertTrue(timeline.size() >= 3, "Audit Timeline phải lưu đủ cả 3 bước xét duyệt");
+        List<LichSuTrangThaiDonHang> timeline = lichSuTrangThaiDonHangRepository
+                .layLichSuTheoDonHangIdAsc(rmaChoXuLyDoiHang.getMaDonHangId()).stream()
+                .filter(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains(rmaChoXuLyDoiHang.getMaYeuCauRma()))
+                .toList();
+        assertTrue(timeline.size() >= 3, "Audit Timeline phải lưu đủ cả 3 bước xét duyệt trong lich_su_trang_thai_don_hang");
 
         // Xác minh render trang chi tiết Admin kèm Audit Timeline không bị lỗi 500
         mockMvc.perform(get("/admin/doi-tra/chi-tiet/" + rmaChoXuLyDoiHang.getId()))

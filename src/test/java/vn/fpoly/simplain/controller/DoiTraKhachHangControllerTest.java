@@ -767,9 +767,6 @@ class DoiTraKhachHangControllerTest {
     @Autowired
     private LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepositoryForRmaTest;
 
-    @Autowired
-    private LichSuDoiTraRepository lichSuDoiTraRepositoryForRmaTest;
-
     @Test
     @DisplayName("Giới hạn thời gian đổi trả: 7 ngày hoàn tiền & 15 ngày đổi size/màu")
     void testThoiHanDoiTra_7NgayHoanTien_15NgayDoiHang() throws Exception {
@@ -912,8 +909,11 @@ class DoiTraKhachHangControllerTest {
         DonHang dhSauHuy = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
         assertEquals("HOAN_THANH", dhSauHuy.getTrangThaiDonHang().getMaTrangThai());
 
-        List<LichSuDoiTra> lichSu = lichSuDoiTraRepositoryForRmaTest.findByMaYeuCauDoiTraIdOrderByThoiGianAscIdAsc(rma.getId());
-        assertTrue(lichSu.size() >= 2, "Phải ghi đầy đủ timeline TAO_RMA và KHACH_HUY");
+        List<LichSuTrangThaiDonHang> lichSu = lichSuTrangThaiDonHangRepositoryForRmaTest
+                .layLichSuTheoDonHangIdAsc(donHangHoanThanh.getId()).stream()
+                .filter(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains(rma.getMaYeuCauRma()))
+                .toList();
+        assertTrue(lichSu.size() >= 2, "Phải ghi đầy đủ timeline TAO_RMA và KHACH_HUY trong lich_su_trang_thai_don_hang");
 
         mockMvc.perform(get("/khach-hang/doi-tra/" + sauHuy.getMaYeuCauRma())
                         .cookie(cookieKhachA))
