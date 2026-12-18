@@ -113,7 +113,7 @@ public class SanPham {
      * Lọc "Nam" trên Storefront trả về NAM + UNISEX, lọc "Nữ" trả về NU + UNISEX.
      */
     @Builder.Default
-    @Column(name = "gioi_tinh", length = 16, nullable = false, columnDefinition = "VARCHAR(16) NOT NULL DEFAULT 'UNISEX'")
+    @Column(name = "gioi_tinh", length = 16, nullable = false, columnDefinition = "VARCHAR(16) DEFAULT 'UNISEX'")
     private String gioiTinh = "UNISEX";
 
     @Column(name = "ngay_tao")
