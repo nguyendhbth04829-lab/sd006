@@ -34,7 +34,7 @@ public class ChatbotGroundingService {
 
     public static final String HOTLINE_CSKH = "1900 272 737";
 
-    private enum GenderFilter {
+    enum GenderFilter {
         MEN, WOMEN
     }
 
@@ -634,16 +634,27 @@ public class ChatbotGroundingService {
         final BigDecimal minP = minPrice;
         final BigDecimal maxP = maxPrice;
 
+        // "Bán chạy" dùng đúng số liệu như trang chủ và /cua-hang?sapXep=ban-chay:
+        // tổng số lượng bán của đơn HOAN_THANH trong SO_NGAY_BAN_CHAY ngày gần nhất (không dùng cờ noiBat).
+        boolean askBestSeller = containsWordOrPhrase(norm, "ban chay");
+        Map<Long, Long> soldRecently = askBestSeller
+                ? sanPhamService.laySoLuongDaBanGanDay(SanPhamService.SO_NGAY_BAN_CHAY)
+                : Collections.emptyMap();
+        List<String> scoringTokens = askBestSeller
+                ? tokens.stream().filter(t -> !t.equals("chay")).toList()
+                : tokens;
+
         List<Map.Entry<SanPham, Integer>> scored = allActiveInStock.stream()
                 .filter(sp -> sp.getTongTonKho() > 0)
                 .filter(sp -> matchesPriceFilter(sp, fsMap, minP, maxP))
-                .filter(sp -> matchesGenderFilter(sp, requestedGender, categoryById))
+                .filter(sp -> matchesGenderFilter(sp, requestedGender))
                 .filter(sp -> requestedSize == null || hasInStockSize(sp, requestedSize))
-                .map(sp -> Map.entry(sp, scoreProductRelevance(sp, tokens, requestedTypes, requestedGender, categoryById, norm)))
-                .filter(e -> !requestedTypes.isEmpty() ? e.getValue() >= 25 : (tokens.isEmpty() || e.getValue() >= 10))
+                .filter(sp -> !askBestSeller || soldRecently.getOrDefault(sp.getId(), 0L) > 0)
+                .map(sp -> Map.entry(sp, scoreProductRelevance(sp, scoringTokens, requestedTypes, requestedGender, categoryById, norm)))
+                .filter(e -> !requestedTypes.isEmpty() ? e.getValue() >= 25 : (scoringTokens.isEmpty() || e.getValue() >= 10))
                 .sorted(Comparator
                         .<Map.Entry<SanPham, Integer>>comparingInt(Map.Entry::getValue).reversed()
-                        .thenComparing(e -> Boolean.TRUE.equals(e.getKey().getNoiBat()), Comparator.reverseOrder())
+                        .thenComparing(e -> soldRecently.getOrDefault(e.getKey().getId(), 0L), Comparator.reverseOrder())
                         .thenComparing(e -> e.getKey().getId(), Comparator.reverseOrder()))
                 .toList();
 
@@ -653,6 +664,25 @@ public class ChatbotGroundingService {
                 .filter(e -> topScore < 25 || e.getValue() >= cutoff)
                 .map(Map.Entry::getKey)
                 .toList();
+
+        // Khách gõ tên riêng (vd. mã/tên mẫu): chỉ giữ sản phẩm khớp tên riêng đó, để sản phẩm khác
+        // cùng loại + cùng màu không chen lên trên (màu chỉ là tiêu chí phụ của đúng mẫu khách gọi tên).
+        List<String> nameTokens = extractDistinctiveNameTokens(scoringTokens, typeAndSpecMatched);
+        if (!nameTokens.isEmpty()) {
+            List<SanPham> byName = typeAndSpecMatched.stream()
+                    .filter(sp -> nameTokens.stream().allMatch(t -> containsWordOrPhrase(productNameText(sp), t)))
+                    .toList();
+            if (!byName.isEmpty()) {
+                typeAndSpecMatched = byName;
+            }
+        }
+
+        if (askBestSeller) {
+            typeAndSpecMatched = typeAndSpecMatched.stream()
+                    .sorted(Comparator.<SanPham, Long>comparing(sp -> soldRecently.getOrDefault(sp.getId(), 0L)).reversed()
+                            .thenComparing(SanPham::getId, Comparator.reverseOrder()))
+                    .toList();
+        }
 
         boolean missingRequestedColor = false;
         List<SanPham> finalMatched = typeAndSpecMatched;
@@ -667,22 +697,40 @@ public class ChatbotGroundingService {
             }
         }
 
-        List<ChatbotProductCard> foundCards = finalMatched.stream()
-                .limit(4)
+        List<SanPham> topMatched = finalMatched.stream().limit(4).toList();
+        List<ChatbotProductCard> foundCards = topMatched.stream()
                 .map(sp -> toProductCard(sp, fsMap))
                 .toList();
         products.addAll(foundCards);
 
+        String priceCondition = describePriceCondition(minPrice, maxPrice);
+        // Ô tìm kiếm /cua-hang so khớp chuỗi có dấu (LIKE), nên lấy đúng chữ khách gõ: tên riêng hoặc loại sản phẩm
+        String keyword = null;
+        if (!nameTokens.isEmpty()) {
+            keyword = rawPhraseFor(rawLower, nameTokens.get(0));
+        } else if (!requestedTypes.isEmpty()) {
+            keyword = rawPhraseFor(rawLower, requestedTypes.get(0));
+        }
+        String storefrontUrl = buildStorefrontUrl(keyword, requestedGender, minPrice, maxPrice, askBestSeller);
+
         if (foundCards.isEmpty()) {
             facts.append("[KẾT QUẢ TÌM SẢN PHẨM]: Hiện KHÔNG có sản phẩm đang mở bán và còn tồn kho khớp chính xác tiêu chí khách yêu cầu");
+            if (askBestSeller) {
+                facts.append(" (chưa có sản phẩm nào bán được trong đơn hoàn thành ")
+                        .append(SanPhamService.SO_NGAY_BAN_CHAY).append(" ngày gần nhất)");
+            }
+            if (priceCondition != null) {
+                facts.append(" (").append(priceCondition).append(")");
+            }
             if (requestedSize != null) {
                 facts.append(" (size ").append(requestedSize.toUpperCase(Locale.ROOT)).append(")");
             }
             if (requestedColor != null) {
                 facts.append(" (màu ").append(requestedColor.displayName()).append(")");
             }
-            facts.append(". Thành thật báo chưa có sản phẩm khớp và gợi ý khách xem toàn bộ danh mục tại /cua-hang.\n");
-            addActionLink(links, "Xem tất cả sản phẩm", "/cua-hang");
+            facts.append(". Thành thật báo chưa có sản phẩm khớp và gợi ý khách xem toàn bộ danh mục tại /cua-hang. ")
+                    .append("Không được tự nêu giá hay tên sản phẩm nào khác.\n");
+            addActionLink(links, "Xem tất cả sản phẩm", storefrontUrl);
         } else {
             if (missingRequestedColor) {
                 facts.append("[LƯU Ý MÀU SẮC QUAN TRỌNG]: Hiện KHÔNG có sản phẩm khớp nào còn màu ")
@@ -691,11 +739,126 @@ public class ChatbotGroundingService {
                         .append(requestedColor.displayName())
                         .append(" và chỉ nêu các màu thực tế đang còn hàng dưới đây.\n");
             }
-            facts.append("[SẢN PHẨM ĐANG BÁN KHỚP YÊU CẦU]: ").append(describeCardsForPrompt(foundCards)).append("\n");
-            List<String> urlTokens = tokens.stream().limit(3).toList();
-            String url = urlTokens.isEmpty() ? "/cua-hang" : "/cua-hang?tuKhoa=" + String.join("+", urlTokens);
-            addActionLink(links, "Xem thêm tại Cửa hàng", url);
+            if (priceCondition != null) {
+                facts.append("[ĐIỀU KIỆN GIÁ ĐÃ LỌC]: TẤT CẢ sản phẩm dưới đây ĐÃ ĐẠT điều kiện giá ")
+                        .append(priceCondition)
+                        .append(". Không được nói là chưa có sản phẩm trong khoảng giá này và không so sánh ngược giá.\n");
+            }
+            if (requestedGender != null) {
+                facts.append("[GIỚI TÍNH ĐÃ LỌC]: Tất cả sản phẩm dưới đây là đồ ")
+                        .append(requestedGender == GenderFilter.MEN ? "nam" : "nữ")
+                        .append(" hoặc unisex theo dữ liệu cửa hàng.\n");
+            }
+            if (askBestSeller) {
+                facts.append("[BÁN CHẠY ").append(SanPhamService.SO_NGAY_BAN_CHAY)
+                        .append(" NGÀY QUA (đơn hoàn thành)]: ")
+                        .append(topMatched.stream()
+                                .map(sp -> sp.getTenSanPham() + " đã bán " + soldRecently.getOrDefault(sp.getId(), 0L))
+                                .collect(Collectors.joining("; ")))
+                        .append("\n");
+            }
+            facts.append("[SẢN PHẨM ĐANG BÁN KHỚP YÊU CẦU] (đúng ").append(foundCards.size())
+                    .append(" sản phẩm, phải nêu đủ cả ").append(foundCards.size()).append("): ")
+                    .append(describeCardsForPrompt(foundCards)).append("\n");
+            addActionLink(links, "Xem thêm tại Cửa hàng", storefrontUrl);
         }
+    }
+
+    /** Văn bản tên để so khớp tên riêng: tên, slug và chất liệu (đã bỏ dấu). */
+    private static String productNameText(SanPham sp) {
+        return normalizeText(nullToEmpty(sp.getTenSanPham()) + " "
+                + nullToEmpty(sp.getDuongDanSlug()).replace("-", " ") + " "
+                + nullToEmpty(sp.getChatLieu()));
+    }
+
+    /**
+     * Từ khóa "tên riêng": không phải loại sản phẩm, màu hay giới tính, và chỉ khớp tên của một phần nhỏ
+     * ứng viên. Từ khóa chung (khớp quá nửa ứng viên) hoặc không khớp sản phẩm nào thì bỏ qua.
+     */
+    static List<String> extractDistinctiveNameTokens(List<String> tokens, List<SanPham> candidates) {
+        if (tokens == null || tokens.isEmpty() || candidates == null || candidates.size() < 2) {
+            return Collections.emptyList();
+        }
+        List<String> names = candidates.stream().map(ChatbotGroundingService::productNameText).toList();
+        List<String> result = new ArrayList<>();
+        for (String t : tokens) {
+            if (isGenericSearchWord(t)) {
+                continue;
+            }
+            long hits = names.stream().filter(n -> containsWordOrPhrase(n, t)).count();
+            if (hits > 0 && hits * 2 <= names.size()) {
+                result.add(t);
+            }
+        }
+        return result;
+    }
+
+    private static boolean isGenericSearchWord(String t) {
+        if (t.equals("nam") || t.equals("nu") || t.equals("unisex") || t.equals("ao") || t.equals("quan")
+                || t.equals("giay") || t.equals("tui")) {
+            return true;
+        }
+        if (SPECIFIC_PRODUCT_TYPES.stream().anyMatch(type -> type.equals(t) || Arrays.asList(type.split(" ")).contains(t))) {
+            return true;
+        }
+        return COLOR_CATALOG.stream().anyMatch(c -> c.keywords().stream()
+                .anyMatch(kw -> kw.equals(t) || Arrays.asList(kw.split(" ")).contains(t)));
+    }
+
+    private static String describePriceCondition(BigDecimal minPrice, BigDecimal maxPrice) {
+        Locale vi = Locale.forLanguageTag("vi-VN");
+        if (minPrice != null && maxPrice != null) {
+            return String.format(vi, "từ %,dđ đến %,dđ", minPrice.longValue(), maxPrice.longValue());
+        }
+        if (maxPrice != null) {
+            return String.format(vi, "<= %,dđ", maxPrice.longValue());
+        }
+        if (minPrice != null) {
+            return String.format(vi, ">= %,dđ", minPrice.longValue());
+        }
+        return null;
+    }
+
+    /**
+     * Tìm trong câu khách gõ (còn dấu) cụm từ có dạng bỏ dấu bằng {@code normPhrase},
+     * vd. "khoac" -> "khoác", "so mi" -> "sơ mi". Không thấy thì trả lại normPhrase.
+     */
+    static String rawPhraseFor(String rawLower, String normPhrase) {
+        if (rawLower == null || normPhrase == null || normPhrase.isBlank()) {
+            return normPhrase;
+        }
+        String[] words = rawLower.split("[^\\p{L}\\p{N}]+");
+        int n = normPhrase.trim().split("\\s+").length;
+        for (int i = 0; i + n <= words.length; i++) {
+            String phrase = String.join(" ", Arrays.copyOfRange(words, i, i + n)).trim();
+            if (!phrase.isEmpty() && normalizeText(phrase).equals(normPhrase)) {
+                return phrase;
+            }
+        }
+        return normPhrase;
+    }
+
+    /** Link "Xem thêm" khớp bộ lọc /cua-hang: từ khóa, gioiTinh, khoảng giá, sắp xếp bán chạy. */
+    static String buildStorefrontUrl(String keyword, GenderFilter gender,
+                                     BigDecimal minPrice, BigDecimal maxPrice, boolean bestSeller) {
+        List<String> params = new ArrayList<>();
+        if (keyword != null && !keyword.isBlank()) {
+            params.add("tuKhoa=" + java.net.URLEncoder.encode(keyword.trim(), java.nio.charset.StandardCharsets.UTF_8));
+        }
+        String genderParam = toStorefrontGenderParam(gender);
+        if (genderParam != null) {
+            params.add("gioiTinh=" + genderParam);
+        }
+        if (minPrice != null) {
+            params.add("giaTu=" + minPrice.toBigInteger());
+        }
+        if (maxPrice != null) {
+            params.add("giaDen=" + maxPrice.toBigInteger());
+        }
+        if (bestSeller) {
+            params.add("sapXep=ban-chay");
+        }
+        return params.isEmpty() ? "/cua-hang" : "/cua-hang?" + String.join("&", params);
     }
 
     private SanPham resolveCurrentProduct(ChatbotChatRequest req) {
@@ -872,26 +1035,27 @@ public class ChatbotGroundingService {
                 .anyMatch(mauNorm -> color.keywords().stream().anyMatch(kw -> containsWordOrPhrase(mauNorm, kw)));
     }
 
-    private boolean matchesGenderFilter(SanPham sp, GenderFilter gender, Map<Long, DanhMuc> categoryById) {
+    /**
+     * Lọc giới tính theo cột thật {@code san_pham.gioi_tinh} (giống bộ lọc gioiTinh ở /cua-hang):
+     * khách hỏi đồ nam chỉ nhận NAM hoặc UNISEX, hỏi đồ nữ chỉ nhận NU hoặc UNISEX.
+     */
+    static boolean matchesGenderFilter(SanPham sp, GenderFilter gender) {
         if (gender == null) {
             return true;
         }
-        String catHierarchy = normalizeText(resolveCategoryHierarchyText(sp, categoryById));
-        String title = normalizeText(nullToEmpty(sp.getTenSanPham()));
-        String slug = normalizeText(nullToEmpty(sp.getDuongDanSlug()).replace("-", " "));
-        String combined = (catHierarchy + " " + title + " " + slug).trim();
-
-        boolean looksWomen = containsWordOrPhrase(combined, "nu")
-                || containsAnyWordOrPhrase(combined, WOMEN_SIGNALS)
-                || containsAnyWordOrPhrase(catHierarchy, List.of("vay", "dam", "chan vay", "ao kieu"));
-        boolean looksMen = containsWordOrPhrase(combined, "nam")
-                || containsAnyWordOrPhrase(catHierarchy, List.of("quan tay nam", "giay tay nam"));
-        boolean unisex = containsWordOrPhrase(combined, "unisex");
-
+        String gt = SanPham.chuanHoaGioiTinh(sp.getGioiTinh());
         if (gender == GenderFilter.MEN) {
-            return !(looksWomen && !looksMen && !unisex);
+            return "NAM".equals(gt) || "UNISEX".equals(gt);
         }
-        return !(looksMen && !looksWomen && !unisex);
+        return "NU".equals(gt) || "UNISEX".equals(gt);
+    }
+
+    /** Giá trị tham số gioiTinh của /cua-hang tương ứng với giới tính khách hỏi. */
+    static String toStorefrontGenderParam(GenderFilter gender) {
+        if (gender == null) {
+            return null;
+        }
+        return gender == GenderFilter.MEN ? "NAM" : "NU";
     }
 
     private int scoreProductRelevance(SanPham sp, List<String> tokens, List<String> requestedTypes,
@@ -921,14 +1085,11 @@ public class ChatbotGroundingService {
             }
         }
 
-        if (requestedGender == GenderFilter.MEN && containsWordOrPhrase(hay, "nam")) {
+        // Ưu tiên sản phẩm đúng hẳn giới tính khách hỏi (theo cột gioi_tinh) hơn sản phẩm UNISEX
+        String gt = SanPham.chuanHoaGioiTinh(sp.getGioiTinh());
+        if ((requestedGender == GenderFilter.MEN && "NAM".equals(gt))
+                || (requestedGender == GenderFilter.WOMEN && "NU".equals(gt))) {
             score += 10;
-        } else if (requestedGender == GenderFilter.WOMEN && containsWordOrPhrase(hay, "nu")) {
-            score += 10;
-        }
-
-        if (containsWordOrPhrase(fullNorm, "ban chay") && Boolean.TRUE.equals(sp.getNoiBat())) {
-            score += 5;
         }
         return score;
     }

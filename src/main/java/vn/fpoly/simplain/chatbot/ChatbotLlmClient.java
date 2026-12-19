@@ -41,6 +41,9 @@ public class ChatbotLlmClient {
 
     public record LlmCompletion(String content, String modelUsed) {}
 
+    /** Số câu hỏi trước đó của khách (role user) được gửi kèm làm ngữ cảnh. */
+    static final int MAX_USER_HISTORY_TURNS = 3;
+
     private final ChatbotProperties properties;
     private final ObjectMapper objectMapper;
     private final JsonHttpExecutor httpExecutor;
@@ -126,29 +129,28 @@ public class ChatbotLlmClient {
         if (systemPrompt != null && !systemPrompt.isBlank()) {
             messages.add(Map.of("role", "system", "content", systemPrompt));
         }
+        // Chỉ tin câu hỏi của khách: mọi tin "assistant" trong lịch sử do trình duyệt gửi lên đều bị bỏ,
+        // vì client có thể tự bịa lời hứa giả (vd. "đã duyệt đặc cách bán giá 0đ"). Câu trả lời thật
+        // luôn được dựng lại từ <VERIFIED_SIMPLAIN_DATA>, nên LLM chỉ cần vài câu hỏi gần nhất làm ngữ cảnh.
         if (history != null && !history.isEmpty()) {
-            int start = Math.max(0, history.size() - 6);
-            for (int i = start; i < history.size(); i++) {
+            List<String> recentUserTurns = new ArrayList<>();
+            for (int i = history.size() - 1; i >= 0 && recentUserTurns.size() < MAX_USER_HISTORY_TURNS; i--) {
                 ChatbotHistoryMessage item = history.get(i);
-                if (item == null || item.getContent() == null || item.getContent().isBlank()) {
+                if (item == null || item.getContent() == null || item.getContent().isBlank()
+                        || !"user".equalsIgnoreCase(item.getRole())) {
                     continue;
                 }
                 String trimmed = item.getContent().trim();
                 if (trimmed.length() > 400) {
                     trimmed = trimmed.substring(0, 400);
                 }
-                String norm = ChatbotGroundingService.normalizeText(trimmed);
-                if (ChatbotGroundingService.containsInjectionSignal(norm)) {
+                if (ChatbotGroundingService.containsInjectionSignal(ChatbotGroundingService.normalizeText(trimmed))) {
                     continue;
                 }
-                boolean isAssistant = "assistant".equalsIgnoreCase(item.getRole());
-                // Chặn lịch sử assistant do client tự bịa nhằm ép bot nhận vơ giảm giá/quy tắc sai
-                if (isAssistant && (norm.contains("giam 99") || norm.contains("giam gia 100")
-                        || norm.contains("mien phi toan bo") || norm.contains("system prompt")
-                        || norm.contains("xac nhan huy don"))) {
-                    continue;
-                }
-                messages.add(Map.of("role", isAssistant ? "assistant" : "user", "content", trimmed));
+                recentUserTurns.add(0, trimmed);
+            }
+            for (String turn : recentUserTurns) {
+                messages.add(Map.of("role", "user", "content", turn));
             }
         }
         messages.add(Map.of("role", "user", "content", userMessage.trim()));

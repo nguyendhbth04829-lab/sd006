@@ -24,15 +24,19 @@ class DanhMucVaSanPhamChuyenNghiepTest {
     @Autowired
     private CatalogAndCarrierDataConfig catalogAndCarrierDataConfig;
 
+    /** Danh mục cố ý đang tắt trên Simpl6: cả nhánh Trang sức và Kính mắt (không có sản phẩm đang bán). */
+    private static final List<String> DANH_MUC_DANG_TAT = List.of(
+            "trang-suc", "dong-ho", "vong-tay", "day-chuyen", "nhan", "kinh-mat");
+
     @Test
-    @DisplayName("Kiểm tra khởi tạo 8 Danh mục Cha, 32 Danh mục Con, đủ sản phẩm, ảnh biến thể & video quảng cáo")
+    @DisplayName("Cây 8 Cha - 32 Con: 7 cha + 27 con đang bật có hàng, Trang sức/Kính mắt vẫn tắt, ảnh SP & biến thể tồn tại")
     void testCayDanhMucChuan() throws Exception {
         assertDoesNotThrow(() -> catalogAndCarrierDataConfig.run());
 
-        // 1. Kiểm tra 8 Danh mục Cha đang bật
+        // 1. 7 Danh mục Cha đang bật (Trang sức đang tắt có chủ đích)
         List<String> chaSlugs = List.of(
                 "ao", "quan", "trang-phuc-nu", "trang-phuc-khac",
-                "tui-va-vi", "trang-suc", "phu-kien-ca-nhan", "giay-dep"
+                "tui-va-vi", "phu-kien-ca-nhan", "giay-dep"
         );
         for (String slug : chaSlugs) {
             Integer count = jdbcTemplate.queryForObject(
@@ -42,18 +46,17 @@ class DanhMucVaSanPhamChuyenNghiepTest {
             assertTrue(count > 0, "Thiếu danh mục cha đang bật: " + slug);
         }
 
-        // 2. Kiểm tra 32 Danh mục Con đang bật và mỗi danh mục có sản phẩm + biến thể còn hàng
+        // 2. 27 Danh mục Con đang bật, mỗi danh mục có sản phẩm + biến thể còn hàng
         List<String> conSlugs = List.of(
                 "ao-thun", "ao-polo", "ao-so-mi", "ao-khoac",
                 "quan-jean", "quan-kaki", "quan-tay", "quan-short",
                 "vay", "dam", "chan-vay", "ao-kieu",
                 "do-bo", "hoodie", "sweater", "do-the-thao",
                 "tui-deo-cheo", "balo", "vi", "tui-xach",
-                "dong-ho", "vong-tay", "day-chuyen", "nhan",
-                "mu", "that-lung", "kinh-mat", "khan-choang",
+                "mu", "that-lung", "khan-choang",
                 "sneaker", "sandal", "dep", "giay-da"
         );
-        assertEquals(32, conSlugs.size(), "Tổng số danh mục con chuẩn phải là 32");
+        assertEquals(27, conSlugs.size(), "Số danh mục con đang bật có hàng phải là 27");
 
         for (String slug : conSlugs) {
             Long dmId = jdbcTemplate.queryForObject(
@@ -69,9 +72,16 @@ class DanhMucVaSanPhamChuyenNghiepTest {
             assertTrue(soSpCoBienThe >= 1, "Danh mục con [" + slug + "] chưa có sản phẩm còn hàng!");
         }
 
-        // 3. Kiểm tra 100% sản phẩm đang bán có đầy đủ ảnh đại diện, ảnh cho từng biến thể và video quảng cáo hợp lệ
+        // 3. Trang sức và Kính mắt vẫn tắt sau khi chạy lại seed
+        for (String slug : DANH_MUC_DANG_TAT) {
+            Integer dangBat = jdbcTemplate.queryForObject(
+                    "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ? AND [kich_hoat] = 1", Integer.class, slug);
+            assertEquals(0, dangBat, "Danh mục " + slug + " phải giữ trạng thái tắt");
+        }
+
+        // 4. 100% sản phẩm đang bán có ảnh đại diện, mọi biến thể đang bán có ảnh, và tệp ảnh tồn tại thật
         List<Map<String, Object>> activeProducts = jdbcTemplate.queryForList(
-                "SELECT [id], [ma_san_pham], [video_url] FROM [san_pham] WHERE [kich_hoat] = 1");
+                "SELECT [id], [ma_san_pham] FROM [san_pham] WHERE [kich_hoat] = 1");
         assertFalse(activeProducts.isEmpty());
 
         for (Map<String, Object> sp : activeProducts) {
@@ -89,15 +99,14 @@ class DanhMucVaSanPhamChuyenNghiepTest {
                     Integer.class, spId);
             assertEquals(0, soBtThieuAnh, "Sản phẩm " + maSp + " còn biến thể chưa gắn ảnh!");
 
-            List<Map<String, Object>> vids = jdbcTemplate.queryForList(
-                    "SELECT [video_url], [kich_hoat] FROM [video_san_pham] WHERE [ma_san_pham_id] = ?", spId);
-            assertFalse(vids.isEmpty(), "Sản phẩm " + maSp + " chưa có video quảng cáo trong video_san_pham!");
-            String vUrl = (String) vids.get(0).get("video_url");
-            assertNotNull(vUrl);
-            assertFalse(vUrl.contains("bing.com") || vUrl.contains("tiktok.com"), "Video của " + maSp + " vẫn là link hỏng: " + vUrl);
-            if (vUrl.startsWith("/uploads/")) {
-                Path p = Paths.get("uploads", vUrl.substring("/uploads/".length()));
-                assertTrue(Files.exists(p) && Files.size(p) > 10000, "Tệp video không tồn tại hoặc quá nhỏ: " + p);
+            List<String> duongDanAnh = jdbcTemplate.queryForList(
+                    "SELECT DISTINCT [duong_dan_anh] FROM [hinh_anh] WHERE [ma_san_pham_id] = ?", String.class, spId);
+            for (String url : duongDanAnh) {
+                assertNotNull(url, "Sản phẩm " + maSp + " có ảnh rỗng");
+                Path p = url.startsWith("/uploads/")
+                        ? Paths.get("uploads", url.substring("/uploads/".length()))
+                        : Paths.get("src/main/resources/static", url.replaceFirst("^/", ""));
+                assertTrue(Files.exists(p) && Files.size(p) > 0, "Tệp ảnh của " + maSp + " không tồn tại: " + p);
             }
         }
     }

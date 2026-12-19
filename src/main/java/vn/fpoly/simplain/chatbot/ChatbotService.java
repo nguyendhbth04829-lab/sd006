@@ -4,7 +4,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.stream.Collectors;
 import java.util.Optional;
 
 /**
@@ -58,21 +61,24 @@ public class ChatbotService {
         String poweredBy;
         String modelUsed;
 
-        if (completion.isPresent()) {
-            String cleanReply = sanitizeReply(completion.get().content());
-            if (!cleanReply.isBlank()) {
-                reply = cleanReply;
-                poweredBy = "AI + Dữ liệu Simplain (" + completion.get().modelUsed() + ")";
-                modelUsed = completion.get().modelUsed();
+        String cleanReply = completion.map(c -> sanitizeReply(c.content())).orElse("");
+        if (!cleanReply.isBlank()) {
+            reply = cleanReply;
+            poweredBy = "AI + Dữ liệu Simplain (" + completion.get().modelUsed() + ")";
+            modelUsed = completion.get().modelUsed();
+        } else {
+            // Cả 3 cổng LLM lỗi/timeout (hoặc trả rác): nếu đã có dữ liệu thật từ CSDL thì tự tóm tắt,
+            // để khung chat vẫn trả lời được khi mạng yếu.
+            String fallback = buildDataOnlyReply(grounded);
+            if (fallback != null) {
+                reply = fallback;
+                poweredBy = "Dữ liệu Simplain (AI tạm gián đoạn)";
+                modelUsed = "db-fallback";
             } else {
                 reply = unavailableMessage();
                 poweredBy = "Kết nối LLM tạm gián đoạn";
                 modelUsed = "unavailable";
             }
-        } else {
-            reply = unavailableMessage();
-            poweredBy = "Kết nối LLM tạm gián đoạn";
-            modelUsed = "unavailable";
         }
 
         return buildResponse(reply, grounded, poweredBy, modelUsed);
@@ -123,14 +129,69 @@ public class ChatbotService {
                 + "Bạn vui lòng thử gửi lại sau ít giây hoặc gọi Hotline " + ChatbotGroundingService.HOTLINE_CSKH + " để được hỗ trợ ngay.";
     }
 
-    private static String sanitizeReply(String text) {
+    /** Chữ Hán/Nhật/Hàn (CJK) mà một số model miễn phí đôi khi chèn lẫn vào câu tiếng Việt. */
+    private static final java.util.regex.Pattern CJK_PATTERN = java.util.regex.Pattern.compile(
+            "[\\p{IsHan}\\p{IsHiragana}\\p{IsKatakana}\\p{IsHangul}\\u3000-\\u303F\\uFF00-\\uFFEF]+");
+
+    static String sanitizeReply(String text) {
         if (text == null) {
             return "";
         }
-        String clean = text.replaceAll("<[^>]*>", "").trim();
+        String clean = text.replaceAll("<[^>]*>", "");
+        // Bỏ ký tự CJK rò rỉ, vd "mình推荐 (gợi ý) 2 mẫu" -> "mình (gợi ý) 2 mẫu"
+        clean = CJK_PATTERN.matcher(clean).replaceAll("");
+        // Bỏ Markdown thô: **đậm**, *nghiêng*, __gạch__, tiêu đề #, [chữ](link)
+        clean = clean.replaceAll("\\[([^\\]]+)\\]\\(([^)]+)\\)", "$1")
+                .replaceAll("\\*\\*|__", "")
+                .replaceAll("(?m)^\\s*#{1,6}\\s*", "")
+                .replaceAll("(?m)^\\s*[*-]\\s+", "- ")
+                .replaceAll("(?<![\\p{L}\\d])\\*(?=\\S)|(?<=\\S)\\*(?![\\p{L}\\d])", "");
+        clean = clean.replaceAll("\\(\\s*\\)", "")
+                .replaceAll("[ \\t]{2,}", " ")
+                .replaceAll(" +([,.!?;:])", "$1")
+                .trim();
         if (clean.length() > 1400) {
             clean = clean.substring(0, 1400).trim() + "...";
         }
         return clean;
+    }
+
+    /**
+     * Câu trả lời chỉ từ dữ liệu CSDL đã truy vấn (không cần LLM). Trả null nếu không có dữ liệu cụ thể nào.
+     */
+    static String buildDataOnlyReply(ChatbotGroundingResult grounded) {
+        if (grounded == null) {
+            return null;
+        }
+        List<String> parts = new ArrayList<>();
+        ChatbotOrderSummary order = grounded.getOrderSummary();
+        if (order != null) {
+            StringBuilder sb = new StringBuilder("Đơn ").append(order.getOrderCode())
+                    .append(" đang ở trạng thái ").append(order.getStatusLabel());
+            if (order.getTotalAmountText() != null && !order.getTotalAmountText().isBlank()) {
+                sb.append(", tổng tiền ").append(order.getTotalAmountText());
+            }
+            parts.add(sb.append(".").toString());
+        }
+        List<ChatbotProductCard> products = grounded.getProducts();
+        if (products != null && !products.isEmpty()) {
+            String list = products.stream().limit(4)
+                    .map(p -> p.getName() + " (" + (p.getFlashSalePriceText() != null
+                            ? "Flash Sale " + p.getFlashSalePriceText() : p.getPriceText()) + ")")
+                    .collect(Collectors.joining(", "));
+            parts.add("Mình tìm được " + products.size() + " sản phẩm phù hợp đang còn hàng: " + list
+                    + ". Bạn bấm vào thẻ sản phẩm để xem màu, size và đặt mua nhé.");
+        }
+        List<ChatbotVoucherCard> vouchers = grounded.getVouchers();
+        if (vouchers != null && !vouchers.isEmpty()) {
+            String list = vouchers.stream().limit(3)
+                    .map(v -> v.getCode() + (v.getTitle() != null && !v.getTitle().isBlank() ? " (" + v.getTitle() + ")" : ""))
+                    .collect(Collectors.joining(", "));
+            parts.add("Mã giảm giá đang dùng được: " + list + ".");
+        }
+        if (parts.isEmpty()) {
+            return null;
+        }
+        return String.join(" ", parts);
     }
 }

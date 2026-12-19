@@ -50,12 +50,16 @@ class KhoiDongLaiAnhVaGiaoDienChungRegressionTest {
     private VaiTroRepository vaiTroRepository;
 
     @Test
-    @DisplayName("1. Seeder không ghi đè chỉnh sửa sản phẩm/danh mục mẫu khi restart và tự backfill chất liệu/form dáng")
+    @DisplayName("1. Seeder không ghi đè chỉnh sửa sản phẩm/danh mục khi restart và giữ nguyên chất liệu/form dáng đã gán")
     void catalogSeeder_KhongGhiDeChinhSuaAdmin_VaDienChatLieuFormDang() throws Exception {
+        // Một sản phẩm thật SP-TL-* thuộc danh mục đang bật "ao-polo" (bộ dữ liệu hiện hành của Simpl6)
         Map<String, Object> spGoc = jdbcTemplate.queryForMap(
-                "SELECT TOP 1 [id], [ten_san_pham], [gia_co_ban], [ma_chat_lieu_id], [ma_form_dang_id] FROM [san_pham] WHERE [ma_san_pham] = 'SP-NAM-POLO-01'");
+                "SELECT TOP 1 sp.[id], sp.[ten_san_pham], sp.[gia_co_ban], sp.[ma_chat_lieu_id], sp.[ma_form_dang_id] " +
+                "FROM [san_pham] sp JOIN [danh_muc] dm ON dm.[id] = sp.[ma_danh_muc_id] " +
+                "WHERE sp.[ma_san_pham] LIKE 'SP-TL-%' AND dm.[duong_dan_slug] = 'ao-polo' AND dm.[kich_hoat] = 1 " +
+                "AND sp.[ma_chat_lieu_id] IS NOT NULL AND sp.[ma_form_dang_id] IS NOT NULL ORDER BY sp.[ma_san_pham]");
         Map<String, Object> dmGoc = jdbcTemplate.queryForMap(
-                "SELECT TOP 1 [id], [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-nam'");
+                "SELECT TOP 1 [id], [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-polo' AND [kich_hoat] = 1");
 
         Long spId = ((Number) spGoc.get("id")).longValue();
         String tenSpGoc = (String) spGoc.get("ten_san_pham");
@@ -68,7 +72,7 @@ class KhoiDongLaiAnhVaGiaoDienChungRegressionTest {
 
         try {
             jdbcTemplate.update(
-                    "UPDATE [san_pham] SET [ten_san_pham] = N'Áo Polo Admin Đã Đổi Tên', [gia_co_ban] = 333000, [ma_chat_lieu_id] = NULL, [ma_form_dang_id] = NULL WHERE [id] = ?",
+                    "UPDATE [san_pham] SET [ten_san_pham] = N'Áo Polo Admin Đã Đổi Tên', [gia_co_ban] = 333000 WHERE [id] = ?",
                     spId);
             jdbcTemplate.update(
                     "UPDATE [danh_muc] SET [ten_danh_muc] = N'Áo Nam Tùy Chỉnh' WHERE [id] = ?",
@@ -86,12 +90,16 @@ class KhoiDongLaiAnhVaGiaoDienChungRegressionTest {
             assertEquals("Áo Polo Admin Đã Đổi Tên", spSau.get("ten_san_pham"));
             assertEquals(0, new BigDecimal("333000").compareTo((BigDecimal) spSau.get("gia_co_ban")));
             assertEquals("Áo Nam Tùy Chỉnh", tenDmSau);
-            assertNotNull(spSau.get("ma_chat_lieu_id"), "Phải tự điền ma_chat_lieu_id cho sản phẩm mẫu");
-            assertNotNull(spSau.get("ma_form_dang_id"), "Phải tự điền ma_form_dang_id cho sản phẩm mẫu");
+            // DB đã có bộ SP-TL-* nên seeder bỏ qua phần sản phẩm mẫu (kể cả backfill theo tên):
+            // chất liệu / form dáng Admin đã gán phải được giữ nguyên, không bị xóa hay đổi.
+            assertNotNull(spSau.get("ma_chat_lieu_id"), "Không được xóa ma_chat_lieu_id của sản phẩm");
+            assertNotNull(spSau.get("ma_form_dang_id"), "Không được xóa ma_form_dang_id của sản phẩm");
+            assertEquals(clIdGoc, ((Number) spSau.get("ma_chat_lieu_id")).longValue(), "Không được đổi chất liệu Admin đã gán");
+            assertEquals(fdIdGoc, ((Number) spSau.get("ma_form_dang_id")).longValue(), "Không được đổi form dáng Admin đã gán");
         } finally {
             jdbcTemplate.update(
-                    "UPDATE [san_pham] SET [ten_san_pham] = ?, [gia_co_ban] = ?, [ma_chat_lieu_id] = ?, [ma_form_dang_id] = ? WHERE [id] = ?",
-                    tenSpGoc, giaSpGoc, clIdGoc, fdIdGoc, spId);
+                    "UPDATE [san_pham] SET [ten_san_pham] = ?, [gia_co_ban] = ? WHERE [id] = ?",
+                    tenSpGoc, giaSpGoc, spId);
             jdbcTemplate.update(
                     "UPDATE [danh_muc] SET [ten_danh_muc] = ? WHERE [id] = ?",
                     tenDmGoc, dmId);

@@ -70,21 +70,21 @@ class ChatbotGroundingServiceTest {
 
         categories = List.of(dmAo, dmAoThun, dmAoKhoac, dmQuan, dmQuanJean, dmNu, dmChanVay, dmGiay, dmSneaker);
 
-        SanPham aoThunNam = buildProduct(101L, 2L, "Áo thun", "Áo thun dài tay nam cổ tròn giữ form", "ao-thun-nam", "250000",
+        SanPham aoThunNam = buildProduct(101L, 2L, "Áo thun", "Áo thun dài tay nam cổ tròn giữ form", "ao-thun-nam", "NAM", "250000",
                 List.of(variant(1L, "Trắng", "M", 15), variant(2L, "Xanh Navy", "L", 10)));
-        SanPham quanJeanNam = buildProduct(102L, 5L, "Quần jean", "Quần jean nam slimfit", "quan-jean-nam", "490000",
+        SanPham quanJeanNam = buildProduct(102L, 5L, "Quần jean", "Quần jean nam slimfit", "quan-jean-nam", "NAM", "490000",
                 List.of(variant(3L, "Xanh Đậm", "30", 12)));
-        SanPham quanJeanNu = buildProduct(103L, 5L, "Quần jean", "Quần Jeans nữ ôm sát", "quan-jeans-nu", "460000",
+        SanPham quanJeanNu = buildProduct(103L, 5L, "Quần jean", "Quần Jeans nữ ôm sát", "quan-jeans-nu", "NU", "460000",
                 List.of(variant(4L, "Xanh", "30", 20)));
-        SanPham botCaoGot = buildProduct(104L, 8L, "Giày dép", "Bốt cao gót 5,5cm nữ", "bot-cao-got-nu", "620000",
+        SanPham botCaoGot = buildProduct(104L, 8L, "Giày dép", "Bốt cao gót 5,5cm", "bot-cao-got", "NU", "620000",
                 List.of(variant(5L, "Đen", "41", 8)));
-        SanPham sneaker = buildProduct(105L, 9L, "Sneaker", "Giày Sneaker cổ thấp unisex", "giay-sneaker", "790000",
+        SanPham sneaker = buildProduct(105L, 9L, "Sneaker", "Giày Sneaker cổ thấp", "giay-sneaker", "UNISEX", "790000",
                 List.of(variant(6L, "Trắng", "41", 9)));
-        SanPham aoKhoacDaiHan = buildProduct(106L, 3L, "Áo khoác", "Áo khoác đại hàn chống gió", "ao-khoac-dai-han", "1200000",
+        SanPham aoKhoacDaiHan = buildProduct(106L, 3L, "Áo khoác", "Áo khoác đại hàn chống gió", "ao-khoac-dai-han", "UNISEX", "1200000",
                 List.of(variant(7L, "Đen", "L", 6)));
-        SanPham aoKhoacLongCuu = buildProduct(107L, 3L, "Áo khoác", "Áo khoác lông cừu ấm áp", "ao-khoac-long-cuu", "890000",
+        SanPham aoKhoacLongCuu = buildProduct(107L, 3L, "Áo khoác", "Áo khoác lông cừu ấm áp", "ao-khoac-long-cuu", "UNISEX", "890000",
                 List.of(variant(8L, "Be", "L", 7)));
-        SanPham chanVay = buildProduct(108L, 7L, "Chân váy", "Chân váy xếp ly dáng dài", "chan-vay-xep-ly", "350000",
+        SanPham chanVay = buildProduct(108L, 7L, "Chân váy", "Chân váy xếp ly dáng dài", "chan-vay-xep-ly", "NU", "350000",
                 List.of(variant(9L, "Đen", "M", 10)));
 
         catalogProducts = List.of(aoThunNam, quanJeanNam, quanJeanNu, botCaoGot, sneaker, aoKhoacDaiHan, aoKhoacLongCuu, chanVay);
@@ -173,8 +173,71 @@ class ChatbotGroundingServiceTest {
         assertEquals("41", ChatbotGroundingService.extractRequestedSize("giay sneaker 41"));
     }
 
+    @Test
+    @DisplayName("Lọc giới tính đọc cột gioi_tinh: hỏi giày nam không lọt Bốt cao gót (NU) dù tên không ghi \"nữ\"")
+    void timGiayNam_DungCotGioiTinh_KhongLotDoNu() {
+        stubCatalog();
+        ChatbotGroundingResult res = groundingService.buildContext(
+                ChatbotChatRequest.builder().message("Tìm giày nam size 41").build(), null);
+
+        List<Long> ids = res.getProducts().stream().map(ChatbotProductCard::getId).toList();
+        assertEquals(List.of(105L), ids, "Chỉ nhận NAM hoặc UNISEX");
+        assertTrue(res.getActionLinks().stream().anyMatch(l -> l.getUrl().contains("gioiTinh=NAM")),
+                "Link Xem thêm phải kèm gioiTinh=NAM");
+    }
+
+    @Test
+    @DisplayName("Hỏi đồ nữ chỉ nhận NU hoặc UNISEX, cấm tuyệt đối NAM, link kèm gioiTinh=NU")
+    void timQuanJeanNu_ChiNhanNuHoacUnisex() {
+        stubCatalog();
+        ChatbotGroundingResult res = groundingService.buildContext(
+                ChatbotChatRequest.builder().message("Tìm quần jean nữ").build(), null);
+
+        List<Long> ids = res.getProducts().stream().map(ChatbotProductCard::getId).toList();
+        assertEquals(List.of(103L), ids);
+        assertTrue(res.getActionLinks().stream().anyMatch(l -> l.getUrl().equals("/cua-hang?tuKhoa=jean&gioiTinh=NU")),
+                "Link phải khớp bộ lọc /cua-hang: " + res.getActionLinks());
+        assertEquals("khoác", ChatbotGroundingService.rawPhraseFor("áo khoác dưới 1.5tr", "khoac"));
+        assertEquals("sơ mi", ChatbotGroundingService.rawPhraseFor("tìm áo sơ mi nam", "so mi"));
+    }
+
+    @Test
+    @DisplayName("\"Sản phẩm bán chạy\" xếp theo số bán đơn HOAN_THANH 30 ngày và dẫn sang sapXep=ban-chay")
+    void sanPhamBanChay_TheoDonHoanThanh30Ngay() {
+        stubCatalog();
+        when(sanPhamService.laySoLuongDaBanGanDay(SanPhamService.SO_NGAY_BAN_CHAY))
+                .thenReturn(Map.of(107L, 9L, 102L, 25L, 108L, 3L));
+        ChatbotGroundingResult res = groundingService.buildContext(
+                ChatbotChatRequest.builder().message("Sản phẩm bán chạy").build(), null);
+
+        List<Long> ids = res.getProducts().stream().map(ChatbotProductCard::getId).toList();
+        assertEquals(List.of(102L, 107L, 108L), ids, "Chỉ sản phẩm có bán, xếp theo số đã bán giảm dần");
+        assertTrue(res.getActionLinks().stream().anyMatch(l -> l.getUrl().equals("/cua-hang?sapXep=ban-chay")));
+        assertTrue(res.getGroundedFacts().contains("đã bán 25"));
+    }
+
+    @Test
+    @DisplayName("Tên riêng không bị sản phẩm khác cùng loại + cùng màu đè; ghi rõ ngưỡng giá đã lọc")
+    void tenRiengKhongBiMauDe_VaGhiNguongGia() {
+        SanPham polo = buildProduct(201L, 2L, "Áo polo", "Áo polo Chatbot_bot77 cotton", "ao-polo-chatbot-bot77", "UNISEX", "280000",
+                List.of(variant(21L, "Đen", "L", 5)));
+        SanPham poloZip = buildProduct(202L, 2L, "Áo polo", "Áo polo nam cổ khoá kéo zip", "ao-polo-nam-zip", "NAM", "349000",
+                List.of(variant(22L, "Đỏ", "L", 5)));
+        when(danhMucRepository.findAll()).thenReturn(categories);
+        when(flashSaleService.layMapFlashSaleHienTaiTheoBienTheId()).thenReturn(Map.of());
+        when(sanPhamRepository.timSanPhamTrangChuConHang(any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(polo, poloZip)));
+
+        ChatbotGroundingResult res = groundingService.buildContext(
+                ChatbotChatRequest.builder().message("áo polo Chatbot_bot77 màu đỏ dưới 350k").build(), null);
+
+        assertEquals(List.of(201L), res.getProducts().stream().map(ChatbotProductCard::getId).toList());
+        assertTrue(res.getGroundedFacts().contains("LƯU Ý MÀU SẮC QUAN TRỌNG"));
+        assertTrue(res.getGroundedFacts().contains("TẤT CẢ sản phẩm dưới đây ĐÃ ĐẠT điều kiện giá <= 350.000đ"));
+    }
+
     private static SanPham buildProduct(Long id, Long dmId, String dmName, String name, String slug,
-                                        String price, List<BienTheSanPham> variants) {
+                                        String gioiTinh, String price, List<BienTheSanPham> variants) {
         int stock = variants.stream().mapToInt(v -> v.getSoLuong() != null ? v.getSoLuong() : 0).sum();
         return SanPham.builder()
                 .id(id)
@@ -183,6 +246,7 @@ class ChatbotGroundingServiceTest {
                 .maSanPham("SP-" + id)
                 .tenSanPham(name)
                 .duongDanSlug(slug)
+                .gioiTinh(gioiTinh)
                 .chatLieu("Cotton")
                 .formDang("Regular Fit")
                 .moTaChiTiet("Mô tả sản phẩm " + name)
