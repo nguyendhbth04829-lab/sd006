@@ -81,6 +81,7 @@ class DoiTraKhachHangControllerTest {
     private DonHang donHangHoanThanh;
     private DonHang donHangChuaHoanThanh;
     private ChiTietDonHang chiTiet1;
+    private BienTheSanPham bienTheCu;
     private BienTheSanPham bienTheMoi1;
 
     @BeforeEach
@@ -117,23 +118,21 @@ class DoiTraKhachHangControllerTest {
                 .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
 
         // 3. Biến thể sản phẩm test
-        BienTheSanPham btCu = bienTheSanPhamRepository.findAll().stream().findFirst().orElseGet(() -> {
-            BienTheSanPham b = BienTheSanPham.builder()
-                    .maSanPhamId(1L)
-                    .maMauSacId(1L)
-                    .maKichThuocId(1L)
-                    .maSku("SKU-OLD-" + timestamp)
-                    .soLuong(50)
-                    .giaBan(new BigDecimal("250000"))
-                    .giaGoc(new BigDecimal("300000"))
-                    .kichHoat(true)
-                    .build();
-            return bienTheSanPhamRepository.save(b);
-        });
+        // Lấy 1 biến thể thật đang bán, còn hàng, giá không vượt đơn giá dòng đơn test (250.000đ)
+        // để form đổi hàng mặc định chọn lại đúng SKU khách đã mua.
+        BienTheSanPham btCu = bienTheSanPhamRepository.findAll().stream()
+                .filter(b -> Boolean.TRUE.equals(b.getKichHoat()) && b.getMaSanPhamId() != null
+                        && b.getSoLuong() != null && b.getSoLuong() >= 10
+                        && b.getGiaBan() != null && b.getGiaBan().compareTo(new BigDecimal("250000")) <= 0)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException(
+                        "CSDL test cần ít nhất 1 biến thể đang bán, tồn >= 10, giá <= 250.000đ"));
+
+        bienTheCu = btCu;
 
         bienTheMoi1 = bienTheSanPhamRepository.findByMaSkuIgnoreCase("SKU-NEW-" + timestamp).orElseGet(() -> {
             BienTheSanPham b = BienTheSanPham.builder()
-                    .maSanPhamId(btCu.getMaSanPhamId() != null ? btCu.getMaSanPhamId() : 1L)
+                    .maSanPhamId(btCu.getMaSanPhamId())
                     .maMauSacId(btCu.getMaMauSacId() != null ? btCu.getMaMauSacId() : 1L)
                     .maKichThuocId(btCu.getMaKichThuocId() != null ? btCu.getMaKichThuocId() : 1L)
                     .maSku("SKU-NEW-" + timestamp)
@@ -790,7 +789,7 @@ class DoiTraKhachHangControllerTest {
 
         // Tạo đánh giá cho chiTiet1
         danhGiaSanPhamRepository.save(DanhGiaSanPham.builder()
-                .maSanPhamId(1L)
+                .maSanPhamId(bienTheCu.getMaSanPhamId())
                 .maKhachHangId(khachHangA.getId())
                 .maChiTietDonHangId(chiTiet1.getId())
                 .soSao(5)
@@ -810,7 +809,7 @@ class DoiTraKhachHangControllerTest {
     void testTaoYeuCauDoiTra_ThatBai_KhiSanPhamDaDanhGia() throws Exception {
         // Tạo đánh giá cho chiTiet1
         danhGiaSanPhamRepository.save(DanhGiaSanPham.builder()
-                .maSanPhamId(1L)
+                .maSanPhamId(bienTheCu.getMaSanPhamId())
                 .maKhachHangId(khachHangA.getId())
                 .maChiTietDonHangId(chiTiet1.getId())
                 .soSao(5)

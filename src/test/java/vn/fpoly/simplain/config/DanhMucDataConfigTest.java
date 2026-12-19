@@ -12,11 +12,12 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
- * Kiểm thử khởi tạo cây danh mục chuẩn 5 Danh mục Cha và 19 Danh mục Con.
+ * Kiểm thử DanhMucDataConfig trên cây danh mục hiện hành (8 Cha - 32 Con của CatalogAndCarrierDataConfig):
+ * seed cây cũ 5 Cha - 19 Con không được tạo lại danh mục cũ đã dọn và không ghi đè chỉnh sửa của Admin.
  */
 @SpringBootTest
 @Transactional
-@DisplayName("Kiểm thử khởi tạo cây Danh mục chuẩn (5 Cha - 19 Con)")
+@DisplayName("Kiểm thử khởi tạo cây Danh mục trên cây chuẩn hiện hành")
 class DanhMucDataConfigTest {
 
     @Autowired
@@ -25,39 +26,37 @@ class DanhMucDataConfigTest {
     @Autowired
     private DanhMucDataConfig danhMucDataConfig;
 
+    private static final List<String> CHA_HIEN_HANH = List.of(
+            "ao", "quan", "trang-phuc-nu", "trang-phuc-khac", "tui-va-vi", "trang-suc", "phu-kien-ca-nhan", "giay-dep");
+
+    private static final List<String> SLUG_CHA_CU = List.of(
+            "thoi-trang-nam", "thoi-trang-nu", "vi-va-balo", "phu-kien");
+
+    private int demSlug(String slug) {
+        Integer count = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ?", Integer.class, slug);
+        return count != null ? count : 0;
+    }
+
     @Test
-    @DisplayName("Khởi tạo đủ 5 Danh mục Cha và 19 Danh mục Con chuẩn xác")
-    void khoiTaoCayDanhMucChuan_Du5Cha19Con() {
+    @DisplayName("Chạy lại seed trên cây hiện hành: giữ đủ 8 danh mục cha, không tạo lại cây cũ 5x19")
+    void khoiTaoCayDanhMucChuan_GiuCayHienHanh_KhongTaoLaiCayCu() {
+        Integer tongTruoc = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM [danh_muc]", Integer.class);
+
         assertDoesNotThrow(() -> danhMucDataConfig.khoiTaoCayDanhMucChuan());
 
-        List<String> chaSlugs = List.of("thoi-trang-nam", "thoi-trang-nu", "giay-dep", "vi-va-balo", "phu-kien");
-        for (String slug : chaSlugs) {
+        for (String slug : CHA_HIEN_HANH) {
             Integer count = jdbcTemplate.queryForObject(
                     "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ? AND [ma_danh_muc_cha] IS NULL",
                     Integer.class, slug);
-            assertNotNull(count);
-            assertTrue(count > 0, "Thiếu danh mục cha: " + slug);
+            assertTrue(count != null && count > 0, "Thiếu danh mục cha hiện hành: " + slug);
         }
-
-        List<String> conSlugs = List.of(
-                "ao-nam", "quan-nam", "ao-khoac-nam",
-                "ao-nu", "vay-nu", "dam-nu", "quan-nu",
-                "sneaker", "sandal", "dep",
-                "tui-xach", "balo", "vi",
-                "dong-ho", "kinh", "mu", "that-lung", "trang-suc", "khan-choang"
-        );
-        assertEquals(19, conSlugs.size());
-
-        // Cây 8 Cha - 32 Con (CatalogAndCarrierDataConfig) dùng lại một số slug của cây cũ ở vị trí khác
-        // (vd. "trang-suc" giờ là danh mục cha), và seed không ghi đè dữ liệu Admin đã sửa (TK2.17),
-        // nên chỉ kiểm tra slug đã có trong bảng, không ép vị trí cha/con.
-        for (String slug : conSlugs) {
-            Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM [danh_muc] WHERE [duong_dan_slug] = ?",
-                    Integer.class, slug);
-            assertNotNull(count);
-            assertTrue(count > 0, "Thiếu danh mục con: " + slug);
+        for (String slug : SLUG_CHA_CU) {
+            assertEquals(0, demSlug(slug), "Không được tạo lại danh mục cha cũ: " + slug);
         }
+        assertEquals(0, demSlug("ao-nam"), "Không được tạo lại danh mục con cũ ao-nam");
+        assertEquals(tongTruoc, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM [danh_muc]", Integer.class),
+                "Seed cây cũ không được thêm danh mục nào khi cây hiện hành đã có");
     }
 
     @Test
@@ -65,18 +64,18 @@ class DanhMucDataConfigTest {
     void khoiTaoLai_KhongGhiDeDuLieuAdminDaSua() {
         danhMucDataConfig.khoiTaoCayDanhMucChuan();
         String tenGoc = jdbcTemplate.queryForObject(
-                "SELECT TOP 1 [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-nam'", String.class);
-        String tenAdminSua = "Áo Nam Tùy Chỉnh Admin";
+                "SELECT TOP 1 [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-polo'", String.class);
+        String tenAdminSua = "Áo Polo Tùy Chỉnh Admin";
         try {
-            jdbcTemplate.update("UPDATE [danh_muc] SET [ten_danh_muc] = ? WHERE [duong_dan_slug] = 'ao-nam'", tenAdminSua);
+            jdbcTemplate.update("UPDATE [danh_muc] SET [ten_danh_muc] = ? WHERE [duong_dan_slug] = 'ao-polo'", tenAdminSua);
 
             danhMucDataConfig.khoiTaoCayDanhMucChuan();
 
             String tenSauRestart = jdbcTemplate.queryForObject(
-                    "SELECT TOP 1 [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-nam'", String.class);
+                    "SELECT TOP 1 [ten_danh_muc] FROM [danh_muc] WHERE [duong_dan_slug] = 'ao-polo'", String.class);
             assertEquals(tenAdminSua, tenSauRestart, "Không được ghi đè tên danh mục Admin đã chỉnh sửa");
         } finally {
-            jdbcTemplate.update("UPDATE [danh_muc] SET [ten_danh_muc] = ? WHERE [duong_dan_slug] = 'ao-nam'", tenGoc);
+            jdbcTemplate.update("UPDATE [danh_muc] SET [ten_danh_muc] = ? WHERE [duong_dan_slug] = 'ao-polo'", tenGoc);
         }
 
         danhMucDataConfig.khoiTaoThuocTinhCoBanNeuTrong();
