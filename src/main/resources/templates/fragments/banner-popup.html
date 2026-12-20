@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Fragment Popup Khuyến mãi (POPUP - US30): hỗ trợ 1 hoặc nhiều banner -->
+<th:block th:fragment="popup(danhSachBannerPopup)">
+    <div th:if="${danhSachBannerPopup != null and !danhSachBannerPopup.isEmpty()}"
+         id="modalBannerPopup"
+         onclick="if (event.target === this) this.remove()"
+         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70"
+         role="dialog" aria-modal="true" aria-label="Popup khuyến mãi">
+        <div class="relative bg-white max-w-lg w-full overflow-hidden border border-neutral-200 shadow-2xl">
+            <button type="button" onclick="document.getElementById('modalBannerPopup')?.remove()"
+                    aria-label="Đóng popup"
+                    class="absolute top-3 right-3 w-9 h-9 bg-neutral-900/85 hover:bg-black text-white flex items-center justify-center text-sm transition z-30 cursor-pointer">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <div id="popupBannerSlides" class="relative w-full overflow-hidden bg-neutral-100">
+                <div th:each="bn, it : ${danhSachBannerPopup}"
+                     data-popup-slide
+                     th:classappend="${it.first} ? 'block' : 'hidden'">
+                    <a th:href="${bn.duongDanDich != null and !bn.duongDanDich.isBlank() ? bn.duongDanDich : '/cua-hang'}"
+                       class="block group">
+                        <img loading="eager" decoding="async"
+                             th:src="${bn.hinhAnhUrl}"
+                             th:alt="${bn.tieuDe}"
+                             onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-1.jpg'; } else { this.onerror = null; }"
+                             class="w-full object-cover max-h-[70vh] transition-transform duration-300 group-hover:scale-[1.01]">
+                        <div class="px-4 py-3 bg-white border-t border-neutral-100 flex items-center justify-between gap-3">
+                            <span class="text-sm font-semibold text-neutral-900 truncate" th:text="${bn.tieuDe}">Khuyến mãi</span>
+                            <span class="text-xs font-medium text-[#C2410C] whitespace-nowrap inline-flex items-center gap-1">
+                                Xem ngay <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </span>
+                        </div>
+                    </a>
+                </div>
+
+                <th:block th:if="${danhSachBannerPopup.size() > 1}">
+                    <button type="button" id="btnPopupPrev" aria-label="Banner trước"
+                            class="absolute left-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 bg-neutral-900/70 hover:bg-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <button type="button" id="btnPopupNext" aria-label="Banner tiếp theo"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 z-20 w-9 h-9 bg-neutral-900/70 hover:bg-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                    <span id="popupSlideIndicator"
+                          class="absolute top-3 left-3 z-20 px-2 py-0.5 bg-neutral-900/75 text-white text-[11px] font-mono"
+                          th:text="'1 / ' + ${danhSachBannerPopup.size()}">1 / 2</span>
+                </th:block>
+            </div>
+        </div>
+    </div>
+    <script th:if="${danhSachBannerPopup != null and danhSachBannerPopup.size() > 1}">
+        (function () {
+            const container = document.getElementById('popupBannerSlides');
+            if (!container) return;
+            const slides = Array.from(container.querySelectorAll('[data-popup-slide]'));
+            const ind = document.getElementById('popupSlideIndicator');
+            if (slides.length <= 1) return;
+            let idx = 0;
+            const show = (i) => {
+                idx = (i + slides.length) % slides.length;
+                slides.forEach((s, k) => {
+                    s.classList.toggle('block', k === idx);
+                    s.classList.toggle('hidden', k !== idx);
+                });
+                if (ind) ind.textContent = (idx + 1) + ' / ' + slides.length;
+            };
+            document.getElementById('btnPopupPrev')?.addEventListener('click', (e) => { e.stopPropagation(); show(idx - 1); });
+            document.getElementById('btnPopupNext')?.addEventListener('click', (e) => { e.stopPropagation(); show(idx + 1); });
+        })();
+    </script>
+</th:block>
+</body>
+</html>

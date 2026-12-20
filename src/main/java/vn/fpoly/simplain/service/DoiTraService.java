@@ -146,12 +146,22 @@ public class DoiTraService {
         return map;
     }
 
+    private boolean laDonMuaTaiQuay(DonHang dh) {
+        return dh != null && "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang());
+    }
+
     /**
      * Lấy dữ liệu đơn hàng và danh sách sản phẩm để render form tạo Yêu cầu Đổi/Trả (US24 - Tiêu chí 1 & 2).
      */
     @Transactional(readOnly = true)
     public DonHangDoiTraInfoDto layThongTinDonHangDeDoiTra(String maDonHang, Long khachHangId, String soDienThoai) {
         DonHang dh = kiemTraVaLayDonHangCuaKhachHang(maDonHang, khachHangId, soDienThoai);
+
+        if (laDonMuaTaiQuay(dh)) {
+            throw new IllegalStateException("Đơn hàng #" + maDonHang
+                    + " là đơn mua trực tiếp tại quầy nên không hỗ trợ đổi/trả online. Quý khách vui lòng mang sản phẩm và hóa đơn trực tiếp ra quầy SIMPLAIN STORE trong vòng "
+                    + SO_NGAY_DOI_HANG + " ngày để được hỗ trợ đổi/trả!");
+        }
 
         // Kiểm tra xem đơn đã có yêu cầu RMA đang xử lý chưa
         boolean dangCoYeuCau = yeuCauDoiTraRepository.existsByMaDonHangIdAndTrangThaiIn(dh.getId(), TRANG_THAI_DANG_XU_LY);
@@ -214,7 +224,7 @@ public class DoiTraService {
             }
         }
 
-        // Xác định trạng thái khóa hoàn tiền trọn gói cho từng nhóm Combo (nếu đã từng đổi/trả, thất lạc hoặc đã đánh giá bất kỳ món nào trong gói)
+        // Xác định trạng thái khóa hoàn tiền trọn gói cho từng nhóm Combo (nếu đã từng đổi/trả hoặc thất lạc bất kỳ món nào trong gói)
         Map<String, Boolean> mapComboKhoaHoanTien = new HashMap<>();
         Map<String, String> mapLyDoComboKhoaHoanTien = new HashMap<>();
         for (Map.Entry<String, List<ChiTietDonHang>> entry : mapCombo.entrySet()) {
@@ -231,12 +241,6 @@ public class DoiTraService {
                 if ("MAT_HANG".equalsIgnoreCase(mon.getTrangThaiItem())) {
                     khoa = true;
                     lyDoKhoa = "Gói Combo có sản phẩm đã thất lạc khi giao nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi hàng lỗi cho các sản phẩm còn lại).";
-                    break;
-                }
-                if (danhGiaSanPhamRepository != null && mon.getId() != null
-                        && danhGiaSanPhamRepository.existsByMaChiTietDonHangId(mon.getId())) {
-                    khoa = true;
-                    lyDoKhoa = "Gói Combo có sản phẩm đã được gửi đánh giá nên không áp dụng Trả hàng & Hoàn tiền trọn gói (bạn vẫn có thể đổi hàng lỗi cho các sản phẩm chưa đánh giá).";
                     break;
                 }
             }
@@ -322,8 +326,6 @@ public class DoiTraService {
                 lyDoKhongChoDoiTra = "Sản phẩm '" + ct.getTenSanPham() + "' đã bị thất lạc trong quá trình vận chuyển và đã được hoàn tất hoàn tiền / khấu trừ hóa đơn. Không áp dụng chính sách Đổi/Trả.";
             } else if (daDoiTraHet) {
                 lyDoKhongChoDoiTra = "Sản phẩm '" + ct.getTenSanPham() + "' đã hoàn tất đổi/trả đủ số lượng trong yêu cầu trước đó.";
-            } else if (daDanhGia) {
-                lyDoKhongChoDoiTra = "Sản phẩm '" + ct.getTenSanPham() + "' đã được đánh giá chất lượng sản phẩm nên không đủ điều kiện tạo yêu cầu Đổi/Trả theo chính sách của SIMPLAIN.";
             }
 
             items.add(ItemDoiTraFormDto.builder()
@@ -363,9 +365,6 @@ public class DoiTraService {
             throw new IllegalStateException("Tất cả sản phẩm trong đơn hàng #" + maDonHang + " đã hoàn tất đổi/trả hoặc thất lạc trước đó!");
         }
         boolean daDanhGiaHet = monKhaDung.stream().allMatch(ItemDoiTraFormDto::isDaDanhGia);
-        if (daDanhGiaHet) {
-            throw new IllegalStateException("Tất cả sản phẩm đã nhận trong đơn hàng #" + maDonHang + " đã được bạn gửi đánh giá chất lượng sản phẩm. Theo chính sách của SIMPLAIN, sản phẩm sau khi đã hoàn tất đánh giá sẽ không đủ điều kiện tạo yêu cầu Đổi/Trả!");
-        }
 
         return DonHangDoiTraInfoDto.builder()
                 .donHang(dh)
@@ -520,6 +519,12 @@ public class DoiTraService {
         DonHang dh = kiemTraVaLayDonHangCuaKhachHang(req.getMaDonHang(), khachHangId, soDienThoai);
         khoaThucThe(dh);
 
+        if (laDonMuaTaiQuay(dh)) {
+            throw new IllegalStateException("Đơn hàng #" + dh.getMaDonHang()
+                    + " là đơn mua trực tiếp tại quầy nên không hỗ trợ đổi/trả online. Quý khách vui lòng mang sản phẩm và hóa đơn trực tiếp ra quầy SIMPLAIN STORE trong vòng "
+                    + SO_NGAY_DOI_HANG + " ngày để được hỗ trợ đổi/trả!");
+        }
+
         // Chặn tạo trùng lặp
         if (yeuCauDoiTraRepository.existsByMaDonHangIdAndTrangThaiIn(dh.getId(), TRANG_THAI_DANG_XU_LY)) {
             throw new IllegalStateException("Đơn hàng đang có một yêu cầu Đổi/Trả chưa hoàn tất.");
@@ -580,21 +585,18 @@ public class DoiTraService {
             mapChiTiet.put(ct.getId(), ct);
         }
 
-        // 2.0. Chặn đổi/trả sản phẩm bị thất lạc (MAT_HANG) hoặc đã đánh giá chất lượng sản phẩm (US15, US24, US35)
+        // 2.0. Chặn đổi/trả sản phẩm bị thất lạc (MAT_HANG) (US35)
         for (ChiTietDoiTraItemRequest itemReq : selectedItems) {
             ChiTietDonHang ct = mapChiTiet.get(itemReq.getChiTietDonHangId());
             if (ct != null && "MAT_HANG".equalsIgnoreCase(ct.getTrangThaiItem())) {
                 throw new IllegalArgumentException("Sản phẩm '" + ct.getTenSanPham() + "' đã bị thất lạc trong quá trình vận chuyển và đã được hoàn tiền / khấu trừ hóa đơn. Không thể tạo yêu cầu Đổi/Trả cho sản phẩm này!");
-            }
-            if (ct != null && danhGiaSanPhamRepository != null && danhGiaSanPhamRepository.existsByMaChiTietDonHangId(ct.getId())) {
-                throw new IllegalArgumentException("Sản phẩm '" + ct.getTenSanPham() + "' đã được bạn gửi đánh giá chất lượng sản phẩm nên không thể tạo yêu cầu Đổi/Trả. Theo quy định chính sách của Simplain, sản phẩm sau khi đã hoàn tất đánh giá sẽ không đủ điều kiện đổi/trả!");
             }
         }
 
         // 2.1. VALIDATE GÓI COMBO (Phương án A):
         // - Đổi hàng (DOI_HANG): Cho phép đổi lẻ từng món sang biến thể (màu/size) cùng sản phẩm, cùng giá bán.
         // - Trả hàng & Hoàn tiền (TRA_HANG_HOAN_TIEN): Bắt buộc trả trọn bộ tất cả các món trong gói, đồng nhất số lượng,
-        //   không cho trộn Đổi + Hoàn trong cùng gói, và khóa hoàn tiền nếu gói đã từng có món đổi lẻ / thất lạc / đánh giá.
+        //   không cho trộn Đổi + Hoàn trong cùng gói, và khóa hoàn tiền nếu gói đã từng có món đổi lẻ / thất lạc.
         Map<String, List<ChiTietDonHang>> comboGroupMap = new HashMap<>();
         for (ChiTietDonHang ct : danhSachChiTiet) {
             if (ct.getNhomComboToken() != null && !ct.getNhomComboToken().isBlank()) {
@@ -644,9 +646,6 @@ public class DoiTraService {
                     }
                     if ("MAT_HANG".equalsIgnoreCase(mon.getTrangThaiItem())) {
                         throw new IllegalArgumentException("Gói Combo này có sản phẩm đã thất lạc trong quá trình vận chuyển nên không thể Trả hàng & Hoàn tiền trọn gói!");
-                    }
-                    if (danhGiaSanPhamRepository != null && danhGiaSanPhamRepository.existsByMaChiTietDonHangId(mon.getId())) {
-                        throw new IllegalArgumentException("Sản phẩm '" + mon.getTenSanPham() + "' trong gói Combo đã được bạn gửi đánh giá chất lượng. Do Trả hàng & Hoàn tiền gói Combo bắt buộc phải trọn bộ, gói Combo này không đủ điều kiện hoàn tiền (bạn vẫn có thể đổi hàng lỗi cho các món chưa đánh giá)!");
                     }
                 }
 

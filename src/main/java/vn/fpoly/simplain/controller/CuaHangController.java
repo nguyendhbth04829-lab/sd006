@@ -186,6 +186,24 @@ public class CuaHangController {
                 model.addAttribute("danhSachComboTrangChu", Collections.emptyList());
             }
         }
+        // Banner Quảng Cáo Quản Trị Động trên Trang chủ (US30 - Mod 6)
+        if (bannerQuangCaoService != null) {
+            try {
+                List<BannerQuangCao> danhSachBannerHero = bannerQuangCaoService.layBannerTheoViTri("HERO_SLIDER");
+                List<BannerQuangCao> danhSachBannerMiddle = bannerQuangCaoService.layBannerTheoViTri("HOME_MIDDLE");
+                List<BannerQuangCao> danhSachBannerPopup = bannerQuangCaoService.layBannerTheoViTri("POPUP");
+
+                model.addAttribute("danhSachBannerHero", danhSachBannerHero);
+                model.addAttribute("danhSachBannerMiddle", danhSachBannerMiddle);
+                model.addAttribute("bannerMiddle", !danhSachBannerMiddle.isEmpty() ? danhSachBannerMiddle.get(0) : null);
+                model.addAttribute("danhSachBannerPopup", danhSachBannerPopup);
+                model.addAttribute("bannerPopup", !danhSachBannerPopup.isEmpty() ? danhSachBannerPopup.get(0) : null);
+            } catch (Exception ignored) {
+                model.addAttribute("danhSachBannerHero", Collections.emptyList());
+                model.addAttribute("danhSachBannerMiddle", Collections.emptyList());
+                model.addAttribute("danhSachBannerPopup", Collections.emptyList());
+            }
+        }
         return "khach-hang/trang-chu";
     }
 
@@ -341,15 +359,18 @@ public class CuaHangController {
         // Banner Quảng Cáo Quản Trị Động (US30 - Mod 6)
         if (bannerQuangCaoService != null) {
             List<vn.fpoly.simplain.entity.BannerQuangCao> bannerHero = bannerQuangCaoService.layBannerTheoViTri("HERO_SLIDER");
+            List<vn.fpoly.simplain.entity.BannerQuangCao> bannerStoreTop = bannerQuangCaoService.layBannerTheoViTri("STORE_TOP");
             if (bannerHero.isEmpty()) {
-                bannerHero = bannerQuangCaoService.layBannerTheoViTri("STORE_TOP");
+                bannerHero = bannerStoreTop;
             }
             List<vn.fpoly.simplain.entity.BannerQuangCao> bannerMiddle = bannerQuangCaoService.layBannerTheoViTri("HOME_MIDDLE");
             List<vn.fpoly.simplain.entity.BannerQuangCao> bannerPopup = bannerQuangCaoService.layBannerTheoViTri("POPUP");
             List<vn.fpoly.simplain.entity.BannerQuangCao> bannerFooter = bannerQuangCaoService.layBannerTheoViTri("FOOTER");
 
             model.addAttribute("danhSachBannerQuangCao", bannerHero);
+            model.addAttribute("danhSachBannerStoreTop", bannerStoreTop);
             model.addAttribute("bannerMiddle", !bannerMiddle.isEmpty() ? bannerMiddle.get(0) : null);
+            model.addAttribute("danhSachBannerPopup", bannerPopup);
             model.addAttribute("bannerPopup", !bannerPopup.isEmpty() ? bannerPopup.get(0) : null);
             model.addAttribute("bannerFooter", !bannerFooter.isEmpty() ? bannerFooter.get(0) : null);
         }

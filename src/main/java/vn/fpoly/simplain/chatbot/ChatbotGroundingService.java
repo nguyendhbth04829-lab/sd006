@@ -534,7 +534,8 @@ public class ChatbotGroundingService {
     private void appendPolicyReturnContext(StringBuilder facts, List<ChatbotActionLink> links) {
         facts.append("[CHÍNH SÁCH ĐỔI/TRẢ]: Đổi hàng hoặc trả hàng hoàn tiền với sản phẩm lỗi trong vòng ")
                 .append(DoiTraService.SO_NGAY_DOI_HANG)
-                .append(" ngày kể từ khi đơn hoàn thành; sản phẩm đã đánh giá hoàn tất không đổi trả; Combo phải đổi/trả trọn bộ. ")
+                .append(" ngày kể từ khi đơn hoàn thành (vẫn hỗ trợ đổi/trả sau khi đã đánh giá sản phẩm); Combo hỗ trợ đổi lẻ hàng lỗi và trả hàng hoàn tiền trọn bộ. ")
+                .append("Đơn mua tại quầy không hỗ trợ đổi/trả online, vui lòng mang sản phẩm và hóa đơn trực tiếp ra cửa hàng. ")
                 .append("Tạo yêu cầu tại /khach-hang/doi-tra hoặc gọi ").append(HOTLINE_CSKH).append(".\n");
         addActionLink(links, "Đơn hàng của tôi", "/khach-hang/don-hang");
         addActionLink(links, "Quản lý Đổi / Trả", "/khach-hang/doi-tra");

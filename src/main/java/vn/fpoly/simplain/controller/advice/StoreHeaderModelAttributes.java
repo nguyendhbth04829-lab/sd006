@@ -3,9 +3,12 @@ package vn.fpoly.simplain.controller.advice;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import vn.fpoly.simplain.entity.BannerQuangCao;
 import vn.fpoly.simplain.entity.DanhMuc;
+import vn.fpoly.simplain.service.BannerQuangCaoService;
 import vn.fpoly.simplain.service.DanhMucService;
 import vn.fpoly.simplain.service.KhachHangService;
 
@@ -26,9 +29,25 @@ public class StoreHeaderModelAttributes {
     private final DanhMucService danhMucService;
     private final KhachHangService khachHangService;
 
+    @Autowired(required = false)
+    private BannerQuangCaoService bannerQuangCaoService;
+
     public StoreHeaderModelAttributes(DanhMucService danhMucService, KhachHangService khachHangService) {
         this.danhMucService = danhMucService;
         this.khachHangService = khachHangService;
+    }
+
+    /** Banner chân trang (FOOTER) dùng chung cho các trang storefront (trừ trang thanh toán). */
+    @ModelAttribute("footerDanhSachBanner")
+    public List<BannerQuangCao> napBannerFooter(HttpServletRequest request) {
+        if (!laTrangCuaHang(request) || bannerQuangCaoService == null) return Collections.emptyList();
+        String uri = request.getRequestURI();
+        if (uri != null && uri.startsWith("/thanh-toan")) return Collections.emptyList();
+        try {
+            return bannerQuangCaoService.layBannerTheoViTri("FOOTER");
+        } catch (Exception e) {
+            return Collections.emptyList();
+        }
     }
 
     @ModelAttribute("headerCayDanhMuc")

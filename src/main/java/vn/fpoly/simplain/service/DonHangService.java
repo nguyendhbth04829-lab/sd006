@@ -624,6 +624,7 @@ public class DonHangService {
             String tenMau = "";
             String tenKichThuoc = "";
             Long sanPhamId = null;
+            String maSanPham = null;
             String slug = null;
 
             if (it.getMaBienTheId() != null) {
@@ -646,7 +647,10 @@ public class DonHangService {
                     if (bt.getMaSanPhamId() != null) {
                         sanPhamId = bt.getMaSanPhamId();
                         SanPham sp = sanPhamRepository.findById(sanPhamId).orElse(null);
-                        if (sp != null) slug = sp.getDuongDanSlug();
+                        if (sp != null) {
+                            maSanPham = sp.getMaSanPham();
+                            slug = sp.getDuongDanSlug();
+                        }
                         if (imgUrl == null) {
                             List<HinhAnh> dsAnhSp = hinhAnhRepository.findByMaSanPhamIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sanPhamId);
                             if (!dsAnhSp.isEmpty()) {
@@ -704,6 +708,7 @@ public class DonHangService {
                     .maComboId(it.getMaComboId())
                     .nhomComboToken(it.getNhomComboToken())
                     .tenSanPham(tenSpSach)
+                    .maSanPham(maSanPham)
                     .maSku(it.getMaSku())
                     .donGia(it.getDonGia())
                     .soLuong(sl)
@@ -762,22 +767,24 @@ public class DonHangService {
         long soNgayConLaiDoiHang = Math.max(0L, DoiTraService.SO_NGAY_DOI_HANG - soNgayDaQua);
         long soNgayConLaiHoanTien = Math.max(0L, DoiTraService.SO_NGAY_HOAN_TIEN - soNgayDaQua);
 
+        boolean laDonTaiQuay = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang());
         boolean daDanhGiaHet = !monKhongThatLac.isEmpty() && monKhongThatLac.stream().allMatch(DonHangItemDto::isDaDanhGia);
-        boolean coMonHopLeDoiTra = monKhongThatLac.stream().anyMatch(it -> !it.isDaDanhGia());
+        boolean coMonHopLeDoiTra = !monKhongThatLac.isEmpty();
         boolean conHanDoiTra = soNgayDaQua <= DoiTraService.SO_NGAY_DOI_HANG;
-        boolean coTheDoiTra = laDonHoanThanh && coMonHopLeDoiTra && conHanDoiTra;
+        boolean coTheDoiTra = laDonHoanThanh && !laDonTaiQuay && coMonHopLeDoiTra && conHanDoiTra;
 
         String lyDoKhongTheDoiTra = null;
         if (laDonHoanThanh) {
-            if (!conHanDoiTra) {
+            if (laDonTaiQuay) {
+                coTheDoiTra = false;
+                lyDoKhongTheDoiTra = "Đơn hàng mua tại quầy không hỗ trợ đổi/trả online. Quý khách vui lòng mang sản phẩm và hóa đơn trực tiếp ra quầy SIMPLAIN STORE trong vòng "
+                        + DoiTraService.SO_NGAY_DOI_HANG + " ngày để được hỗ trợ đổi/trả.";
+            } else if (!conHanDoiTra) {
                 coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã quá thời hạn Đổi/Trả (" + DoiTraService.SO_NGAY_DOI_HANG + " ngày kể từ ngày nhận hàng).";
             } else if (monKhongThatLac.isEmpty()) {
                 coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã bị thất lạc toàn bộ hàng trên đường giao và đã được hoàn tất tiền/khấu trừ hóa đơn. Không còn sản phẩm để áp dụng chính sách Đổi/Trả!";
-            } else if (daDanhGiaHet) {
-                coTheDoiTra = false;
-                lyDoKhongTheDoiTra = "Tất cả sản phẩm đã nhận trong đơn hàng này đã được gửi đánh giá nhận xét. Theo chính sách của SIMPLAIN, sản phẩm đã đánh giá không áp dụng Đổi/Trả!";
             } else if (!coTheDoiTra) {
                 lyDoKhongTheDoiTra = "Đơn hàng không có sản phẩm nào đủ điều kiện để áp dụng chính sách Đổi/Trả!";
             }

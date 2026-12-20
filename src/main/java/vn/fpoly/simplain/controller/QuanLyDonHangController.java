@@ -216,14 +216,15 @@ public class QuanLyDonHangController {
             m.put("maBienTheId", ct.getMaBienTheId());
             m.put("maComboId", ct.getMaComboId());
             m.put("nhomComboToken", ct.getNhomComboToken());
+            vn.fpoly.simplain.dto.DonHangItemDto pl = phanLoai.get(ct.getId());
             m.put("tenSanPham", ct.getTenSanPham());
+            m.put("maSanPham", pl != null ? pl.getMaSanPham() : null);
             m.put("maSku", ct.getMaSku());
             m.put("soLuong", ct.getSoLuong());
             m.put("donGia", ct.getDonGia());
             m.put("thanhTien", ct.getThanhTien());
             m.put("trangThaiItem", ct.getTrangThaiItem());
             m.put("ghiChuItem", ct.getGhiChuItem());
-            vn.fpoly.simplain.dto.DonHangItemDto pl = phanLoai.get(ct.getId());
             m.put("tenMau", pl != null ? pl.getTenMau() : null);
             m.put("tenKichThuoc", pl != null ? pl.getTenKichThuoc() : null);
             ketQua.add(m);

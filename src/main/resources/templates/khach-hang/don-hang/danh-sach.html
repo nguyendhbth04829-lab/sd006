@@ -374,7 +374,7 @@
                                     th:onclick="alert([[${dhDto.lyDoKhongTheDoiTra != null ? dhDto.lyDoKhongTheDoiTra : 'Đơn hàng không đủ điều kiện áp dụng chính sách Đổi/Trả!'}]])"
                                     class="h-10 px-4 border border-neutral-300 bg-neutral-50 text-neutral-500 text-sm cursor-not-allowed flex items-center"
                                     th:title="${dhDto.lyDoKhongTheDoiTra != null ? dhDto.lyDoKhongTheDoiTra : 'Không đủ điều kiện đổi/trả'}">
-                                <span th:text="${dhDto.soLuongMonConLai == 0 ? 'Đổi/Trả (Hàng thất lạc)' : (dhDto.daDanhGiaHet ? 'Đổi/Trả (Đã đánh giá)' : 'Đổi/Trả (Không khả dụng)')}">Đổi trả</span>
+                                <span th:text="${dhDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Đổi/Trả tại quầy' : (dhDto.soLuongMonConLai == 0 ? 'Đổi/Trả (Hàng thất lạc)' : 'Đổi/Trả (Không khả dụng)')}">Đổi trả</span>
                             </button>
 
                             <!-- Nút Hủy đơn (chỉ khi Chờ xác nhận) -->

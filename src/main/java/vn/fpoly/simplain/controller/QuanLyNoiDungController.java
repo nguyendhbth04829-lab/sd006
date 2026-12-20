@@ -381,7 +381,7 @@ public class QuanLyNoiDungController {
                     .tieuDe(banner.getTieuDe())
                     .hinhAnhUrl(banner.getHinhAnhUrl())
                     .duongDanDich(banner.getDuongDanDich())
-                    .viTriHienThi(banner.getViTriHienThi())
+                    .viTriHienThi(bannerQuangCaoService.chuanHoaViTri(banner.getViTriHienThi()))
                     .kichHoat(banner.getKichHoat())
                     .build();
 
@@ -414,6 +414,7 @@ public class QuanLyNoiDungController {
             Model model) {
 
         NhanVien actor = layNhanVienHienTai(request, session);
+        bannerRequest.setId(id);
 
         if (bindingResult.hasErrors()) {
             model.addAttribute("isEdit", true);
@@ -423,7 +424,6 @@ public class QuanLyNoiDungController {
         }
 
         try {
-            bannerRequest.setId(id);
             BannerQuangCao updated = bannerQuangCaoService.capNhat(id, bannerRequest, fileAnh);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Cập nhật banner quảng cáo thành công: [" + updated.getTieuDe() + "]");

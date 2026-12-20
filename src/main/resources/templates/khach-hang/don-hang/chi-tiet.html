@@ -148,6 +148,9 @@
                         <div class="text-xs text-neutral-600">
                             Đơn hàng mua và thanh toán trực tiếp tại cửa hàng SIMPLAIN STORE.
                         </div>
+                        <div class="text-xs text-amber-800 mt-1">
+                            Đơn mua tại quầy không hỗ trợ đổi/trả online — để đổi/trả sản phẩm lỗi trong vòng 7 ngày, quý khách vui lòng mang sản phẩm (còn nguyên tem mác) và hóa đơn trực tiếp ra quầy SIMPLAIN STORE.
+                        </div>
                     </div>
                 </div>
             </div>
@@ -453,7 +456,7 @@
 
                                 <!-- Nút Đánh giá sản phẩm khi đơn đã HOÀN THÀNH (chỉ cho sản phẩm không bị mất) -->
                                 <div th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && it.trangThaiItem != 'MAT_HANG'}">
-                                    <div th:if="${it.daDanhGia}" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold" title="Sản phẩm đã được đánh giá chất lượng (Không thể đổi/trả)">
+                                    <div th:if="${it.daDanhGia}" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold" title="Sản phẩm đã được đánh giá chất lượng">
                                         <div class="text-amber-500 flex items-center">
                                             <i th:each="s : ${#numbers.sequence(1, it.soSaoDanhGia != null ? it.soSaoDanhGia : 5)}" class="fa-solid fa-star text-xs"></i>
                                         </div>
@@ -755,7 +758,7 @@
                                     th:onclick="alert([[${donHangDto.lyDoKhongTheDoiTra != null ? donHangDto.lyDoKhongTheDoiTra : 'Đơn hàng không đủ điều kiện đổi/trả!'}]])"
                                     class="flex-1 sm:flex-none h-12 px-6 border border-neutral-300 bg-neutral-50 text-neutral-500 text-sm cursor-not-allowed text-center flex items-center justify-center"
                                     th:title="${donHangDto.lyDoKhongTheDoiTra != null ? donHangDto.lyDoKhongTheDoiTra : 'Không đủ điều kiện đổi/trả'}">
-                                <span th:text="${donHangDto.soLuongMonConLai == 0 ? 'Đổi / Trả (Hàng đã thất lạc)' : (donHangDto.daDanhGiaHet ? 'Đổi / Trả (Đã đánh giá)' : 'Đổi / Trả (Không khả dụng)')}">Đổi / Trả</span>
+                                <span th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Đổi / Trả tại quầy' : (donHangDto.soLuongMonConLai == 0 ? 'Đổi / Trả (Hàng đã thất lạc)' : 'Đổi / Trả (Không khả dụng)')}">Đổi / Trả</span>
                             </button>
 
                             <a href="/cua-hang"
@@ -974,11 +977,6 @@
                     <input type="file" name="anhFiles" multiple accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:border-0 file:text-sm file:font-medium file:bg-neutral-100 file:text-neutral-900 hover:file:bg-neutral-200 cursor-pointer border border-slate-200 rounded-xl p-1 bg-white" />
                     <p class="text-xs text-slate-400">Có thể chọn nhiều hình ảnh (JPG, PNG)</p>
-                </div>
-
-                <!-- Cảnh báo chính sách đổi trả -->
-                <div class="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-start gap-2">
-                    <span><strong>Lưu ý:</strong> Theo chính sách của SIMPLAIN, sản phẩm sau khi đã gửi đánh giá chất lượng sẽ hoàn tất quy trình và không thể tạo yêu cầu Đổi/Trả hàng.</span>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">

@@ -15,6 +15,66 @@
         #formGoiCombo input[type=number]::-webkit-outer-spin-button,
         #formGoiCombo input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         #formGoiCombo input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .bc-modal-shell {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border: 1px solid var(--ops-border, #E2E2DE);
+        }
+        #inputModalSearchCombo {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        #inputModalSearchCombo::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+        .bc-select {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        .bc-chip {
+            height: 32px; padding: 0 12px; border-radius: 999px;
+            border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff);
+            font-size: 13px; font-weight: 500; color: var(--ops-ink, #3D3D39);
+            white-space: nowrap; cursor: pointer;
+            transition: background-color .12s, border-color .12s, color .12s;
+        }
+        .bc-chip:hover { border-color: var(--ops-muted, #8A8A84); }
+        .bc-chip[aria-pressed="true"] { background: #161615; border-color: #161615; color: #fff; }
+        html.dark .bc-chip[aria-pressed="true"] { background: var(--accent, #EA580C); border-color: var(--accent, #EA580C); color: #fff; }
+        .bc-chip-con { height: 28px; font-size: 12px; }
+        #bcLuoiCombo, #bcChiTietBodyCombo { overscroll-behavior: contain; }
+        .bc-detail-pane { background: var(--ops-subtle, #F7F7F5); border-color: var(--ops-border, #E2E2DE); }
+        .bc-card-box { background: var(--ops-surface, #fff); border: 1px solid var(--ops-border, #E2E2DE); border-radius: 8px; }
+        .bc-the {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 84px;
+            border: 1px solid var(--ops-border, #E5E5E2); border-radius: 8px;
+            background: var(--ops-surface, #fff); cursor: pointer; text-align: left;
+            transition: border-color .12s, background-color .12s, box-shadow .12s;
+        }
+        .bc-the:hover { border-color: var(--ops-muted, #A8A8A2); }
+        .bc-the.co-trong-gio { border-color: #FDBA74; }
+        .bc-the.dang-chon { border-color: var(--accent, #C2410C); box-shadow: var(--ops-ring, 0 0 0 3px rgba(194, 65, 12, 0.16)); background: #FFF7ED; }
+        html.dark .bc-the.co-trong-gio { border-color: #9A3412; }
+        html.dark .bc-the.dang-chon { background: rgba(234, 88, 12, 0.12); }
+        .bc-so {
+            min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+            background: #C2410C; color: #fff; font-size: 12px; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .bc-thumb {
+            position: relative; overflow: hidden; border-radius: 6px;
+            border: 1px solid var(--ops-border, #E2E2DE);
+            background: var(--ops-subtle, #F7F7F5);
+            color: var(--ops-muted, #8A8A84);
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        html.dark .bc-thumb { background: rgba(255, 255, 255, 0.06); color: #A1A19A; }
+        html.dark .bc-btn-done { background: #F5F5F2; color: #161615; }
+        html.dark .bc-btn-done:hover { background: #E2E2DE; }
     </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
@@ -209,95 +269,85 @@
   </div>
 </main>
 
-<!-- Chọn sản phẩm cho combo -->
-<div id="modalChonSanPhamCombo" class="fixed inset-0 z-[70] hidden bg-neutral-900/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSpCombo">
-    <div class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div class="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3 shrink-0">
-            <div class="flex items-center gap-2 flex-wrap">
-                <h3 id="tieuDeChonSpCombo" class="text-base font-semibold text-neutral-900">Chọn sản phẩm</h3>
-                <span id="badgeSoSpComboModal" class="km-tt" th:text="${(danhSachTatCaSanPham != null ? danhSachTatCaSanPham.size() : 0) + ' sản phẩm'}">0 sản phẩm</span>
-                <span id="badgeDaChonComboModal" class="km-tt cam">Đã chọn 0</span>
+<!-- Chọn sản phẩm cho gói Combo (Master–Detail 2 cột giống POS & Phiếu nhập kho) -->
+<div id="modalChonSanPhamCombo" class="fixed inset-0 bg-neutral-900/55 z-[70] hidden items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSpCombo">
+    <div class="bc-modal-shell rounded-lg shadow-xl w-full max-w-6xl h-[min(88vh,780px)] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+                <h2 id="tieuDeChonSpCombo" class="text-base font-semibold">Chọn sản phẩm cho gói Combo</h2>
+                <span id="bcComboDemKetQua" class="text-xs text-[var(--ops-muted,#6E6E68)] tabular-nums"></span>
             </div>
-            <button type="button" onclick="dongModalChonSanPhamCombo()" class="w-8 h-8 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center" aria-label="Đóng">
-                <i class="fa-solid fa-xmark"></i>
+            <button type="button" id="dongModalChonCombo" aria-label="Đóng (Esc)" title="Đóng (Esc)"
+                    class="w-9 h-9 rounded-md inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
 
-        <div class="p-4 border-b border-neutral-200 shrink-0 space-y-3">
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
-                <input type="text" id="inputModalSearchCombo" autocomplete="off" oninput="timKiemSpComboDebounce(this.value)"
-                       placeholder="Tìm theo tên, mã sản phẩm, Mã SPCT, danh mục, chất liệu, form dáng"
-                       class="sp-o w-full pl-8 pr-9">
-                <button type="button" id="btnClearSearchModalCombo" onclick="xoaTuKhoaModalCombo()"
-                        class="hidden absolute inset-y-0 right-0 pr-3 items-center text-neutral-400 hover:text-neutral-800" aria-label="Xóa từ khóa">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] space-y-2.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 min-w-[220px]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
+                    <input type="search" id="inputModalSearchCombo" autocomplete="off" spellcheck="false"
+                           placeholder="Tìm tên sản phẩm, mã SP, Mã SPCT, màu, size, form dáng..."
+                           aria-label="Tìm sản phẩm"
+                           class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
+                    <button type="button" id="bcComboXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <button type="button" id="bcComboLocConHang" class="bc-chip" aria-pressed="false">Chỉ còn hàng</button>
+                <button type="button" id="bcComboLocDaChon" class="bc-chip" aria-pressed="false">Đã chọn (<span id="bcComboDemDaChonChip" class="tabular-nums">0</span>)</button>
+                <select id="bcComboFormDang" aria-label="Form dáng" class="bc-select h-8 px-2.5 rounded-md border text-[13px] font-medium cursor-pointer focus:outline-none focus:border-[#C2410C]">
+                    <option value="">Mọi form dáng</option>
+                    <option th:each="fd : ${danhSachFormDang}" th:value="${fd}" th:text="${fd}">Regular fit</option>
+                </select>
+                <select id="bcComboSapXep" aria-label="Sắp xếp sản phẩm" class="bc-select h-8 px-2.5 rounded-md border text-[13px] font-medium cursor-pointer focus:outline-none focus:border-[#C2410C]">
+                    <option value="mac-dinh">Mặc định</option>
+                    <option value="gia-tang">Giá thấp → cao</option>
+                    <option value="gia-giam">Giá cao → thấp</option>
+                    <option value="ton-giam">Tồn kho nhiều</option>
+                    <option value="ten-az">Tên A → Z</option>
+                </select>
+                <button type="button" onclick="chonTatCaDangLocCombo()" class="bc-chip" title="Chọn tất cả sản phẩm đang lọc">Chọn hết</button>
+                <button type="button" id="bcComboXoaLoc" data-xoa-loc class="hidden h-8 px-2.5 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer">Xóa lọc</button>
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <button type="button" onclick="chonDanhMucModalCombo(null, this)" class="btn-chip-dm-combo km-chip" aria-pressed="true">Tất cả</button>
-                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}"
-                        th:data-dm-id="${dmCha.id}" th:data-dm-ten="${dmCha.tenDanhMuc}"
-                        onclick="chonDanhMucModalCombo(this.getAttribute('data-dm-id'), this)"
-                        class="btn-chip-dm-combo km-chip" aria-pressed="false">
-                    <span th:text="${dmCha.tenDanhMuc}">Danh mục</span>
-                </button>
+            <div id="bcComboDanhMuc" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none">
+                <button type="button" class="bc-chip" data-dm="" aria-pressed="true">Tất cả</button>
+                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}" class="bc-chip" th:data-dm="${dmCha.id}" aria-pressed="false" th:text="${dmCha.tenDanhMuc}">Áo</button>
             </div>
-
-            <div id="containerDanhMucConCombo" class="hidden items-center gap-1.5 overflow-x-auto pt-2 border-t border-neutral-100"></div>
-
+            <div id="bcComboDanhMucCon" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none"></div>
             <div id="dataDanhMucConCombo" class="hidden">
                 <span th:each="dm : ${danhSachDanhMuc}" th:if="${dm.maDanhMucCha != null}"
                       th:data-id="${dm.id}" th:data-cha="${dm.maDanhMucCha}" th:data-ten="${dm.tenDanhMuc}"></span>
             </div>
-
-            <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 items-center">
-                <select id="filterMauSacCombo" onchange="apDungBoLocModalCombo()" class="sp-o w-full" aria-label="Màu sắc">
-                    <option value="">Mọi màu</option>
-                    <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}">Đen</option>
-                </select>
-                <select id="filterKichThuocCombo" onchange="apDungBoLocModalCombo()" class="sp-o w-full" aria-label="Kích thước">
-                    <option value="">Mọi kích thước</option>
-                    <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}">M</option>
-                </select>
-                <select id="filterFormDangCombo" onchange="apDungBoLocModalCombo()" class="sp-o w-full" aria-label="Form dáng">
-                    <option value="">Mọi form dáng</option>
-                    <option th:each="fd : ${danhSachFormDang}" th:value="${fd}" th:text="${fd}">Regular fit</option>
-                </select>
-                <select id="filterMucGiaCombo" onchange="apDungBoLocModalCombo()" class="sp-o w-full" aria-label="Khoảng giá">
-                    <option value="">Mọi mức giá</option>
-                    <option value="DUOI_200">Dưới 200.000 đ</option>
-                    <option value="200_500">200.000 - 500.000 đ</option>
-                    <option value="TREN_500">Trên 500.000 đ</option>
-                </select>
-                <select id="filterTonKhoCombo" onchange="apDungBoLocModalCombo()" class="sp-o w-full" aria-label="Tồn kho">
-                    <option value="TAT_CA">Mọi tồn kho</option>
-                    <option value="CON_HANG">Còn hàng</option>
-                    <option value="SAP_HET">Sắp hết (1 - 10)</option>
-                    <option value="HET_HANG">Hết hàng</option>
-                </select>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="chonTatCaDangLocCombo()" class="sp-nut h-9 px-3 flex-1 whitespace-nowrap" title="Chọn tất cả sản phẩm đang lọc">Chọn hết</button>
-                    <button type="button" onclick="xoaBoLocModalCombo()" class="sp-nut-icon" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc"><i class="fa-solid fa-rotate-left"></i></button>
-                </div>
-            </div>
         </div>
 
-        <div id="gridModalSpCombo" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#F7F7F5]"></div>
+        <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+            <div id="bcLuoiCombo" class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start items-start"></div>
+            <aside id="bcChiTietCombo" aria-label="Chi tiết sản phẩm"
+                   class="bc-detail-pane w-full md:w-[370px] lg:w-[410px] shrink-0 border-t md:border-t-0 md:border-l flex flex-col min-h-0 max-h-[44vh] md:max-h-none overflow-hidden">
+                <div id="bcChiTietBodyCombo" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4"></div>
+            </aside>
+        </div>
 
-        <div class="px-5 py-3 border-t border-neutral-200 shrink-0">
-            <div id="txtModalTomTatCombo" class="text-sm text-neutral-600">Đã chọn <b class="text-neutral-900 tabular-nums">0</b> sản phẩm</div>
+        <div class="px-4 py-3 border-t border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div id="bcComboTomTatChon" class="text-sm tabular-nums flex flex-wrap items-center gap-2"></div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="hidden lg:inline text-xs text-[var(--ops-muted,#6E6E68)]">Lên/xuống chọn · Enter chọn/bỏ · Esc đóng</span>
+                <button type="button" id="nutXongChonCombo" aria-label="Xong (Esc)"
+                        class="bc-btn-done h-10 px-5 rounded-md bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold cursor-pointer">
+                    Xong <kbd class="ml-1 text-xs font-mono opacity-75">Esc</kbd>
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-let modalComboDanhMucChaId = null;
-let modalComboDanhMucId = null;
 let modalComboSearchTimer = null;
 let modalComboSpMap = {};
-let modalComboCurrentList = [];
 
 function escapeHtmlCombo(str) {
     if (str === null || str === undefined) return '';
@@ -328,26 +378,14 @@ function capNhatSoLuongDaChon() {
         g('textCanhBao').innerHTML = `Khách phải chọn <strong>${soMon} món</strong> nhưng mới có <strong>${count} sản phẩm</strong>. Nên thêm ít nhất ${soMon - count} sản phẩm để khách có đủ lựa chọn.`;
     }
 
-    g('badgeDaChonComboModal').textContent = `Đã chọn ${count}`;
-    g('txtModalTomTatCombo').innerHTML = `Đã chọn <b class="text-neutral-900 tabular-nums">${count}</b> sản phẩm, khách phải chọn <b class="text-neutral-900 tabular-nums">${soMon}</b> món`;
-
     g('tomTatTen').textContent = g('inputTenCombo').value.trim() || '—';
     g('tomTatSoMon').textContent = soMon + ' món';
     g('tomTatGia').textContent = gia > 0 ? new Intl.NumberFormat('vi-VN').format(gia) + ' đ' : '—';
     g('tomTatSanPham').textContent = count;
-}
 
-function capNhatTrangThaiNutModalCombo() {
-    const addedSet = layTapSpIdDaChonCombo();
-    document.querySelectorAll('[id^="btn-toggle-combo-sp-"]').forEach(btn => {
-        const id = btn.id.replace('btn-toggle-combo-sp-', '');
-        const card = document.getElementById(`card-combo-sp-${id}`);
-        const daChon = addedSet.has(id);
-        btn.classList.toggle('da-chon', daChon);
-        btn.innerHTML = daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào combo</span>';
-        if (card) card.classList.toggle('da-chon', daChon);
-    });
-    capNhatSoLuongDaChon();
+    if (window.BoChonCombo && window.BoChonCombo.veTomTat) {
+        window.BoChonCombo.veTomTat();
+    }
 }
 
 function chenDongSanPhamVaoBangCombo(sp) {
@@ -382,202 +420,492 @@ function chenDongSanPhamVaoBangCombo(sp) {
 
 function xoaSanPhamKhoiCombo(btn) {
     const row = btn.closest('tr');
-    if (row) { row.remove(); capNhatTrangThaiNutModalCombo(); }
+    if (row) {
+        row.remove();
+        capNhatSoLuongDaChon();
+        if (window.BoChonCombo) window.BoChonCombo.capNhat();
+    }
 }
 
 function xoaTatCaSanPhamCombo() {
     document.querySelectorAll('#bangSanPhamDaChonCombo tr.row-combo-selected').forEach(r => r.remove());
-    capNhatTrangThaiNutModalCombo();
-}
-
-function layDanhSachDanhMucConComboTuDom(chaId) {
-    if (!chaId) return [];
-    const res = [];
-    document.querySelectorAll('#dataDanhMucConCombo span').forEach(el => {
-        if (String(el.getAttribute('data-cha')) === String(chaId)) res.push({ id: el.getAttribute('data-id'), ten: el.getAttribute('data-ten') });
-    });
-    return res;
-}
-
-function renderDanhMucConCombo(chaId, chaTen) {
-    const box = document.getElementById('containerDanhMucConCombo');
-    const dsCon = layDanhSachDanhMucConComboTuDom(chaId);
-    if (!chaId || dsCon.length === 0) {
-        box.innerHTML = '';
-        box.classList.add('hidden'); box.classList.remove('flex');
-        return;
-    }
-    let html = `<span class="text-xs text-neutral-500 mr-1 shrink-0">Nhóm con</span>`;
-    html += `<button type="button" onclick="chonDanhMucConCombo(${chaId}, this)" class="btn-chip-dm-con-combo km-chip" aria-pressed="true">Tất cả ${escapeHtmlCombo(chaTen || '')}</button>`;
-    dsCon.forEach(c => {
-        html += `<button type="button" onclick="chonDanhMucConCombo(${c.id}, this)" class="btn-chip-dm-con-combo km-chip" aria-pressed="false">${escapeHtmlCombo(c.ten)}</button>`;
-    });
-    box.innerHTML = html;
-    box.classList.remove('hidden'); box.classList.add('flex');
-}
-
-function moModalChonSanPhamCombo() {
-    const modal = document.getElementById('modalChonSanPhamCombo');
-    modal.classList.remove('hidden'); modal.classList.add('flex');
-    taiDanhSachSanPhamModalCombo();
-    setTimeout(() => document.getElementById('inputModalSearchCombo').focus(), 60);
-}
-
-function dongModalChonSanPhamCombo() {
-    const modal = document.getElementById('modalChonSanPhamCombo');
-    modal.classList.add('hidden'); modal.classList.remove('flex');
-}
-
-function timKiemSpComboDebounce(val) {
-    const btnClear = document.getElementById('btnClearSearchModalCombo');
-    const coChu = !!(val && val.trim().length > 0);
-    btnClear.classList.toggle('hidden', !coChu); btnClear.classList.toggle('flex', coChu);
-    if (modalComboSearchTimer) clearTimeout(modalComboSearchTimer);
-    modalComboSearchTimer = setTimeout(() => taiDanhSachSanPhamModalCombo(), 200);
-}
-
-function xoaTuKhoaModalCombo() {
-    const inp = document.getElementById('inputModalSearchCombo');
-    inp.value = ''; inp.focus();
-    const btnClear = document.getElementById('btnClearSearchModalCombo');
-    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
-    taiDanhSachSanPhamModalCombo();
-}
-
-function datChipDuocChon(selector, btn) {
-    document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-}
-
-function chonDanhMucModalCombo(dmId, btn) {
-    modalComboDanhMucChaId = dmId || null;
-    modalComboDanhMucId = dmId || null;
-    datChipDuocChon('.btn-chip-dm-combo', btn);
-    renderDanhMucConCombo(modalComboDanhMucChaId, btn ? btn.getAttribute('data-dm-ten') : '');
-    taiDanhSachSanPhamModalCombo();
-}
-
-function chonDanhMucConCombo(dmId, btn) {
-    modalComboDanhMucId = dmId || null;
-    datChipDuocChon('.btn-chip-dm-con-combo', btn);
-    taiDanhSachSanPhamModalCombo();
-}
-
-function apDungBoLocModalCombo() { taiDanhSachSanPhamModalCombo(); }
-
-function xoaBoLocModalCombo() {
-    document.getElementById('inputModalSearchCombo').value = '';
-    const btnClear = document.getElementById('btnClearSearchModalCombo');
-    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
-    ['filterMauSacCombo', 'filterKichThuocCombo', 'filterFormDangCombo', 'filterMucGiaCombo'].forEach(id => { document.getElementById(id).value = ''; });
-    document.getElementById('filterTonKhoCombo').value = 'TAT_CA';
-    modalComboDanhMucChaId = null;
-    modalComboDanhMucId = null;
-    document.querySelectorAll('.btn-chip-dm-combo').forEach((b, idx) => b.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false'));
-    renderDanhMucConCombo(null, '');
-    taiDanhSachSanPhamModalCombo();
-}
-
-function layGiaTuDenCombo(val) {
-    if (val === 'DUOI_200') return { giaTu: null, giaDen: 199999 };
-    if (val === '200_500') return { giaTu: 200000, giaDen: 500000 };
-    if (val === 'TREN_500') return { giaTu: 500001, giaDen: null };
-    return { giaTu: null, giaDen: null };
-}
-
-function taiDanhSachSanPhamModalCombo() {
-    const grid = document.getElementById('gridModalSpCombo');
-    const badgeSo = document.getElementById('badgeSoSpComboModal');
-
-    const q = document.getElementById('inputModalSearchCombo').value.trim();
-    const mauId = document.getElementById('filterMauSacCombo').value;
-    const sizeId = document.getElementById('filterKichThuocCombo').value;
-    const formDang = document.getElementById('filterFormDangCombo').value;
-    const mucGia = document.getElementById('filterMucGiaCombo').value;
-    const tonKho = document.getElementById('filterTonKhoCombo').value || 'TAT_CA';
-    const khoangGia = layGiaTuDenCombo(mucGia);
-
-    const params = new URLSearchParams();
-    if (q) params.append('q', q);
-    if (modalComboDanhMucId) params.append('maDanhMucId', modalComboDanhMucId);
-    if (mauId) params.append('maMauSacId', mauId);
-    if (sizeId) params.append('maKichThuocId', sizeId);
-    if (formDang) params.append('formDang', formDang);
-    if (khoangGia.giaTu !== null) params.append('giaTu', khoangGia.giaTu);
-    if (khoangGia.giaDen !== null) params.append('giaDen', khoangGia.giaDen);
-    if (tonKho) params.append('tonKho', tonKho);
-
-    grid.innerHTML = `<div class="col-span-full py-10 text-center text-neutral-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải sản phẩm...</div>`;
-
-    fetch('/admin/combo/api/tim-kiem-san-pham?' + params.toString())
-        .then(res => res.json())
-        .then(items => {
-            modalComboSpMap = {};
-            modalComboCurrentList = Array.isArray(items) ? items : [];
-            badgeSo.textContent = `${modalComboCurrentList.length} sản phẩm`;
-
-            if (modalComboCurrentList.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-neutral-500 text-sm">Không tìm thấy sản phẩm nào</div>`;
-                capNhatTrangThaiNutModalCombo();
-                return;
-            }
-
-            const addedSet = layTapSpIdDaChonCombo();
-            let html = '';
-            modalComboCurrentList.forEach(sp => {
-                modalComboSpMap[sp.id] = sp;
-                const daChon = addedSet.has(String(sp.id));
-                const giaFmt = new Intl.NumberFormat('vi-VN').format(sp.giaCoBan || 0) + ' đ';
-                const ton = sp.tongTonKho || 0;
-                const imgTag = sp.anhDaiDienUrl
-                    ? `<img loading="lazy" decoding="async" src="${escapeHtmlCombo(sp.anhDaiDienUrl)}" alt="" class="w-14 h-14 object-cover rounded-md border border-neutral-200 shrink-0" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'" />`
-                    : `<div class="w-14 h-14 rounded-md bg-neutral-100 flex items-center justify-center text-neutral-400 shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
-                const mauHtml = Array.isArray(sp.danhSachMau) && sp.danhSachMau.length > 0
-                    ? sp.danhSachMau.map(m => `<span class="w-3 h-3 rounded-full border border-neutral-300 inline-block" title="${escapeHtmlCombo(m.tenMau)}" style="background-color:${escapeHtmlCombo(m.maMauHex || '#000')}"></span>`).join('')
-                    : '';
-                const sizeHtml = Array.isArray(sp.danhSachSize) && sp.danhSachSize.length > 0
-                    ? sp.danhSachSize.slice(0, 5).map(s => `<span class="px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700 text-[10px] font-medium">${escapeHtmlCombo(s)}</span>`).join('')
-                    : '';
-
-                html += `
-                    <div id="card-combo-sp-${sp.id}" class="km-the ${daChon ? 'da-chon' : ''}">
-                        ${imgTag}
-                        <div class="flex-1 min-w-0">
-                            <div class="font-medium text-neutral-900 text-sm truncate" title="${escapeHtmlCombo(sp.tenSanPham)}">${escapeHtmlCombo(sp.tenSanPham)}</div>
-                            <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-neutral-500">
-                                <span class="sp-mono">${escapeHtmlCombo(sp.maSanPham)}</span>
-                                <span>${escapeHtmlCombo(sp.tenDanhMuc)}</span>
-                            </div>
-                            <div class="flex items-center flex-wrap gap-1 mt-1.5">${mauHtml}${sizeHtml}</div>
-                            <div class="flex items-center justify-between mt-2 text-xs">
-                                <span class="font-semibold text-neutral-900 tabular-nums">${giaFmt}</span>
-                                <span class="tabular-nums ${ton > 0 ? 'text-neutral-500' : 'text-red-600'}">Kho: ${ton}</span>
-                            </div>
-                            <button type="button" id="btn-toggle-combo-sp-${sp.id}" onclick="toggleSanPhamModalCombo(${sp.id})" class="km-them ${daChon ? 'da-chon' : ''}">
-                                ${daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào combo</span>'}
-                            </button>
-                        </div>
-                    </div>`;
-            });
-            grid.innerHTML = html;
-            capNhatTrangThaiNutModalCombo();
-        })
-        .catch(err => {
-            grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-sm">Không tải được danh sách sản phẩm: ${escapeHtmlCombo(err.message || err)}</div>`;
-        });
+    capNhatSoLuongDaChon();
+    if (window.BoChonCombo) window.BoChonCombo.capNhat();
 }
 
 function toggleSanPhamModalCombo(spId) {
     const existingRow = document.getElementById(`row-combo-sp-${spId}`);
-    if (existingRow) { existingRow.remove(); capNhatTrangThaiNutModalCombo(); return; }
+    if (existingRow) {
+        existingRow.remove();
+        capNhatSoLuongDaChon();
+        if (window.BoChonCombo) window.BoChonCombo.capNhat();
+        return;
+    }
     const sp = modalComboSpMap[spId];
-    if (sp) { chenDongSanPhamVaoBangCombo(sp); capNhatTrangThaiNutModalCombo(); }
+    if (sp) {
+        chenDongSanPhamVaoBangCombo(sp);
+        capNhatSoLuongDaChon();
+        if (window.BoChonCombo) window.BoChonCombo.capNhat();
+    }
 }
 
 function chonTatCaDangLocCombo() {
-    if (!modalComboCurrentList || modalComboCurrentList.length === 0) return;
-    modalComboCurrentList.forEach(sp => { if (!document.getElementById(`row-combo-sp-${sp.id}`)) chenDongSanPhamVaoBangCombo(sp); });
-    capNhatTrangThaiNutModalCombo();
+    if (window.BoChonCombo) window.BoChonCombo.chonTatCaDangLoc();
 }
+
+// ---------- Hộp chọn sản phẩm gói Combo (Master–Detail 2 cột giống POS & Phiếu nhập kho) ----------
+const BoChonCombo = (function () {
+    const $ = id => document.getElementById(id);
+    const modal = $('modalChonSanPhamCombo');
+    const esc = escapeHtmlCombo;
+    const thongBao = (msg, loai) => window.showToast ? window.showToast(msg, loai) : null;
+    const mauHopLe = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#CACAC4';
+    const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+    const fmt = n => new Intl.NumberFormat('vi-VN').format(Math.round(Number(n) || 0));
+    const tien = n => fmt(n) + ' đ';
+
+    let duLieu = [];
+    let dsHien = [];
+    let spDangChonId = null;
+    let dmCha = null, dmCon = null;
+    let chiConHang = false;
+    let chiDaChon = false;
+    let formDang = '';
+    let sapXep = 'mac-dinh';
+    let yeuCau = 0;
+    let soLucMo = 0;
+    let phanTuTruocKhiMo = null;
+    let dangCapNhatNoiBo = false;
+
+    function anh(url, sizeCls) {
+        const cls = sizeCls || 'w-12 h-12';
+        const img = url
+            ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onload="this.classList.remove('opacity-0')" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-150">`
+            : '';
+        return `<span class="bc-thumb ${cls}"><i class="fa-solid fa-shirt" aria-hidden="true"></i>${img}</span>`;
+    }
+
+    function giaKhoang(sp) {
+        return sp.giaMax > sp.giaMin ? tien(sp.giaMin).replace(' đ', '') + ' – ' + tien(sp.giaMax) : tien(sp.giaMin);
+    }
+
+    function tinhGiaSp(sp) {
+        const bts = Array.isArray(sp.bienThes) ? sp.bienThes : [];
+        const gias = bts.map(b => Number(b.giaBan) || 0).filter(v => v > 0);
+        if (!gias.length) {
+            const g = Number(sp.giaCoBan) || 0;
+            sp.giaMin = g; sp.giaMax = g;
+        } else {
+            sp.giaMin = Math.min(...gias);
+            sp.giaMax = Math.max(...gias);
+        }
+    }
+
+    async function taiDuLieu(ngam) {
+        const ma = ++yeuCau;
+        const dm = dmCon || dmCha;
+        if (!ngam) {
+            $('bcLuoiCombo').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải sản phẩm…</div>';
+            $('bcChiTietBodyCombo').innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải…</div>';
+        }
+        try {
+            const url = '/admin/combo/api/tim-kiem-san-pham' + (dm ? '?maDanhMucId=' + encodeURIComponent(dm) : '');
+            const res = await fetch(url, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('Mã lỗi ' + res.status);
+            const list = await res.json();
+            if (ma !== yeuCau || !Array.isArray(list)) return;
+            duLieu = list;
+            modalComboSpMap = {};
+            duLieu.forEach(sp => {
+                if (!sp || sp.id == null) return;
+                sp.bienThes = Array.isArray(sp.bienThes) ? sp.bienThes : [];
+                tinhGiaSp(sp);
+                modalComboSpMap[sp.id] = sp;
+            });
+            loc();
+        } catch (err) {
+            if (ma === yeuCau && !ngam) {
+                $('bcLuoiCombo').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-red-600">Không tải được danh sách: ' + esc(err.message) + '</div>';
+                $('bcChiTietBodyCombo').innerHTML = '';
+            }
+        }
+    }
+
+    function capNhatTrangThaiBoLocUi() {
+        const coTu = Boolean($('inputModalSearchCombo').value.trim());
+        $('bcComboXoaTim').classList.toggle('hidden', !coTu);
+        const coLoc = Boolean(coTu || dmCha || dmCon || chiConHang || chiDaChon || formDang || sapXep !== 'mac-dinh');
+        $('bcComboXoaLoc').classList.toggle('hidden', !coLoc);
+        $('bcComboDemDaChonChip').textContent = String(layTapSpIdDaChonCombo().size);
+    }
+
+    function loc() {
+        const rawTu = $('inputModalSearchCombo').value.trim();
+        const tu = boDau(rawTu).split(/\s+/).filter(Boolean);
+        const added = layTapSpIdDaChonCombo();
+
+        dsHien = duLieu.filter(sp => {
+            if (formDang && String(sp.formDang || '').trim().toLowerCase() !== formDang.toLowerCase()) return false;
+            if (chiConHang && (sp.tongTonKho || 0) <= 0) return false;
+            if (chiDaChon && !added.has(String(sp.id))) return false;
+            if (tu.length) {
+                const btText = (sp.bienThes || []).map(b => [b.maSku, b.maVach, b.tenMauSac, b.maKichThuoc, b.tenKichThuoc].join(' ')).join(' ');
+                const hay = boDau([sp.tenSanPham, sp.maSanPham, sp.tenDanhMuc, sp.formDang, sp.chatLieu, btText].join(' '));
+                if (!tu.every(t => hay.includes(t))) return false;
+            }
+            return true;
+        });
+
+        if (sapXep === 'gia-tang') dsHien.sort((a, b) => a.giaMin - b.giaMin || String(a.tenSanPham || '').localeCompare(String(b.tenSanPham || ''), 'vi'));
+        else if (sapXep === 'gia-giam') dsHien.sort((a, b) => b.giaMax - a.giaMax || String(a.tenSanPham || '').localeCompare(String(b.tenSanPham || ''), 'vi'));
+        else if (sapXep === 'ton-giam') dsHien.sort((a, b) => (b.tongTonKho || 0) - (a.tongTonKho || 0) || String(a.tenSanPham || '').localeCompare(String(b.tenSanPham || ''), 'vi'));
+        else if (sapXep === 'ten-az') dsHien.sort((a, b) => String(a.tenSanPham || '').localeCompare(String(b.tenSanPham || ''), 'vi'));
+
+        const spCu = dsHien.find(x => String(x.id) === String(spDangChonId));
+        if (!spCu) {
+            const dau = dsHien[0] || null;
+            spDangChonId = dau ? String(dau.id) : null;
+        }
+
+        capNhatTrangThaiBoLocUi();
+        ve();
+    }
+
+    function chamMauHtml(sp) {
+        const mau = Array.isArray(sp.danhSachMau) ? sp.danhSachMau : [];
+        if (!mau.length) return '';
+        const hien = mau.slice(0, 5).map(m => `<span class="w-2.5 h-2.5 rounded-full border border-black/20 inline-block" style="background:${esc(mauHopLe(m.maMauHex))}" title="${esc(m.tenMau)}"></span>`).join('');
+        const them = mau.length > 5 ? `<span class="text-xs text-[var(--ops-muted,#6E6E68)]">+${mau.length - 5}</span>` : '';
+        return `<div class="flex items-center gap-1 mt-1">${hien}${them}</div>`;
+    }
+
+    function veLuoi() {
+        const luoi = $('bcLuoiCombo');
+        const tongSp = dsHien.length;
+        $('bcComboDemKetQua').textContent = tongSp ? `${tongSp} sản phẩm` : '0 sản phẩm';
+        if (!tongSp) {
+            luoi.innerHTML = `<div class="col-span-full py-12 px-4 text-center space-y-3">
+                <p class="text-sm text-[var(--ops-muted,#6E6E68)]">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+                <button type="button" data-xoa-loc class="h-9 px-4 rounded-md border border-[var(--ops-border,#D4D4D0)] text-sm font-medium hover:border-[#C2410C] hover:text-[#C2410C] cursor-pointer">Xóa toàn bộ bộ lọc</button>
+            </div>`;
+            return;
+        }
+        const added = layTapSpIdDaChonCombo();
+        const cuon = luoi.scrollTop;
+        luoi.innerHTML = dsHien.map(sp => {
+            const idStr = String(sp.id);
+            const dangXem = idStr === String(spDangChonId);
+            const daChon = added.has(idStr);
+            const ton = Number(sp.tongTonKho) || 0;
+            const soBt = Array.isArray(sp.bienThes) && sp.bienThes.length ? sp.bienThes.length : (sp.soBienThe || 0);
+            return `<div class="bc-the ${dangXem ? 'dang-chon' : ''} ${daChon ? 'co-trong-gio' : ''}" data-sp="${esc(idStr)}" tabindex="0" aria-current="${dangXem}">
+                ${anh(sp.anhDaiDienUrl, 'w-12 h-12')}
+                <div class="flex-1 min-w-0">
+                    <div class="text-[13px] font-semibold leading-snug line-clamp-2" title="${esc(sp.tenSanPham)}">${esc(sp.tenSanPham)}</div>
+                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                        <span class="text-[13px] text-[var(--ops-muted,#6E6E68)] tabular-nums">${giaKhoang(sp)}</span>
+                        ${chamMauHtml(sp)}
+                    </div>
+                    <div class="text-xs mt-0.5 text-[var(--ops-muted,#6E6E68)] truncate"><span class="font-mono">${esc(sp.maSanPham || '')}</span> · ${soBt} phân loại · ${ton > 0 ? 'tồn ' + ton : '<span class="text-red-600 font-medium">hết hàng</span>'}</div>
+                </div>
+                <div class="shrink-0">
+                    <button type="button" data-toggle-sp="${esc(idStr)}" class="h-8 px-2.5 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap ${daChon ? 'border border-[#C2410C] bg-[#FFF7ED] text-[#9A3412]' : 'bg-[#C2410C] hover:bg-[#9A3412] text-white'}">${daChon ? '<i class="fa-solid fa-check mr-1"></i>Đã chọn' : '+ Chọn'}</button>
+                </div>
+            </div>`;
+        }).join('');
+        luoi.scrollTop = cuon;
+    }
+
+    function danhSachDaChonHtml(added) {
+        if (!added.size) return '';
+        const items = [];
+        document.querySelectorAll('#bangSanPhamDaChonCombo tr.row-combo-selected').forEach(row => {
+            const inp = row.querySelector('.input-sp-combo-id');
+            if (!inp || !inp.value) return;
+            const id = inp.value;
+            const tenEl = row.querySelector('.font-medium');
+            const maEl = row.querySelector('.sp-mono');
+            items.push({ id, ten: tenEl ? tenEl.textContent.trim() : ('SP #' + id), ma: maEl ? maEl.textContent.trim() : '' });
+        });
+        if (!items.length) return '';
+        return `<div class="space-y-2 pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+            <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Đang chọn trong combo (${items.length} sản phẩm)</div>
+            <div class="space-y-1.5">
+                ${items.map(it => `<div class="bc-card-box px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-medium truncate">${esc(it.ten)}</div>
+                        <div class="text-[var(--ops-muted,#6E6E68)] font-mono truncate">${esc(it.ma)}</div>
+                    </div>
+                    <button type="button" data-xoa-sp="${esc(it.id)}" title="Bỏ khỏi combo" aria-label="Bỏ khỏi combo"
+                            class="w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-red-50 hover:text-red-600 cursor-pointer shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>`).join('')}
+            </div>
+        </div>`;
+    }
+
+    function veChiTiet() {
+        const body = $('bcChiTietBodyCombo');
+        const sp = dsHien.find(x => String(x.id) === String(spDangChonId));
+        if (!sp) {
+            body.innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Chọn một sản phẩm ở danh sách bên trái để xem thông tin và thêm vào gói Combo.</div>';
+            return;
+        }
+        const added = layTapSpIdDaChonCombo();
+        const daChon = added.has(String(sp.id));
+        const tonTong = Number(sp.tongTonKho) || 0;
+        const soBt = Array.isArray(sp.bienThes) && sp.bienThes.length ? sp.bienThes.length : (sp.soBienThe || 0);
+
+        const primaryCard = `<div class="bc-card-box p-3 space-y-3">
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div>
+                    <div class="text-[var(--ops-muted,#6E6E68)]">Giá bán</div>
+                    <div class="text-sm font-semibold tabular-nums mt-0.5">${giaKhoang(sp)}</div>
+                </div>
+                <div class="text-right">
+                    <div class="text-[var(--ops-muted,#6E6E68)]">Tổng tồn kho</div>
+                    <div class="text-sm font-semibold tabular-nums mt-0.5 ${tonTong > 0 ? 'text-emerald-700' : 'text-red-600'}">${tonTong > 0 ? tonTong + ' SP' : 'Hết hàng'}</div>
+                </div>
+                ${sp.chatLieu ? `<div class="col-span-2 pt-1.5 border-t border-[var(--ops-border,#E2E2DE)]"><span class="text-[var(--ops-muted,#6E6E68)]">Chất liệu:</span> <span class="font-medium">${esc(sp.chatLieu)}</span></div>` : ''}
+            </div>
+            <div class="pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+                ${daChon
+                    ? `<button type="button" id="bcComboNutThemChinh" data-toggle-sp="${esc(sp.id)}" class="w-full h-9 px-3 rounded-md border border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-check mr-1"></i>Đã có trong combo — Bỏ chọn</button>`
+                    : `<button type="button" id="bcComboNutThemChinh" data-toggle-sp="${esc(sp.id)}" class="w-full h-9 px-3 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Thêm vào gói combo</button>`}
+            </div>
+        </div>`;
+
+        body.innerHTML = `<div class="flex items-start gap-3 pb-3 border-b border-[var(--ops-border,#E2E2DE)]">
+            ${anh(sp.anhDaiDienUrl, 'w-14 h-14')}
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold leading-snug">${esc(sp.tenSanPham)}</div>
+                <div class="text-xs text-[var(--ops-muted,#6E6E68)] mt-1 truncate"><span class="font-mono">${esc(sp.maSanPham || '')}</span> · ${esc(sp.tenDanhMuc || '—')} · ${esc(sp.formDang || '—')}</div>
+                <div class="text-xs text-[var(--ops-muted,#6E6E68)] mt-0.5 tabular-nums">${soBt} phân loại · ${tonTong > 0 ? 'tổng tồn ' + tonTong : '<span class="text-red-600 font-medium">hết hàng</span>'}</div>
+            </div>
+        </div>
+        ${primaryCard}
+        <div id="bcChiTietDaChonCombo">${danhSachDaChonHtml(added)}</div>`;
+    }
+
+    function veTomTat() {
+        const tong = layTapSpIdDaChonCombo().size;
+        const soMon = parseInt($('inputSoMon').value) || 2;
+        const chenh = tong - soLucMo;
+        const badgeMoi = chenh > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold">+${chenh} mới</span>` : '';
+        const canhBao = (tong > 0 && tong < soMon) ? `<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-semibold">Cần thêm ${soMon - tong} SP</span>` : '';
+        $('bcComboTomTatChon').innerHTML = `<span class="text-[var(--ops-muted,#6E6E68)]">Đang chọn:</span> <b>${tong} sản phẩm</b> <span class="text-[var(--ops-muted,#6E6E68)]">· khách chọn ${soMon} món</span> ${canhBao}${badgeMoi}`;
+        $('bcComboDemDaChonChip').textContent = String(tong);
+    }
+
+    function ve() {
+        veLuoi();
+        veChiTiet();
+        veTomTat();
+    }
+
+    function chonSanPham(spId, scrollCard) {
+        const sp = dsHien.find(x => String(x.id) === String(spId));
+        if (!sp) return;
+        spDangChonId = String(sp.id);
+        document.querySelectorAll('#bcLuoiCombo .bc-the').forEach(card => {
+            const active = card.dataset.sp === spDangChonId;
+            card.classList.toggle('dang-chon', active);
+            card.setAttribute('aria-current', String(active));
+            if (active && scrollCard) card.scrollIntoView({ block: 'nearest' });
+        });
+        veChiTiet();
+    }
+
+    function veDanhMucCon() {
+        const box = $('bcComboDanhMucCon');
+        const dsDm = dmCha ? Array.from(document.querySelectorAll(`#dataDanhMucConCombo span[data-cha="${dmCha}"]`)) : [];
+        box.classList.toggle('hidden', !dsDm.length);
+        if (!dsDm.length) { box.innerHTML = ''; return; }
+        const tatCaBtn = `<button type="button" class="bc-chip bc-chip-con" data-dm-con="" aria-pressed="${dmCon == null}">Tất cả</button>`;
+        box.innerHTML = tatCaBtn + dsDm.map(n => `<button type="button" class="bc-chip bc-chip-con" data-dm-con="${n.dataset.id}" aria-pressed="${String(dmCon) === n.dataset.id}">${esc(n.dataset.ten)}</button>`).join('');
+    }
+
+    function xoaToanBoBoLoc() {
+        $('inputModalSearchCombo').value = '';
+        dmCha = null; dmCon = null;
+        chiConHang = false; chiDaChon = false; formDang = ''; sapXep = 'mac-dinh';
+        $('bcComboLocConHang').setAttribute('aria-pressed', 'false');
+        $('bcComboLocDaChon').setAttribute('aria-pressed', 'false');
+        $('bcComboFormDang').value = '';
+        $('bcComboSapXep').value = 'mac-dinh';
+        $('bcComboDanhMuc').querySelectorAll('[data-dm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dm === ''));
+        veDanhMucCon();
+        taiDuLieu();
+        $('inputModalSearchCombo').focus();
+    }
+
+    function chonTatCaDangLoc() {
+        if (!dsHien.length) return;
+        dangCapNhatNoiBo = true;
+        try {
+            dsHien.forEach(sp => { if (!document.getElementById(`row-combo-sp-${sp.id}`)) chenDongSanPhamVaoBangCombo(sp); });
+            capNhatSoLuongDaChon();
+            ve();
+        } finally {
+            dangCapNhatNoiBo = false;
+        }
+    }
+
+    function diChuyenLuaChon(buoc) {
+        if (!dsHien.length) return;
+        const idx = dsHien.findIndex(x => String(x.id) === String(spDangChonId));
+        const next = idx < 0 ? 0 : Math.max(0, Math.min(dsHien.length - 1, idx + buoc));
+        chonSanPham(dsHien[next].id, true);
+    }
+
+    function enterTimKiem() {
+        const kw = $('inputModalSearchCombo').value.trim().toLowerCase();
+        if (kw && dsHien.length === 1) {
+            toggleSanPhamModalCombo(dsHien[0].id);
+            return;
+        }
+        const nut = $('bcComboNutThemChinh');
+        if (nut) nut.focus();
+    }
+
+    function bayFocusModal(e) {
+        if (e.key !== 'Tab' || modal.classList.contains('hidden')) return;
+        const focusables = Array.from(modal.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]'))
+            .filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+            e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+        }
+    }
+
+    function khoiTao() {
+        const o = $('inputModalSearchCombo');
+        o.addEventListener('input', () => {
+            if (modalComboSearchTimer) clearTimeout(modalComboSearchTimer);
+            modalComboSearchTimer = setTimeout(loc, 120);
+        });
+        o.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enterTimKiem(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+        });
+
+        $('bcComboXoaTim').addEventListener('click', () => { o.value = ''; loc(); o.focus(); });
+        $('bcComboLocConHang').addEventListener('click', () => {
+            chiConHang = !chiConHang;
+            $('bcComboLocConHang').setAttribute('aria-pressed', String(chiConHang));
+            loc();
+        });
+        $('bcComboLocDaChon').addEventListener('click', () => {
+            chiDaChon = !chiDaChon;
+            $('bcComboLocDaChon').setAttribute('aria-pressed', String(chiDaChon));
+            loc();
+        });
+        $('bcComboFormDang').addEventListener('change', e => { formDang = e.target.value || ''; loc(); });
+        $('bcComboSapXep').addEventListener('change', e => { sapXep = e.target.value || 'mac-dinh'; loc(); });
+
+        modal.addEventListener('click', e => { if (e.target.closest('[data-xoa-loc]')) xoaToanBoBoLoc(); });
+        $('dongModalChonCombo').addEventListener('click', dong);
+        $('nutXongChonCombo').addEventListener('click', dong);
+        modal.addEventListener('mousedown', e => { if (e.target === modal) dong(); });
+        modal.addEventListener('keydown', bayFocusModal);
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) { e.preventDefault(); dong(); }
+        });
+
+        $('bcLuoiCombo').addEventListener('click', e => {
+            const tog = e.target.closest('[data-toggle-sp]');
+            if (tog) { e.stopPropagation(); toggleSanPhamModalCombo(tog.dataset.toggleSp); return; }
+            const card = e.target.closest('.bc-the[data-sp]');
+            if (card) chonSanPham(card.dataset.sp, false);
+        });
+        $('bcLuoiCombo').addEventListener('keydown', e => {
+            const card = e.target.closest('.bc-the[data-sp]');
+            if (!card || e.target.closest('button')) return;
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chonSanPham(card.dataset.sp, false); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+        });
+
+        $('bcChiTietBodyCombo').addEventListener('click', e => {
+            const tog = e.target.closest('[data-toggle-sp]');
+            if (tog) { toggleSanPhamModalCombo(tog.dataset.toggleSp); return; }
+            const xoa = e.target.closest('[data-xoa-sp]');
+            if (xoa) { toggleSanPhamModalCombo(xoa.dataset.xoaSp); return; }
+        });
+
+        $('bcComboDanhMuc').addEventListener('click', e => {
+            const c = e.target.closest('[data-dm]');
+            if (!c) return;
+            dmCha = !c.dataset.dm ? null : (dmCha === c.dataset.dm ? null : c.dataset.dm);
+            dmCon = null;
+            $('bcComboDanhMuc').querySelectorAll('[data-dm]').forEach(x => {
+                x.setAttribute('aria-pressed', String(dmCha === null ? x.dataset.dm === '' : x.dataset.dm === dmCha));
+            });
+            veDanhMucCon();
+            taiDuLieu();
+        });
+        $('bcComboDanhMucCon').addEventListener('click', e => {
+            const c = e.target.closest('[data-dm-con]');
+            if (!c) return;
+            dmCon = !c.dataset.dmCon ? null : (dmCon === c.dataset.dmCon ? null : c.dataset.dmCon);
+            $('bcComboDanhMucCon').querySelectorAll('[data-dm-con]').forEach(x => {
+                x.setAttribute('aria-pressed', String(dmCon === null ? x.dataset.dmCon === '' : x.dataset.dmCon === dmCon));
+            });
+            taiDuLieu();
+        });
+    }
+    khoiTao();
+
+    function mo() {
+        phanTuTruocKhiMo = document.activeElement;
+        soLucMo = layTapSpIdDaChonCombo().size;
+        chiDaChon = false;
+        $('bcComboLocDaChon').setAttribute('aria-pressed', 'false');
+        spDangChonId = null;
+        capNhatTrangThaiBoLocUi();
+        veTomTat();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const o = $('inputModalSearchCombo');
+        o.focus(); o.select();
+        taiDuLieu();
+    }
+
+    function dong() {
+        if (modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        const chenh = layTapSpIdDaChonCombo().size - soLucMo;
+        if (chenh > 0) thongBao('Đã thêm ' + chenh + ' sản phẩm vào gói Combo', 'success');
+        else if (chenh < 0) thongBao('Đã bỏ ' + (-chenh) + ' sản phẩm khỏi gói Combo', 'success');
+        if (phanTuTruocKhiMo && phanTuTruocKhiMo.isConnected && !modal.contains(phanTuTruocKhiMo)) {
+            try { phanTuTruocKhiMo.focus(); } catch (_) {}
+        }
+        phanTuTruocKhiMo = null;
+    }
+
+    return {
+        mo,
+        dong,
+        dangMo: () => !modal.classList.contains('hidden'),
+        capNhat() {
+            if (dangCapNhatNoiBo || !this.dangMo()) return;
+            if (chiDaChon) loc();
+            else { capNhatTrangThaiBoLocUi(); ve(); }
+        },
+        chonTatCaDangLoc,
+        veTomTat
+    };
+})();
+window.BoChonCombo = BoChonCombo;
+
+function moModalChonSanPhamCombo() { BoChonCombo.mo(); }
+function dongModalChonSanPhamCombo() { BoChonCombo.dong(); }
 
 // Tự động tạo slug khi gõ tên combo (không ghi đè nếu đã tự sửa slug)
 function tuDongTaoSlug(val) {

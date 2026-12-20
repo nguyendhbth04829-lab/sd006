@@ -8,6 +8,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import vn.fpoly.simplain.entity.BannerQuangCao;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -18,6 +19,8 @@ public interface BannerQuangCaoRepository extends JpaRepository<BannerQuangCao, 
 
     List<BannerQuangCao> findByViTriHienThiAndKichHoatTrueOrderByIdDesc(String viTriHienThi);
 
+    List<BannerQuangCao> findByViTriHienThiInAndKichHoatTrueOrderByIdDesc(Collection<String> viTriHienThis);
+
     @Query("SELECT b FROM BannerQuangCao b " +
            "WHERE (:tuKhoa IS NULL OR :tuKhoa = '' OR LOWER(b.tieuDe) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))) " +
            "AND (:viTri IS NULL OR :viTri = '' OR b.viTriHienThi = :viTri) " +
@@ -27,4 +30,14 @@ public interface BannerQuangCaoRepository extends JpaRepository<BannerQuangCao, 
                                        @Param("viTri") String viTri,
                                        @Param("kichHoat") Boolean kichHoat,
                                        Pageable pageable);
+
+    @Query("SELECT b FROM BannerQuangCao b " +
+           "WHERE (:tuKhoa IS NULL OR :tuKhoa = '' OR LOWER(b.tieuDe) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))) " +
+           "AND b.viTriHienThi IN :viTris " +
+           "AND (:kichHoat IS NULL OR b.kichHoat = :kichHoat) " +
+           "ORDER BY b.id DESC")
+    Page<BannerQuangCao> timKiemBannerTheoNhomViTri(@Param("tuKhoa") String tuKhoa,
+                                                    @Param("viTris") Collection<String> viTris,
+                                                    @Param("kichHoat") Boolean kichHoat,
+                                                    Pageable pageable);
 }

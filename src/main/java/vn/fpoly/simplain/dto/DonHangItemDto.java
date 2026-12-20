@@ -24,6 +24,7 @@ public class DonHangItemDto {
     private Long maComboId;
     private String nhomComboToken;
     private String tenSanPham;
+    private String maSanPham;
     private String maSku;
     private BigDecimal donGia;
     private Integer soLuong;

@@ -178,7 +178,7 @@
                                        th:data-combo-ly-do-khoa-hoan="${item.lyDoComboKhongTheHoanTien}"
                                        th:data-loai-hang="${item.loaiHang}"
                                        th:data-has-fs-variant="${item.coBienTheFlashSaleKhaDung}"
-                                       th:disabled="${item.daDanhGia || item.matHang || item.daDoiTraHet}"
+                                       th:disabled="${item.matHang || item.daDoiTraHet}"
                                        th:data-da-danh-gia="${item.daDanhGia}"
                                        th:data-mat-hang="${item.matHang}"
                                        th:data-da-doi-tra-het="${item.daDoiTraHet}"
@@ -204,11 +204,6 @@
                                             <span th:if="${item.matHang}"
                                                   class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
                                                   title="Sản phẩm đã bị thất lạc trong quá trình vận chuyển"> Thất lạc khi giao, đã hoàn tiền
-                                            </span>
-                                            <!-- Badge cảnh báo Đã Đánh Giá (US15 & US24) -->
-                                            <span th:if="${item.daDanhGia}"
-                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
-                                                  title="Sản phẩm đã được đánh giá chất lượng sản phẩm"> Đã đánh giá, không thể đổi trả
                                             </span>
                                             <!-- Badge đổi trả một phần / đã đổi trả hết -->
                                             <span th:if="${item.daDoiTraHet}"
@@ -263,12 +258,6 @@
                                 <div th:if="${item.matHang}" class="mt-2 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                                     <i class="fa-solid fa-box-open text-neutral-500 shrink-0 text-xs"></i>
                                     <span>Sản phẩm này đã bị thất lạc trong quá trình vận chuyển và đã được hoàn tiền hoặc khấu trừ trực tiếp vào đơn hàng. Do không còn trong kiện hàng thực tế nhận được nên không thể áp dụng đổi hoặc trả hàng.</span>
-                                </div>
-
-                                <!-- Cảnh báo sản phẩm đã đánh giá không thể đổi trả (US15 & US24) -->
-                                <div th:if="${item.daDanhGia}" class="mt-2 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                                    <i class="fa-solid fa-circle-exclamation text-neutral-500 shrink-0 text-xs"></i>
-                                    <span>Sản phẩm này đã được bạn gửi đánh giá chất lượng sản phẩm. Theo chính sách của Simplain, các sản phẩm sau khi đã hoàn tất đánh giá nhận xét sẽ không còn đủ điều kiện áp dụng đổi hàng hoặc trả hàng hoàn tiền.</span>
                                 </div>
 
                                 <!-- KHU VỰC CẤU HÌNH ĐỔI TRẢ (HIỆN KHI ĐƯỢC TICK) -->
@@ -1852,15 +1841,6 @@
                         const firstChk = checkboxes[0];
                         if (firstChk) firstChk.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         return false;
-                    }
-
-                    // 1.0. Kiểm tra sản phẩm đã đánh giá không được chọn đổi/trả
-                    for (const chk of checkboxes) {
-                        if (chk.checked && chk.getAttribute('data-da-danh-gia') === 'true') {
-                            e.preventDefault();
-                            alert('Sản phẩm đã gửi đánh giá chất lượng sản phẩm không đủ điều kiện đổi/trả theo chính sách của SIMPLAIN!');
-                            return false;
-                        }
                     }
 
                     // 1.1. Kiểm tra quy tắc gói Combo (Phương án A): Đổi hàng lỗi được chọn lẻ từng món; Hoàn tiền bắt buộc trọn bộ cả gói và không được trộn

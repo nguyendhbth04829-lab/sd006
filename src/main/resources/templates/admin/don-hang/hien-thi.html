@@ -274,7 +274,7 @@
                         <thead class="bg-neutral-50 text-xs text-neutral-500 sticky top-0">
                         <tr>
                             <th class="font-medium px-3 py-2">Sản phẩm</th>
-                            <th class="font-medium px-3 py-2">Mã SPCT</th>
+                            <th class="font-medium px-3 py-2">Mã SP / Mã SPCT</th>
                             <th class="font-medium px-3 py-2 text-center">SL</th>
                             <th class="font-medium px-3 py-2 text-right">Đơn giá</th>
                             <th class="font-medium px-3 py-2 text-right">Thành tiền</th>
@@ -590,6 +590,15 @@
             tb.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-neutral-500">Đơn không có mặt hàng</td></tr>';
             return;
         }
+        const renderCotMaSp = it => {
+            const maSp = (it.maSanPham || '').trim();
+            const maSpct = (it.maSku || '').trim();
+            if (maSp) {
+                return '<div class="text-neutral-800 font-medium leading-tight">' + esc(maSp) + '</div>'
+                    + '<div class="text-[11px] text-neutral-500 leading-tight mt-0.5">' + esc(maSpct || '—') + '</div>';
+            }
+            return '<div class="text-neutral-500">' + esc(maSpct || '—') + '</div>';
+        };
         let html = '';
         gomNhom(items).forEach(n => {
             if (n.ds) {
@@ -606,7 +615,7 @@
                     const mat = s.trangThaiItem === 'MAT_HANG';
                     html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="pl-8 pr-3 py-1.5 text-neutral-700 ' + (mat ? 'line-through' : '') + '">'
                         + esc(tenKemPhanLoai(s, tenSach(s.tenSanPham))) + (mat ? nhanMat : '') + '</td>'
-                        + '<td class="px-3 py-1.5 sp-mono text-xs text-neutral-500">' + esc(s.maSku || '—') + '</td>'
+                        + '<td class="px-3 py-1.5 sp-mono text-xs">' + renderCotMaSp(s) + '</td>'
                         + '<td class="px-3 py-1.5 text-center text-neutral-500 tabular-nums">x' + s.soLuong + '</td>'
                         + '<td class="px-3 py-1.5 text-right text-xs text-neutral-400" colspan="2">trong combo</td></tr>';
                 });
@@ -614,7 +623,7 @@
                 const it = n.it, mat = it.trangThaiItem === 'MAT_HANG';
                 html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="px-3 py-2 text-neutral-900 ' + (mat ? 'line-through' : '') + '">'
                     + esc(tenKemPhanLoai(it, it.tenSanPham || 'Sản phẩm')) + (mat ? nhanMat : '') + '</td>'
-                    + '<td class="px-3 py-2 sp-mono text-xs text-neutral-500">' + esc(it.maSku || '—') + '</td>'
+                    + '<td class="px-3 py-2 sp-mono text-xs">' + renderCotMaSp(it) + '</td>'
                     + '<td class="px-3 py-2 text-center tabular-nums">' + it.soLuong + '</td>'
                     + '<td class="px-3 py-2 text-right tabular-nums">' + tien(it.donGia) + '</td>'
                     + '<td class="px-3 py-2 text-right tabular-nums font-medium ' + (mat ? 'line-through text-red-600' : '') + '">' + tien(it.thanhTien) + '</td></tr>';
@@ -776,6 +785,11 @@
         if (!dongDangXem) return;
         if (!matHangDangXem.length) { alert('Mặt hàng chưa tải xong, vui lòng thử lại sau giây lát.'); return; }
         const d = dongDangXem.dataset;
+        const maIn = it => {
+            const maSp = (it.maSanPham || '').trim();
+            const maSpct = (it.maSku || '').trim();
+            return (maSp ? '<div><b>' + esc(maSp) + '</b></div>' : '') + '<div>' + esc(maSpct || '—') + '</div>';
+        };
         let dong = '';
         gomNhom(matHangDangXem).forEach(n => {
             if (n.ds) {
@@ -787,13 +801,13 @@
                 n.ds.forEach(s => {
                     dong += '<tr><td style="padding-left:14px">- ' + esc(tenKemPhanLoai(s, tenSach(s.tenSanPham)))
                         + (s.trangThaiItem === 'MAT_HANG' ? ' (thất lạc)' : '') + '</td>'
-                        + '<td class="ma">' + esc(s.maSku || '—') + '</td><td class="giua">' + s.soLuong + '</td>'
+                        + '<td class="ma">' + maIn(s) + '</td><td class="giua">' + s.soLuong + '</td>'
                         + '<td class="phai" colspan="2">trong combo</td></tr>';
                 });
             } else {
                 const it = n.it;
                 dong += '<tr><td>' + esc(tenKemPhanLoai(it, it.tenSanPham || 'Sản phẩm')) + (it.trangThaiItem === 'MAT_HANG' ? ' (thất lạc)' : '') + '</td>'
-                    + '<td class="ma">' + esc(it.maSku || '—') + '</td><td class="giua">' + it.soLuong + '</td>'
+                    + '<td class="ma">' + maIn(it) + '</td><td class="giua">' + it.soLuong + '</td>'
                     + '<td class="phai">' + tien(it.donGia) + '</td><td class="phai">' + tien(it.thanhTien) + '</td></tr>';
             }
         });
@@ -805,7 +819,7 @@
             + '<div>Khách hàng: ' + esc(d.receiver || '') + (d.phone ? ' · ' + esc(d.phone) : '') + '</div>'
             + (d.address ? '<div>Địa chỉ: ' + esc(d.address) + '</div>' : '')
             + '<div>Thanh toán: ' + esc(d.payMethod || '') + ' · ' + (d.paid === 'true' ? 'Đã thanh toán' : 'Chưa thanh toán') + '</div>'
-            + '<table><thead><tr><th>Sản phẩm (màu / size)</th><th>Mã SPCT</th><th class="giua">SL</th><th class="phai">Đơn giá</th><th class="phai">Thành tiền</th></tr></thead>'
+            + '<table><thead><tr><th>Sản phẩm (màu / size)</th><th>Mã SP / Mã SPCT</th><th class="giua">SL</th><th class="phai">Đơn giá</th><th class="phai">Thành tiền</th></tr></thead>'
             + '<tbody>' + dong + '</tbody></table>'
             + '<table class="tong" style="width:60%;margin-left:auto">'
             + '<tr><td>Tiền hàng</td><td class="phai">' + tien(d.goods) + '</td></tr>'
