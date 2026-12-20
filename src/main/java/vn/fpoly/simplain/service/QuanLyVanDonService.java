@@ -632,12 +632,13 @@ public class QuanLyVanDonService {
      * @param newStatus Trạng thái mới muốn chuyển sang
      */
     public void kiemTraChuyenDoiTrangThaiHopLe(DonHang donHang, String oldStatus, String newStatus) {
-        // Đơn bán tại quầy (POS) chỉ có 2 trạng thái: Giao hàng (DANG_GIAO) và Đã nhận (HOAN_THANH)
+        // Đơn bán tại quầy (POS): nhận tại quầy khởi tạo HOAN_THANH (bị khóa ở switch bên dưới);
+        // đơn POS giao hàng khởi tạo DANG_XU_LY và đi theo quy trình giao nhận + xử lý sự cố như đơn online, không lùi về CHO_XAC_NHAN.
         if (donHang != null && "TAI_QUAY".equalsIgnoreCase(donHang.getLoaiDonHang())) {
-            if (!"DANG_GIAO".equalsIgnoreCase(oldStatus) || !"HOAN_THANH".equalsIgnoreCase(newStatus)) {
-                throw new IllegalStateException("Đơn bán tại quầy chỉ có 2 trạng thái [Giao hàng] và [Đã nhận]."
-                        + " Chỉ được chuyển đơn đang [Giao hàng] sang [Đã nhận]!");
+            if ("CHO_XAC_NHAN".equalsIgnoreCase(newStatus)) {
+                throw new IllegalStateException("Đơn bán tại quầy đã xác nhận thanh toán, không thể chuyển về [Chờ xác nhận]!");
             }
+            kiemTraChuyenDoiTrangThaiHopLe(oldStatus, newStatus);
             return;
         }
 

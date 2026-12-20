@@ -720,6 +720,9 @@ public class BanHangTaiQuayService {
         BigDecimal phiVanChuyen = BigDecimal.ZERO;
         String diaChiGiao = "Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE";
         if (laGiaoHang) {
+            if (khachHang == null) {
+                throw new IllegalArgumentException("Đơn giao hàng tại quầy cần chọn khách hàng hoặc tạo khách nhanh để có số điện thoại nhận hàng!");
+            }
             if (req.getTinhThanh() == null || req.getTinhThanh().isBlank()
                     || req.getDiaChiGiaoHang() == null || req.getDiaChiGiaoHang().isBlank()) {
                 throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
@@ -796,8 +799,8 @@ public class BanHangTaiQuayService {
                 ? req.getSoDienThoaiKhach().trim()
                 : ((khachHang != null && khachHang.getSoDienThoai() != null) ? khachHang.getSoDienThoai() : "0000000000");
 
-        // 6. Đơn tại quầy chỉ có 2 trạng thái: Đã nhận (HOAN_THANH) hoặc Giao hàng (DANG_GIAO)
-        String maTrangThaiPos = laGiaoHang ? "DANG_GIAO" : "HOAN_THANH";
+        // 6. Đơn nhận tại quầy -> Đã nhận (HOAN_THANH); đơn giao hàng từ POS -> Đã xác nhận (DANG_XU_LY) để kho đóng gói và giao
+        String maTrangThaiPos = laGiaoHang ? "DANG_XU_LY" : "HOAN_THANH";
         TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai(maTrangThaiPos)
                 .orElseThrow(() -> new IllegalStateException("Hệ thống chưa thiết lập trạng thái " + maTrangThaiPos + "!"));
 
@@ -873,7 +876,7 @@ public class BanHangTaiQuayService {
                     .trangThaiMoi(ttHoanThanh)
                     .nguoiThucHien(nhanVienThuNgan)
                     .ghiChu(laGiaoHang
-                            ? "Bán tại quầy, đã thanh toán (" + pttt.getTenPhuongThuc() + "), cửa hàng giao đến: " + diaChiGiao
+                            ? "Bán tại quầy, đã thanh toán (" + pttt.getTenPhuongThuc() + "), đã xác nhận và đang chuẩn bị giao đến: " + diaChiGiao
                             : "Bán hàng và thanh toán trực tiếp tại quầy thu ngân (" + pttt.getTenPhuongThuc() + "), khách đã nhận hàng")
                     .ngayChuyen(donHangSaved.getNgayTao())
                     .build();
@@ -979,7 +982,7 @@ public class BanHangTaiQuayService {
                 .maVoucher(maVoucherApDung)
                 .hinhThucNhanHang(laGiaoHang ? GIAO_HANG : NHAN_TAI_QUAY)
                 .diaChiGiaoHang(donHangSaved.getDiaChiGiaoHang())
-                .tenTrangThai(laGiaoHang ? "Giao hàng" : "Đã nhận")
+                .tenTrangThai(laGiaoHang ? "Đã xác nhận" : "Đã nhận")
                 .tongThanhToan(donHangSaved.getTongThanhToan())
                 .tienKhachDua(donHangSaved.getTienKhachDua())
                 .tienThuaTraKhach(donHangSaved.getTienThuaTraKhach())

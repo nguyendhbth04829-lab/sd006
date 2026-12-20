@@ -18,7 +18,9 @@
     <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
 
     <!-- Main Container -->
-    <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">
+    <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6"
+          th:with="laPosGiaoHang=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and ((donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) or (donHangDto.donHang.diaChiGiaoHang != null and !#strings.startsWith(donHangDto.donHang.diaChiGiaoHang, 'Mua và nhận hàng trực tiếp')))},
+                   laPosNhanTaiQuay=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and !laPosGiaoHang}">
 
         <!-- Tiêu đề trang -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
@@ -105,9 +107,13 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span th:if="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY'}"
+                    <span th:if="${laPosNhanTaiQuay}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
                         Mua tại quầy
+                    </span>
+                    <span th:if="${laPosGiaoHang}"
+                          class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
+                        Tại quầy · Giao hàng
                     </span>
                     <span th:unless="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY'}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
@@ -119,7 +125,7 @@
                           th:style="${donHangDto.donHang.trangThaiDonHang.maMauHex != null ? 'background-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '15; color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '; border-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '30' : ''}"
                           class="h-[22px] px-2 rounded font-semibold text-xs border flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full" th:style="${'background-color: ' + (donHangDto.donHang.trangThaiDonHang.maMauHex != null ? donHangDto.donHang.trangThaiDonHang.maMauHex : '#4A6655')}"></span>
-                        <span th:text="${(donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
+                        <span th:text="${(laPosNhanTaiQuay and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
                     </span>
 
                     <!-- Payment Status Badge -->
@@ -135,7 +141,7 @@
             </div>
 
             <!-- Trạng thái gọn cho đơn Mua tại quầy (không hiển thị các bước giao hàng) -->
-            <div th:if="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-6">
+            <div th:if="${laPosNhanTaiQuay and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-6">
                 <div class="p-4 sm:p-5 bg-emerald-50/60 border border-emerald-200 flex items-center gap-3.5">
                     <div class="w-10 h-10 rounded-full bg-[#2F4A3A] text-white flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-circle-check text-base"></i>
@@ -152,8 +158,8 @@
                 </div>
             </div>
 
-            <!-- Stepper Progress UI (Chỉ áp dụng cho đơn giao hàng trực tuyến) -->
-            <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
+            <!-- Stepper Progress UI (Áp dụng cho đơn giao hàng trực tuyến và đơn giao hàng tại quầy) -->
+            <div th:if="${!laPosNhanTaiQuay and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
                 <div class="relative flex items-center justify-between w-full max-w-4xl mx-auto px-4 sm:px-12">
                     <!-- Progress Line Background & Clamped Active Fill (0%..100%) -->
                     <div class="absolute left-10 right-10 top-5 h-1 bg-neutral-200 -z-0 overflow-hidden">
@@ -268,7 +274,7 @@
                 <div class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900"
-                            th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Thông tin mua tại quầy' : 'Thông tin giao nhận'}">Thông tin giao nhận
+                            th:text="${laPosNhanTaiQuay ? 'Thông tin mua tại quầy' : 'Thông tin giao nhận'}">Thông tin giao nhận
                         </h2>
                     </div>
 
@@ -291,8 +297,8 @@
                     </div>
                 </div>
 
-                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Chỉ hiển thị cho đơn giao hàng) -->
-                <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY'}" class="bg-white border border-neutral-200 p-5 space-y-4">
+                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Hiển thị cho mọi đơn giao hàng) -->
+                <div th:if="${!laPosNhanTaiQuay}" class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900">Lịch sử trạng thái đơn hàng
                         </h2>

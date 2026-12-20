@@ -496,6 +496,11 @@
                                 </button>
                             </div>
                             <div id="boxDiaChiGiaoPos" class="hidden space-y-1.5">
+                                <p id="canhBaoKhachGiaoHangPos" class="hidden text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded px-2.5 py-1.5">
+                                    Đơn giao hàng cần chọn khách hàng hoặc
+                                    <button type="button" onclick="moModalThemKhachNhanh()" class="underline font-semibold cursor-pointer">Tạo khách nhanh</button>
+                                    để có SĐT nhận hàng.
+                                </p>
                                 <select id="selectTinhPos" onchange="tinhPhiShipPos()"
                                         class="w-full px-3 h-9 rounded border border-neutral-300 text-sm bg-white focus:outline-none focus:border-[#C2410C]">
                                     <option value="">Chọn tỉnh / thành phố</option>
@@ -1504,6 +1509,7 @@
                 capNhatThongTinKhachHangUI(hdc ? hdc.tenKhachHang : 'Khách lẻ tại quầy', hdc ? hdc.soDienThoaiKhach : '');
                 datLaiDiemHoiVienUI();
             }
+            capNhatCanhBaoKhachGiaoHang();
         }
 
         // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ SKU Enter
@@ -1879,6 +1885,13 @@
             if (!imLang) tinhToanTongTienThanhToan();
         }
 
+        function capNhatCanhBaoKhachGiaoHang() {
+            const cb = document.getElementById('canhBaoKhachGiaoHangPos');
+            if (!cb) return;
+            const thieuKhach = hinhThucNhanPos === 'GIAO_HANG' && (!khachHangDangChon || !khachHangDangChon.id);
+            cb.classList.toggle('hidden', !thieuKhach);
+        }
+
         // ===== Hình thức nhận hàng & phí vận chuyển =====
         function chonHinhThucNhan(hinhThuc) {
             hinhThucNhanPos = hinhThuc;
@@ -1890,6 +1903,7 @@
             btnQuay.className = hinhThuc === 'GIAO_HANG' ? idle : active;
             btnGiao.className = hinhThuc === 'GIAO_HANG' ? active : idle;
             box.classList.toggle('hidden', hinhThuc !== 'GIAO_HANG');
+            capNhatCanhBaoKhachGiaoHang();
             tinhPhiShipPos();
         }
 
@@ -2497,6 +2511,7 @@
 
         function chonKhachHang(id, hoTen, sdt) {
             khachHangDangChon = { id, hoTen, soDienThoai: sdt };
+            capNhatCanhBaoKhachGiaoHang();
             document.getElementById('dropdownKhachHang').classList.add('hidden');
             document.getElementById('inputTimKhachHang').value = '';
             document.getElementById('btnClearKhachHang').classList.remove('hidden');
@@ -2563,6 +2578,7 @@
 
         function datLaiKhachLe() {
             khachHangDangChon = null;
+            capNhatCanhBaoKhachGiaoHang();
             document.getElementById('inputTimKhachHang').value = '';
             document.getElementById('btnClearKhachHang').classList.add('hidden');
 
@@ -3707,6 +3723,12 @@
 
             const tinhGiao = document.getElementById('selectTinhPos').value;
             const diaChiGiao = document.getElementById('inputDiaChiGiaoPos').value.trim();
+            if (hinhThucNhanPos === 'GIAO_HANG' && (!khachHangDangChon || !khachHangDangChon.id)) {
+                hienToast('Đơn giao hàng cần chọn khách hàng hoặc tạo khách nhanh để có SĐT nhận hàng!', 'warning');
+                const oTimKh = document.getElementById('inputTimKhachHang');
+                if (oTimKh) oTimKh.focus();
+                return;
+            }
             if (hinhThucNhanPos === 'GIAO_HANG' && (!tinhGiao || !diaChiGiao)) {
                 hienToast('Đơn giao hàng cần chọn Tỉnh/Thành và nhập địa chỉ giao!', 'warning');
                 return;
@@ -3886,6 +3908,7 @@
 
                 // Tải lại danh sách tabs hóa đơn chờ, xóa trạng thái tạm của đơn vừa xong để tab kế tiếp giữ đúng khách hàng của nó
                 khachHangDangChon = null;
+                capNhatCanhBaoKhachGiaoHang();
                 hoaDonDangChonId = null;
                 boVoucherPos(true);
                 datLaiGiaoHangPos();

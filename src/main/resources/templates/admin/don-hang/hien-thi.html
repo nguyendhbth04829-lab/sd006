@@ -101,20 +101,21 @@
                     <tr th:each="dh : ${trangDonHang.content}" class="sp-dong" th:id="'dh-' + ${dh.id}"
                         th:with="ma=${dh.trangThaiDonHang.maTrangThai},
                                  pos=${dh.loaiDonHang == 'TAI_QUAY'},
+                                 posNhanTaiQuay=${pos and ma == 'HOAN_THANH' and (dh.phiVanChuyen == null or dh.phiVanChuyen <= 0)},
                                  pt=${dh.phuongThucThanhToan},
                                  traTruoc=${dh.loaiDonHang != 'TAI_QUAY' and pt != null and pt.maPhuongThuc != 'COD' and pt.maPhuongThuc != 'TIEN_MAT' and (pt.laTrucTuyen == true or pt.loaiCong == 'VNPAY' or pt.loaiCong == 'MOMO' or pt.loaiCong == 'ZALOPAY' or pt.loaiCong == 'VIETQR')},
                                  tuDong=${pt != null and (pt.loaiCong == 'VNPAY' or pt.loaiCong == 'MOMO' or pt.loaiCong == 'ZALOPAY' or #strings.containsIgnoreCase(pt.maPhuongThuc, 'VNPAY') or #strings.containsIgnoreCase(pt.maPhuongThuc, 'MOMO') or #strings.containsIgnoreCase(pt.maPhuongThuc, 'ZALO'))},
                                  chuaTT=${!dh.daThanhToan and traTruoc},
                                  matKhiGiao=${ma == 'DA_HUY' and dh.ghiChu != null and (dh.ghiChu.contains('thất lạc') or dh.ghiChu.contains('THẤT LẠC') or dh.ghiChu.contains('mất'))},
-                                 nhanTT=${ {'CHO_XAC_NHAN': 'Chờ xác nhận', 'DANG_XU_LY': 'Đã xác nhận', 'DANG_GIAO': (pos ? 'Giao hàng' : 'Đang giao'), 'HOAN_THANH': (pos ? 'Đã nhận' : 'Đã nhận hàng'), 'DA_HUY': (matKhiGiao ? 'Mất khi giao' : 'Đã hủy'), 'GIAO_THAT_BAI': 'Giao thất bại', 'HANG_THAT_LAC': 'Mất khi giao', 'THAT_LAC_MOT_PHAN': 'Thất lạc 1 phần', 'DANG_DOI_TRA': 'Đang đổi / trả', 'DA_TRA_HANG': 'Đã trả hàng', 'DA_DOI_HANG': 'Đã đổi hàng'}.get(ma) ?: dh.trangThaiDonHang.tenTrangThai },
+                                 nhanTT=${ {'CHO_XAC_NHAN': 'Chờ xác nhận', 'DANG_XU_LY': 'Đã xác nhận', 'DANG_GIAO': 'Đang giao', 'HOAN_THANH': (posNhanTaiQuay ? 'Đã nhận' : 'Đã nhận hàng'), 'DA_HUY': (matKhiGiao ? 'Mất khi giao' : 'Đã hủy'), 'GIAO_THAT_BAI': 'Giao thất bại', 'HANG_THAT_LAC': 'Mất khi giao', 'THAT_LAC_MOT_PHAN': 'Thất lạc 1 phần', 'DANG_DOI_TRA': 'Đang đổi / trả', 'DA_TRA_HANG': 'Đã trả hàng', 'DA_DOI_HANG': 'Đã đổi hàng'}.get(ma) ?: dh.trangThaiDonHang.tenTrangThai },
                                  toneTT=${ {'CHO_XAC_NHAN': 'cho', 'DANG_XU_LY': 'dang', 'DANG_GIAO': 'dang', 'HOAN_THANH': 'tot', 'DA_HUY': 'loi', 'GIAO_THAT_BAI': 'loi', 'HANG_THAT_LAC': 'loi', 'THAT_LAC_MOT_PHAN': 'cho', 'DANG_DOI_TRA': 'cho', 'DA_TRA_HANG': 'loi', 'DA_DOI_HANG': 'dang'}.get(ma) ?: '' },
-                                 keTiep=${pos ? (ma == 'DANG_GIAO' ? 'HOAN_THANH' : '') : (ma == 'CHO_XAC_NHAN' ? (chuaTT ? '' : 'DANG_XU_LY') : (ma == 'DANG_XU_LY' ? 'DANG_GIAO' : ((ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN') ? 'HOAN_THANH' : '')))},
-                                 nhanKeTiep=${ {'DANG_XU_LY': 'Xác nhận đơn', 'DANG_GIAO': 'Giao hàng', 'HOAN_THANH': (pos ? 'Khách đã nhận' : 'Đã giao')}.get(keTiep) ?: '' },
+                                 keTiep=${ma == 'CHO_XAC_NHAN' ? (chuaTT ? '' : 'DANG_XU_LY') : (ma == 'DANG_XU_LY' ? 'DANG_GIAO' : ((ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN') ? 'HOAN_THANH' : ''))},
+                                 nhanKeTiep=${ {'DANG_XU_LY': 'Xác nhận đơn', 'DANG_GIAO': 'Giao hàng', 'HOAN_THANH': 'Đã giao'}.get(keTiep) ?: '' },
                                  choTTThuCong=${ma == 'CHO_XAC_NHAN' and chuaTT and !tuDong},
                                  choHoanTien=${dh.trangThaiHoanTien == 'CHO_HOAN_TIEN'},
-                                 huyDuoc=${!pos and (ma == 'CHO_XAC_NHAN' or ma == 'DANG_XU_LY' or ma == 'THAT_LAC_MOT_PHAN')},
-                                 matDuoc=${!pos and (ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN')},
-                                 thatBai=${!pos and ma == 'DANG_GIAO'}"
+                                 huyDuoc=${ma == 'CHO_XAC_NHAN' or ma == 'DANG_XU_LY' or ma == 'THAT_LAC_MOT_PHAN'},
+                                 matDuoc=${ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN'},
+                                 thatBai=${ma == 'DANG_GIAO'}"
                         th:data-id="${dh.id}" th:data-code="${dh.maDonHang}"
                         th:data-receiver="${dh.tenNguoiNhan}" th:data-phone="${dh.soDienThoaiNhan}"
                         th:data-address="${dh.diaChiGiaoHang}" th:data-note="${dh.ghiChu}"
@@ -757,8 +758,7 @@
 
     function layDsHanhDong(ma, pos, chuaTT) {
         let ds;
-        if (pos) ds = ['HOAN_THANH'];
-        else if (ma === 'CHO_XAC_NHAN') ds = chuaTT ? ['DA_HUY'] : ['DANG_XU_LY', 'DA_HUY'];
+        if (ma === 'CHO_XAC_NHAN') ds = chuaTT ? ['DA_HUY'] : ['DANG_XU_LY', 'DA_HUY'];
         else if (ma === 'DANG_XU_LY') ds = ['DANG_GIAO', 'DA_HUY', 'GIU'];
         else if (ma === 'DANG_GIAO') ds = ['HOAN_THANH', 'HANG_THAT_LAC', 'GIAO_THAT_BAI', 'GIU'];
         else if (ma === 'THAT_LAC_MOT_PHAN') ds = ['HOAN_THANH', 'HANG_THAT_LAC', 'DA_HUY'];
@@ -768,7 +768,6 @@
                 return { key: 'GIU', val: ma, ten: 'Chỉ ghi chú tiến độ', mt: 'Giữ nguyên trạng thái hiện tại', icon: 'fa-clipboard-check', nut: 'Lưu ghi chú' };
             }
             const h = Object.assign({ key: k, val: k }, HANH_DONG[k]);
-            if (pos && k === 'HOAN_THANH') { h.ten = 'Khách đã nhận hàng'; h.mt = 'Đơn tại quầy chuyển sang Đã nhận'; h.nut = 'Xác nhận đã nhận'; h.luuY = null; }
             if (ma === 'THAT_LAC_MOT_PHAN' && k === 'HOAN_THANH') { h.ten = 'Giao thành công phần còn lại'; h.mt = 'Khách nhận các món nguyên vẹn'; }
             if (ma === 'THAT_LAC_MOT_PHAN' && k === 'HANG_THAT_LAC') { h.ten = 'Báo thêm món thất lạc'; h.mt = 'Chọn thêm sản phẩm bị mất'; }
             if (ma === 'THAT_LAC_MOT_PHAN' && k === 'DA_HUY') { h.mt = 'Khách không nhận phần còn lại, hoàn kho'; }
@@ -779,11 +778,11 @@
 
     function veBuoc(ma, pos) {
         const box = $('dtBuoc');
-        box.classList.toggle('hidden', pos);
-        if (pos) return;
+        box.classList.remove('hidden');
+        const steps = pos ? BUOC.slice(1) : BUOC;
         const hienTai = ma === 'THAT_LAC_MOT_PHAN' ? 'DANG_GIAO' : ma;
-        const vt = BUOC.findIndex(b => b[0] === hienTai);
-        box.innerHTML = BUOC.map((b, i) => {
+        const vt = steps.findIndex(b => b[0] === hienTai);
+        box.innerHTML = steps.map((b, i) => {
             const lop = i < vt ? 'xong' : (i === vt ? 'hien' : (i === vt + 1 ? 'ke' : ''));
             return (i ? '<i class="fa-solid fa-chevron-right" aria-hidden="true"></i>' : '') + '<span class="' + lop + '">' + b[1] + '</span>';
         }).join('');
