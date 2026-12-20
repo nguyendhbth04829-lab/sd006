@@ -67,6 +67,7 @@ public class QuanLyDonHangController {
     private final NhanVienService nhanVienService;
     private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
     private final DonHangQuaHanThanhToanScheduler donHangQuaHanThanhToanScheduler;
+    private final vn.fpoly.simplain.service.DonHangService donHangService;
 
     /**
      * Màn hình danh sách đơn hàng cho Admin (US21).
@@ -130,16 +131,13 @@ public class QuanLyDonHangController {
                     || dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()) {
                 continue;
             }
-            BigDecimal soTienHoan = chiTietDonHangRepository.findByMaDonHangId(dh.getId()).stream()
-                    .filter(ct -> "MAT_HANG".equalsIgnoreCase(ct.getTrangThaiItem()))
-                    .map(ct -> {
-                        if (ct.getThanhTien() != null) return ct.getThanhTien();
-                        BigDecimal gia = ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO;
-                        int sl = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
-                        return gia.multiply(BigDecimal.valueOf(sl));
-                    })
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
+            // Cùng một công thức với ghi chú hoàn tiền: tính từ các dòng hóa đơn, không vượt số khách đã trả
+            String maTtHoan = dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getMaTrangThai() : "";
+            BigDecimal soTienHoan = vn.fpoly.simplain.service.QuanLyVanDonService.tinhSoTienCanHoan(
+                    dh, chiTietDonHangRepository.findByMaDonHangId(dh.getId()), maTtHoan);
+            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0
+                    && ("DANG_DOI_TRA".equalsIgnoreCase(maTtHoan) || "DA_TRA_HANG".equalsIgnoreCase(maTtHoan) || "DA_DOI_HANG".equalsIgnoreCase(maTtHoan))) {
+                // Hoàn tiền đổi/trả tính ở màn Đổi/Trả; ở đây chỉ giữ cách hiển thị cũ
                 soTienHoan = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
             }
             if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
@@ -202,8 +200,35 @@ public class QuanLyDonHangController {
      */
     @GetMapping("/api/chi-tiet/{id}")
     @ResponseBody
-    public List<ChiTietDonHang> layChiTietDonHang(@PathVariable("id") Long id) {
-        return chiTietDonHangRepository.findByMaDonHangId(id);
+    public List<Map<String, Object>> layChiTietDonHang(@PathVariable("id") Long id) {
+        // Chỉ trả các trường của dòng hóa đơn đã chụp (không lộ dữ liệu biến thể / khách hàng), kèm màu / size để in hóa đơn
+        Map<Long, vn.fpoly.simplain.dto.DonHangItemDto> phanLoai = new HashMap<>();
+        donHangRepository.findById(id).ifPresent(dh -> {
+            vn.fpoly.simplain.dto.DonHangKhachHangDto dto = donHangService.chuyenDoiDonHangSangDto(dh);
+            if (dto != null && dto.getDanhSachItem() != null) {
+                dto.getDanhSachItem().forEach(it -> { if (it.getId() != null) phanLoai.put(it.getId(), it); });
+            }
+        });
+        List<Map<String, Object>> ketQua = new java.util.ArrayList<>();
+        for (ChiTietDonHang ct : chiTietDonHangRepository.findByMaDonHangId(id)) {
+            Map<String, Object> m = new java.util.LinkedHashMap<>();
+            m.put("id", ct.getId());
+            m.put("maBienTheId", ct.getMaBienTheId());
+            m.put("maComboId", ct.getMaComboId());
+            m.put("nhomComboToken", ct.getNhomComboToken());
+            m.put("tenSanPham", ct.getTenSanPham());
+            m.put("maSku", ct.getMaSku());
+            m.put("soLuong", ct.getSoLuong());
+            m.put("donGia", ct.getDonGia());
+            m.put("thanhTien", ct.getThanhTien());
+            m.put("trangThaiItem", ct.getTrangThaiItem());
+            m.put("ghiChuItem", ct.getGhiChuItem());
+            vn.fpoly.simplain.dto.DonHangItemDto pl = phanLoai.get(ct.getId());
+            m.put("tenMau", pl != null ? pl.getTenMau() : null);
+            m.put("tenKichThuoc", pl != null ? pl.getTenKichThuoc() : null);
+            ketQua.add(m);
+        }
+        return ketQua;
     }
 
     /**
@@ -221,6 +246,7 @@ public class QuanLyDonHangController {
             @RequestParam(name = "hangBiThatLac", defaultValue = "false") Boolean hangBiThatLac,
             @RequestParam(name = "chiTietBiMatIds", required = false) List<Long> chiTietBiMatIds,
             @RequestParam(name = "ghiChu", required = false) String ghiChu,
+            @RequestParam(name = "hoanKho", defaultValue = "true") Boolean hoanKho,
             HttpServletRequest request,
             HttpSession session,
             RedirectAttributes redirectAttributes) {
@@ -239,6 +265,7 @@ public class QuanLyDonHangController {
                     .hangBiThatLac(hangBiThatLac)
                     .chiTietBiMatIds(chiTietBiMatIds)
                     .ghiChu(ghiChu)
+                    .hoanKho(hoanKho)
                     .build();
 
             DonHang donHang = quanLyVanDonService.capNhatTrangThaiVanDon(id, req, actor);
@@ -249,6 +276,8 @@ public class QuanLyDonHangController {
                 thongBao += " (Đã đánh dấu " + chiTietBiMatIds.size() + " món bị mất - Tồn kho KHÔNG cộng lại, các món còn lại giữ nguyên)";
             } else if (Boolean.TRUE.equals(hangBiThatLac) || "HANG_THAT_LAC".equalsIgnoreCase(maTrangThai)) {
                 thongBao += " (Hàng thất lạc toàn bộ - Tồn kho KHÔNG cộng lại)";
+            } else if ("DA_HUY".equalsIgnoreCase(maTrangThai) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThai)) {
+                thongBao += Boolean.FALSE.equals(hoanKho) ? " (Không hoàn kho: hàng hỏng/không đạt)" : " (Đã hoàn hàng về kho)";
             }
             thongBao += " và đã ghi nhận log lịch sử thành công!";
 
@@ -320,7 +349,7 @@ public class QuanLyDonHangController {
 
             Map<String, Object> res = new HashMap<>();
             res.put("success", true);
-            res.put("message", "Cập nhật trạng thái vận đơn thành công!");
+            res.put("message", "Cập nhật trạng thái đơn hàng thành công!");
             res.put("donHangId", donHang.getId());
             res.put("maDonHang", donHang.getMaDonHang());
             res.put("maVanDon", donHang.getMaVanDon());

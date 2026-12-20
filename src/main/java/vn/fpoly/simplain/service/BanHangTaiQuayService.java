@@ -165,7 +165,7 @@ public class BanHangTaiQuayService {
                 .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
 
         if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-            throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+            throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
         }
         if (bt.getMaSanPhamId() != null) {
             SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
@@ -179,7 +179,7 @@ public class BanHangTaiQuayService {
         int soLuongThem = (req.getSoLuong() != null && req.getSoLuong() > 0) ? req.getSoLuong() : 1;
 
         if (tonKho <= 0) {
-            throw new IllegalArgumentException("Sản phẩm SKU [" + bt.getMaSku() + "] đã hết hàng trong kho!");
+            throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đã hết hàng trong kho!");
         }
         if (soLuongThem > tonKho) {
             throw new IllegalArgumentException("Không thể thêm! Số lượng yêu cầu " + soLuongThem +
@@ -253,7 +253,7 @@ public class BanHangTaiQuayService {
             BienTheSanPham bt = bienTheSanPhamRepository.findById(chiTiet.getMaBienTheId())
                     .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
             if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+                throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
             }
             if (bt.getMaSanPhamId() != null) {
                 SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
@@ -265,7 +265,7 @@ public class BanHangTaiQuayService {
             // Kho đã trừ sẵn phần trong giỏ, nên tối đa = số đang giữ + số còn trong kho
             int toiDa = soLuongCu + tonKho;
             if (req.getSoLuong() > toiDa) {
-                throw new IllegalArgumentException("Không đủ hàng! SKU [" + bt.getMaSku() + "] chỉ đặt được tối đa " + toiDa + " cái.");
+                throw new IllegalArgumentException("Không đủ hàng! Mã SPCT [" + bt.getMaSku() + "] chỉ đặt được tối đa " + toiDa + " cái.");
             }
             BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
             int chenhLech = req.getSoLuong() - soLuongCu;
@@ -641,7 +641,7 @@ public class BanHangTaiQuayService {
                     .orElseThrow(() -> new IllegalArgumentException("Biến thể ID " + item.getMaBienTheId() + " không tồn tại!"));
 
             if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
+                throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
             }
             SanPham sp = bt.getMaSanPhamId() != null ? mapSp.get(bt.getMaSanPhamId()) : null;
             if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
@@ -705,6 +705,9 @@ public class BanHangTaiQuayService {
 
         // Kiểm tra sử dụng điểm tích lũy Coolcash giảm giá
         if (tienCoolcashDung.compareTo(BigDecimal.ZERO) > 0) {
+            if (!vn.fpoly.simplain.util.LamTronTien.laBoiSoNghin(tienCoolcashDung)) {
+                throw new IllegalArgumentException("Điểm CoolCash sử dụng tại quầy phải là bội số 1.000đ.");
+            }
             if (khachHang == null || khachHang.getId() == null) {
                 throw new IllegalArgumentException("Khách vãng lai không có tài khoản tích điểm! Vui lòng chọn hoặc nhập SĐT khách hàng để sử dụng điểm giảm giá.");
             }
@@ -728,7 +731,7 @@ public class BanHangTaiQuayService {
                 throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
             }
             // Khách đã trả tiền tại quầy nên không có phí thu hộ COD
-            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false).getTongPhi();
+            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false, tongTienHang).getTongPhi();
             String diaChi = req.getDiaChiGiaoHang().trim();
             diaChiGiao = diaChi.toLowerCase().contains(req.getTinhThanh().trim().toLowerCase())
                     ? diaChi : diaChi + ", " + req.getTinhThanh().trim();
@@ -751,6 +754,11 @@ public class BanHangTaiQuayService {
             laVoucherVanChuyen = kq.isVoucherVanChuyen();
         }
         if (maGiamGiaId == null) {
+            // Số giảm tay gửi lên (không có voucher) phải chẵn 1.000đ; máy chủ vẫn không tự áp số giảm tùy ý từ trình duyệt
+            BigDecimal giamTayYeuCau = req.getTienGiamGia() != null ? req.getTienGiamGia() : BigDecimal.ZERO;
+            if (giamTayYeuCau.compareTo(BigDecimal.ZERO) > 0 && !vn.fpoly.simplain.util.LamTronTien.laBoiSoNghin(giamTayYeuCau)) {
+                throw new IllegalArgumentException("Giảm giá tay tại quầy phải là bội số 1.000đ.");
+            }
             // Giảm giá tay tại quầy (không có voucher): tối đa 50% tiền hàng, tránh xuất hóa đơn 0đ tùy ý
             BigDecimal tranGiamTay = tongTienHang.multiply(new BigDecimal("0.5")).setScale(0, java.math.RoundingMode.DOWN);
             if (tienGiamGia.compareTo(tranGiamTay) > 0) {
@@ -1003,7 +1011,7 @@ public class BanHangTaiQuayService {
         int rows = bienTheSanPhamRepository.truTonKhoAtomic(bienTheId, soLuong);
         if (rows != 1) {
             Integer conLai = bienTheSanPhamRepository.findById(bienTheId).map(BienTheSanPham::getSoLuong).orElse(0);
-            throw new IllegalArgumentException("Không đủ hàng! SKU [" + maSku + "] trong kho chỉ còn "
+            throw new IllegalArgumentException("Không đủ hàng! Mã SPCT [" + maSku + "] trong kho chỉ còn "
                     + (conLai != null ? conLai : 0) + " cái.");
         }
     }

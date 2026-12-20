@@ -21,6 +21,11 @@ public class PhiVanChuyenDto {
     private String vung;
     private String tenVung;
     private BigDecimal phiGiaoHang;
+    /** Phí giao hàng theo vùng trước khi xét miễn phí (để hiển thị "đã miễn X đ"). */
+    private BigDecimal phiGiaoHangGoc;
+    /** true khi tiền hàng đạt ngưỡng miễn phí giao hàng. */
+    private boolean mienPhiGiaoHang;
+    private BigDecimal nguongMienPhiGiaoHang;
     private BigDecimal phiThuHoCod;
     private BigDecimal tongPhi;
     private String thoiGianDuKien;

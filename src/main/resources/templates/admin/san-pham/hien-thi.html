@@ -44,7 +44,7 @@
             <div class="relative flex-1 min-w-[240px]">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
                 <input type="search" name="tuKhoa" th:value="${tuKhoa}" autocomplete="off"
-                       placeholder="Tìm tên, mã sản phẩm, SKU hoặc mã vạch"
+                       placeholder="Tìm tên, mã sản phẩm, Mã SPCT hoặc mã vạch"
                        class="sp-o w-full pl-8" aria-label="Tìm sản phẩm">
             </div>
             <select name="maDanhMucId" class="sp-o w-56" aria-label="Danh mục">
@@ -186,7 +186,7 @@
                                     <div class="tabular-nums font-medium" th:classappend="${sp.tongTonKho == 0 and sp.soBienThe > 0} ? 'text-red-600' : 'text-neutral-900'"
                                          th:text="${#numbers.formatDecimal(sp.tongTonKho, 0, 'POINT', 0, 'COMMA')}">0</div>
                                     <div th:if="${sp.tongTonKho == 0 and sp.soBienThe > 0}" class="text-xs text-red-600">Hết hàng</div>
-                                    <div th:if="${sp.tongTonKho > 0 and sh != null and sh > 0}" class="text-xs text-amber-700" th:text="${sh} + ' SKU sắp hết'">1 SKU sắp hết</div>
+                                    <div th:if="${sp.tongTonKho > 0 and sh != null and sh > 0}" class="text-xs text-amber-700" th:text="${sh} + ' SPCT sắp hết'">1 SPCT sắp hết</div>
                                 </td>
                                 <td class="text-center">
                                     <button type="button" role="switch" class="sp-switch nut-ban align-middle" th:attr="aria-checked=${sp.kichHoat == true}"
@@ -409,7 +409,7 @@
         dong.querySelector('.o-ton').innerHTML =
             '<div class="tabular-nums font-medium ' + (ton === 0 ? 'text-red-600' : 'text-neutral-900') + '">' + fmt(ton) + '</div>' +
             (ton === 0 ? '<div class="text-xs text-red-600">Hết hàng</div>'
-                : (sapHet > 0 ? '<div class="text-xs text-amber-700">' + sapHet + ' SKU sắp hết</div>' : ''));
+                : (sapHet > 0 ? '<div class="text-xs text-amber-700">' + sapHet + ' SPCT sắp hết</div>' : ''));
     }
 })();
 </script>

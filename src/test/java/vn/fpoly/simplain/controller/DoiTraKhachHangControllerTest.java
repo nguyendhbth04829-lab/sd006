@@ -130,12 +130,12 @@ class DoiTraKhachHangControllerTest {
 
         bienTheCu = btCu;
 
-        bienTheMoi1 = bienTheSanPhamRepository.findByMaSkuIgnoreCase("SKU-NEW-" + timestamp).orElseGet(() -> {
+        bienTheMoi1 = bienTheSanPhamRepository.findByMaSkuIgnoreCase("SPCT-NEW-" + timestamp).orElseGet(() -> {
             BienTheSanPham b = BienTheSanPham.builder()
                     .maSanPhamId(btCu.getMaSanPhamId())
                     .maMauSacId(btCu.getMaMauSacId() != null ? btCu.getMaMauSacId() : 1L)
                     .maKichThuocId(btCu.getMaKichThuocId() != null ? btCu.getMaKichThuocId() : 1L)
-                    .maSku("SKU-NEW-" + timestamp)
+                    .maSku("SPCT-NEW-" + timestamp)
                     .soLuong(100)
                     .giaBan(btCu.getGiaBan() != null ? btCu.getGiaBan() : new BigDecimal("250000"))
                     .giaGoc(new BigDecimal("300000"))

@@ -442,7 +442,7 @@ public class FlashSaleService {
 
             // Gợi ý giá sốc mặc định: giảm 20% so với giá bán
             BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-            BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+            BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
             if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
                 giaGoiY = giaBanGoc;
             }
@@ -490,7 +490,7 @@ public class FlashSaleService {
         }
 
         BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-        BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+        BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
         if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
             giaGoiY = giaBanGoc;
         }
@@ -649,7 +649,7 @@ public class FlashSaleService {
             }
 
             BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-            BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+            BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
             if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
                 giaGoiY = giaBanGoc;
             }
@@ -734,11 +734,11 @@ public class FlashSaleService {
                 throw new IllegalArgumentException("Biến thể sản phẩm không hợp lệ!");
             }
             if (!setBienTheId.add(item.getMaBienTheId())) {
-                throw new IllegalArgumentException("Biến thể SKU ID [" + item.getMaBienTheId() + "] bị thêm lặp lại nhiều lần trong cùng một đợt Flash Sale!");
+                throw new IllegalArgumentException("SPCT ID [" + item.getMaBienTheId() + "] bị thêm lặp lại nhiều lần trong cùng một đợt Flash Sale!");
             }
 
             BienTheSanPham bt = bienTheRepository.findById(item.getMaBienTheId())
-                    .orElseThrow(() -> new IllegalArgumentException("Biến thể SKU ID [" + item.getMaBienTheId() + "] không tồn tại trên hệ thống!"));
+                    .orElseThrow(() -> new IllegalArgumentException("SPCT ID [" + item.getMaBienTheId() + "] không tồn tại trên hệ thống!"));
 
             // Kiểm tra giá sốc Flash Sale
             if (item.getGiaFlashSale() == null || item.getGiaFlashSale().compareTo(new BigDecimal("1000")) < 0) {

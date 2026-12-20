@@ -19,8 +19,8 @@
 
     <!-- Main Container -->
     <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6"
-          th:with="laPosGiaoHang=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and ((donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) or (donHangDto.donHang.diaChiGiaoHang != null and !#strings.startsWith(donHangDto.donHang.diaChiGiaoHang, 'Mua và nhận hàng trực tiếp')))},
-                   laPosNhanTaiQuay=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and !laPosGiaoHang}">
+          th:with="laPosNhanTaiQuay=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and (donHangDto.donHang.diaChiGiaoHang == null or #strings.isEmpty(donHangDto.donHang.diaChiGiaoHang) or #strings.startsWith(donHangDto.donHang.diaChiGiaoHang, 'Mua và nhận hàng trực tiếp'))},
+                   laPosGiaoHang=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and !laPosNhanTaiQuay}">
 
         <!-- Tiêu đề trang -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
@@ -267,7 +267,7 @@
         <!-- 2 Columns Grid: Shipping & Tracking Details (Left) + Order Items & Price Summary (Right) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            <!-- Cột trái: Mã Vận Đơn, Địa Chỉ & Hành Trình Vận Chuyển (5 cols) -->
+            <!-- Cột trái: Địa Chỉ & Hành Trình Vận Chuyển (5 cols) -->
             <div class="lg:col-span-5 space-y-6">
 
                 <!-- Thông Tin Giao Nhận (Recipient Information) -->
@@ -426,7 +426,7 @@
                                     <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
                                         <span th:if="${it.tenMau != null and !it.tenMau.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Màu: ' + it.tenMau}">Trắng</span>
                                         <span th:if="${it.tenKichThuoc != null and !it.tenKichThuoc.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Size: ' + it.tenKichThuoc}">XL</span>
-                                        <span class="font-mono text-slate-400" th:text="${'SKU: ' + it.maSku}">SKU-123</span>
+                                        <span class="font-mono text-slate-400" th:text="${'Mã SPCT: ' + (it.maSku != null and !#strings.isEmpty(it.maSku) ? it.maSku : '—')}">SPCT-123</span>
                                     </div>
                                     <div class="text-xs text-slate-600 font-medium">
                                         Đơn giá: 
@@ -547,7 +547,7 @@
                         <div class="py-3 flex justify-between items-center">
                             <span class="text-neutral-700">Phí vận chuyển:</span>
                             <span class="font-semibold text-neutral-900 font-mono"
-                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ' : (donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
+                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ' : (laPosNhanTaiQuay ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
                                 Miễn phí (0 đ)
                             </span>
                         </div>

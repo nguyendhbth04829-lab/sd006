@@ -53,6 +53,9 @@ public class TaoDonHangService {
             throw new IllegalArgumentException("Đơn hàng phải có ít nhất 1 mặt hàng chi tiết!");
         }
 
+        // 0. Chốt tiền của hóa đơn trước khi ghi: mọi số phải khớp nhau đến từng đồng
+        kiemTraTienHoaDon(request);
+
         // 1. Kiểm tra Phương thức thanh toán (US18)
         PhuongThucThanhToan pttt = phuongThucThanhToanRepository.findById(request.getMaPhuongThucId())
                 .orElseThrow(() -> new IllegalArgumentException("Phương thức thanh toán ID: " + request.getMaPhuongThucId() + " không tồn tại!"));
@@ -87,7 +90,7 @@ public class TaoDonHangService {
 
             int tonKhoHienCo = (bt.getSoLuong() != null) ? bt.getSoLuong() : 0;
             if (tonKhoHienCo < item.getSoLuong()) {
-                log.warn("Không đủ hàng trong kho! SKU: {}, Yêu cầu: {}, Hiện có: {}", bt.getMaSku(), item.getSoLuong(), tonKhoHienCo);
+                log.warn("Không đủ hàng trong kho! Mã SPCT: {}, Yêu cầu: {}, Hiện có: {}", bt.getMaSku(), item.getSoLuong(), tonKhoHienCo);
                 throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), tonKhoHienCo);
             }
         }
@@ -164,7 +167,7 @@ public class TaoDonHangService {
 
             String tenSp = (item.getTenSanPham() != null && !item.getTenSanPham().isBlank())
                     ? item.getTenSanPham().trim()
-                    : (bt.getTenSanPham() != null ? bt.getTenSanPham() : "Sản phẩm SKU: " + bt.getMaSku());
+                    : (bt.getTenSanPham() != null ? bt.getTenSanPham() : "Sản phẩm Mã SPCT: " + bt.getMaSku());
 
             String maSku = (item.getMaSku() != null && !item.getMaSku().isBlank())
                     ? item.getMaSku().trim()
@@ -214,5 +217,49 @@ public class TaoDonHangService {
                 .tongSoLuongSanPham(tongSoLuongSanPham)
                 .danhSachTonKhoCapNhat(danhSachTonKhoCapNhat)
                 .build();
+    }
+
+    /**
+     * Bất biến tiền của một hóa đơn online (dùng chung cho checkout web và API nội bộ):
+     * - Mọi khoản không âm; thanh_tien = don_gia x so_luong cho từng dòng (dòng thành phần combo là 0 x n).
+     * - tong_tien_hang = tổng thanh_tien các dòng.
+     * - phi_van_chuyen đã gồm phí thu hộ COD, nên phi_thu_ho_cod <= phi_van_chuyen.
+     * - tong_thanh_toan = max(tong_tien_hang - tien_giam_gia - tien_coolcash_dung + phi_van_chuyen, 0).
+     * Sai lệch dù 1 đồng cũng từ chối, không tự làm tròn hay sửa số.
+     */
+    static void kiemTraTienHoaDon(TaoDonHangMod4Request request) {
+        BigDecimal tongDong = BigDecimal.ZERO;
+        for (ChiTietDonHangItemRequest item : request.getDanhSachChiTiet()) {
+            if (item.getSoLuong() == null || item.getSoLuong() <= 0) {
+                throw new IllegalArgumentException("Số lượng mỗi mặt hàng phải lớn hơn 0!");
+            }
+            BigDecimal donGia = item.getDonGia();
+            BigDecimal thanhTien = item.getThanhTien();
+            if (donGia == null || thanhTien == null || donGia.signum() < 0 || thanhTien.signum() < 0) {
+                throw new IllegalArgumentException("Đơn giá và thành tiền của mặt hàng không hợp lệ!");
+            }
+            if (donGia.multiply(BigDecimal.valueOf(item.getSoLuong())).compareTo(thanhTien) != 0) {
+                throw new IllegalArgumentException("Thành tiền của mặt hàng không khớp đơn giá x số lượng!");
+            }
+            tongDong = tongDong.add(thanhTien);
+        }
+        BigDecimal tongTienHang = request.getTongTienHang();
+        if (tongTienHang == null || tongTienHang.compareTo(tongDong) != 0) {
+            throw new IllegalArgumentException("Tổng tiền hàng không khớp tổng thành tiền các mặt hàng!");
+        }
+        BigDecimal giam = request.getTienGiamGia() != null ? request.getTienGiamGia() : BigDecimal.ZERO;
+        BigDecimal coolcash = request.getTienCoolcashDung() != null ? request.getTienCoolcashDung() : BigDecimal.ZERO;
+        BigDecimal ship = request.getPhiVanChuyen() != null ? request.getPhiVanChuyen() : BigDecimal.ZERO;
+        BigDecimal cod = request.getPhiThuHoCod() != null ? request.getPhiThuHoCod() : BigDecimal.ZERO;
+        if (giam.signum() < 0 || coolcash.signum() < 0 || ship.signum() < 0 || cod.signum() < 0) {
+            throw new IllegalArgumentException("Các khoản giảm giá, điểm và phí không được âm!");
+        }
+        if (cod.compareTo(ship) > 0) {
+            throw new IllegalArgumentException("Phí thu hộ COD phải nằm trong phí vận chuyển!");
+        }
+        BigDecimal tongDung = tongTienHang.subtract(giam).subtract(coolcash).add(ship).max(BigDecimal.ZERO);
+        if (request.getTongThanhToan() == null || request.getTongThanhToan().compareTo(tongDung) != 0) {
+            throw new IllegalArgumentException("Tổng thanh toán không khớp: phải là " + tongDung.toPlainString() + " đ!");
+        }
     }
 }

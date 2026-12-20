@@ -371,6 +371,7 @@
                                             <span class="mx-1">x</span>
                                             <span class="font-semibold text-neutral-800" th:text="${it.soLuong}">1</span>
                                         </div>
+                                        <div class="text-[11px] text-neutral-400 font-mono mt-0.5" th:text="${'Mã SPCT: ' + (it.maSku != null and !#strings.isEmpty(it.maSku) ? it.maSku : '—')}">Mã SPCT: SPCT-001</div>
                                     </div>
                                 </div>
                                 <div class="font-bold text-neutral-900 whitespace-nowrap"
@@ -387,8 +388,9 @@
                                     </span>
                                     <span th:text="${#numbers.formatDecimal(cb.thanhTien, 0, 'POINT', 0, 'COMMA') + ' đ'}">0 đ</span>
                                 </div>
-                                <div th:each="mc : ${cb.danhSachMonCon}" class="pl-4 text-xs text-neutral-500 flex items-center justify-between">
+                                <div th:each="mc : ${cb.danhSachMonCon}" class="pl-4 text-xs text-neutral-500 flex items-center justify-between gap-2">
                                     <span class="truncate" th:text="${'- ' + mc.tenSanPham + ' (' + mc.tenMau + '/' + mc.tenKichThuoc + ')'}">Món con</span>
+                                    <span class="text-[11px] text-neutral-400 font-mono whitespace-nowrap" th:text="${'Mã SPCT: ' + (mc.maSku != null and !#strings.isEmpty(mc.maSku) ? mc.maSku : '—')}">Mã SPCT</span>
                                 </div>
                             </div>
                         </div>
@@ -445,8 +447,8 @@
                             </div>
 
                             <div th:if="${soDuCoolcash > 0}" class="flex items-center gap-2">
-                                <input type="number" th:field="*{soDiemCoolcash}" id="inputSoDiemCoolcash" min="0" th:max="${soDuCoolcash}"
-                                       placeholder="Số điểm muốn dùng (1 điểm = 1 đ)"
+                                <input type="number" th:field="*{soDiemCoolcash}" id="inputSoDiemCoolcash" min="0" step="1000" th:max="${soDuCoolcash}"
+                                       placeholder="Số điểm (bội số 1.000, 1 điểm = 1 đ)"
                                        oninput="tinhPhiAsync()"
                                        class="flex-1 h-10 px-3 border border-neutral-400 bg-white text-sm text-neutral-900 outline-none focus:border-neutral-900">
                                 <button type="button" th:data-sodu="${soDuCoolcash}" onclick="dungToiDaCoolcash(this.getAttribute('data-sodu'))"
@@ -494,7 +496,7 @@
                                 </span>
                             </div>
                             <div class="text-xs text-neutral-400 -mt-2 text-right" id="hienThiChiTietPhiShip"
-                                 th:text="${chiPhi.daTinhPhiVanChuyen ? (chiPhi.tenVungGiaoHang + ': giao ' + #numbers.formatDecimal(chiPhi.phiGiaoHang, 0, 'POINT', 0, 'COMMA') + ' đ' + (chiPhi.phiThuHoCod > 0 ? ' + thu hộ COD ' + #numbers.formatDecimal(chiPhi.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ' : '') + ' · dự kiến ' + chiPhi.thoiGianGiaoDuKien) : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ'}">
+                                 th:text="${chiPhi.daTinhPhiVanChuyen ? (chiPhi.tenVungGiaoHang + ': giao ' + (chiPhi.mienPhiGiaoHang ? ('0 đ (miễn phí cho đơn từ 500.000 đ, tiết kiệm ' + #numbers.formatDecimal(chiPhi.phiGiaoHangGoc, 0, 'POINT', 0, 'COMMA') + ' đ)') : (#numbers.formatDecimal(chiPhi.phiGiaoHang, 0, 'POINT', 0, 'COMMA') + ' đ')) + (chiPhi.phiThuHoCod > 0 ? ' + thu hộ COD ' + #numbers.formatDecimal(chiPhi.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ' : '') + ' · dự kiến ' + chiPhi.thoiGianGiaoDuKien) : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ. Miễn phí giao hàng cho đơn từ 500.000 đ'}">
                             </div>
 
                             <!-- TỔNG CỘNG THANH TOÁN (AC 1) -->
@@ -901,7 +903,8 @@
         function dungToiDaCoolcash(soDu) {
             const input = document.getElementById('inputSoDiemCoolcash');
             if (input) {
-                input.value = soDu;
+                // Điểm dùng làm tròn xuống bội số 1.000 (máy chủ cũng làm tròn như vậy)
+                input.value = Math.floor((Number(soDu) || 0) / 1000) * 1000;
                 tinhPhiAsync();
             }
         }
@@ -967,10 +970,13 @@
                 const elChiTietShip = document.getElementById('hienThiChiTietPhiShip');
                 if (elChiTietShip) {
                     elChiTietShip.innerText = data.daTinhPhiVanChuyen
-                        ? (data.tenVungGiaoHang + ': giao ' + dinhDangTien(data.phiGiaoHang)
+                        ? (data.tenVungGiaoHang + ': giao '
+                            + (data.mienPhiGiaoHang
+                                ? '0 đ (miễn phí cho đơn từ 500.000 đ, tiết kiệm ' + dinhDangTien(data.phiGiaoHangGoc) + ')'
+                                : dinhDangTien(data.phiGiaoHang))
                             + (data.phiThuHoCod > 0 ? ' + thu hộ COD ' + dinhDangTien(data.phiThuHoCod) : '')
                             + ' · dự kiến ' + data.thoiGianGiaoDuKien)
-                        : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ';
+                        : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ. Miễn phí giao hàng cho đơn từ 500.000 đ';
                 }
                 if (!data.daTinhPhiVanChuyen) {
                     document.getElementById('hienThiPhiShip').innerText = 'Chọn địa chỉ để tính';

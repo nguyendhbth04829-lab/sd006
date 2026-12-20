@@ -398,8 +398,10 @@ public class DashboardService {
 
         // Tạo chi tiết mặt hàng để hiển thị đầy đủ trong Quản lý đơn hàng
         if (chiTietDonHangRepository != null && bienTheSanPhamRepository != null) {
+            // Dòng hàng phải trừ kho thật (nguyên tử) như mọi đơn khác; nếu không, hủy đơn này sẽ cộng kho "ma".
             BienTheSanPham bt = bienTheSanPhamRepository.findAll().stream()
-                    .filter(b -> Boolean.TRUE.equals(b.getKichHoat()))
+                    .filter(b -> Boolean.TRUE.equals(b.getKichHoat()) && b.getSoLuong() != null && b.getSoLuong() > 0)
+                    .filter(b -> bienTheSanPhamRepository.truTonKhoAtomic(b.getId(), 1) == 1)
                     .findFirst().orElse(null);
             if (bt != null) {
                 String tenMau = bt.getTenMauSac() != null ? bt.getTenMauSac() : "Tiêu chuẩn";

@@ -132,7 +132,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                         .maSanPhamId(1L)
                         .maMauSacId(1L)
                         .maKichThuocId(1L)
-                        .maSku("SKU-GOC-" + ts)
+                        .maSku("SPCT-GOC-" + ts)
                         .maVachBarcode("BAR-GOC-" + ts)
                         .giaBan(new BigDecimal("200000"))
                         .giaGoc(new BigDecimal("200000"))
@@ -145,7 +145,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .maSanPhamId(btGoc.getMaSanPhamId() != null ? btGoc.getMaSanPhamId() : 1L)
                 .maMauSacId(btGoc.getMaMauSacId() != null ? btGoc.getMaMauSacId() : 1L)
                 .maKichThuocId(btGoc.getMaKichThuocId() != null ? btGoc.getMaKichThuocId() : 1L)
-                .maSku("SKU-DOI-" + ts)
+                .maSku("SPCT-DOI-" + ts)
                 .maVachBarcode("BAR-DOI-" + ts)
                 .giaBan(btGoc.getGiaBan() != null ? btGoc.getGiaBan() : new BigDecimal("200000"))
                 .giaGoc(new BigDecimal("200000"))
@@ -625,7 +625,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .giaCoBan(new BigDecimal("1500000")).kichHoat(true).build());
         BienTheSanPham btDat = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spDat.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-DAT-RMA-" + ts).giaBan(new BigDecimal("1500000")).soLuong(10).kichHoat(true).build());
+                .maSku("SPCT-DAT-RMA-" + ts).giaBan(new BigDecimal("1500000")).soLuong(10).kichHoat(true).build());
 
         // 1. Tráo sang sản phẩm khác -> bị chặn
         TaoYeuCauDoiTraRequest reqTrao = TaoYeuCauDoiTraRequest.builder()
@@ -782,28 +782,28 @@ class ChuyenDoiTrangThaiDoiTraTest {
 
         BienTheSanPham btA = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spA.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-A-600-" + ts).maVachBarcode("BAR-A-600-" + ts)
+                .maSku("SPCT-A-600-" + ts).maVachBarcode("BAR-A-600-" + ts)
                 .giaBan(new BigDecimal("600000")).giaGoc(new BigDecimal("600000"))
                 .soLuong(10).kichHoat(true).build());
 
         BienTheSanPham btB_goc = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-B-400-1-" + ts).maVachBarcode("BAR-B-400-1-" + ts)
+                .maSku("SPCT-B-400-1-" + ts).maVachBarcode("BAR-B-400-1-" + ts)
                 .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("400000"))
                 .soLuong(10).kichHoat(true).build());
         BienTheSanPham btB_cungGia = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-B-400-2-" + ts).maVachBarcode("BAR-B-400-2-" + ts)
+                .maSku("SPCT-B-400-2-" + ts).maVachBarcode("BAR-B-400-2-" + ts)
                 .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("400000"))
                 .soLuong(10).kichHoat(true).build());
         BienTheSanPham btB_reHon = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-B-300-" + ts).maVachBarcode("BAR-B-300-" + ts)
+                .maSku("SPCT-B-300-" + ts).maVachBarcode("BAR-B-300-" + ts)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("300000"))
                 .soLuong(10).kichHoat(true).build());
         BienTheSanPham btB_datHon = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spB.getId()).maMauSacId(btGoc.getMaMauSacId()).maKichThuocId(btGoc.getMaKichThuocId())
-                .maSku("SKU-B-500-" + ts).maVachBarcode("BAR-B-500-" + ts)
+                .maSku("SPCT-B-500-" + ts).maVachBarcode("BAR-B-500-" + ts)
                 .giaBan(new BigDecimal("500000")).giaGoc(new BigDecimal("500000"))
                 .soLuong(10).kichHoat(true).build());
 

@@ -187,7 +187,7 @@
             <div th:each="dhDto : ${danhSachDonHang.content}"
                  class="bg-white border border-neutral-200 transition overflow-hidden">
 
-                <!-- Card Header: Mã đơn, Thời gian, Badge Loại đơn & Trạng thái vận đơn -->
+                <!-- Card Header: Mã đơn, Thời gian, Badge Loại đơn & Trạng thái đơn -->
                 <div class="px-5 py-3 bg-neutral-50 border-b border-neutral-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
                     <div class="flex items-center gap-2.5 flex-wrap">
                         <a th:href="@{'/khach-hang/don-hang/' + ${dhDto.donHang.maDonHang}}"
@@ -245,9 +245,9 @@
 
                 <!-- Card Body: Sản Phẩm Đại Diện (Primary Product Preview) -->
                 <div>
-                    <!-- Sản phẩm chính (item đầu tiên) -->
-                    <div th:if="${dhDto.danhSachItem != null and !dhDto.danhSachItem.empty}"
-                         th:with="it=${dhDto.danhSachItem[0]}"
+                    <!-- Toàn bộ sản phẩm trong đơn (mỗi dòng chi_tiet_don_hang một hàng, kể cả thành phần gói combo) -->
+                    <div th:each="it, trangThaiDong : ${dhDto.danhSachItem}"
+                         th:classappend="${!trangThaiDong.first} ? 'border-t border-neutral-100'"
                          class="p-4 sm:p-5 flex items-center justify-between gap-4">
                         <div class="flex items-center gap-3.5 min-w-0">
                             <!-- Thumbnail Sản Phẩm -->
@@ -276,7 +276,7 @@
                                 <div class="flex items-center gap-2 flex-wrap text-xs text-neutral-500">
                                     <span th:if="${it.tenMau != null and !it.tenMau.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Màu: ' + it.tenMau}">Đen</span>
                                     <span th:if="${it.tenKichThuoc != null and !it.tenKichThuoc.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Size: ' + it.tenKichThuoc}">L</span>
-                                    <span class="font-mono text-neutral-500" th:text="${'SKU: ' + it.maSku}">SKU-123</span>
+                                    <span class="font-mono text-neutral-500" th:text="${'Mã SPCT: ' + (it.maSku != null and !#strings.isEmpty(it.maSku) ? it.maSku : '—')}">SPCT-123</span>
                                 </div>
                                 <div class="text-xs text-neutral-700">
                                     Số lượng: <strong class="text-neutral-900 font-semibold" th:text="${'x' + it.soLuong}">x1</strong>
@@ -303,16 +303,10 @@
                         </div>
                     </div>
 
-                    <!-- Thanh thông báo & liên kết khi đơn có từ 2 sản phẩm trở lên -->
+                    <!-- Tóm tắt khi đơn có từ 2 sản phẩm trở lên -->
                     <div th:if="${dhDto.danhSachItem != null and dhDto.danhSachItem.size() > 1}"
-                         class="px-5 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-between text-sm">
-                        <div class="text-neutral-700 flex items-center gap-2">
-                            <span>Đơn hàng gồm <strong class="text-neutral-900 font-semibold" th:text="${dhDto.danhSachItem.size()}">2</strong> loại sản phẩm (tổng cộng <strong class="text-neutral-900 font-semibold font-mono" th:text="${dhDto.tongSoLuong}">3</strong> món)</span>
-                        </div>
-                        <a th:href="@{'/khach-hang/don-hang/' + ${dhDto.donHang.maDonHang}}"
-                           class="text-neutral-900 hover:underline underline-offset-4 text-sm flex items-center gap-1.5 group transition">
-                            <span>Xem thêm <span th:text="${dhDto.danhSachItem.size() - 1}">1</span> sản phẩm khác</span>
-                        </a>
+                         class="px-5 py-2.5 bg-neutral-50 border-t border-neutral-200 text-sm text-neutral-700">
+                        Đơn hàng gồm <strong class="text-neutral-900 font-semibold" th:text="${dhDto.danhSachItem.size()}">2</strong> dòng sản phẩm (tổng cộng <strong class="text-neutral-900 font-semibold font-mono" th:text="${dhDto.tongSoLuong}">3</strong> món)
                     </div>
 
                     <!-- Trường hợp danh sách rỗng (fallback an toàn) -->

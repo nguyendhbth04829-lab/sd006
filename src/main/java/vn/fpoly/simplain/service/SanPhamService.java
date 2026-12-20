@@ -1090,7 +1090,7 @@ public class SanPhamService {
         long soBienThe = demSoBienTheCuaSanPham(id);
         if (soBienThe > 0) {
             throw new IllegalStateException(
-                    "Không thể xóa sản phẩm [" + sp.getTenSanPham() + "] vì đang có " + soBienThe + " biến thể SKU thuộc sản phẩm này!"
+                    "Không thể xóa sản phẩm [" + sp.getTenSanPham() + "] vì đang có " + soBienThe + " SPCT thuộc sản phẩm này!"
             );
         }
 

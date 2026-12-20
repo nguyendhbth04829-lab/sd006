@@ -304,8 +304,9 @@ public class VoucherKhachHangService {
         // 9. Tính toán số tiền chiết khấu thực tế
         BigDecimal tienGiam = BigDecimal.ZERO;
         if ("PERCENT".equalsIgnoreCase(voucher.getLoaiGiamGia())) {
-            tienGiam = tongTienHang.multiply(voucher.getGiaTriGiam())
-                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            // Làm tròn về bội số 1.000đ ngay tại nguồn, TRƯỚC khi chặn trần giảm tối đa / tiền hàng / ngân sách
+            tienGiam = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(
+                    tongTienHang.multiply(voucher.getGiaTriGiam()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
 
             // Giới hạn trần giảm tối đa (nếu có)
             if (voucher.getGiamToiDa() != null && voucher.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0) {
@@ -682,6 +683,12 @@ public class VoucherKhachHangService {
         return sb.toString();
     }
 
+    /** Voucher có ID này là mã giảm phí vận chuyển (giảm vào phí ship, không vào tiền hàng)? */
+    public boolean laVoucherVanChuyenTheoId(Long voucherId) {
+        if (voucherId == null) return false;
+        return maGiamGiaRepository.findById(voucherId).map(VoucherKhachHangService::laVoucherVanChuyen).orElse(false);
+    }
+
     /** Nhận biết mã giảm phí vận chuyển của một voucher (theo mã/tên, không có cột riêng trong CSDL). */
     public static boolean laVoucherVanChuyen(MaGiamGia voucher) {
         if (voucher == null) return false;
@@ -769,7 +776,9 @@ public class VoucherKhachHangService {
         BigDecimal giaTri = kq.getGiaTriGiam() != null ? kq.getGiaTriGiam() : BigDecimal.ZERO;
         BigDecimal tienGiam;
         if ("PERCENT".equalsIgnoreCase(kq.getLoaiGiamGia())) {
-            tienGiam = phi.multiply(giaTri).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            // Làm tròn về bội số 1.000đ trước khi chặn trần giảm tối đa và phí ship
+            tienGiam = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(
+                    phi.multiply(giaTri).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP));
             if (kq.getGiamToiDa() != null && kq.getGiamToiDa().compareTo(BigDecimal.ZERO) > 0) {
                 tienGiam = tienGiam.min(kq.getGiamToiDa());
             }

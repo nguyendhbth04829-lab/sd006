@@ -249,7 +249,7 @@ class ChatbotControllerTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(mauDen.getId())
                 .maKichThuocId(sizeL.getId())
-                .maSku("SKU-" + maSp)
+                .maSku("SPCT-" + maSp)
                 .maVachBarcode("BC-" + maSp)
                 .soLuong(tonKho)
                 .giaBan(gia)

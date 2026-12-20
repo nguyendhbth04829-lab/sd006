@@ -215,9 +215,16 @@ public class VoucherKhachHangController {
     /** Mã freeship chỉ trừ vào phí ship do máy chủ tự tính theo tỉnh/thành (không nhận phí ship từ trình duyệt). */
     private ValidateVoucherResultDto kiemTraCoPhiShip(String maCode, BigDecimal tongTienHang, Long khachHangId,
                                                       String tinhThanh, boolean laCod) {
-        PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
-        return voucherKhachHangService.kiemTraVoucherOnline(maCode, tongTienHang, khachHangId,
-                phiShip.isDaCoDiaChi(), phiShip.getTongPhi());
+        PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod, tongTienHang);
+        // Mã freeship chỉ trừ vào phí giao hàng, không trừ phí thu hộ COD
+        BigDecimal phiGiaoHang = phiShip.getPhiGiaoHang() != null ? phiShip.getPhiGiaoHang().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        ValidateVoucherResultDto kq = voucherKhachHangService.kiemTraVoucherOnline(maCode, tongTienHang, khachHangId,
+                phiShip.isDaCoDiaChi(), phiGiaoHang);
+        if (kq.getTongThanhToanMoi() != null && kq.isVoucherVanChuyen()) {
+            // Tổng mới vẫn gồm phí thu hộ COD (tongPhi - phiGiaoHang)
+            kq.setTongThanhToanMoi(kq.getTongThanhToanMoi().add(phiShip.getTongPhi().subtract(phiGiaoHang).max(BigDecimal.ZERO)));
+        }
+        return kq;
     }
 
     /**
@@ -269,9 +276,10 @@ public class VoucherKhachHangController {
 
         List<VoucherKhachHangDto> danhSach;
         if (tongTienHang != null) {
-            PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
+            PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod, tongTienHang);
             danhSach = voucherKhachHangService.layDanhSachViVoucherKhaDungChoDonHang(
-                    khachHang.getId(), tongTienHang, phiShip.isDaCoDiaChi(), phiShip.getTongPhi());
+                    khachHang.getId(), tongTienHang, phiShip.isDaCoDiaChi(),
+                    phiShip.getPhiGiaoHang() != null ? phiShip.getPhiGiaoHang().max(BigDecimal.ZERO) : BigDecimal.ZERO);
         } else {
             danhSach = voucherKhachHangService.layDanhSachViVoucher(khachHang.getId(), "KHA_DUNG");
         }

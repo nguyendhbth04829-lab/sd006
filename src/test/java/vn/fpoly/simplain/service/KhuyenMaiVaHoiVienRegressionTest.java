@@ -97,7 +97,7 @@ class KhuyenMaiVaHoiVienRegressionTest {
 
         bt1 = bienTheRepository.saveAndFlush(BienTheSanPham.builder()
                 .maSanPhamId(spActive1.getId()).maMauSacId(mau.getId()).maKichThuocId(size.getId())
-                .maSku("SKUG6-" + suffix).maVachBarcode("BCG6-" + suffix)
+                .maSku("SPCTG6-" + suffix).maVachBarcode("BCG6-" + suffix)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("380000"))
                 .soLuong(20).kichHoat(true).build());
 

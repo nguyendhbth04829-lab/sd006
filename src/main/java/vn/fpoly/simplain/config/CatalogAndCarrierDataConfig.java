@@ -176,7 +176,7 @@ public class CatalogAndCarrierDataConfig implements CommandLineRunner {
         };
         for (Object[] c : colors) {
             Integer count = jdbcTemplate.queryForObject(
-                    "SELECT COUNT(*) FROM [mau_sac] WHERE [ma_mau] = ?", Integer.class, c[0]);
+                    "SELECT COUNT(*) FROM [mau_sac] WHERE [ma_mau] = ? OR [ten_mau] = ?", Integer.class, c[0], c[1]);
             if (count != null && count == 0) {
                 jdbcTemplate.update(
                         "INSERT INTO [mau_sac] ([ma_mau], [ten_mau]) VALUES (?, ?)", c[0], c[1]);

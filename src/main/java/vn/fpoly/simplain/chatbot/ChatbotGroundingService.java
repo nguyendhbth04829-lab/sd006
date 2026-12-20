@@ -446,6 +446,10 @@ public class ChatbotGroundingService {
                     PhiVanChuyenService.PHI_MIEN_NAM.longValue(),
                     PhiVanChuyenService.PHI_THU_HO_COD.longValue()));
         }
+        facts.append(String.format(vi,
+                "[MIỄN PHÍ GIAO HÀNG]: Đơn có tiền hàng từ %,d đ được miễn phí giao hàng theo vùng (nếu chọn COD vẫn cộng phụ phí thu hộ %,d đ).\n",
+                PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue(),
+                PhiVanChuyenService.PHI_THU_HO_COD.longValue()));
         addActionLink(links, "Xem giỏ hàng", "/gio-hang");
     }
 

@@ -236,13 +236,13 @@
              1. THANH CÔNG CỤ POS & QUÉT MÃ VẠCH NHANH (SUB-HEADER)
              ========================================================================= -->
         <div class="bg-white text-neutral-900 h-14 shrink-0 px-4 flex items-center gap-3 border-b border-neutral-200 z-20">
-            <!-- Ô quét mã vạch Barcode / Tìm nhanh SKU (Hỗ trợ súng bắn Barcode & Phím Enter) -->
+            <!-- Ô quét mã vạch Barcode / Tìm nhanh Mã SPCT (Hỗ trợ súng bắn Barcode & Phím Enter) -->
             <div class="flex-1 max-w-2xl">
                 <div class="relative">
                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
                         <i class="fa-solid fa-barcode text-sm"></i>
                     </span>
-                    <input type="text" id="inputBarcodeScan" placeholder="Quét mã vạch hoặc nhập SKU rồi nhấn Enter"
+                    <input type="text" id="inputBarcodeScan" placeholder="Quét mã vạch hoặc nhập Mã SPCT (sản phẩm chi tiết) rồi nhấn Enter"
                            autocomplete="off"
                            class="w-full pl-9 pr-24 h-9 text-sm rounded bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-500 font-mono focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 transition"
                            onkeydown="xuLyQuetBarcode(event)" />
@@ -470,7 +470,7 @@
                                 </label>
                                 <div class="flex items-center gap-1">
                                     <div class="relative w-28">
-                                        <input type="number" id="inputDiemDung" value="0" min="0" step="any" disabled
+                                        <input type="number" id="inputDiemDung" value="0" min="0" step="1000" disabled
                                                class="w-full text-right pr-5 pl-2 py-1 rounded border border-amber-300 font-mono font-semibold text-xs focus:outline-none focus:border-amber-600 bg-white text-amber-900 disabled:bg-slate-100 disabled:text-neutral-500"
                                                oninput="tinhToanTongTienThanhToan()" />
                                         <span class="absolute right-1.5 inset-y-0 flex items-center text-xs text-amber-600 font-mono">đ</span>
@@ -481,6 +481,7 @@
                                     </button>
                                 </div>
                             </div>
+                            <p id="canhBaoDiemLe" class="hidden mt-1 text-[11px] font-semibold text-rose-600">Điểm CoolCash sử dụng tại quầy phải là bội số 1.000đ.</p>
                         </div>
 
                         <!-- Hình thức nhận hàng: đơn tại quầy chỉ có Đã nhận (nhận luôn) hoặc Giao hàng -->
@@ -693,7 +694,7 @@
                     <div class="relative flex-1 min-w-[220px]">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
                         <input type="search" id="inputModalSearchSp" autocomplete="off" spellcheck="false"
-                               placeholder="Tìm tên sản phẩm, SKU, mã vạch, màu hoặc size..."
+                               placeholder="Tìm tên sản phẩm, Mã SPCT, mã vạch, màu hoặc size..."
                                class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
                         <button type="button" id="bcXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
                                 class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer">
@@ -1216,6 +1217,8 @@
         let voucherPos = null;        // { maCode, tienGiam } voucher đang áp dụng cho hóa đơn hiện tại
         let hinhThucNhanPos = 'NHAN_TAI_QUAY';
         let phiShipPos = 0;
+        // Phí ship tại quầy: phí giao gốc theo vùng + ngưỡng miễn phí do máy chủ trả về (máy chủ tính lại khi thanh toán)
+        let phiShipPosGoc = 0, nguongMienShipPos = 0, tenVungPos = '';
 
         // Khởi động khi tải trang
         document.addEventListener('DOMContentLoaded', () => {
@@ -1512,7 +1515,7 @@
             capNhatCanhBaoKhachGiaoHang();
         }
 
-        // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ SKU Enter
+        // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ Mã SPCT Enter
         function xuLyQuetBarcode(event) {
             if (event.key !== 'Enter') return;
             event.preventDefault();
@@ -1526,7 +1529,7 @@
                 return;
             }
 
-            // Gọi API tìm kiếm biến thể theo Barcode hoặc SKU
+            // Gọi API tìm kiếm biến thể theo Barcode hoặc Mã SPCT
             fetch('/admin/ban-hang-tai-quay/api/san-pham?q=' + encodeURIComponent(kw))
                 .then(res => res.json())
                 .then(items => {
@@ -1910,7 +1913,7 @@
         function tinhPhiShipPos() {
             const tinh = document.getElementById('selectTinhPos').value;
             if (hinhThucNhanPos !== 'GIAO_HANG' || !tinh) {
-                phiShipPos = 0;
+                phiShipPos = 0; phiShipPosGoc = 0; tenVungPos = '';
                 document.getElementById('labelPhiShipPos').innerText = hinhThucNhanPos === 'GIAO_HANG' ? 'Chọn tỉnh/thành' : '0 đ';
                 tinhToanTongTienThanhToan();
                 kiemTraLaiVoucherVanChuyen();
@@ -1919,8 +1922,9 @@
             fetch('/admin/ban-hang-tai-quay/api/phi-van-chuyen?tinhThanh=' + encodeURIComponent(tinh))
                 .then(res => res.json())
                 .then(p => {
-                    phiShipPos = Number(p.tongPhi) || 0;
-                    document.getElementById('labelPhiShipPos').innerText = new Intl.NumberFormat('vi-VN').format(phiShipPos) + ' đ (' + p.tenVung + ')';
+                    phiShipPosGoc = Number(p.phiGiaoHangGoc != null ? p.phiGiaoHangGoc : p.tongPhi) || 0;
+                    nguongMienShipPos = Number(p.nguongMienPhiGiaoHang) || 0;
+                    tenVungPos = p.tenVung || '';
                     tinhToanTongTienThanhToan();
                     kiemTraLaiVoucherVanChuyen();
                 })
@@ -1946,22 +1950,36 @@
         function tinhToanTongTienThanhToan() {
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
             const tongTienHang = (hdc && hdc.tongTienHang) ? Number(hdc.tongTienHang) : 0;
+            if (hinhThucNhanPos === 'GIAO_HANG' && tenVungPos) {
+                const mien = nguongMienShipPos > 0 && tongTienHang >= nguongMienShipPos;
+                phiShipPos = mien ? 0 : phiShipPosGoc;
+                document.getElementById('labelPhiShipPos').innerText = mien
+                    ? 'Miễn phí (đơn từ ' + new Intl.NumberFormat('vi-VN').format(nguongMienShipPos) + ' đ, ' + tenVungPos + ')'
+                    : new Intl.NumberFormat('vi-VN').format(phiShipPos) + ' đ (' + tenVungPos + ')';
+            }
             const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
             
             let diemDung = 0;
             const chkDungDiem = document.getElementById('chkDungDiem');
             if (chkDungDiem && chkDungDiem.checked) {
                 diemDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
+                // Vượt số dư / vượt tiền hàng: tự hạ về mức tối đa, làm tròn XUỐNG bội số 1.000đ
                 if (diemDung > soDiemKhachCo) {
-                    diemDung = soDiemKhachCo;
+                    diemDung = Math.floor(soDiemKhachCo / 1000) * 1000;
                     document.getElementById('inputDiemDung').value = diemDung;
                 }
                 const tienToiDaCoTheGiam = Math.max(0, tongTienHang - giamGia);
                 if (diemDung > tienToiDaCoTheGiam) {
-                    diemDung = tienToiDaCoTheGiam;
+                    diemDung = Math.floor(tienToiDaCoTheGiam / 1000) * 1000;
                     document.getElementById('inputDiemDung').value = diemDung;
                 }
             }
+            // Nhân viên gõ số điểm lẻ (không chia hết 1.000): báo ngay, máy chủ cũng từ chối
+            const diemLe = diemDung % 1000 !== 0;
+            const oDiem = document.getElementById('inputDiemDung');
+            document.getElementById('canhBaoDiemLe').classList.toggle('hidden', !diemLe);
+            oDiem.classList.toggle('border-rose-500', diemLe);
+            oDiem.classList.toggle('border-amber-300', !diemLe);
 
             const tongThanhToan = (Math.max(0, tongTienHang - giamGia - diemDung) + phiShipPos);
             document.getElementById('labelTongThanhToan').innerText = new Intl.NumberFormat('vi-VN').format(tongThanhToan) + ' đ';
@@ -1995,7 +2013,8 @@
             const giamGia = Math.max(0, Number(document.getElementById('inputTienGiamGia').value) || 0);
             const tienToiDa = Math.max(0, tongTienHang - giamGia);
 
-            const diemApDung = Math.min(soDiemKhachCo, tienToiDa);
+            // Làm tròn XUỐNG bội số 1.000đ (vd khách có 15.430 điểm -> dùng 15.000)
+            const diemApDung = Math.floor(Math.min(soDiemKhachCo, tienToiDa) / 1000) * 1000;
             document.getElementById('inputDiemDung').value = diemApDung;
             tinhToanTongTienThanhToan();
         }
@@ -2358,7 +2377,7 @@
             if (document.hidden) return;
             const hdc = danhSachHoaDonCho.find(h => h.id === hoaDonDangChonId);
             const items = ((hdc && hdc.danhSachMatHang) || []).map(it => ({
-                key: it.id, ten: it.tenSanPham, phanLoai: [it.tenMauSac, it.tenKichThuoc].filter(Boolean).join(' · '),
+                key: it.id, ten: it.tenSanPham, phanLoai: [it.tenMauSac, it.tenKichThuoc].filter(Boolean).join(' · '), maSku: it.maSku || '',
                 soLuong: it.soLuong, donGia: Number(it.donGia) || 0, thanhTien: Number(it.thanhTien) || 0, anh: it.anhDaiDienUrl || ''
             }));
             const st = soTienHienTai();
@@ -3186,7 +3205,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="text-sm font-semibold">${escHtml(bt.tenMauSac || 'Mặc định')} · ${escHtml(bt.tenKichThuoc || 'Freesize')}</div>
-                            <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">SKU: ${escHtml(bt.maSku || '—')}${bt.maVachBarcode ? ' · ' + escHtml(bt.maVachBarcode) : ''}</div>
+                            <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">Mã SPCT: ${escHtml(bt.maSku || '—')}${bt.maVachBarcode ? ' · ' + escHtml(bt.maVachBarcode) : ''}</div>
                         </div>
                         <div class="text-right shrink-0">
                             <div class="text-base font-semibold text-[#C2410C] tabular-nums">${tien(bt.donGia)}</div>
@@ -3340,7 +3359,7 @@
 
                 if (targetQty > toiDa) {
                     targetQty = toiDa;
-                    hienToast('SKU [' + (b ? b.maSku : '') + '] chỉ còn tối đa ' + toiDa + ' sản phẩm!', 'warning');
+                    hienToast('Mã SPCT [' + (b ? b.maSku : '') + '] chỉ còn tối đa ' + toiDa + ' sản phẩm!', 'warning');
                 }
                 if (targetQty === slCu) {
                     document.querySelectorAll(`[data-nhap-sl="${maBienTheId}"]`).forEach(inp => { inp.value = String(slCu); });
@@ -3704,6 +3723,11 @@
                 tienCoolcashDung = Math.max(0, Number(document.getElementById('inputDiemDung').value) || 0);
                 if (tienCoolcashDung > soDiemKhachCo) {
                     hienToast('Số điểm giảm giá (' + new Intl.NumberFormat('vi-VN').format(tienCoolcashDung) + ' đ) vượt quá số dư điểm hiện có (' + new Intl.NumberFormat('vi-VN').format(soDiemKhachCo) + ' đ) của khách hàng!', 'error');
+                    document.getElementById('inputDiemDung').focus();
+                    return;
+                }
+                if (tienCoolcashDung % 1000 !== 0) {
+                    hienToast('Điểm CoolCash sử dụng tại quầy phải là bội số 1.000đ.', 'error');
                     document.getElementById('inputDiemDung').focus();
                     return;
                 }

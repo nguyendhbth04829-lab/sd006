@@ -195,8 +195,32 @@ class PosVoucherVaGiaoHangTest {
         assertEquals("HOAN_THANH", donHangRepository.findById(id).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
 
         // Đã hoàn thành thì khóa
-        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id).param("maTrangThai", "DA_HUY"))
+        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id)
+                        .param("maTrangThai", "DA_HUY").param("ghiChu", "Thử hủy đơn đã hoàn thành"))
                 .andExpect(flash().attributeExists("thongBaoLoi"));
+    }
+
+    @Test
+    @DisplayName("Đơn POS giao hàng từ 500.000đ: miễn phí ship (0đ), vẫn bắt đầu ở DANG_XU_LY và giữ địa chỉ giao thật")
+    void donPosGiaoHangTren500kMienPhiShipVanLaDonGiao() throws Exception {
+        Long hdcId = taoHoaDonCoHang(2); // 2 x 250.000 = 500.000đ
+        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maKhachHangId(khachHang.getId())
+                                .maPhuongThucId(tienMat.getId())
+                                .hinhThucNhanHang("GIAO_HANG").tinhThanh("Đà Nẵng")
+                                .diaChiGiaoHang("12 Bạch Đằng, Hải Châu")
+                                .tienKhachDua(new BigDecimal("500000")).build())))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        JsonNode json = objectMapper.readTree(res);
+        assertEquals(0.0, json.get("phiVanChuyen").asDouble(), "Đơn >= 500.000đ được miễn phí giao hàng");
+        assertEquals(500000.0, json.get("tongThanhToan").asDouble());
+        Long id = json.get("donHangId").asLong();
+        DonHang dh = donHangRepository.findById(id).orElseThrow();
+        assertEquals("DANG_XU_LY", dh.getTrangThaiDonHang().getMaTrangThai());
+        assertFalse(dh.getDiaChiGiaoHang().startsWith("Mua và nhận hàng trực tiếp"));
     }
 
     @Test
@@ -234,7 +258,8 @@ class PosVoucherVaGiaoHangTest {
         Long idA = objectMapper.readTree(resA).get("donHangId").asLong();
         mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + idA).param("maTrangThai", "DANG_GIAO"))
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
-        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + idA).param("maTrangThai", "GIAO_THAT_BAI"))
+        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + idA)
+                        .param("maTrangThai", "GIAO_THAT_BAI").param("ghiChu", "Khách không nhận hàng"))
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
         DonHang dhA = donHangRepository.findById(idA).orElseThrow();
         assertEquals("GIAO_THAT_BAI", dhA.getTrangThaiDonHang().getMaTrangThai());
@@ -277,7 +302,8 @@ class PosVoucherVaGiaoHangTest {
                                 .tienKhachDua(new BigDecimal("300000")).build())))
                 .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         Long idC = objectMapper.readTree(resC).get("donHangId").asLong();
-        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + idC).param("maTrangThai", "DA_HUY"))
+        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + idC)
+                        .param("maTrangThai", "DA_HUY").param("ghiChu", "Khách đổi ý trước khi giao"))
                 .andExpect(flash().attributeExists("thongBaoThanhCong"));
         DonHang dhC = donHangRepository.findById(idC).orElseThrow();
         assertEquals("DA_HUY", dhC.getTrangThaiDonHang().getMaTrangThai());

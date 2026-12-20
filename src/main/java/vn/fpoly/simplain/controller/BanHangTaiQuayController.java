@@ -392,7 +392,7 @@ public class BanHangTaiQuayController {
         final boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
         java.math.BigDecimal phiShipTam = java.math.BigDecimal.ZERO;
         if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
-            phiShipTam = phiVanChuyenService.tinhPhi(tinhThanh, false).getTongPhi();
+            phiShipTam = phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang).getTongPhi();
         }
         final java.math.BigDecimal phiShip = phiShipTam;
         java.math.BigDecimal tienHang = (tongTienHang != null && tongTienHang.compareTo(java.math.BigDecimal.ZERO) > 0)
@@ -469,7 +469,7 @@ public class BanHangTaiQuayController {
         boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
         java.math.BigDecimal phiShip = java.math.BigDecimal.ZERO;
         if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
-            phiShip = phiVanChuyenService.tinhPhi(tinhThanh, false).getTongPhi();
+            phiShip = phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang).getTongPhi();
         }
         return ResponseEntity.ok(voucherKhachHangService.kiemTraVoucherTaiQuay(maVoucher, tongTienHang, khachHangId, laGiaoHang, phiShip));
     }
@@ -479,8 +479,9 @@ public class BanHangTaiQuayController {
      */
     @GetMapping("/admin/ban-hang-tai-quay/api/phi-van-chuyen")
     @ResponseBody
-    public ResponseEntity<?> tinhPhiVanChuyenTaiQuay(@RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
-        return ResponseEntity.ok(phiVanChuyenService.tinhPhi(tinhThanh, false));
+    public ResponseEntity<?> tinhPhiVanChuyenTaiQuay(@RequestParam(name = "tinhThanh", required = false) String tinhThanh,
+                                                     @RequestParam(name = "tongTienHang", required = false) java.math.BigDecimal tongTienHang) {
+        return ResponseEntity.ok(phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang));
     }
 
     /**

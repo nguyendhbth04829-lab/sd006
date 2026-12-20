@@ -111,7 +111,7 @@ class BoSuuTapStorefrontTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(ms.getId())
                 .maKichThuocId(kt.getId())
-                .maSku("SKU-BST-" + ts)
+                .maSku("SPCT-BST-" + ts)
                 .giaBan(BigDecimal.valueOf(249000))
                 .soLuong(10)
                 .kichHoat(true)

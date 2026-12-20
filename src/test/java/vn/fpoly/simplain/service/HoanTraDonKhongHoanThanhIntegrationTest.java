@@ -107,19 +107,19 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
 
         btFlashSale = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau.getId()).maKichThuocId(size.getId())
-                .maSku("SKU-HT-FS-" + ts).maVachBarcode("BAR-HT-FS-" + ts)
+                .maSku("SPCT-HT-FS-" + ts).maVachBarcode("BAR-HT-FS-" + ts)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("200000"))
                 .soLuong(10).kichHoat(true).build());
 
         btComboMon1 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau.getId()).maKichThuocId(size.getId())
-                .maSku("SKU-HT-CB1-" + ts).maVachBarcode("BAR-HT-CB1-" + ts)
+                .maSku("SPCT-HT-CB1-" + ts).maVachBarcode("BAR-HT-CB1-" + ts)
                 .giaBan(new BigDecimal("250000")).giaGoc(new BigDecimal("180000"))
                 .soLuong(10).kichHoat(true).build());
 
         btComboMon2 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau.getId()).maKichThuocId(size.getId())
-                .maSku("SKU-HT-CB2-" + ts).maVachBarcode("BAR-HT-CB2-" + ts)
+                .maSku("SPCT-HT-CB2-" + ts).maVachBarcode("BAR-HT-CB2-" + ts)
                 .giaBan(new BigDecimal("250000")).giaGoc(new BigDecimal("180000"))
                 .soLuong(10).kichHoat(true).build());
 

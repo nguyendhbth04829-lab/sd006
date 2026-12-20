@@ -120,14 +120,14 @@ class FlashSaleDoiTraIntegrationTest {
 
         btFs1 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spFs.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-FS-1-" + ts).maVachBarcode("BAR-FS-1-" + ts)
+                .maSku("SPCT-FS-1-" + ts).maVachBarcode("BAR-FS-1-" + ts)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("200000"))
                 .soLuong(18) // Giả lập đã trừ 2 cái khi đặt đơn từ 20 xuống 18
                 .kichHoat(true).build());
 
         btFs2 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spFs.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-FS-2-" + ts).maVachBarcode("BAR-FS-2-" + ts)
+                .maSku("SPCT-FS-2-" + ts).maVachBarcode("BAR-FS-2-" + ts)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("200000"))
                 .soLuong(25)
                 .kichHoat(true).build());
@@ -144,13 +144,13 @@ class FlashSaleDoiTraIntegrationTest {
 
         btThuong1 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spThuong.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-NOR-1-" + ts).maVachBarcode("BAR-NOR-1-" + ts)
+                .maSku("SPCT-NOR-1-" + ts).maVachBarcode("BAR-NOR-1-" + ts)
                 .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("250000"))
                 .soLuong(30).kichHoat(true).build());
 
         btThuong2 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spThuong.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-NOR-2-" + ts).maVachBarcode("BAR-NOR-2-" + ts)
+                .maSku("SPCT-NOR-2-" + ts).maVachBarcode("BAR-NOR-2-" + ts)
                 .giaBan(new BigDecimal("400000")).giaGoc(new BigDecimal("250000"))
                 .soLuong(20).kichHoat(true).build());
 

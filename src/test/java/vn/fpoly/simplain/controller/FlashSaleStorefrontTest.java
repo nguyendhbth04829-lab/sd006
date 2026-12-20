@@ -109,7 +109,7 @@ class FlashSaleStorefrontTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(ms.getId())
                 .maKichThuocId(kt.getId())
-                .maSku("SKU-FS-SF-" + ts)
+                .maSku("SPCT-FS-SF-" + ts)
                 .giaBan(BigDecimal.valueOf(300000))
                 .soLuong(30)
                 .kichHoat(true)

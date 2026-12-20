@@ -237,9 +237,9 @@
                             <select id="maDanhMucId" name="maDanhMucId" class="tsp-input">
                                 <option value="">Chọn danh mục</option>
                                 <th:block th:each="nhom : ${nhomDanhMuc}">
-                                    <option th:if="${#lists.isEmpty(nhom.con)}" th:value="${nhom.goc.id}" th:text="${nhom.goc.tenDanhMuc}"></option>
+                                    <option th:if="${#lists.isEmpty(nhom.con)}" th:value="${nhom.goc.id}" th:attr="data-goc=${nhom.goc.duongDanSlug}" th:text="${nhom.goc.tenDanhMuc}"></option>
                                     <optgroup th:unless="${#lists.isEmpty(nhom.con)}" th:label="${nhom.goc.tenDanhMuc}">
-                                        <option th:each="c : ${nhom.con}" th:value="${c.id}" th:text="${c.tenDanhMuc}"></option>
+                                        <option th:each="c : ${nhom.con}" th:value="${c.id}" th:attr="data-goc=${nhom.goc.duongDanSlug}" th:text="${c.tenDanhMuc}"></option>
                                     </optgroup>
                                 </th:block>
                             </select>
@@ -311,7 +311,9 @@
                     </div>
                     <div>
                         <span class="tsp-label">Size<span class="bb">*</span></span>
-                        <div class="flex flex-wrap gap-2" id="dsSize">
+                        <p id="nhacChonDanhMuc" class="text-[13px] text-neutral-500 py-2">Vui lòng chọn danh mục sản phẩm để hiển thị kích thước phù hợp.</p>
+                        <p id="canhBaoSize" class="hidden text-xs text-amber-700 mb-2"></p>
+                        <div class="flex flex-wrap gap-2 hidden" id="dsSize">
                             <button type="button" class="tsp-chip min-w-[48px] justify-center" aria-pressed="false"
                                     th:each="k : ${listKichThuoc}"
                                     th:attr="data-id=${k.id},data-ten=${k.tenKichThuoc},data-ma=${k.maKichThuoc}"
@@ -346,7 +348,7 @@
                             <thead>
                             <tr>
                                 <th class="w-56">Biến thể</th>
-                                <th class="w-[340px]">SKU</th>
+                                <th class="w-[340px]">Mã SPCT</th>
                                 <th class="w-48 text-right">Giá bán (VNĐ)</th>
                                 <th></th>
                                 <th class="w-14"></th>
@@ -663,7 +665,7 @@
     khoiTaoSelectTimKiem($('maChatLieuId'), { placeholder: 'Chọn chất liệu', allowClear: false });
     khoiTaoSelectTimKiem($('maFormDangId'), { placeholder: 'Chọn form dáng', allowClear: false });
 
-    // ---------- Mã SKU gợi ý ----------
+    // ---------- Mã SPCT gợi ý ----------
     function boDau(s) {
         return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
@@ -821,6 +823,49 @@
     document.querySelectorAll('#dsMau .tsp-chip').forEach(function (b) { b.addEventListener('click', function () { batTatChip('mau', b); }); });
     document.querySelectorAll('#dsSize .tsp-chip').forEach(function (b) { b.addEventListener('click', function () { batTatChip('size', b); }); });
 
+    // ===== Lọc size theo danh mục (đọc từ bảng kich_thuoc thật, phân nhóm theo tên/mã, không cố định ID) =====
+    function nhomCuaSize(ten, ma) {
+        var t = (ten || '').trim().toLowerCase(), m = (ma || '').trim().toUpperCase();
+        if (/^(XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL)$/.test(m)) return 'chu';
+        var so = /^(?:size\s*)?(\d{2})$/i.exec(m) || /^(?:size\s*)?(\d{2})$/i.exec(t);
+        if (so) return Number(so[1]) <= 34 ? 'so-quan' : 'giay';
+        if (/^(freesize|free size|tiêu chuẩn|mini|medium|large)$/.test(t) || /^dài\s*\d+/.test(t)) return 'phu-kien';
+        if (/^(ni|mặt)\s*\d+/.test(t)) return 'trang-suc';
+        return 'khac';
+    }
+    // Danh mục gốc (slug) -> các nhóm size phù hợp. Danh mục chưa nhận diện: hiện toàn bộ size đang hoạt động.
+    var SIZE_THEO_DANH_MUC = {
+        'ao': ['chu'], 'trang-phuc-nu': ['chu'], 'trang-phuc-khac': ['chu'],
+        'quan': ['so-quan', 'chu'],
+        'giay-dep': ['giay'],
+        'tui-va-vi': ['phu-kien'], 'phu-kien-ca-nhan': ['phu-kien', 'trang-suc'],
+        'trang-suc': ['trang-suc', 'phu-kien']
+    };
+    function locSizeTheoDanhMuc() {
+        var sel = $('maDanhMucId');
+        var opt = sel.options[sel.selectedIndex];
+        var coDanhMuc = !!sel.value;
+        $('nhacChonDanhMuc').classList.toggle('hidden', coDanhMuc);
+        $('dsSize').classList.toggle('hidden', !coDanhMuc);
+        var nhomHopLe = coDanhMuc ? SIZE_THEO_DANH_MUC[(opt && opt.getAttribute('data-goc')) || ''] : null;
+        var boChon = [];
+        document.querySelectorAll('#dsSize .tsp-chip').forEach(function (b) {
+            var hop = coDanhMuc && (!nhomHopLe || nhomHopLe.indexOf(nhomCuaSize(b.dataset.ten, b.dataset.ma)) >= 0);
+            b.classList.toggle('hidden', !hop);
+            if (!hop && b.getAttribute('aria-pressed') === 'true') {
+                b.setAttribute('aria-pressed', 'false');
+                sizeChon = sizeChon.filter(function (x) { return x !== b.dataset.id; });
+                boChon.push(b.dataset.ten);
+            }
+        });
+        var cb = $('canhBaoSize');
+        cb.textContent = boChon.length ? 'Đã bỏ chọn size không thuộc danh mục mới: ' + boChon.join(', ') + '. Các biến thể tương ứng đã được gỡ khỏi bảng.' : '';
+        cb.classList.toggle('hidden', !boChon.length);
+        if (boChon.length) veBang();
+    }
+    $('maDanhMucId').addEventListener('change', locSizeTheoDanhMuc);
+    locSizeTheoDanhMuc();
+
     function cacDong() {
         var ds = [];
         mauChon.forEach(function (m) {
@@ -859,7 +904,7 @@
                 var tr = document.createElement('tr');
                 tr.innerHTML =
                     '<td class="pl-8 text-neutral-700">' + esc(tenSize) + '</td>' +
-                    '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + esc(d.mau) + '" data-size="' + esc(d.size) + '" maxlength="100" autocomplete="off" aria-label="SKU ' + esc(tt.ten + ' / ' + tenSize) + '"></td>' +
+                    '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + esc(d.mau) + '" data-size="' + esc(d.size) + '" maxlength="100" autocomplete="off" aria-label="Mã SPCT ' + esc(tt.ten + ' / ' + tenSize) + '"></td>' +
                     '<td><div class="relative"><input class="tsp-input pr-7 text-right tabular-nums" data-gia data-khong-dinh-dang inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Giá bán ' + esc(tt.ten + ' / ' + tenSize) + '">' +
                     '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-500">đ</span></div></td>' +
                     '<td></td><td class="text-right"><button type="button" class="tsp-nut-icon" aria-label="Xóa biến thể ' + esc(tt.ten + ' / ' + tenSize) + '"><i class="fa-regular fa-trash-can text-[13px]"></i></button></td>';
