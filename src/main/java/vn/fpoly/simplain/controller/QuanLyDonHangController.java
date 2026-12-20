@@ -234,7 +234,8 @@ public class QuanLyDonHangController {
     /**
      * Cập nhật trạng thái đơn hàng & mã vận đơn, ghi log lịch sử (US22 - Mod 5 - Hưng).
      * Khi chuyển sang HOAN_THANH -> Tự động tích lũy Loyalty Coolcash (US16).
-     * Khi chuyển sang DA_HUY (thông thường) -> Hoàn trả tồn kho thật (US21).
+     * Khi chuyển sang DA_HUY / GIAO_THAT_BAI -> bắt buộc lý do; hoàn kho theo ô "Hoàn hàng về kho" (hoanKho, mặc định có),
+     * bỏ tích khi hàng hỏng/không đạt (voucher, CoolCash, hoàn tiền vẫn xử lý); lịch sử ghi rõ đã/không hoàn kho.
      * Khi chuyển sang HANG_THAT_LAC hoặc tích Hàng bị mất -> Tồn kho KHÔNG được cộng lại.
      */
     @PostMapping("/cap-nhat-trang-thai/{id}")

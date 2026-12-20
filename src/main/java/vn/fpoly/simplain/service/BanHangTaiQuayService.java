@@ -847,13 +847,21 @@ public class BanHangTaiQuayService {
                     bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow());
             SanPham sp = mapSp.get(bt.getMaSanPhamId());
             String tenSp = (sp != null) ? sp.getTenSanPham() : "Sản phẩm " + bt.getMaSku();
+            // Chụp màu / size vào hóa đơn ("Tên (Màu / Size)") giống đơn online, để hóa đơn không đổi khi sửa biến thể sau này
+            String tenMauSnap = bt.getMaMauSacId() != null
+                    ? mauSacRepository.findById(bt.getMaMauSacId()).map(MauSac::getTenMau).orElse(null) : null;
+            String tenSizeSnap = bt.getMaKichThuocId() != null
+                    ? kichThuocRepository.findById(bt.getMaKichThuocId()).map(KichThuoc::getTenKichThuoc).orElse(null) : null;
+            String tenSpHoaDon = (tenMauSnap != null && !tenMauSnap.isBlank() && tenSizeSnap != null && !tenSizeSnap.isBlank())
+                    ? tenSp + " (" + tenMauSnap.trim() + " / " + tenSizeSnap.trim() + ")"
+                    : tenSp;
             BigDecimal donGiaThuc = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
             BigDecimal thanhTienThuc = donGiaThuc.multiply(BigDecimal.valueOf(item.getSoLuong()));
 
             ChiTietDonHang chiTiet = ChiTietDonHang.builder()
                     .maDonHangId(donHangSaved.getId())
                     .maBienTheId(bt.getId())
-                    .tenSanPham(tenSp)
+                    .tenSanPham(tenSpHoaDon)
                     .maSku(bt.getMaSku())
                     .donGia(donGiaThuc)
                     .giaGoc(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO)
