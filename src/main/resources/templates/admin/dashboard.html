@@ -107,13 +107,14 @@
             <div class="px-4 py-4 min-w-0 border-b lg:border-b-0 border-r border-neutral-200">
                 <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                     <span class="text-xs font-medium text-neutral-500">Doanh thu</span>
-                    <span th:if="${baoCao.tyLeTangTruongDoanhThu != null}"
+                    <span th:if="${baoCao.coSoSanhKyTruoc}" th:title="${baoCao.ghiChuSoSanh}"
                           th:classappend="${baoCao.tyLeTangTruongDoanhThu >= 0} ? 'text-emerald-700' : 'text-red-700'"
                           class="text-xs font-semibold tabular-nums whitespace-nowrap"
-                          th:text="${(baoCao.tyLeTangTruongDoanhThu >= 0 ? '+' : '') + baoCao.tyLeTangTruongDoanhThu + '%'}">+0%</span>
+                          th:text="${(baoCao.tyLeTangTruongDoanhThu >= 0 ? '+' : '') + #numbers.formatDecimal(baoCao.tyLeTangTruongDoanhThu, 1, 'POINT', 1, 'COMMA') + '%'}">+0%</span>
                 </div>
                 <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
                      th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu != null ? baoCao.tongDoanhThu : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                <div th:unless="${baoCao.coSoSanhKyTruoc}" class="mt-0.5 text-[11px] text-neutral-400 truncate" th:text="${baoCao.ghiChuSoSanh}"></div>
             </div>
             <div class="px-4 py-4 min-w-0 border-b lg:border-b-0 lg:border-r border-neutral-200">
                 <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
@@ -143,47 +144,9 @@
             </div>
         </section>
 
-        <!-- Hàng biểu đồ 1: doanh thu theo ngày (cột + đường) & tỉ trọng kênh (tròn) -->
+        <!-- Vận hành: đơn mới & trạng thái đơn trong kỳ -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <section class="lg:col-span-2 bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeBieuDo">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 id="tieuDeBieuDo" class="text-sm font-semibold text-neutral-900">Doanh thu &amp; số đơn theo ngày</h2>
-                    <a th:href="@{/admin/thong-ke-doanh-thu(kyThongKe=${ky})}" class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Thống kê chi tiết <i class="fa-solid fa-arrow-right text-[10px] ml-0.5" aria-hidden="true"></i></a>
-                </div>
-                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="doanhThu">
-                    <canvas id="bieuDoDoanhThuVaDonHang" aria-label="Biểu đồ doanh thu Online, tại quầy và số đơn theo ngày" role="img"></canvas>
-                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có đơn hàng trong kỳ</p>
-                </div>
-            </section>
-            <section class="bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeKenh">
-                <h2 id="tieuDeKenh" class="text-sm font-semibold text-neutral-900">Tỉ trọng doanh thu theo kênh</h2>
-                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="kenh">
-                    <canvas id="bieuDoTiTrongKenh" aria-label="Biểu đồ tròn tỉ trọng doanh thu Online và tại quầy" role="img"></canvas>
-                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có doanh thu trong kỳ</p>
-                </div>
-            </section>
-        </div>
-
-        <!-- Hàng biểu đồ 2: top sản phẩm (cột ngang) & trạng thái đơn (tròn) -->
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-            <section class="lg:col-span-2 bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeTopSp">
-                <h2 id="tieuDeTopSp" class="text-sm font-semibold text-neutral-900">Top sản phẩm bán chạy trong kỳ</h2>
-                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="top">
-                    <canvas id="bieuDoTopSanPham" aria-label="Biểu đồ cột ngang top sản phẩm theo doanh thu" role="img"></canvas>
-                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa bán được sản phẩm nào trong kỳ</p>
-                </div>
-            </section>
-            <section class="bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeTrangThai">
-                <h2 id="tieuDeTrangThai" class="text-sm font-semibold text-neutral-900">Trạng thái đơn trong kỳ</h2>
-                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="trangThai">
-                    <canvas id="bieuDoTrangThaiDon" aria-label="Biểu đồ tròn phân bổ đơn hàng theo trạng thái" role="img"></canvas>
-                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có đơn hàng trong kỳ</p>
-                </div>
-            </section>
-        </div>
-
-        <!-- Đơn hàng mới -->
-        <section class="bg-white border border-neutral-200 rounded-lg p-5" aria-labelledby="tieuDeDonMoi">
+            <section class="lg:col-span-2 bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeDonMoi">
             <div class="flex items-center justify-between gap-3">
                 <h2 id="tieuDeDonMoi" class="text-sm font-semibold text-neutral-900">Đơn hàng mới</h2>
                 <a href="/admin/don-hang/hien-thi" class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Tất cả đơn <i class="fa-solid fa-arrow-right text-[10px] ml-0.5" aria-hidden="true"></i></a>
@@ -226,6 +189,14 @@
                 <p th:if="${#lists.isEmpty(thongKe.danhSachDonHangMoiNhat)}" class="py-8 text-center text-sm text-neutral-400">Chưa có đơn hàng</p>
             </div>
         </section>
+            <section class="bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeTrangThai">
+                <h2 id="tieuDeTrangThai" class="text-sm font-semibold text-neutral-900">Trạng thái đơn trong kỳ</h2>
+                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="trangThai">
+                    <canvas id="bieuDoTrangThaiDon" aria-label="Biểu đồ tròn phân bổ đơn hàng theo trạng thái" role="img"></canvas>
+                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có đơn hàng trong kỳ</p>
+                </div>
+            </section>
+        </div>
 
         <!-- Sắp hết hàng -->
         <section id="sap-het-hang" th:if="${thongKe.soBienTheSapHetHang > 0 and !#lists.isEmpty(thongKe.danhSachBienTheSapHetHang)}"
@@ -264,11 +235,41 @@
             </div>
         </section>
 
+        <!-- Bán hàng trong kỳ: top sản phẩm & tỉ trọng kênh -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+            <section class="lg:col-span-2 bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeTopSp">
+                <h2 id="tieuDeTopSp" class="text-sm font-semibold text-neutral-900">Top sản phẩm bán chạy trong kỳ</h2>
+                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="top">
+                    <canvas id="bieuDoTopSanPham" aria-label="Biểu đồ cột ngang top sản phẩm theo doanh thu" role="img"></canvas>
+                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa bán được sản phẩm nào trong kỳ</p>
+                </div>
+            </section>
+            <section class="bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeKenh">
+                <h2 id="tieuDeKenh" class="text-sm font-semibold text-neutral-900">Tỉ trọng doanh thu theo kênh</h2>
+                <div class="relative h-64 w-full mt-4" data-khung-bieu-do="kenh">
+                    <canvas id="bieuDoTiTrongKenh" aria-label="Biểu đồ tròn tỉ trọng doanh thu Online và tại quầy" role="img"></canvas>
+                    <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có doanh thu trong kỳ</p>
+                </div>
+            </section>
+        </div>
+
+        <!-- Doanh thu 7 ngày gần nhất (khóa 7 ngày, mọi kênh; báo cáo theo kỳ ở trang Thống kê doanh thu) -->
+        <section class="bg-white border border-neutral-200 rounded-lg p-5 min-w-0" aria-labelledby="tieuDeBieuDo">
+            <div class="flex items-center justify-between gap-3">
+                <h2 id="tieuDeBieuDo" class="text-sm font-semibold text-neutral-900">Doanh thu 7 ngày gần nhất <span class="font-normal text-neutral-400">· mọi kênh</span></h2>
+                <a th:href="@{/admin/thong-ke-doanh-thu(kyThongKe=${ky})}" class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Thống kê chi tiết <i class="fa-solid fa-arrow-right text-[10px] ml-0.5" aria-hidden="true"></i></a>
+            </div>
+            <div class="relative h-44 w-full mt-3" data-khung-bieu-do="doanhThu">
+                <canvas id="bieuDoDoanhThuVaDonHang" aria-label="Biểu đồ doanh thu Online, tại quầy và số đơn 7 ngày gần nhất" role="img"></canvas>
+                <p data-rong class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có đơn hàng trong 7 ngày gần nhất</p>
+            </div>
+        </section>
+
         <script type="application/json" id="duLieuBieuDo" th:inline="javascript">
-            {"nhan": /*[[${!#lists.isEmpty(baoCao.nhanThoiGian) ? baoCao.nhanThoiGian : thongKe.nhanNgayBieuDo}]]*/ [],
-             "online": /*[[${baoCao.duLieuDoanhThuOnline}]]*/ [],
-             "pos": /*[[${baoCao.duLieuDoanhThuPos}]]*/ [],
-             "soDon": /*[[${!#lists.isEmpty(baoCao.duLieuSoDon) ? baoCao.duLieuSoDon : thongKe.duLieuSoDonTheoNgay}]]*/ [],
+            {"nhan": /*[[${baoCao7Ngay != null and !#lists.isEmpty(baoCao7Ngay.nhanThoiGian) ? baoCao7Ngay.nhanThoiGian : thongKe.nhanNgayBieuDo}]]*/ [],
+             "online": /*[[${baoCao7Ngay != null ? baoCao7Ngay.duLieuDoanhThuOnline : {}}]]*/ [],
+             "pos": /*[[${baoCao7Ngay != null ? baoCao7Ngay.duLieuDoanhThuPos : {}}]]*/ [],
+             "soDon": /*[[${baoCao7Ngay != null and !#lists.isEmpty(baoCao7Ngay.duLieuSoDon) ? baoCao7Ngay.duLieuSoDon : thongKe.duLieuSoDonTheoNgay}]]*/ [],
              "tongOnline": /*[[${baoCao.doanhThuOnline != null ? baoCao.doanhThuOnline : 0}]]*/ 0,
              "tongPos": /*[[${baoCao.doanhThuPos != null ? baoCao.doanhThuPos : 0}]]*/ 0,
              "nhanTrangThai": /*[[${baoCao.nhanTrangThai}]]*/ [],
@@ -330,8 +331,8 @@
                     data: {
                         labels: d.nhan || [],
                         datasets: [
-                            { type: 'bar', label: 'Online', data: d.online || [], backgroundColor: p.online, borderRadius: 3, stack: 'dt', yAxisID: 'yTien', order: 2, maxBarThickness: 32 },
-                            { type: 'bar', label: 'Tại quầy', data: d.pos || [], backgroundColor: p.pos, borderRadius: 3, stack: 'dt', yAxisID: 'yTien', order: 3, maxBarThickness: 32 },
+                            { type: 'bar', label: 'Online', data: d.online || [], backgroundColor: p.online, borderRadius: 3, stack: 'dt', yAxisID: 'yTien', order: 2, maxBarThickness: 40 },
+                            { type: 'bar', label: 'Tại quầy', data: d.pos || [], backgroundColor: p.pos, borderRadius: 3, stack: 'dt', yAxisID: 'yTien', order: 3, maxBarThickness: 40 },
                             { type: 'line', label: 'Số đơn', data: d.soDon || [], borderColor: p.don, backgroundColor: p.don, borderWidth: 2, pointRadius: 2.5, pointHoverRadius: 4, tension: 0.25, yAxisID: 'yDon', order: 1 }
                         ]
                     },
@@ -408,6 +409,8 @@
             }
 
             veBieuDo();
+            // Vẽ lại khi font Be Vietnam Pro tải xong: nhãn trục được đo theo font thật, không bị cắt chữ
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(veBieuDo);
             window.addEventListener('simplain:loc-da-tai', veBieuDo);
             window.addEventListener('simplain:theme-changed', veBieuDo);
             // Đổi Light/Dark ở menu chỉ bật/tắt class "dark" trên <html>: vẽ lại để đổi màu chữ, lưới, viền

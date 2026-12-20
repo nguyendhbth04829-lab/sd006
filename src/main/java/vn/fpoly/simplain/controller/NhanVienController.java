@@ -447,11 +447,17 @@ public class NhanVienController {
             try {
                 BaoCaoDoanhThuResponse baoCao = thongKeDoanhThuService.taoBaoCaoDoanhThu(kyThongKe, tuNgay, denNgay, kenhBan);
                 model.addAttribute("baoCao", baoCao);
+                // Tổng quan là trang vận hành: biểu đồ theo ngày luôn khóa 7 ngày gần nhất, mọi kênh
+                // (báo cáo theo kỳ đầy đủ nằm ở /admin/thong-ke-doanh-thu)
+                model.addAttribute("baoCao7Ngay", "7_NGAY".equals(baoCao.getKyThongKe()) && "ALL".equals(baoCao.getKenhBan())
+                        ? baoCao : thongKeDoanhThuService.taoBaoCaoDoanhThu("7_NGAY", null, null, "ALL"));
             } catch (Exception ex) {
                 model.addAttribute("baoCao", new BaoCaoDoanhThuResponse());
+                model.addAttribute("baoCao7Ngay", new BaoCaoDoanhThuResponse());
             }
         } else {
             model.addAttribute("baoCao", new BaoCaoDoanhThuResponse());
+            model.addAttribute("baoCao7Ngay", new BaoCaoDoanhThuResponse());
         }
 
         if (!model.containsAttribute("taoDonHangNhanhRequest")) {

@@ -35,6 +35,26 @@ public class BaoCaoDoanhThuResponse {
     @Builder.Default
     private Double tyLeTangTruongDoanhThu = 0.0;
 
+    /** Chỉ hiện % tăng trưởng khi kỳ trước đủ dữ liệu để so sánh (xem ThongKeDoanhThuService.SO_DON_TOI_THIEU_SO_SANH). */
+    @Builder.Default
+    private boolean coSoSanhKyTruoc = false;
+
+    /** Số đơn hoàn thành của kỳ trước liền kề (cùng kênh). */
+    @Builder.Default
+    private long soDonHoanThanhKyTruoc = 0;
+
+    /** Dòng giải thích khi không hiện %: "Kỳ trước không có dữ liệu" / "Kỳ trước quá ít đơn để so sánh". */
+    @Builder.Default
+    private String ghiChuSoSanh = "";
+
+    /** Số ngày trong kỳ có ít nhất 1 đơn (bảng kê mặc định chỉ hiện các ngày này). */
+    @Builder.Default
+    private long soNgayCoDon = 0;
+
+    /** Doanh thu ngày cao nhất trong kỳ (độ dài thanh ngang trong ô Doanh thu của bảng kê). */
+    @Builder.Default
+    private BigDecimal doanhThuNgayCaoNhat = BigDecimal.ZERO;
+
     @Builder.Default
     private long tongDonHang = 0;
 

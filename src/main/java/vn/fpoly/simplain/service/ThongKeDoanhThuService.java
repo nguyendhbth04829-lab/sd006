@@ -177,7 +177,7 @@ public class ThongKeDoanhThuService {
         LocalDate tuNgayTruoc = tuNgay.minusDays(soNgayTrongKy);
         LocalDate denNgayTruoc = tuNgay.minusDays(1);
         // Kỳ trước phải lọc CÙNG kênh bán và cùng tiêu chí "đơn thành công" như kỳ này
-        BigDecimal doanhThuKyTruoc = donHangRepository
+        List<DonHang> donThanhCongKyTruoc = donHangRepository
                 .findByNgayTaoBetweenOrderByNgayTaoAsc(tuNgayTruoc.atStartOfDay(), denNgayTruoc.atTime(23, 59, 59))
                 .stream()
                 .filter(dh -> {
@@ -189,16 +189,26 @@ public class ThongKeDoanhThuService {
                 .filter(dh -> dh.getTrangThaiDonHang() != null &&
                         ("HOAN_THANH".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()) ||
                          "DA_DOI_HANG".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai())))
+                .collect(Collectors.toList());
+        BigDecimal doanhThuKyTruoc = donThanhCongKyTruoc.stream()
                 .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long soDonKyTruoc = donThanhCongKyTruoc.size();
 
+        // Chỉ so sánh khi kỳ trước đủ dữ liệu: có doanh thu và ít nhất SO_DON_TOI_THIEU_SO_SANH đơn hoàn thành.
+        // Kỳ trước chỉ 1-2 đơn thì % tăng trưởng vọt lên hàng trăm/nghìn % (vd +966,7%), không có ý nghĩa nên ẩn.
         double tyLeTangTruong = 0.0;
-        if (doanhThuKyTruoc.compareTo(BigDecimal.ZERO) > 0) {
-            BigDecimal chenhLech = tongDoanhThu.subtract(doanhThuKyTruoc);
-            tyLeTangTruong = chenhLech.multiply(BigDecimal.valueOf(100))
+        boolean coSoSanh = false;
+        String ghiChuSoSanh;
+        if (doanhThuKyTruoc.compareTo(BigDecimal.ZERO) <= 0) {
+            ghiChuSoSanh = "Kỳ trước không có dữ liệu";
+        } else if (soDonKyTruoc < SO_DON_TOI_THIEU_SO_SANH) {
+            ghiChuSoSanh = "Kỳ trước chỉ " + soDonKyTruoc + " đơn, chưa đủ so sánh";
+        } else {
+            tyLeTangTruong = tongDoanhThu.subtract(doanhThuKyTruoc).multiply(BigDecimal.valueOf(100))
                     .divide(doanhThuKyTruoc, 1, RoundingMode.HALF_UP).doubleValue();
-        } else if (tongDoanhThu.compareTo(BigDecimal.ZERO) > 0) {
-            tyLeTangTruong = 100.0;
+            coSoSanh = true;
+            ghiChuSoSanh = "so với " + tuNgayTruoc.format(FMT_NGAY_LABEL) + " – " + denNgayTruoc.format(FMT_NGAY_LABEL);
         }
 
         // 6. Phân tích chi tiết theo từng ngày (Dữ liệu Biểu đồ + Bảng kê)
@@ -269,6 +279,10 @@ public class ThongKeDoanhThuService {
 
         // Đảo ngược danh sách bảng kê để ngày mới nhất nằm trên cùng
         Collections.reverse(chiTietCacNgay);
+        long soNgayCoDon = chiTietCacNgay.stream().filter(r -> r.getSoDon() > 0).count();
+        BigDecimal doanhThuNgayCaoNhat = chiTietCacNgay.stream()
+                .map(r -> r.getTongDoanhThu() != null ? r.getTongDoanhThu() : BigDecimal.ZERO)
+                .max(BigDecimal::compareTo).orElse(BigDecimal.ZERO);
 
         // 7. Thống kê tỷ trọng theo phương thức thanh toán (đồng bộ theo kênh đang lọc)
         List<String> nhanPhuongThuc = new ArrayList<>();
@@ -276,8 +290,7 @@ public class ThongKeDoanhThuService {
         // Tính từ chính danh sách đơn thành công đã lọc theo kênh (trước đây query riêng quên lọc kênh)
         Map<String, BigDecimal> doanhThuTheoPt = new java.util.LinkedHashMap<>();
         for (DonHang d : donThanhCong) {
-            String tenPt = (d.getPhuongThucThanhToan() != null && d.getPhuongThucThanhToan().getTenPhuongThuc() != null)
-                    ? d.getPhuongThucThanhToan().getTenPhuongThuc() : "Khác";
+            String tenPt = tenNganPhuongThuc(d.getPhuongThucThanhToan());
             doanhThuTheoPt.merge(tenPt, d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO, BigDecimal::add);
         }
         doanhThuTheoPt.entrySet().stream()
@@ -343,6 +356,11 @@ public class ThongKeDoanhThuService {
                 .tongDoanhThu(tongDoanhThu)
                 .tongDoanhThuTruocDo(doanhThuKyTruoc)
                 .tyLeTangTruongDoanhThu(tyLeTangTruong)
+                .coSoSanhKyTruoc(coSoSanh)
+                .soDonHoanThanhKyTruoc(soDonKyTruoc)
+                .ghiChuSoSanh(ghiChuSoSanh)
+                .soNgayCoDon(soNgayCoDon)
+                .doanhThuNgayCaoNhat(doanhThuNgayCaoNhat)
                 .tongDonHang(tongDonHang)
                 .soDonHoanThanh(soDonHoanThanh)
                 .soDonHuy(soDonHuy)
@@ -367,5 +385,26 @@ public class ThongKeDoanhThuService {
                 .topSanPham(topSanPham)
                 .chiTietCacNgay(chiTietCacNgay)
                 .build();
+    }
+
+    /** Kỳ trước cần ít nhất ngần này đơn hoàn thành mới hiện % tăng trưởng doanh thu. */
+    public static final long SO_DON_TOI_THIEU_SO_SANH = 3;
+
+    /**
+     * Tên ngắn của phương thức thanh toán cho biểu đồ: COD, Tiền mặt, VNPay, MoMo, ZaloPay, ShopeePay, VietQR.
+     * Hai phương thức chuyển khoản (CHUYEN_KHOAN, QR_PAY) cùng cổng VietQR được gộp làm một.
+     */
+    static String tenNganPhuongThuc(vn.fpoly.simplain.entity.PhuongThucThanhToan pt) {
+        if (pt == null) return "Khác";
+        String ma = pt.getMaPhuongThuc() != null ? pt.getMaPhuongThuc().trim().toUpperCase() : "";
+        String cong = pt.getLoaiCong() != null ? pt.getLoaiCong().trim().toUpperCase() : "";
+        if ("TIEN_MAT".equals(ma)) return "Tiền mặt";
+        if ("COD".equals(ma)) return "COD";
+        if ("VIETQR".equals(cong) || ma.contains("VIETQR") || "QR_PAY".equals(ma) || ma.startsWith("CHUYEN_KHOAN")) return "VietQR";
+        if ("VNPAY".equals(cong) || ma.startsWith("VNPAY")) return "VNPay";
+        if ("MOMO".equals(cong) || ma.startsWith("MOMO")) return "MoMo";
+        if ("ZALOPAY".equals(cong) || ma.startsWith("ZALOPAY")) return "ZaloPay";
+        if ("SHOPEEPAY".equals(cong) || ma.startsWith("SHOPEEPAY")) return "ShopeePay";
+        return pt.getTenPhuongThuc() != null ? pt.getTenPhuongThuc() : "Khác";
     }
 }
