@@ -189,8 +189,11 @@ class ThanhToanControllerTest {
     }
 
     @Test
-    @DisplayName("TC4 - Tính toán chi phí: mã FREESHIP giảm đúng bằng phí ship, tiền hàng không bị trừ")
+    @DisplayName("TC4 - Tính toán chi phí: mã FREESHIP giảm đúng bằng phí giao hàng (không trừ phí thu hộ COD), tiền hàng không bị trừ")
     void tinhPhiDong_apDungFreeship_thanhCong() throws Exception {
+        // Đơn dưới ngưỡng miễn phí giao 500.000đ (2 x 200.000đ) để còn phí giao cho mã FREESHIP trừ; rollback sau test
+        bienTheTest.setGiaBan(new BigDecimal("200000"));
+        bienTheSanPhamRepository.saveAndFlush(bienTheTest);
         String json = mockMvc.perform(post("/thanh-toan/tinh-phi")
                         .sessionAttr("khachHangHienTai", khachHangTest)
                         .cookie(new Cookie("simplain_cart_id", String.valueOf(gioHangTest.getId())))
@@ -204,9 +207,13 @@ class ThanhToanControllerTest {
         BigDecimal giam = new BigDecimal(com.jayway.jsonpath.JsonPath.read(json, "$.tienGiamGia").toString());
         BigDecimal ship = new BigDecimal(com.jayway.jsonpath.JsonPath.read(json, "$.phiVanChuyen").toString());
         BigDecimal tong = new BigDecimal(com.jayway.jsonpath.JsonPath.read(json, "$.tongThanhToan").toString());
-        assertTrue(ship.signum() > 0);
-        assertEquals(0, ship.compareTo(giam));
-        assertEquals(0, tienHang.compareTo(tong));
+        BigDecimal phiGiao = new BigDecimal(com.jayway.jsonpath.JsonPath.read(json, "$.phiGiaoHang").toString());
+        BigDecimal phiCod = new BigDecimal(com.jayway.jsonpath.JsonPath.read(json, "$.phiThuHoCod").toString());
+        assertTrue(tienHang.compareTo(new BigDecimal("500000")) < 0, "Đơn phải dưới ngưỡng miễn phí giao");
+        assertTrue(phiGiao.signum() > 0);
+        assertEquals(0, phiGiao.compareTo(giam), "FREESHIP chỉ giảm bằng phí giao hàng");
+        assertEquals(0, ship.compareTo(phiGiao.add(phiCod)), "Phí vận chuyển = phí giao + phí thu hộ COD");
+        assertEquals(0, tienHang.add(phiCod).compareTo(tong), "Tổng vẫn giữ phí thu hộ COD");
     }
 
     @Test

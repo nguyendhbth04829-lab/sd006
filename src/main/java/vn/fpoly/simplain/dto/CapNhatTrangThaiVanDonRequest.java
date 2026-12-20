@@ -39,6 +39,10 @@ public class CapNhatTrangThaiVanDonRequest {
     @Schema(description = "Ghi chú / lý do thay đổi trạng thái vận đơn", example = "Đã xuất kho và bàn giao bưu tá")
     private String ghiChu;
 
+    @Builder.Default
+    @Schema(description = "Chỉ dùng khi Hủy / Giao thất bại: true (mặc định) cộng lại tồn kho; false khi hàng hỏng, rách, không bán lại được")
+    private Boolean hoanKho = true;
+
     @Schema(description = "ID nhân viên thực hiện (nếu truyền tường minh qua API)", example = "1")
     private Long nguoiThucHienId;
 }

@@ -442,7 +442,7 @@ public class FlashSaleService {
 
             // Gợi ý giá sốc mặc định: giảm 20% so với giá bán
             BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-            BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+            BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
             if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
                 giaGoiY = giaBanGoc;
             }
@@ -490,7 +490,7 @@ public class FlashSaleService {
         }
 
         BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-        BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+        BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
         if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
             giaGoiY = giaBanGoc;
         }
@@ -649,7 +649,7 @@ public class FlashSaleService {
             }
 
             BigDecimal giaBanGoc = bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO;
-            BigDecimal giaGoiY = giaBanGoc.multiply(new BigDecimal("0.8")).setScale(0, java.math.RoundingMode.HALF_UP);
+            BigDecimal giaGoiY = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(giaBanGoc.multiply(new BigDecimal("0.8")));
             if (giaGoiY.compareTo(new BigDecimal("1000")) < 0) {
                 giaGoiY = giaBanGoc;
             }

@@ -91,8 +91,11 @@ public class DonHangService {
         }
 
         // 1. Phí vận chuyển theo tỉnh/thành (+ phí thu hộ nếu COD). Chưa có địa chỉ thì chưa tính.
-        PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod);
+        PhiVanChuyenDto phiShip = phiVanChuyenService.tinhPhi(tinhThanh, laCod, tongTienHang);
+        // phiVanChuyen = tổng phí cộng vào hóa đơn (gồm phí thu hộ COD);
+        // phiGiaoHang = riêng phí giao hàng: mã freeship chỉ được trừ vào phần này, KHÔNG trừ phí thu hộ COD
         BigDecimal phiVanChuyen = phiShip.getTongPhi();
+        BigDecimal phiGiaoHang = phiShip.getPhiGiaoHang() != null ? phiShip.getPhiGiaoHang().max(BigDecimal.ZERO) : BigDecimal.ZERO;
 
         // 2. Tính tiền Voucher giảm giá với hệ thống Voucher thật (US26 & US27)
         BigDecimal tienGiamGia = BigDecimal.ZERO;
@@ -106,7 +109,7 @@ public class DonHangService {
 
         if (!maChuan.isEmpty()) {
             ValidateVoucherResultDto vResult = voucherKhachHangService.kiemTraVoucherOnline(
-                    maChuan, tongTienHang, khachHangId, phiShip.isDaCoDiaChi(), phiVanChuyen);
+                    maChuan, tongTienHang, khachHangId, phiShip.isDaCoDiaChi(), phiGiaoHang);
             if (vResult.getVoucherId() != null) {
                 // Áp dụng voucher từ cơ sở dữ liệu (US26 / US27)
                 hopLe = vResult.isHopLe();
@@ -119,7 +122,7 @@ public class DonHangService {
                 // Hỗ trợ mã dự phòng cũ (Legacy demo codes)
                 switch (maChuan) {
                     case "SIMPLAIN10":
-                        tienGiamGia = tongTienHang.multiply(new BigDecimal("0.10")).setScale(0, RoundingMode.HALF_UP);
+                        tienGiamGia = vn.fpoly.simplain.util.LamTronTien.lamTronNghin(tongTienHang.multiply(new BigDecimal("0.10")));
                         if (tienGiamGia.compareTo(new BigDecimal("100000")) > 0) {
                             tienGiamGia = new BigDecimal("100000");
                         }
@@ -131,10 +134,10 @@ public class DonHangService {
                         // Miễn phí ship: giảm đúng bằng phí ship, phí ship vẫn cộng vào tổng nên chỉ trừ một lần.
                         if (!phiShip.isDaCoDiaChi()) {
                             thongBaoVoucher = VoucherKhachHangService.THONG_BAO_CAN_DIA_CHI_FREESHIP + " 'FREESHIP'.";
-                        } else if (phiVanChuyen.compareTo(BigDecimal.ZERO) <= 0) {
+                        } else if (phiGiaoHang.compareTo(BigDecimal.ZERO) <= 0) {
                             thongBaoVoucher = "Đơn hàng này không có phí vận chuyển nên không cần dùng mã freeship 'FREESHIP'.";
                         } else {
-                            tienGiamGia = phiVanChuyen;
+                            tienGiamGia = phiGiaoHang;
                             laVoucherVanChuyen = true;
                             thongBaoVoucher = "Áp dụng thành công mã FREESHIP (Miễn phí vận chuyển)";
                             hopLe = true;
@@ -173,8 +176,8 @@ public class DonHangService {
 
         if (tienGiamGia == null) tienGiamGia = BigDecimal.ZERO;
         if (laVoucherVanChuyen) {
-            // Mã freeship không bao giờ giảm quá phí ship thực tế
-            tienGiamGia = tienGiamGia.min(phiVanChuyen).max(BigDecimal.ZERO);
+            // Mã freeship không bao giờ giảm quá phí giao hàng (không đụng phí thu hộ COD)
+            tienGiamGia = tienGiamGia.min(phiGiaoHang).max(BigDecimal.ZERO);
         } else if (tienGiamGia.compareTo(tongTienHang) > 0) {
             // Không cho giảm vượt quá tổng tiền hàng
             tienGiamGia = tongTienHang;
@@ -200,7 +203,8 @@ public class DonHangService {
                 BigDecimal tienHangSauVoucher = tongTienHang.subtract(giamTrenTienHang);
                 diemKhaDung = diemKhaDung.min(tienHangSauVoucher);
 
-                tienCoolcashDung = diemKhaDung.max(BigDecimal.ZERO);
+                // Điểm dùng làm tròn XUỐNG bội số 1.000đ để tổng đơn luôn chẵn (không bao giờ dùng quá số dư)
+                tienCoolcashDung = vn.fpoly.simplain.util.LamTronTien.lamTronXuongNghin(diemKhaDung.max(BigDecimal.ZERO));
             } catch (Exception e) {
                 log.warn("Không thể lấy số dư Coolcash của khách hàng {}: {}", khachHangId, e.getMessage());
             }
@@ -232,6 +236,8 @@ public class DonHangService {
                 .phiVanChuyen(phiVanChuyen)
                 .daTinhPhiVanChuyen(phiShip.isDaCoDiaChi())
                 .phiGiaoHang(phiShip.getPhiGiaoHang())
+                .phiGiaoHangGoc(phiShip.getPhiGiaoHangGoc())
+                .mienPhiGiaoHang(phiShip.isMienPhiGiaoHang())
                 .phiThuHoCod(phiShip.getPhiThuHoCod())
                 .tenVungGiaoHang(phiShip.getTenVung())
                 .thoiGianGiaoDuKien(phiShip.getThoiGianDuKien())

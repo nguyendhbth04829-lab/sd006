@@ -556,7 +556,7 @@ function chenDongBienTheVaoBang(item) {
 
     const newIndex = tableBody.querySelectorAll('tr:not(#emptyRowMessage)').length;
     const giaGocNum = Number(item.giaBanGoc || 0);
-    const giaFsMacDinh = item.giaFlashSale || Math.max(1000, Math.round(giaGocNum * 0.8));
+    const giaFsMacDinh = item.giaFlashSale || Math.max(1000, Math.round(giaGocNum * 0.8 / 1000) * 1000);
     const tonKhoNum = Number(item.tonKhoHienTai || 0);
     const slMoBanMacDinh = item.soLuongMoBan || Math.min(tonKhoNum, 10);
     const pct = (giaGocNum > 0 && giaFsMacDinh < giaGocNum) ? Math.round(((giaGocNum - giaFsMacDinh) / giaGocNum) * 100) : 0;

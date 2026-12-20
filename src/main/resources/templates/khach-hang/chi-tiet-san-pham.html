@@ -241,6 +241,12 @@
                         </span>
                     </div>
 
+                    <!-- Mã SPCT của biến thể đang chọn (đổi theo màu / size) -->
+                    <div class="text-xs text-neutral-500 -mt-2">
+                        Mã SPCT: <span id="labelMaSku" class="font-mono text-neutral-700"
+                                       th:text="${bienTheDangChon != null and bienTheDangChon.maSku != null ? bienTheDangChon.maSku : '—'}">—</span>
+                    </div>
+
                     <!-- Đặc tính nhanh: Form dáng & Chất liệu -->
                     <div class="grid grid-cols-2 gap-4 text-sm border-t border-neutral-200 pt-6">
                         <div>
@@ -373,7 +379,7 @@
 
                     <!-- Các chính sách cam kết chất lượng Simplain -->
                     <ul class="pt-6 border-t border-neutral-200 space-y-2 text-sm text-neutral-700">
-                        <li>Miễn phí vận chuyển cho đơn từ 200k</li>
+                        <li>Miễn phí vận chuyển cho đơn từ 500k</li>
                         <li>Đổi trả hàng lỗi trong 7 ngày</li>
                         <li>Bảo hành chính hãng</li>
                         <li>Tư vấn qua hotline hằng ngày</li>

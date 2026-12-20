@@ -10,6 +10,23 @@
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
+    <style>
+        #vungInHoaDon { display: none; }
+        @media print {
+            @page { size: A5 portrait; margin: 10mm; }
+            body > *:not(#vungInHoaDon) { display: none !important; }
+            body { background: #fff !important; }
+            #vungInHoaDon { display: block !important; color: #000; font: 12px/1.45 'Be Vietnam Pro', Arial, sans-serif; }
+            #vungInHoaDon h1 { font-size: 16px; font-weight: 700; margin: 0 0 2px; }
+            #vungInHoaDon table { width: 100%; border-collapse: collapse; margin: 10px 0; }
+            #vungInHoaDon th, #vungInHoaDon td { border-bottom: 1px solid #ddd; padding: 4px 3px; text-align: left; vertical-align: top; }
+            #vungInHoaDon .phai { text-align: right; white-space: nowrap; }
+            #vungInHoaDon .giua { text-align: center; }
+            #vungInHoaDon .ma { font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+            #vungInHoaDon .tong td { border: 0; padding: 2px 3px; }
+            #vungInHoaDon .tong .cuoi td { font-weight: 700; font-size: 14px; border-top: 1px solid #000; padding-top: 5px; }
+        }
+    </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -116,6 +133,7 @@
                                  matDuoc=${!pos and (ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN')},
                                  thatBai=${!pos and ma == 'DANG_GIAO'}"
                         th:data-id="${dh.id}" th:data-code="${dh.maDonHang}"
+                        th:data-ngay="${dh.ngayTao != null ? #temporals.format(dh.ngayTao, 'dd/MM/yyyy HH:mm') : ''}"
                         th:data-receiver="${dh.tenNguoiNhan}" th:data-phone="${dh.soDienThoaiNhan}"
                         th:data-address="${dh.diaChiGiaoHang}" th:data-note="${dh.ghiChu}"
                         th:data-status-text="${dh.trangThaiDonHang.tenTrangThai}" th:data-status-code="${ma}"
@@ -228,7 +246,10 @@
                 <h2 id="ctTieuDe" class="text-base font-semibold text-neutral-900 sp-mono">Đơn #</h2>
                 <span id="ctTrangThai" class="dh-nhan"></span>
             </div>
-            <button type="button" data-dong-modal="modalChiTiet" class="sp-nut-icon" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+            <div class="flex items-center gap-2 flex-shrink-0">
+                <button type="button" id="ctNutIn" class="sp-nut"><i class="fa-solid fa-print mr-1.5"></i>In hóa đơn</button>
+                <button type="button" data-dong-modal="modalChiTiet" class="sp-nut-icon" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+            </div>
         </div>
 
         <div class="overflow-y-auto px-5 py-4 space-y-5 flex-1 text-sm">
@@ -403,11 +424,22 @@
                     </div>
                 </div>
 
+                <!-- Hủy / Giao thất bại: có hoàn hàng về kho hay không (mặc định có) -->
+                <div id="dtHoanKhoBox" class="hidden border border-neutral-200 bg-neutral-50 rounded-lg p-3 space-y-1">
+                    <input type="hidden" name="hoanKho" id="dtHoanKhoGiaTri" value="true">
+                    <label class="flex items-start gap-2 cursor-pointer select-none text-[13px] text-neutral-900 font-medium">
+                        <input type="checkbox" id="dtHoanKho" checked class="mt-0.5 rounded border-neutral-300 text-[#C2410C] focus:ring-[#C2410C]">
+                        Hoàn hàng về kho
+                    </label>
+                    <p id="dtHoanKhoMoTa" class="text-xs text-neutral-600 pl-6">Tồn kho các món trong đơn được cộng lại để bán tiếp.</p>
+                </div>
+
                 <div>
-                    <label for="dtGhiChu" class="block text-xs font-medium text-neutral-600 mb-1.5">Ghi chú</label>
+                    <label for="dtGhiChu" class="block text-xs font-medium text-neutral-600 mb-1.5"><span id="dtNhanGhiChu">Ghi chú</span> <span id="dtBatBuocGhiChu" class="hidden text-red-600">*</span></label>
                     <div id="dtChip" class="flex flex-wrap gap-1.5 mb-2"></div>
                     <textarea id="dtGhiChu" name="ghiChu" rows="2" maxlength="500" placeholder="Ghi chú hoặc lý do (ghi vào lịch sử đơn)"
                               class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-[#C2410C]/15"></textarea>
+                    <span id="dtLoiGhiChu" class="hidden text-xs text-red-600 font-medium">Vui lòng chọn hoặc nhập lý do.</span>
                 </div>
             </div>
 
@@ -548,7 +580,11 @@
     }
 
     const nhanMat = '<span class="dh-nhan loi ml-1.5">Đã mất</span>';
+    // Mặt hàng của đơn đang mở (đọc từ bản chụp chi_tiet_don_hang), dùng lại khi in hóa đơn
+    let matHangDangXem = [];
+
     function renderMatHang(items) {
+        matHangDangXem = items || [];
         const tb = $('ctMatHang');
         if (!items || !items.length) {
             tb.innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-neutral-500">Đơn không có mặt hàng</td></tr>';
@@ -569,7 +605,7 @@
                 n.ds.forEach(s => {
                     const mat = s.trangThaiItem === 'MAT_HANG';
                     html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="pl-8 pr-3 py-1.5 text-neutral-700 ' + (mat ? 'line-through' : '') + '">'
-                        + esc(tenSach(s.tenSanPham)) + (mat ? nhanMat : '') + '</td>'
+                        + esc(tenKemPhanLoai(s, tenSach(s.tenSanPham))) + (mat ? nhanMat : '') + '</td>'
                         + '<td class="px-3 py-1.5 sp-mono text-xs text-neutral-500">' + esc(s.maSku || '—') + '</td>'
                         + '<td class="px-3 py-1.5 text-center text-neutral-500 tabular-nums">x' + s.soLuong + '</td>'
                         + '<td class="px-3 py-1.5 text-right text-xs text-neutral-400" colspan="2">trong combo</td></tr>';
@@ -577,7 +613,7 @@
             } else {
                 const it = n.it, mat = it.trangThaiItem === 'MAT_HANG';
                 html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="px-3 py-2 text-neutral-900 ' + (mat ? 'line-through' : '') + '">'
-                    + esc(it.tenSanPham || 'Sản phẩm') + (mat ? nhanMat : '') + '</td>'
+                    + esc(tenKemPhanLoai(it, it.tenSanPham || 'Sản phẩm')) + (mat ? nhanMat : '') + '</td>'
                     + '<td class="px-3 py-2 sp-mono text-xs text-neutral-500">' + esc(it.maSku || '—') + '</td>'
                     + '<td class="px-3 py-2 text-center tabular-nums">' + it.soLuong + '</td>'
                     + '<td class="px-3 py-2 text-right tabular-nums">' + tien(it.donGia) + '</td>'
@@ -711,6 +747,7 @@
         chan.classList.toggle('flex', coKeTiep);
         if (coKeTiep) { nutChan.dataset.keTiep = d.keTiep; nutChan.textContent = d.nhanKeTiep; }
 
+        matHangDangXem = [];
         $('ctMatHang').innerHTML = '<tr><td colspan="5" class="px-3 py-5 text-center text-neutral-500">Đang tải…</td></tr>';
         $('ctLichSu').innerHTML = '<div class="text-neutral-500">Đang tải…</div>';
         const id = d.id;
@@ -726,6 +763,62 @@
     }
 
     // =====================================================================
+    // IN HÓA ĐƠN: chỉ in vùng #vungInHoaDon (xem @media print), số liệu lấy từ hóa đơn đã lưu
+    // =====================================================================
+    // Màu / size của dòng: tên đã chụp có dạng "Tên (Màu / Size)" thì giữ nguyên; đơn cũ thì ghép từ dữ liệu máy chủ trả về
+    function tenKemPhanLoai(it, ten) {
+        if (/\([^()]+\/[^()]+\)\s*$/.test(ten || '')) return ten;
+        const pl = [it.tenMau, it.tenKichThuoc].filter(Boolean).join(' / ');
+        return pl ? ten + ' (' + pl + ')' : ten;
+    }
+
+    function inHoaDon() {
+        if (!dongDangXem) return;
+        if (!matHangDangXem.length) { alert('Mặt hàng chưa tải xong, vui lòng thử lại sau giây lát.'); return; }
+        const d = dongDangXem.dataset;
+        let dong = '';
+        gomNhom(matHangDangXem).forEach(n => {
+            if (n.ds) {
+                const gia = n.ds.find(s => Number(s.donGia) > 0) || n.ds[0];
+                const sl = n.ds[0].soLuong || 1;
+                const tt = Number(gia.thanhTien) > 0 ? Number(gia.thanhTien) : Number(gia.donGia || 0) * sl;
+                dong += '<tr><td colspan="2"><b>Combo: ' + esc(tenCombo(n.ds)) + '</b></td><td class="giua">' + sl + '</td>'
+                    + '<td class="phai">' + tien(gia.donGia) + '</td><td class="phai">' + tien(tt) + '</td></tr>';
+                n.ds.forEach(s => {
+                    dong += '<tr><td style="padding-left:14px">- ' + esc(tenKemPhanLoai(s, tenSach(s.tenSanPham)))
+                        + (s.trangThaiItem === 'MAT_HANG' ? ' (thất lạc)' : '') + '</td>'
+                        + '<td class="ma">' + esc(s.maSku || '—') + '</td><td class="giua">' + s.soLuong + '</td>'
+                        + '<td class="phai" colspan="2">trong combo</td></tr>';
+                });
+            } else {
+                const it = n.it;
+                dong += '<tr><td>' + esc(tenKemPhanLoai(it, it.tenSanPham || 'Sản phẩm')) + (it.trangThaiItem === 'MAT_HANG' ? ' (thất lạc)' : '') + '</td>'
+                    + '<td class="ma">' + esc(it.maSku || '—') + '</td><td class="giua">' + it.soLuong + '</td>'
+                    + '<td class="phai">' + tien(it.donGia) + '</td><td class="phai">' + tien(it.thanhTien) + '</td></tr>';
+            }
+        });
+        const giam = Number(d.discount) || 0, diem = Number(d.coolcash) || 0;
+        let vung = document.getElementById('vungInHoaDon');
+        if (!vung) { vung = document.createElement('div'); vung.id = 'vungInHoaDon'; document.body.appendChild(vung); }
+        vung.innerHTML = '<h1>SIMPLAIN · HÓA ĐƠN BÁN HÀNG</h1>'
+            + '<div>Mã đơn: <b class="ma">' + esc(d.code || '') + '</b>' + (d.ngay ? ' · Ngày đặt: ' + esc(d.ngay) : '') + '</div>'
+            + '<div>Khách hàng: ' + esc(d.receiver || '') + (d.phone ? ' · ' + esc(d.phone) : '') + '</div>'
+            + (d.address ? '<div>Địa chỉ: ' + esc(d.address) + '</div>' : '')
+            + '<div>Thanh toán: ' + esc(d.payMethod || '') + ' · ' + (d.paid === 'true' ? 'Đã thanh toán' : 'Chưa thanh toán') + '</div>'
+            + '<table><thead><tr><th>Sản phẩm (màu / size)</th><th>Mã SPCT</th><th class="giua">SL</th><th class="phai">Đơn giá</th><th class="phai">Thành tiền</th></tr></thead>'
+            + '<tbody>' + dong + '</tbody></table>'
+            + '<table class="tong" style="width:60%;margin-left:auto">'
+            + '<tr><td>Tiền hàng</td><td class="phai">' + tien(d.goods) + '</td></tr>'
+            + (giam > 0 ? '<tr><td>Giảm giá voucher</td><td class="phai">- ' + tien(giam) + '</td></tr>' : '')
+            + (diem > 0 ? '<tr><td>CoolCash đã dùng</td><td class="phai">- ' + tien(diem) + '</td></tr>' : '')
+            + '<tr><td>Phí vận chuyển</td><td class="phai">' + esc($('ctPhiShip').textContent) + '</td></tr>'
+            + '<tr class="cuoi"><td>Tổng thanh toán</td><td class="phai">' + esc(d.total || '') + '</td></tr></table>'
+            + '<div style="margin-top:14px;text-align:center">Cảm ơn quý khách đã mua sắm tại Simplain.</div>';
+        window.print();
+    }
+    $('ctNutIn').addEventListener('click', inHoaDon);
+
+    // =====================================================================
     // CHUYỂN TRẠNG THÁI
     // =====================================================================
     const HANH_DONG = {
@@ -736,9 +829,9 @@
             luuY: 'Khách được cộng điểm tích lũy và mở quyền đánh giá sản phẩm. Đơn bị khóa sau bước này.' },
         HANG_THAT_LAC: { ten: 'Báo hàng thất lạc', mt: 'Hàng mất trong lúc giao', icon: 'fa-triangle-exclamation', nguy: true, nut: 'Xác nhận thất lạc' },
         GIAO_THAT_BAI: { ten: 'Giao thất bại', mt: 'Khách không nhận, hàng về kho', icon: 'fa-truck-arrow-right', nguy: true, nut: 'Xác nhận giao thất bại',
-            luuY: 'Hàng hoàn về kho, tồn kho được cộng lại.' },
+            luuY: 'Bắt buộc ghi lý do. Chọn có hoàn hàng về kho hay không (hàng hỏng thì bỏ tích).' },
         DA_HUY: { ten: 'Hủy đơn', mt: 'Khách đổi ý hoặc hết hàng', icon: 'fa-ban', nguy: true, nut: 'Xác nhận hủy đơn',
-            luuY: 'Hủy đơn sẽ hoàn lại tồn kho nếu đơn đã trừ kho. Nên ghi lý do vào ghi chú.' }
+            luuY: 'Bắt buộc ghi lý do. Mặc định hoàn hàng về kho; bỏ tích nếu hàng hỏng, không bán lại được.' }
     };
     const GHI_CHU_MAU = {
         DANG_XU_LY: ['Đã xác nhận và in phiếu xuất kho', 'Kho đang đóng gói'],
@@ -832,7 +925,26 @@
         $('dtHangThatLac').value = matHang ? 'true' : 'false';
         $('dtLoiMat').classList.add('hidden');
         if (matHang) capNhatTomTatMat();
+
+        // Hủy / Giao thất bại: bắt buộc lý do và chọn có hoàn hàng về kho hay không (mặc định có)
+        const canLyDo = h.val === 'DA_HUY' || h.val === 'GIAO_THAT_BAI';
+        $('dtHoanKhoBox').classList.toggle('hidden', !canLyDo);
+        $('dtHoanKho').checked = true;
+        capNhatHoanKho();
+        $('dtNhanGhiChu').textContent = canLyDo ? 'Lý do' : 'Ghi chú';
+        $('dtBatBuocGhiChu').classList.toggle('hidden', !canLyDo);
+        $('dtGhiChu').required = canLyDo;
+        $('dtLoiGhiChu').classList.add('hidden');
     }
+
+    function capNhatHoanKho() {
+        const co = $('dtHoanKho').checked;
+        $('dtHoanKhoGiaTri').value = co ? 'true' : 'false';
+        $('dtHoanKhoMoTa').textContent = co
+            ? 'Tồn kho các món trong đơn được cộng lại để bán tiếp.'
+            : 'Hàng hỏng, rách hoặc không bán lại được: KHÔNG cộng lại tồn kho. Voucher, CoolCash, hoàn tiền vẫn xử lý bình thường.';
+    }
+    $('dtHoanKho').addEventListener('change', capNhatHoanKho);
 
     function moDoiTrangThai(tr, uuTien) {
         const d = tr.dataset;
@@ -947,6 +1059,12 @@
     }
 
     $('formDoiTrangThai').addEventListener('submit', e => {
+        if (hanhDongChon && (hanhDongChon.val === 'DA_HUY' || hanhDongChon.val === 'GIAO_THAT_BAI') && !$('dtGhiChu').value.trim()) {
+            e.preventDefault();
+            $('dtLoiGhiChu').classList.remove('hidden');
+            $('dtGhiChu').focus();
+            return;
+        }
         if (hanhDongChon && hanhDongChon.val === 'HANG_THAT_LAC') {
             const tatCa = document.querySelectorAll('#dtDanhSachMat input.cb-mat');
             if (tatCa.length > 0 && document.querySelectorAll('#dtDanhSachMat input.cb-mat:checked').length === 0) {

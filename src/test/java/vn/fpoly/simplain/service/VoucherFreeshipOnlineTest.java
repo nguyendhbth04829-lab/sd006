@@ -50,7 +50,7 @@ class VoucherFreeshipOnlineTest {
         donHangService = taoDonHangService();
 
         // Chưa có tỉnh/thành: chưa có phí ship
-        when(phiVanChuyenService.tinhPhi(isNull(), anyBoolean())).thenReturn(PhiVanChuyenDto.builder()
+        when(phiVanChuyenService.tinhPhi(isNull(), anyBoolean(), any())).thenReturn(PhiVanChuyenDto.builder()
                 .daCoDiaChi(false).phiGiaoHang(BigDecimal.ZERO).phiThuHoCod(BigDecimal.ZERO).tongPhi(BigDecimal.ZERO).build());
         coPhiShip("Hà Nội", "20000");
         coPhiShip("TP. Hồ Chí Minh", "40000");
@@ -71,7 +71,7 @@ class VoucherFreeshipOnlineTest {
     }
 
     private void coPhiShip(String tinh, String phi) {
-        when(phiVanChuyenService.tinhPhi(eq(tinh), anyBoolean())).thenReturn(PhiVanChuyenDto.builder()
+        when(phiVanChuyenService.tinhPhi(eq(tinh), anyBoolean(), any())).thenReturn(PhiVanChuyenDto.builder()
                 .daCoDiaChi(true).tinhThanh(tinh).phiGiaoHang(new BigDecimal(phi)).phiThuHoCod(BigDecimal.ZERO)
                 .tongPhi(new BigDecimal(phi)).build());
     }

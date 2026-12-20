@@ -252,7 +252,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-2 text-xs text-neutral-500 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded bg-neutral-100 font-mono" th:text="${'Mã SPCT: ' + item.maSku}">SPCT-123</span>
+                                    <span class="px-2 py-0.5 rounded bg-neutral-100 font-mono" th:text="${'Mã SPCT: ' + (item.maSku != null and !#strings.isEmpty(item.maSku) ? item.maSku : '—')}">SPCT-123</span>
                                     <span>Màu: <strong class="text-neutral-700" th:text="${item.tenMau}">Đen</strong></span>
                                     <span>Size: <strong class="text-neutral-700" th:text="${item.tenKichThuoc}">L</strong></span>
                                     <span class="text-neutral-400">&bull;</span>

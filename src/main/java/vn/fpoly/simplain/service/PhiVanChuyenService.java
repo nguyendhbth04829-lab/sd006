@@ -34,6 +34,16 @@ public class PhiVanChuyenService {
     public static final BigDecimal PHI_MIEN_TRUNG = new BigDecimal("35000");
     public static final BigDecimal PHI_MIEN_NAM = new BigDecimal("40000");
     public static final BigDecimal PHI_THU_HO_COD = new BigDecimal("10000");
+    /**
+     * Ngưỡng miễn phí giao hàng: tiền hàng của đơn (trước voucher và CoolCash) từ 500.000 đ thì phí giao hàng theo vùng = 0 đ.
+     * Phí thu hộ COD (nếu khách chọn COD) vẫn tính riêng và hiển thị rõ. Đây là nơi DUY NHẤT định nghĩa quy tắc này.
+     */
+    public static final BigDecimal NGUONG_MIEN_PHI_GIAO_HANG = new BigDecimal("500000");
+
+    /** Đơn có tiền hàng đạt ngưỡng miễn phí giao hàng hay chưa. */
+    public static boolean duocMienPhiGiaoHang(BigDecimal tongTienHang) {
+        return tongTienHang != null && tongTienHang.compareTo(NGUONG_MIEN_PHI_GIAO_HANG) >= 0;
+    }
 
     /** Danh sách mặc định 63 tỉnh/thành theo vùng (cửa hàng ở Hà Nội). */
     public static final Map<String, List<String>> TINH_THANH_THEO_VUNG;
@@ -61,6 +71,14 @@ public class PhiVanChuyenService {
      * Tính phí vận chuyển cho tỉnh/thành và hình thức thanh toán.
      */
     public PhiVanChuyenDto tinhPhi(String tinhThanh, boolean laCod) {
+        return tinhPhi(tinhThanh, laCod, null);
+    }
+
+    /**
+     * Tính phí vận chuyển có xét ngưỡng miễn phí giao hàng theo tiền hàng của đơn.
+     * tongTienHang = null nghĩa là chưa biết giá trị đơn (chỉ tra bảng phí), khi đó không áp dụng miễn phí.
+     */
+    public PhiVanChuyenDto tinhPhi(String tinhThanh, boolean laCod, BigDecimal tongTienHang) {
         if (tinhThanh == null || tinhThanh.isBlank()) {
             return PhiVanChuyenDto.builder()
                     .daCoDiaChi(false)
@@ -72,7 +90,9 @@ public class PhiVanChuyenService {
 
         PhiVanChuyenTinhThanh bang = layBangPhi().get(chuanHoa(tinhThanh));
         String vung = bang != null ? bang.getVung() : VUNG_MIEN_NAM;
-        BigDecimal phiGiao = bang != null ? bang.getPhiGiaoHang() : phiMacDinh(VUNG_MIEN_NAM);
+        BigDecimal phiGiaoGoc = bang != null ? bang.getPhiGiaoHang() : phiMacDinh(VUNG_MIEN_NAM);
+        boolean mienPhiGiao = duocMienPhiGiaoHang(tongTienHang);
+        BigDecimal phiGiao = mienPhiGiao ? BigDecimal.ZERO : phiGiaoGoc;
         BigDecimal phiCod = laCod ? (bang != null ? bang.getPhiThuHoCod() : PHI_THU_HO_COD) : BigDecimal.ZERO;
 
         return PhiVanChuyenDto.builder()
@@ -81,6 +101,9 @@ public class PhiVanChuyenService {
                 .vung(vung)
                 .tenVung(tenVung(vung))
                 .phiGiaoHang(phiGiao)
+                .phiGiaoHangGoc(phiGiaoGoc)
+                .mienPhiGiaoHang(mienPhiGiao)
+                .nguongMienPhiGiaoHang(NGUONG_MIEN_PHI_GIAO_HANG)
                 .phiThuHoCod(phiCod)
                 .tongPhi(phiGiao.add(phiCod))
                 .thoiGianDuKien(bang != null ? bang.getThoiGianDuKien() : thoiGianMacDinh(VUNG_MIEN_NAM))

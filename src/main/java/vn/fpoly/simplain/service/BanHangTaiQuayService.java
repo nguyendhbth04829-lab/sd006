@@ -705,6 +705,9 @@ public class BanHangTaiQuayService {
 
         // Kiểm tra sử dụng điểm tích lũy Coolcash giảm giá
         if (tienCoolcashDung.compareTo(BigDecimal.ZERO) > 0) {
+            if (!vn.fpoly.simplain.util.LamTronTien.laBoiSoNghin(tienCoolcashDung)) {
+                throw new IllegalArgumentException("Điểm CoolCash sử dụng tại quầy phải là bội số 1.000đ.");
+            }
             if (khachHang == null || khachHang.getId() == null) {
                 throw new IllegalArgumentException("Khách vãng lai không có tài khoản tích điểm! Vui lòng chọn hoặc nhập SĐT khách hàng để sử dụng điểm giảm giá.");
             }
@@ -725,7 +728,7 @@ public class BanHangTaiQuayService {
                 throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
             }
             // Khách đã trả tiền tại quầy nên không có phí thu hộ COD
-            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false).getTongPhi();
+            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false, tongTienHang).getTongPhi();
             String diaChi = req.getDiaChiGiaoHang().trim();
             diaChiGiao = diaChi.toLowerCase().contains(req.getTinhThanh().trim().toLowerCase())
                     ? diaChi : diaChi + ", " + req.getTinhThanh().trim();
@@ -748,6 +751,11 @@ public class BanHangTaiQuayService {
             laVoucherVanChuyen = kq.isVoucherVanChuyen();
         }
         if (maGiamGiaId == null) {
+            // Số giảm tay gửi lên (không có voucher) phải chẵn 1.000đ; máy chủ vẫn không tự áp số giảm tùy ý từ trình duyệt
+            BigDecimal giamTayYeuCau = req.getTienGiamGia() != null ? req.getTienGiamGia() : BigDecimal.ZERO;
+            if (giamTayYeuCau.compareTo(BigDecimal.ZERO) > 0 && !vn.fpoly.simplain.util.LamTronTien.laBoiSoNghin(giamTayYeuCau)) {
+                throw new IllegalArgumentException("Giảm giá tay tại quầy phải là bội số 1.000đ.");
+            }
             // Giảm giá tay tại quầy (không có voucher): tối đa 50% tiền hàng, tránh xuất hóa đơn 0đ tùy ý
             BigDecimal tranGiamTay = tongTienHang.multiply(new BigDecimal("0.5")).setScale(0, java.math.RoundingMode.DOWN);
             if (tienGiamGia.compareTo(tranGiamTay) > 0) {

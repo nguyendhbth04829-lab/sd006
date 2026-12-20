@@ -50,6 +50,7 @@ class BatBienTienKhoHoaDonTest {
     @Autowired private KichThuocRepository kichThuocRepository;
     @Autowired private BienTheSanPhamRepository bienTheSanPhamRepository;
     @Autowired private MaGiamGiaRepository maGiamGiaRepository;
+    @Autowired private LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
     @Autowired private EntityManager entityManager;
 
     private SanPham sanPham;
@@ -365,5 +366,84 @@ class BatBienTienKhoHoaDonTest {
                 .tienCoolcashDung(BigDecimal.ZERO).phiVanChuyen(new BigDecimal("30000"))
                 .tongThanhToan(new BigDecimal("300000")).build();
         assertEquals(0, mon.compareTo(doiTraService.tinhTienHoanSauGiamGiaVaTranThanhToan(mon, dhFreeship, List.of())));
+    }
+
+    // ------------------------------------------------------------------ 5. hủy / giao thất bại có lý do, chọn hoàn kho
+
+    private String lichSuMoiNhat(DonHang dh) {
+        entityManager.flush();
+        return lichSuTrangThaiDonHangRepository.findByDonHangIdOrderByNgayChuyenDesc(dh.getId()).get(0).getGhiChu();
+    }
+
+    @Test
+    @DisplayName("9. Giao thất bại: có hoàn kho thì cộng lại, bỏ tích (hàng hỏng) thì không cộng; lịch sử ghi rõ")
+    void giaoThatBaiCoVaKhongHoanKho() {
+        DonHang coHoan = taoDon(yeuCau(List.of(dong(btA, 2)), "0", "0", "30000", "10000"));
+        chuyen(coHoan, "DANG_XU_LY");
+        chuyen(coHoan, "DANG_GIAO");
+        quanLyVanDonService.capNhatTrangThaiVanDon(coHoan.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("GIAO_THAT_BAI").ghiChu("Khách từ chối nhận hàng").hoanKho(true).build(), null);
+        assertEquals(10, ton(btA));
+        String lsCo = lichSuMoiNhat(coHoan);
+        assertTrue(lsCo.contains("Khách từ chối nhận hàng") && lsCo.contains("[Đã hoàn kho]"), lsCo);
+
+        DonHang khongHoan = taoDon(yeuCau(List.of(dong(btB, 3)), "0", "0", "30000", "10000"));
+        assertEquals(7, ton(btB));
+        chuyen(khongHoan, "DANG_XU_LY");
+        chuyen(khongHoan, "DANG_GIAO");
+        quanLyVanDonService.capNhatTrangThaiVanDon(khongHoan.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("GIAO_THAT_BAI").ghiChu("Kiện hàng bị ướt, rách").hoanKho(false).build(), null);
+        assertEquals(7, ton(btB), "Hàng hỏng không được cộng lại tồn kho");
+        DonHang sau = donHangRepository.findById(khongHoan.getId()).orElseThrow();
+        assertEquals("GIAO_THAT_BAI", sau.getTrangThaiDonHang().getMaTrangThai());
+        String lsKhong = lichSuMoiNhat(khongHoan);
+        assertTrue(lsKhong.contains("Kiện hàng bị ướt, rách") && lsKhong.contains("[Không hoàn kho - hàng hỏng/không đạt]"), lsKhong);
+
+        // Hủy đơn (chưa giao) bỏ tích hoàn kho cũng không cộng kho
+        DonHang huy = taoDon(yeuCau(List.of(dong(btA, 1)), "0", "0", "30000", "10000"));
+        quanLyVanDonService.capNhatTrangThaiVanDon(huy.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("DA_HUY").ghiChu("Hàng lỗi phát hiện khi đóng gói").hoanKho(false).build(), null);
+        assertEquals(9, ton(btA));
+    }
+
+    @Test
+    @DisplayName("10. Hủy / Giao thất bại thiếu lý do bị từ chối, đơn và kho giữ nguyên")
+    void huyVaGiaoThatBaiThieuLyDoBiTuChoi() {
+        DonHang dh = taoDon(yeuCau(List.of(dong(btA, 2)), "0", "0", "30000", "10000"));
+        assertThrows(IllegalArgumentException.class, () -> quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(),
+                CapNhatTrangThaiVanDonRequest.builder().maTrangThai("DA_HUY").ghiChu("   ").build(), null));
+        assertEquals(8, ton(btA));
+        assertEquals("CHO_XAC_NHAN", donHangRepository.findById(dh.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+
+        chuyen(dh, "DANG_XU_LY");
+        chuyen(dh, "DANG_GIAO");
+        assertThrows(IllegalArgumentException.class, () -> quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(),
+                CapNhatTrangThaiVanDonRequest.builder().maTrangThai("GIAO_THAT_BAI").build(), null));
+        assertEquals(8, ton(btA));
+        assertEquals("DANG_GIAO", donHangRepository.findById(dh.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    // ------------------------------------------------------------------ 6. ngưỡng miễn phí giao hàng
+
+    @Test
+    @DisplayName("11. Đơn 499.000 đ tính phí giao; đơn 500.000 đ miễn phí giao, tổng thanh toán khớp từng đồng")
+    void nguongMienPhiGiaoHangKhopTongThanhToan() {
+        var duoi = donHangService.tinhToanChiPhi(new BigDecimal("499000"), null, null, null, "Cần Thơ", false);
+        assertFalse(duoi.isMienPhiGiaoHang());
+        assertEquals(0, new BigDecimal("40000").compareTo(duoi.getPhiVanChuyen()));
+        assertEquals(0, new BigDecimal("539000").compareTo(duoi.getTongThanhToan()));
+
+        var dat = donHangService.tinhToanChiPhi(new BigDecimal("500000"), null, null, null, "Cần Thơ", false);
+        assertTrue(dat.isMienPhiGiaoHang());
+        assertEquals(0, BigDecimal.ZERO.compareTo(dat.getPhiVanChuyen()));
+        assertEquals(0, new BigDecimal("500000").compareTo(dat.getTongThanhToan()));
+
+        var datCod = donHangService.tinhToanChiPhi(new BigDecimal("500000"), null, null, null, "Cần Thơ", true);
+        assertEquals(0, new BigDecimal("10000").compareTo(datCod.getPhiVanChuyen()), "Chỉ còn phụ phí thu hộ COD");
+        assertEquals(0, new BigDecimal("510000").compareTo(datCod.getTongThanhToan()));
+
+        // Đơn lưu với các số này qua bộ chặn tiền hóa đơn không lệch đồng nào
+        assertDoesNotThrow(() -> TaoDonHangService.kiemTraTienHoaDon(
+                yeuCau(List.of(dong(btA, 1), dong(btB, 1)), "0", "0", "10000", "10000")));
     }
 }

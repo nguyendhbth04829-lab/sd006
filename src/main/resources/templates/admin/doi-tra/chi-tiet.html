@@ -144,7 +144,7 @@
                                      th:text="${#numbers.formatDecimal(item.donGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">250.000 đ</div>
                             </div>
                             <div class="flex items-center gap-x-2 gap-y-1 flex-wrap text-xs text-neutral-500">
-                                <span class="sp-mono" th:text="${item.skuCu}">SPCT-1</span>
+                                <span class="sp-mono" th:text="${'Mã SPCT: ' + (item.skuCu != null and !#strings.isEmpty(item.skuCu) ? item.skuCu : '—')}">Mã SPCT: SPCT-1</span>
                                 <span th:if="${item.phanLoaiCu != null && !item.phanLoaiCu.isBlank()}" th:text="${'· ' + item.phanLoaiCu}">· Đen / L</span>
                                 <span>· Số lượng trả <strong class="text-neutral-900 tabular-nums" th:text="${item.soLuongTra}">1</strong></span>
                                 <span th:if="${item.laSanPhamFlashSale}" class="dh-nhan cho">Flash Sale</span>
@@ -161,7 +161,7 @@
                             </div>
                             <div th:if="${item.maBienTheMoiId != null}" class="text-[13px] text-neutral-700">
                                 <i class="fa-solid fa-arrow-right-long text-neutral-400 mr-1"></i>Đổi sang
-                                <strong class="sp-mono text-[13px] text-neutral-900" th:text="${item.skuMoi}">SPCT-NEW</strong>
+                                <strong class="sp-mono text-[13px] text-neutral-900" th:text="${'Mã SPCT: ' + (item.skuMoi != null and !#strings.isEmpty(item.skuMoi) ? item.skuMoi : '—')}">SPCT-NEW</strong>
                                 <span th:if="${item.phanLoaiMoi != null}" th:text="${'(' + item.phanLoaiMoi + ')'}">(Trắng / XL)</span>
                             </div>
                         </div>
@@ -348,7 +348,7 @@
                                  class="dong-kiem-dinh space-y-1.5" th:data-ten-mon="${item.tenSanPham}">
                                 <div class="flex items-baseline justify-between gap-2 text-[13px]">
                                     <span class="font-medium text-neutral-900" th:text="${item.tenSanPham}">Tên sản phẩm</span>
-                                    <span class="text-xs text-neutral-500 whitespace-nowrap"><span class="sp-mono" th:text="${item.skuCu}">Mã SPCT</span> · SL <span class="tabular-nums" th:text="${item.soLuongTra}">1</span></span>
+                                    <span class="text-xs text-neutral-500 whitespace-nowrap"><span class="sp-mono" th:text="${'Mã SPCT: ' + (item.skuCu != null and !#strings.isEmpty(item.skuCu) ? item.skuCu : '—')}">Mã SPCT</span> · SL <span class="tabular-nums" th:text="${item.soLuongTra}">1</span></span>
                                 </div>
                                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     <label class="flex items-start gap-2 px-2.5 py-2 border border-neutral-300 rounded-md cursor-pointer hover:border-neutral-500 has-[:checked]:border-[#C2410C] has-[:checked]:bg-[#FFF7ED] transition">

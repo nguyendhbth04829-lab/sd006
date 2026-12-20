@@ -69,4 +69,24 @@ class PhiVanChuyenServiceTest {
         assertEquals("Đà Nẵng", service.timTinhThanhTrongDiaChi("12 Bạch Đằng, Hải Châu, Đà Nẵng"));
         assertNull(service.timTinhThanhTrongDiaChi("Số 5 ngõ 10"));
     }
+
+    @Test
+    @DisplayName("Đơn 499.000 đ vẫn tính phí giao; đơn 500.000 đ được miễn phí giao hàng, COD vẫn cộng phụ phí thu hộ")
+    void nguongMienPhiGiaoHang500k() {
+        PhiVanChuyenDto duoiNguong = service.tinhPhi("Cần Thơ", false, new BigDecimal("499000"));
+        assertFalse(duoiNguong.isMienPhiGiaoHang());
+        assertEquals(0, new BigDecimal("40000").compareTo(duoiNguong.getTongPhi()));
+
+        PhiVanChuyenDto datNguong = service.tinhPhi("Cần Thơ", false, new BigDecimal("500000"));
+        assertTrue(datNguong.isMienPhiGiaoHang());
+        assertEquals(0, BigDecimal.ZERO.compareTo(datNguong.getPhiGiaoHang()));
+        assertEquals(0, new BigDecimal("40000").compareTo(datNguong.getPhiGiaoHangGoc()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(datNguong.getTongPhi()));
+
+        PhiVanChuyenDto codDatNguong = service.tinhPhi("Cần Thơ", true, new BigDecimal("500000"));
+        assertEquals(0, new BigDecimal("10000").compareTo(codDatNguong.getTongPhi()), "Chỉ còn phụ phí thu hộ COD");
+
+        // Không truyền tiền hàng (tra bảng phí) thì không áp dụng miễn phí
+        assertEquals(0, new BigDecimal("40000").compareTo(service.tinhPhi("Cần Thơ", false).getTongPhi()));
+    }
 }

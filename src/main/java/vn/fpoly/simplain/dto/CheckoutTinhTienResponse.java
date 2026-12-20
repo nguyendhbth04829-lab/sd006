@@ -28,6 +28,8 @@ public class CheckoutTinhTienResponse {
     /** false khi khách chưa chọn tỉnh/thành: phí ship chưa được tính. */
     private boolean daTinhPhiVanChuyen;
     private BigDecimal phiGiaoHang;
+    private BigDecimal phiGiaoHangGoc;
+    private boolean mienPhiGiaoHang;
     private BigDecimal phiThuHoCod;
     private String tenVungGiaoHang;
     private String thoiGianGiaoDuKien;

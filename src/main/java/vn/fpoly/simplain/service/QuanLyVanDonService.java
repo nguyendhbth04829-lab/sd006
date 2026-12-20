@@ -68,6 +68,11 @@ public class QuanLyVanDonService {
         if (req == null || req.getMaTrangThai() == null || req.getMaTrangThai().isBlank()) {
             throw new IllegalArgumentException("Vui lòng chọn trạng thái mới cho đơn hàng!");
         }
+        // Hủy / Giao thất bại bắt buộc có lý do (ghi vào lịch sử đơn để đối soát)
+        if (laHuyHoacGiaoThatBai(req.getMaTrangThai()) && (req.getGhiChu() == null || req.getGhiChu().isBlank())) {
+            throw new IllegalArgumentException("Vui lòng chọn hoặc nhập lý do " + ("GIAO_THAT_BAI".equalsIgnoreCase(req.getMaTrangThai().trim())
+                    ? "giao thất bại!" : "hủy đơn!"));
+        }
 
         DonHang donHang = donHangRepository.findById(donHangId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng ID: " + donHangId));
@@ -323,8 +328,11 @@ public class QuanLyVanDonService {
             // Hủy đơn thông thường (khách hủy, hết hàng) hoặc giao thất bại (hàng hoàn về kho):
             // Hoàn kho cho TẤT CẢ sản phẩm BINH_THUONG (gồm sản phẩm lẻ & toàn bộ thành phần gói Combo, không hoàn cho sản phẩm MAT_HANG)
             boolean huyDoThatLac = Boolean.TRUE.equals(req.getHangBiThatLac());
+            // Admin bỏ tích "Hoàn hàng về kho" (hàng hỏng / rách / không bán lại được): không cộng tồn kho,
+            // các bước hoàn CoolCash, voucher, suất Flash Sale, hủy giao dịch chờ, hoàn tiền bên dưới vẫn chạy như thường.
+            boolean hoanKho = !Boolean.FALSE.equals(req.getHoanKho());
             for (ChiTietDonHang item : allItems) {
-                if (!huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
+                if (hoanKho && !huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
                         item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
                     bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
                     log.info("US22 -> US21: Đã hoàn trả {} sản phẩm Mã SPCT: {} vào kho do hủy/giao thất bại đơn #{}",
@@ -411,6 +419,11 @@ public class QuanLyVanDonService {
             }
         } else if (req.getGhiChu() != null && !req.getGhiChu().isBlank()) {
             ghiChuBuilder.append(req.getGhiChu().trim());
+            if (laHuyHoacGiaoThatBai(maTrangThaiMoi) && !daKetThucTruocDo) {
+                ghiChuBuilder.append(Boolean.FALSE.equals(req.getHoanKho())
+                        ? " [Không hoàn kho - hàng hỏng/không đạt]"
+                        : " [Đã hoàn kho]");
+            }
         } else {
             if ("THAT_LAC_MOT_PHAN".equalsIgnoreCase(oldMaTrangThai) && "HOAN_THANH".equalsIgnoreCase(maTrangThaiMoi)) {
                 ghiChuBuilder.append("Đã giao hàng thành công các sản phẩm còn lại cho khách hàng. Đơn hàng hoàn thành.");
@@ -495,6 +508,10 @@ public class QuanLyVanDonService {
      * - Thất lạc một phần: hoàn phần chênh giữa số đã trả và số phải trả cho các món còn lại.
      * Kết quả luôn nằm trong [0, số đã trả]; CoolCash hoàn bằng điểm nên không nằm trong số tiền này.
      */
+    static boolean laHuyHoacGiaoThatBai(String maTrangThai) {
+        return maTrangThai != null && ("DA_HUY".equalsIgnoreCase(maTrangThai.trim()) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThai.trim()));
+    }
+
     public static BigDecimal tinhSoTienCanHoan(DonHang dh, List<ChiTietDonHang> items, String maTrangThai) {
         if (dh == null || items == null) return BigDecimal.ZERO;
         BigDecimal tongHang = BigDecimal.ZERO;
