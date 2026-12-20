@@ -129,7 +129,7 @@ class QuanLyDoiTraControllerTest {
         btCu = bienTheSanPhamRepository.findAll().stream().findFirst().orElseGet(() -> {
             BienTheSanPham b = BienTheSanPham.builder()
                     .maSanPhamId(1L).maMauSacId(1L).maKichThuocId(1L)
-                    .maSku("SKU-OLD-" + timestamp)
+                    .maSku("SPCT-OLD-" + timestamp)
                     .soLuong(20)
                     .giaBan(new BigDecimal("250000"))
                     .giaGoc(new BigDecimal("300000"))
@@ -142,7 +142,7 @@ class QuanLyDoiTraControllerTest {
                 .maSanPhamId(btCu.getMaSanPhamId() != null ? btCu.getMaSanPhamId() : 1L)
                 .maMauSacId(btCu.getMaMauSacId() != null ? btCu.getMaMauSacId() : 1L)
                 .maKichThuocId(btCu.getMaKichThuocId() != null ? btCu.getMaKichThuocId() : 1L)
-                .maSku("SKU-NEW-EXCHANGE-" + timestamp)
+                .maSku("SPCT-NEW-EXCHANGE-" + timestamp)
                 .soLuong(50) // Có 50 cái tồn kho
                 .giaBan(btCu.getGiaBan() != null ? btCu.getGiaBan() : new BigDecimal("250000"))
                 .giaGoc(new BigDecimal("300000"))

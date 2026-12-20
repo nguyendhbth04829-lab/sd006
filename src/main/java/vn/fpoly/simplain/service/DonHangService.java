@@ -683,6 +683,13 @@ public class DonHangService {
 
             // Làm sạch tên sản phẩm hiển thị cho khách: loại bỏ các tiền tố mã [SP-...] hoặc mã SKU nội bộ
             String tenSpSach = lamSachTenSanPhamChoKhach(it.getTenSanPham());
+            // Ưu tiên màu/size đã chụp vào hóa đơn lúc đặt ("Tên (Màu / Size)"), chỉ dùng dữ liệu biến thể hiện tại khi đơn cũ không có
+            String[] phanLoaiSnapshot = tachPhanLoaiSnapshot(tenSpSach);
+            if (phanLoaiSnapshot != null) {
+                tenSpSach = phanLoaiSnapshot[0];
+                tenMau = phanLoaiSnapshot[1];
+                tenKichThuoc = phanLoaiSnapshot[2];
+            }
 
             itemDtos.add(DonHangItemDto.builder()
                     .id(it.getId())
@@ -837,6 +844,22 @@ public class DonHangService {
     /**
      * Tiện ích làm sạch tên sản phẩm cho giao diện khách hàng (loại bỏ mã [SP-...], [SKU-...]).
      */
+    private static final java.util.regex.Pattern MAU_PHAN_LOAI_SNAPSHOT =
+            java.util.regex.Pattern.compile("^(.+?)\\s*\\(([^()/]+?)\\s*/\\s*([^()]+?)\\)$");
+
+    /**
+     * Tách "Tên (Màu / Size)" đã lưu trong chi_tiet_don_hang thành [tên, màu, size]; null nếu tên không có phần phân loại.
+     */
+    static String[] tachPhanLoaiSnapshot(String ten) {
+        if (ten == null) return null;
+        java.util.regex.Matcher m = MAU_PHAN_LOAI_SNAPSHOT.matcher(ten.trim());
+        if (!m.matches()) return null;
+        String mau = m.group(2).trim();
+        String size = m.group(3).trim();
+        if (mau.isEmpty() || size.isEmpty() || "null".equalsIgnoreCase(mau) || "null".equalsIgnoreCase(size)) return null;
+        return new String[]{m.group(1).trim(), mau, size};
+    }
+
     public static String lamSachTenSanPhamChoKhach(String ten) {
         if (ten == null) return "Sản phẩm";
         String clean = ten;
@@ -844,9 +867,9 @@ public class DonHangService {
         clean = clean.replaceAll("(?i)\\[SP-[^\\]]+\\]\\s*[-]\\s*", "");
         clean = clean.replaceAll("(?i)\\[SP-[^\\]]+\\]\\s*", "");
         clean = clean.replaceAll("(?i)\\bSP-[A-Za-z0-9_-]+\\s*[-]\\s*", "");
-        clean = clean.replaceAll("(?i)\\[SKU-[^\\]]+\\]\\s*", "");
-        clean = clean.replaceAll("(?i)\\bSKU-[A-Za-z0-9_-]+\\b", "");
-        clean = clean.replaceAll("(?i)Sản phẩm SKU:\\s*", "");
+        clean = clean.replaceAll("(?i)\\[(?:SKU|SPCT)-[^\\]]+\\]\\s*", "");
+        clean = clean.replaceAll("(?i)\\b(?:SKU|SPCT)-[A-Za-z0-9_-]+\\b", "");
+        clean = clean.replaceAll("(?i)Sản phẩm (?:SKU|Mã SPCT):\\s*", "");
         clean = clean.replaceAll("\\s{2,}", " ").trim();
         return clean.isEmpty() ? "Sản phẩm" : clean;
     }
@@ -863,12 +886,12 @@ public class DonHangService {
         s = s.replaceAll("(?i)\\bSP-[A-Za-z0-9_-]+\\s*[-]\\s*", "");
         s = s.replaceAll("(?i)\\bSP-[A-Za-z0-9_-]+\\b", "");
         // 2. Xóa các mã SKU dạng (SKU-...) hoặc [SKU-...] hoặc SKU-...
-        s = s.replaceAll("(?i)\\s*\\([A-Z0-9_-]*SKU-[^)]*\\)", "");
-        s = s.replaceAll("(?i)\\[SKU-[^\\]]+\\]\\s*", "");
-        s = s.replaceAll("(?i)\\bSKU-[A-Za-z0-9_-]+\\b", "");
+        s = s.replaceAll("(?i)\\s*\\([A-Z0-9_-]*(?:SKU|SPCT)-[^)]*\\)", "");
+        s = s.replaceAll("(?i)\\[(?:SKU|SPCT)-[^\\]]+\\]\\s*", "");
+        s = s.replaceAll("(?i)\\b(?:SKU|SPCT)-[A-Za-z0-9_-]+\\b", "");
         // 3. Xóa các tiền tố nhãn nội bộ: "Mã sản phẩm: ...", "Mã SKU: ...", "Mã SP: ..."
-        s = s.replaceAll("(?i)Mã\\s+(?:sản phẩm|SP|SKU|biến thể)\\s*:\\s*[^,\\]\\)\\.]+", "");
-        s = s.replaceAll("(?i)Sản phẩm SKU:\\s*", "");
+        s = s.replaceAll("(?i)Mã\\s+(?:sản phẩm|SP|SKU|SPCT|biến thể)\\s*:\\s*[^,\\]\\)\\.]+", "");
+        s = s.replaceAll("(?i)Sản phẩm (?:SKU|Mã SPCT):\\s*", "");
         // 4. Xóa các thuật ngữ nội bộ kho và thông tin vận đơn/đối tác không cần thiết cho khách
         s = s.replaceAll("(?i)\\s*\\(Mã(?:\\s+vận\\s+đơn)?:[^)]*\\)", "");
         s = s.replaceAll("(?i)\\s*-\\s*(?:Giao Hàng Tiết Kiệm|GHTK|Giao Hàng Nhanh|GHN|Viettel Post|VTP|VNPost|J&T|Bưu Điện Việt Nam)[^)]*", "");
@@ -966,7 +989,7 @@ public class DonHangService {
 
         if (!choPhepHuy) {
             if (dh.getMaVanDon() != null && !dh.getMaVanDon().isBlank()) {
-                throw new IllegalStateException("Đơn hàng đã được tạo mã vận đơn và đang bàn giao shipper vận chuyển, không thể tự hủy trên web. Vui lòng liên hệ CSKH để được hỗ trợ!");
+                throw new IllegalStateException("Đơn hàng đã bàn giao cho đơn vị vận chuyển, không thể tự hủy trên web. Vui lòng liên hệ CSKH để được hỗ trợ!");
             } else if ("DANG_GIAO".equalsIgnoreCase(maTtHienTai)) {
                 throw new IllegalStateException("Đơn hàng đã được xuất kho và đang trên đường giao hàng, không thể tự hủy!");
             } else if ("HOAN_THANH".equalsIgnoreCase(maTtHienTai)) {

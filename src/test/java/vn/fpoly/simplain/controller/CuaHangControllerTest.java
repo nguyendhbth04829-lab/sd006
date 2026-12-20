@@ -72,9 +72,9 @@ class CuaHangControllerTest {
     private static final String MA_SP_KHONG_BT = "SP-US10-NOBIENTHE-04";
     private static final String MA_SP_HET_SACH = "SP-US10-HETTON-05";
 
-    private static final String MA_SKU_1 = "SKU-US10-POLO-01-NAVY-L";
-    private static final String MA_SKU_2 = "SKU-US10-SHORT-02-BLACK-M";
-    private static final String MA_SKU_HET = "SKU-US10-HETTON-05-BLACK-M";
+    private static final String MA_SKU_1 = "SPCT-US10-POLO-01-NAVY-L";
+    private static final String MA_SKU_2 = "SPCT-US10-SHORT-02-BLACK-M";
+    private static final String MA_SKU_HET = "SPCT-US10-HETTON-05-BLACK-M";
 
     private static final String HEX_MAU_1 = "#1E40AF";
     private static final String HEX_MAU_2 = "#111827";

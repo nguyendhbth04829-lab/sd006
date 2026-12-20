@@ -112,7 +112,7 @@ class BanHangTaiQuayControllerTest {
                         .maSanPhamId(1L)
                         .maMauSacId(1L)
                         .maKichThuocId(1L)
-                        .maSku("SKU-POS-" + System.currentTimeMillis())
+                        .maSku("SPCT-POS-" + System.currentTimeMillis())
                         .giaBan(new BigDecimal("250000"))
                         .giaGoc(new BigDecimal("300000"))
                         .soLuong(50)

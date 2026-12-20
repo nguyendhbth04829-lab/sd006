@@ -1559,7 +1559,7 @@
                     }
                 }
 
-                // Cập nhật mã SKU (nếu có element)
+                // Cập nhật Mã SPCT (nếu có element)
                 const skuEl = document.getElementById('labelMaSku');
                 if (skuEl && matched.maSku) {
                     skuEl.innerText = matched.maSku;
@@ -1596,7 +1596,7 @@
             }
         }
 
-        // Chọn trực tiếp từ bảng SKU tra cứu
+        // Chọn trực tiếp từ bảng Mã SPCT tra cứu
         function chonBienTheTrucTiep(row) {
             const colorId = row.getAttribute('data-color-id');
             const colorName = row.getAttribute('data-color-name');

@@ -74,7 +74,7 @@
             theoMau[k].push(bt);
         });
         var html = '<div class="overflow-x-auto"><table class="bt-bang"><thead><tr>' +
-            '<th class="w-14"></th><th class="min-w-[180px]">SKU</th><th class="w-24">Size</th>' +
+            '<th class="w-14"></th><th class="min-w-[180px]">Mã SPCT</th><th class="w-24">Size</th>' +
             '<th class="w-36 text-right" style="padding-right:20px">Giá bán</th><th class="w-48" style="padding-left:20px">Mã vạch</th>' +
             '<th class="w-24 text-right">Tồn kho</th>' + (tt.xemGiaVon ? '<th class="w-36 text-right">Giá vốn</th>' : '') +
             '<th class="text-center w-24">Đang bán</th></tr></thead><tbody>';

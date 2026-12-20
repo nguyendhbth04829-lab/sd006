@@ -94,7 +94,7 @@
                         <th>Thanh toán</th>
                         <th class="text-right">Tổng tiền</th>
                         <th>Trạng thái</th>
-                        <th class="w-px text-right">Thao tác</th>
+                        <th class="w-px whitespace-nowrap" style="text-align:right">Thao tác</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -121,7 +121,6 @@
                         th:data-status-text="${dh.trangThaiDonHang.tenTrangThai}" th:data-status-code="${ma}"
                         th:data-nhan="${nhanTT}" th:data-tone="${toneTT}"
                         th:data-total="${#numbers.formatDecimal(dh.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}"
-                        th:data-tracking="${dh.maVanDon}"
                         th:data-goods="${dh.tongTienHang}" th:data-discount="${dh.tienGiamGia}"
                         th:data-coolcash="${dh.tienCoolcashDung}" th:data-ship="${dh.phiVanChuyen}" th:data-cod="${dh.phiThuHoCod}"
                         th:data-paid="${dh.daThanhToan}" th:data-auto-gateway="${tuDong}" th:data-online="${traTruoc}"
@@ -180,23 +179,29 @@
                             <div th:if="${dh.trangThaiHoanTien == 'DA_HOAN_TIEN'}" class="mt-1"><span class="dh-nhan tot">Đã hoàn tiền</span></div>
                         </td>
 
-                        <td class="whitespace-nowrap text-right">
-                            <div class="inline-flex items-center gap-1.5">
-                                <button th:if="${keTiep != ''}" type="button" class="dh-nut-chinh" data-hanh-dong="doi"
+                        <td class="whitespace-nowrap text-right dh-cot-thao-tac"
+                            th:with="nutChinh=${ma == 'DANG_DOI_TRA' ? 'doi-tra' : (choTTThuCong ? 'thanh-toan' : (choHoanTien ? 'hoan-tien' : (keTiep != '' ? 'ke-tiep' : '')))},
+                                     keTiepPhu=${keTiep != '' and nutChinh != 'ke-tiep'},
+                                     hoanTienPhu=${choHoanTien and nutChinh != 'hoan-tien'}">
+                            <div class="flex items-center justify-end gap-1.5">
+                                <!-- Tối đa MỘT nút chính theo thứ tự ưu tiên: Duyệt đổi/trả > Xác nhận thanh toán > Hoàn tiền > bước kế tiếp -->
+                                <a th:if="${nutChinh == 'doi-tra'}" th:href="@{/admin/doi-tra/hien-thi(tuKhoa=${dh.maDonHang})}" class="dh-nut-chinh">Duyệt đổi/trả</a>
+                                <button th:if="${nutChinh == 'thanh-toan'}" type="button" class="dh-nut-chinh" data-hanh-dong="thanh-toan">Xác nhận thanh toán</button>
+                                <button th:if="${nutChinh == 'hoan-tien'}" type="button" class="dh-nut-chinh" data-hanh-dong="hoan-tien">Hoàn tiền</button>
+                                <button th:if="${nutChinh == 'ke-tiep'}" type="button" class="dh-nut-chinh" data-hanh-dong="doi"
                                         th:data-ke-tiep="${keTiep}" th:text="${nhanKeTiep}">Xác nhận đơn</button>
-                                <button th:if="${choTTThuCong}" type="button" class="dh-nut-chinh" data-hanh-dong="thanh-toan">Xác nhận thanh toán</button>
-                                <button th:if="${choHoanTien}" type="button" data-hanh-dong="hoan-tien"
-                                        th:class="${keTiep == '' ? 'dh-nut-chinh' : 'sp-nut'}">Hoàn tiền</button>
-                                <a th:if="${ma == 'DANG_DOI_TRA'}" th:href="@{/admin/doi-tra/hien-thi(tuKhoa=${dh.maDonHang})}" class="dh-nut-chinh">Duyệt đổi/trả</a>
                                 <button type="button" class="sp-nut" data-hanh-dong="chi-tiet">Chi tiết</button>
-                                <details th:if="${huyDuoc or matDuoc}" class="relative">
-                                    <summary class="sp-nut-icon" aria-label="Thao tác khác"><i class="fa-solid fa-ellipsis"></i></summary>
+                                <details th:if="${huyDuoc or matDuoc or thatBai or keTiepPhu or hoanTienPhu}" class="relative">
+                                    <summary class="sp-nut-icon" aria-label="Thao tác khác"><i class="fa-solid fa-ellipsis-vertical"></i></summary>
                                     <div class="sp-menu absolute right-0 mt-1 z-30">
+                                        <button th:if="${keTiepPhu}" type="button" data-hanh-dong="doi" th:data-ke-tiep="${keTiep}" th:data-dong="'dh-' + ${dh.id}"><i class="fa-solid fa-arrow-right"></i><span th:text="${nhanKeTiep}">Xác nhận đơn</span></button>
+                                        <button th:if="${hoanTienPhu}" type="button" data-hanh-dong="hoan-tien" th:data-dong="'dh-' + ${dh.id}"><i class="fa-solid fa-rotate-left"></i>Hoàn tiền</button>
                                         <button th:if="${huyDuoc}" type="button" data-hanh-dong="doi" data-ke-tiep="DA_HUY" th:data-dong="'dh-' + ${dh.id}"><i class="fa-solid fa-ban"></i>Hủy đơn</button>
                                         <button th:if="${matDuoc}" type="button" data-hanh-dong="doi" data-ke-tiep="HANG_THAT_LAC" th:data-dong="'dh-' + ${dh.id}"><i class="fa-solid fa-triangle-exclamation"></i>Báo hàng thất lạc</button>
                                         <button th:if="${thatBai}" type="button" data-hanh-dong="doi" data-ke-tiep="GIAO_THAT_BAI" th:data-dong="'dh-' + ${dh.id}"><i class="fa-solid fa-truck-arrow-right"></i>Giao thất bại</button>
                                     </div>
                                 </details>
+                                <span th:unless="${huyDuoc or matDuoc or thatBai or keTiepPhu or hoanTienPhu}" class="inline-block w-8" aria-hidden="true"></span>
                             </div>
                         </td>
                     </tr>
@@ -232,10 +237,6 @@
                     <dt class="text-xs text-neutral-500">Người nhận</dt>
                     <dd class="font-medium text-neutral-900"><span id="ctNguoiNhan"></span> · <span id="ctSdt" class="sp-mono text-[13px]"></span></dd>
                 </div>
-                <div>
-                    <dt class="text-xs text-neutral-500">Mã vận đơn</dt>
-                    <dd id="ctVanDon" class="sp-mono text-[13px] text-neutral-900"></dd>
-                </div>
                 <div class="sm:col-span-2">
                     <dt class="text-xs text-neutral-500">Địa chỉ giao</dt>
                     <dd id="ctDiaChi" class="text-neutral-800"></dd>
@@ -252,7 +253,7 @@
                         <thead class="bg-neutral-50 text-xs text-neutral-500 sticky top-0">
                         <tr>
                             <th class="font-medium px-3 py-2">Sản phẩm</th>
-                            <th class="font-medium px-3 py-2">SKU</th>
+                            <th class="font-medium px-3 py-2">Mã SPCT</th>
                             <th class="font-medium px-3 py-2 text-center">SL</th>
                             <th class="font-medium px-3 py-2 text-right">Đơn giá</th>
                             <th class="font-medium px-3 py-2 text-right">Thành tiền</th>
@@ -616,7 +617,6 @@
         $('ctNguoiNhan').textContent = d.receiver || '';
         $('ctSdt').textContent = d.phone || '';
         $('ctDiaChi').textContent = d.address || '';
-        $('ctVanDon').textContent = d.tracking || 'Chưa có';
         const coGhiChu = !!(d.note && d.note.trim());
         $('ctGhiChuHang').classList.toggle('hidden', !coGhiChu);
         $('ctGhiChu').textContent = coGhiChu ? d.note : '';
@@ -730,7 +730,7 @@
     // =====================================================================
     const HANH_DONG = {
         DANG_XU_LY: { ten: 'Xác nhận đơn', mt: 'Chuyển kho chuẩn bị hàng', icon: 'fa-box-open', nut: 'Xác nhận đơn',
-            luuY: 'Xác nhận đơn sẽ trừ tồn kho. Không đủ hàng thì không xác nhận được.' },
+            luuY: 'Tồn kho đã được giữ từ lúc khách đặt, xác nhận đơn không trừ kho thêm lần nữa.' },
         DANG_GIAO: { ten: 'Giao hàng', mt: 'Đã đóng gói, bàn giao vận chuyển', icon: 'fa-truck-fast', nut: 'Bắt đầu giao hàng' },
         HOAN_THANH: { ten: 'Giao thành công', mt: 'Khách đã nhận hàng', icon: 'fa-circle-check', nut: 'Xác nhận giao thành công',
             luuY: 'Khách được cộng điểm tích lũy và mở quyền đánh giá sản phẩm. Đơn bị khóa sau bước này.' },

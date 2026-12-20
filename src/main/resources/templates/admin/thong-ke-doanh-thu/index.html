@@ -93,21 +93,6 @@
                          th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
                 </div>
                 <div class="px-4 py-4 min-w-0 border-b lg:border-b-0 lg:border-r border-neutral-200">
-                    <div class="text-xs font-medium text-neutral-500">Giá vốn</div>
-                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
-                         th:text="${#numbers.formatDecimal(baoCao.tongGiaVon != null ? baoCao.tongGiaVon : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
-                </div>
-                <div class="px-4 py-4 min-w-0 border-r border-neutral-200">
-                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                        <span class="text-xs font-medium text-neutral-500">Lợi nhuận gộp</span>
-                        <span class="text-xs font-medium text-neutral-500 tabular-nums whitespace-nowrap"
-                              th:text="'Biên ' + ${baoCao.tyLeLoiNhuanGop != null ? baoCao.tyLeLoiNhuanGop : 0} + '%'">Biên 0%</span>
-                    </div>
-                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold tabular-nums whitespace-nowrap"
-                         th:classappend="${baoCao.loiNhuanGop != null and baoCao.loiNhuanGop.signum() < 0} ? 'text-red-700' : 'text-neutral-900'"
-                         th:text="${#numbers.formatDecimal(baoCao.loiNhuanGop != null ? baoCao.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
-                </div>
-                <div class="px-4 py-4 min-w-0">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                         <span class="text-xs font-medium text-neutral-500">Đơn hàng</span>
                         <span class="text-xs font-medium text-neutral-500 tabular-nums whitespace-nowrap"
@@ -115,14 +100,23 @@
                     </div>
                     <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums" th:text="${baoCao.tongDonHang}">0</div>
                 </div>
+                <div class="px-4 py-4 min-w-0 border-r border-neutral-200">
+                    <div class="text-xs font-medium text-neutral-500">Giá trị TB mỗi đơn</div>
+                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
+                         th:text="${#numbers.formatDecimal(baoCao.giaTriTrungBinhDon, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                </div>
+                <div class="px-4 py-4 min-w-0">
+                    <div class="text-xs font-medium text-neutral-500">Đơn hoàn thành / hủy</div>
+                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap">
+                        <span th:text="${baoCao.soDonHoanThanh}">0</span><span class="text-neutral-300 mx-1">/</span><span th:classappend="${baoCao.soDonHuy > 0} ? 'text-red-700'" th:text="${baoCao.soDonHuy}">0</span>
+                    </div>
+                </div>
             </div>
-            <dl class="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-3 px-4 py-3 bg-neutral-50 border-t border-neutral-200 text-xs">
+            <dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 px-4 py-3 bg-neutral-50 border-t border-neutral-200 text-xs">
                 <div class="min-w-0"><dt class="text-neutral-500">Online</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Tại quầy</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
-                <div class="min-w-0"><dt class="text-neutral-500">Giá trị TB mỗi đơn</dt>
-                    <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.giaTriTrungBinhDon, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Giảm giá</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Phí vận chuyển</dt>
@@ -160,9 +154,7 @@
                             <th class="py-2 px-3 text-right font-medium">Online</th>
                             <th class="py-2 px-3 text-right font-medium">Tại quầy</th>
                             <th class="py-2 px-3 text-right font-medium">Giảm giá</th>
-                            <th class="py-2 px-3 text-right font-medium text-neutral-900">Doanh thu</th>
-                            <th class="py-2 px-3 text-right font-medium">Giá vốn</th>
-                            <th class="py-2 pl-3 text-right font-medium text-neutral-900">Lợi nhuận gộp</th>
+                            <th class="py-2 pl-3 text-right font-medium text-neutral-900">Doanh thu</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-100">
@@ -174,11 +166,7 @@
                             <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
                             <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
                             <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongChietKhau, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right font-semibold text-neutral-900 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.giaVon != null ? row.giaVon : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 pl-3 text-right font-semibold whitespace-nowrap"
-                                th:classappend="${row.loiNhuanGop != null and row.loiNhuanGop.signum() < 0} ? 'text-red-700' : 'text-neutral-900'"
-                                th:text="${#numbers.formatDecimal(row.loiNhuanGop != null ? row.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
+                            <td class="py-2 pl-3 text-right font-semibold text-neutral-900 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
                         </tr>
                     </tbody>
                     <tfoot th:if="${!#lists.isEmpty(baoCao.chiTietCacNgay)}" class="border-t-2 border-neutral-300 font-semibold text-neutral-900">
@@ -190,11 +178,7 @@
                             <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
                             <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
                             <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongGiaVon != null ? baoCao.tongGiaVon : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 pl-3 text-right whitespace-nowrap"
-                                th:classappend="${baoCao.loiNhuanGop != null and baoCao.loiNhuanGop.signum() < 0} ? 'text-red-700' : ''"
-                                th:text="${#numbers.formatDecimal(baoCao.loiNhuanGop != null ? baoCao.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
+                            <td class="py-2.5 pl-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
                         </tr>
                     </tfoot>
                 </table>

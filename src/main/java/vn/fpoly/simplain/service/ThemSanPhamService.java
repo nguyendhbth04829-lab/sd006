@@ -264,10 +264,10 @@ public class ThemSanPhamService {
             String sku = d.maSku() == null ? "" : d.maSku().trim().toUpperCase(Locale.ROOT);
             if (!sku.isEmpty()) {
                 if (!sku.matches("^[A-Z0-9_-]{3,100}$")) {
-                    throw new IllegalArgumentException("SKU " + sku + " chỉ gồm chữ không dấu, số, - hoặc _ (3 đến 100 ký tự)!");
+                    throw new IllegalArgumentException("Mã SPCT " + sku + " chỉ gồm chữ không dấu, số, - hoặc _ (3 đến 100 ký tự)!");
                 }
                 if (!skuDaDung.add(sku) || bienTheSanPhamRepository.existsByMaSkuIgnoreCase(sku)) {
-                    throw new IllegalArgumentException("SKU " + sku + " đã được sử dụng!");
+                    throw new IllegalArgumentException("Mã SPCT " + sku + " đã được sử dụng!");
                 }
             }
             ketQua.add(new DongBienThe(d.maMauSacId(), d.maKichThuocId(), sku.isEmpty() ? null : sku, d.giaBan()));

@@ -49,11 +49,13 @@ public class ChiTietPhieuNhapHang {
     @Column(name = "so_luong_nhap", nullable = false)
     private Integer soLuongNhap;
 
+    @Builder.Default
     @Column(name = "gia_nhap", nullable = false, precision = 18, scale = 2)
-    private BigDecimal giaNhap;
+    private BigDecimal giaNhap = BigDecimal.ZERO;
 
+    @Builder.Default
     @Column(name = "thanh_tien", nullable = false, precision = 18, scale = 2)
-    private BigDecimal thanhTien;
+    private BigDecimal thanhTien = BigDecimal.ZERO;
 
     @Nationalized
     @Column(name = "ghi_chu", length = 255, columnDefinition = "nvarchar(255)")

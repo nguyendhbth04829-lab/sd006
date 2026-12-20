@@ -82,8 +82,8 @@
             <div class="text-sm text-neutral-800 whitespace-pre-line break-words" th:text="${phieu.ghiChu != null and !phieu.ghiChu.isBlank() ? phieu.ghiChu : '—'}">Ghi chú</div>
         </div>
         <div class="p-4 space-y-1">
-            <div class="text-xs text-neutral-500">Tổng cộng</div>
-            <div class="text-2xl font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(phieu.tongTien, 0, 'POINT', 0, 'COMMA')} + ' đ'">15.000.000 đ</div>
+            <div class="text-xs text-neutral-500">Tổng số lượng nhập</div>
+            <div class="text-2xl font-semibold text-neutral-900 tabular-nums" th:text="${phieu.tongSoLuong} + ' cái'">100 cái</div>
             <div class="text-sm text-neutral-600 tabular-nums">
                 <span th:text="${#lists.size(phieu.danhSachChiTiet)}">5</span> mặt hàng ·
                 <span th:text="${phieu.tongSoLuong}">100</span> cái
@@ -98,31 +98,25 @@
                 <thead>
                 <tr>
                     <th>Sản phẩm</th>
-                    <th>SKU</th>
+                    <th>Mã SPCT</th>
                     <th>Mã vạch</th>
                     <th>Màu · Size</th>
                     <th class="text-right">Số lượng</th>
-                    <th class="text-right">Giá nhập</th>
-                    <th class="text-right">Thành tiền</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:each="ct : ${phieu.danhSachChiTiet}" class="sp-dong">
                     <td class="min-w-[220px] font-medium text-neutral-900" th:text="${ct.tenSanPham != null ? ct.tenSanPham : 'Sản phẩm'}">Áo Thun Polo</td>
-                    <td class="whitespace-nowrap sp-mono text-neutral-700" th:text="${ct.maSku != null ? ct.maSku : '—'}">SKU-01</td>
+                    <td class="whitespace-nowrap sp-mono text-neutral-700" th:text="${ct.maSku != null ? ct.maSku : '—'}">SPCT-01</td>
                     <td class="whitespace-nowrap sp-mono text-neutral-700" th:text="${ct.maVachBarcode != null and !ct.maVachBarcode.isBlank() ? ct.maVachBarcode : '—'}">8936012345678</td>
                     <td class="whitespace-nowrap text-neutral-700" th:text="${(ct.tenMauSac != null ? ct.tenMauSac : '—') + ' · ' + (ct.maKichThuoc != null ? ct.maKichThuoc : '—')}">Trắng · L</td>
                     <td class="text-right whitespace-nowrap tabular-nums" th:text="${ct.soLuongNhap}">20</td>
-                    <td class="text-right whitespace-nowrap tabular-nums text-neutral-600" th:text="${#numbers.formatDecimal(ct.giaNhap, 0, 'POINT', 0, 'COMMA')} + ' đ'">150.000 đ</td>
-                    <td class="text-right whitespace-nowrap tabular-nums font-medium text-neutral-900" th:text="${#numbers.formatDecimal(ct.thanhTien, 0, 'POINT', 0, 'COMMA')} + ' đ'">3.000.000 đ</td>
                 </tr>
                 </tbody>
                 <tfoot>
                 <tr>
                     <td colspan="4" class="px-2.5 py-3 text-right text-sm text-neutral-500">Tổng cộng</td>
-                    <td class="px-2.5 py-3 text-right tabular-nums font-medium text-neutral-900" th:text="${phieu.tongSoLuong}">100</td>
-                    <td></td>
-                    <td class="px-2.5 py-3 text-right tabular-nums font-semibold text-neutral-900 whitespace-nowrap" th:text="${#numbers.formatDecimal(phieu.tongTien, 0, 'POINT', 0, 'COMMA')} + ' đ'">15.000.000 đ</td>
+                    <td class="px-2.5 py-3 text-right tabular-nums font-semibold text-neutral-900" th:text="${phieu.tongSoLuong}">100</td>
                 </tr>
                 </tfoot>
             </table>

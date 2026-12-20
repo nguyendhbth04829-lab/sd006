@@ -69,7 +69,7 @@ class ThanhToanControllerTest {
     private KhachHang khachHangTest;
 
     private static final String MA_PTTT_TEST = "CHECKOUT_COD_TEST";
-    private static final String MA_SKU_TEST = "SKU-CHECKOUT-TEST";
+    private static final String MA_SKU_TEST = "SPCT-CHECKOUT-TEST";
 
     @BeforeEach
     void setUp() {

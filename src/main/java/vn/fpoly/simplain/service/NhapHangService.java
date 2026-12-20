@@ -11,7 +11,6 @@ import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.text.Normalizer;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -314,16 +313,6 @@ public class NhapHangService {
             }
         }
 
-        // Nạp lịch sử giá nhập gần nhất theo biến thể trong 1 truy vấn
-        Map<Long, BigDecimal> mapGiaNhapGanNhat = new HashMap<>();
-        for (Object[] row : chiTietPhieuNhapHangRepository.timTatCaLichSuGiaNhapHoanTat()) {
-            if (row != null && row.length >= 2 && row[0] instanceof Long btId && row[1] instanceof BigDecimal gia) {
-                if (gia.compareTo(BigDecimal.ZERO) >= 0) {
-                    mapGiaNhapGanNhat.putIfAbsent(btId, gia);
-                }
-            }
-        }
-
         final Set<Long> finalDmFilter = dmFilter;
         List<BienTheSanPham> dsLoc = bienTheSanPhamRepository
                 .findAll(Sort.by(Sort.Direction.DESC, "id"))
@@ -418,7 +407,6 @@ public class NhapHangService {
             item.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : "");
             item.put("tonKhoHienTai", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
             item.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO);
-            item.put("giaNhapGoiY", tinhGiaNhapGoiYTuGia(bt, mapGiaNhapGanNhat.get(bt.getId())));
             item.put("anhUrl", anhUrl != null ? anhUrl : "");
             result.add(item);
         }
@@ -454,7 +442,7 @@ public class NhapHangService {
 
         Set<Long> dmFilter = moRongTapDanhMuc(maDanhMucId, tatCaDm);
 
-        AnhVaGiaNhapCache cache = napAnhVaGiaNhapCache();
+        AnhCache cache = napAnhCache();
 
         Map<Long, List<BienTheSanPham>> btTheoSp = bienTheSanPhamRepository
                 .findAll(Sort.by(Sort.Direction.ASC, "id"))
@@ -597,12 +585,11 @@ public class NhapHangService {
         return true;
     }
 
-    private record AnhVaGiaNhapCache(
+    private record AnhCache(
             Map<Long, String> anhTheoBienThe,
-            Map<Long, String> anhTheoSanPham,
-            Map<Long, BigDecimal> giaNhapGanNhat) {}
+            Map<Long, String> anhTheoSanPham) {}
 
-    private AnhVaGiaNhapCache napAnhVaGiaNhapCache() {
+    private AnhCache napAnhCache() {
         List<HinhAnh> tatCaAnh = hinhAnhRepository.findAll();
         tatCaAnh.sort((a, b) -> {
             int ddCmp = Boolean.compare(Boolean.TRUE.equals(b.getLaAnhDaiDien()), Boolean.TRUE.equals(a.getLaAnhDaiDien()));
@@ -625,18 +612,10 @@ public class NhapHangService {
             }
         }
 
-        Map<Long, BigDecimal> mapGiaNhapGanNhat = new HashMap<>();
-        for (Object[] row : chiTietPhieuNhapHangRepository.timTatCaLichSuGiaNhapHoanTat()) {
-            if (row != null && row.length >= 2 && row[0] instanceof Long btId && row[1] instanceof BigDecimal gia) {
-                if (gia.compareTo(BigDecimal.ZERO) >= 0) {
-                    mapGiaNhapGanNhat.putIfAbsent(btId, gia);
-                }
-            }
-        }
-        return new AnhVaGiaNhapCache(mapAnhTheoBienThe, mapAnhTheoSanPham, mapGiaNhapGanNhat);
+        return new AnhCache(mapAnhTheoBienThe, mapAnhTheoSanPham);
     }
 
-    private Map<String, Object> taoDtoBienTheNhap(BienTheSanPham bt, SanPham sp, MauSac ms, KichThuoc kt, DanhMuc dm, AnhVaGiaNhapCache cache) {
+    private Map<String, Object> taoDtoBienTheNhap(BienTheSanPham bt, SanPham sp, MauSac ms, KichThuoc kt, DanhMuc dm, AnhCache cache) {
         String anhUrl = cache.anhTheoBienThe().get(bt.getId());
         if (anhUrl == null || anhUrl.isBlank()) {
             if (bt.getAnhDaiDienUrl() != null && !bt.getAnhDaiDienUrl().isBlank()) {
@@ -662,7 +641,6 @@ public class NhapHangService {
         item.put("tenKichThuoc", kt != null ? kt.getTenKichThuoc() : "");
         item.put("tonKhoHienTai", bt.getSoLuong() != null ? bt.getSoLuong() : 0);
         item.put("giaBan", bt.getGiaBan() != null ? bt.getGiaBan() : BigDecimal.ZERO);
-        item.put("giaNhapGoiY", tinhGiaNhapGoiYTuGia(bt, cache.giaNhapGanNhat().get(bt.getId())));
         item.put("anhUrl", anhUrl != null ? anhUrl : "");
         return item;
     }
@@ -799,7 +777,6 @@ public class NhapHangService {
         }
 
         int tongSoLuong = 0;
-        BigDecimal tongTien = BigDecimal.ZERO;
         Set<Long> seenBienTheIds = new HashSet<>();
 
         for (ChiTietPhieuNhapHang ct : chiTietList) {
@@ -807,23 +784,21 @@ public class NhapHangService {
                 throw new IllegalArgumentException("Biến thể sản phẩm không tồn tại trên hệ thống!");
             }
             if (!seenBienTheIds.add(ct.getMaBienTheId())) {
-                throw new IllegalArgumentException("Biến thể SKU bị trùng lặp trong cùng phiếu nhập! Vui lòng gộp số lượng vào một dòng.");
+                throw new IllegalArgumentException("Mã SPCT bị trùng lặp trong cùng phiếu nhập! Vui lòng gộp số lượng vào một dòng.");
             }
             if (ct.getSoLuongNhap() == null || ct.getSoLuongNhap() <= 0) {
                 throw new IllegalArgumentException("Số lượng nhập của từng mặt hàng phải lớn hơn 0!");
             }
-            if (ct.getGiaNhap() == null || ct.getGiaNhap().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalArgumentException("Giá nhập không được âm!");
-            }
-            BigDecimal tt = ct.getGiaNhap().multiply(BigDecimal.valueOf(ct.getSoLuongNhap()));
-            ct.setThanhTien(tt);
+            // Phiếu nhập chỉ ghi nhận số lượng: không còn giá nhập / giá vốn.
+            // Cột gia_nhap, thanh_tien (NOT NULL) giữ nguyên trong CSDL và luôn lưu 0.
+            ct.setGiaNhap(BigDecimal.ZERO);
+            ct.setThanhTien(BigDecimal.ZERO);
 
             tongSoLuong += ct.getSoLuongNhap();
-            tongTien = tongTien.add(tt);
         }
 
         phieu.setTongSoLuong(tongSoLuong);
-        phieu.setTongTien(tongTien);
+        phieu.setTongTien(BigDecimal.ZERO);
         phieu.setTrangThai(hoanTatNgay ? "DA_NHAP" : "CHO_NHAP");
 
         PhieuNhapHang savedPhieu = phieuNhapHangRepository.save(phieu);
@@ -832,14 +807,14 @@ public class NhapHangService {
             ct.setMaPhieuNhapId(savedPhieu.getId());
             chiTietPhieuNhapHangRepository.save(ct);
 
-            // Nếu người dùng chọn Hoàn tất nhập ngay -> Cộng tồn kho & tính lại giá vốn bình quân tức thì
+            // Nếu người dùng chọn Hoàn tất nhập ngay -> Cộng tồn kho tức thì (không tính giá vốn)
             if (hoanTatNgay) {
-                congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getGiaNhap(), ct.getMaVachBarcode());
+                congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getMaVachBarcode());
             }
         }
 
-        log.info("Đã tạo phiếu nhập [{}]: {} sản phẩm, tổng tiền {} đ, trạng thái: {}",
-                savedPhieu.getMaPhieuNhap(), tongSoLuong, tongTien, savedPhieu.getTrangThai());
+        log.info("Đã tạo phiếu nhập [{}]: {} sản phẩm, trạng thái: {}",
+                savedPhieu.getMaPhieuNhap(), tongSoLuong, savedPhieu.getTrangThai());
         return savedPhieu;
     }
 
@@ -868,43 +843,6 @@ public class NhapHangService {
     }
 
     /**
-     * Tính giá nhập gợi ý an toàn cho biến thể:
-     * 1. Ưu tiên lịch sử giá nhập đã hoàn tất (DA_NHAP) gần nhất.
-     * 2. Nếu chưa từng nhập kho: chỉ dùng giaGoc nếu giaGoc <= giaBan (tránh lấy nhầm giá niêm yết bán lẻ 130%).
-     * 3. Ngược lại gợi ý 60% giá bán lẻ (null-safe, không bao giờ NPE hay cao hơn giá bán).
-     */
-    @Transactional(readOnly = true)
-    public BigDecimal tinhGiaNhapGoiY(BienTheSanPham bt) {
-        BigDecimal giaLichSu = null;
-        if (bt != null && bt.getId() != null) {
-            List<BigDecimal> lichSu = chiTietPhieuNhapHangRepository.timLichSuGiaNhapHoanTat(bt.getId());
-            if (!lichSu.isEmpty() && lichSu.get(0) != null && lichSu.get(0).compareTo(BigDecimal.ZERO) >= 0) {
-                giaLichSu = lichSu.get(0);
-            }
-        }
-        return tinhGiaNhapGoiYTuGia(bt, giaLichSu);
-    }
-
-    private BigDecimal tinhGiaNhapGoiYTuGia(BienTheSanPham bt, BigDecimal giaNhapLichSu) {
-        if (bt == null) {
-            return BigDecimal.valueOf(100000);
-        }
-        if (giaNhapLichSu != null && giaNhapLichSu.compareTo(BigDecimal.ZERO) >= 0) {
-            return giaNhapLichSu;
-        }
-        BigDecimal giaBan = bt.getGiaBan();
-        BigDecimal giaGoc = bt.getGiaGoc();
-        if (giaGoc != null && giaGoc.compareTo(BigDecimal.ZERO) > 0
-                && (giaBan == null || giaBan.compareTo(BigDecimal.ZERO) <= 0 || giaGoc.compareTo(giaBan) <= 0)) {
-            return giaGoc;
-        }
-        if (giaBan != null && giaBan.compareTo(BigDecimal.ZERO) > 0) {
-            return giaBan.multiply(new BigDecimal("0.6")).setScale(0, RoundingMode.HALF_UP);
-        }
-        return BigDecimal.valueOf(100000);
-    }
-
-    /**
      * Xác nhận Hoàn tất nhập kho cho phiếu đang ở trạng thái CHO_NHAP.
      * Sử dụng cập nhật trạng thái nguyên tử (CAS) để chống bấm đúp cộng tồn kho 2 lần.
      */
@@ -926,7 +864,7 @@ public class NhapHangService {
 
         List<ChiTietPhieuNhapHang> chiTietList = chiTietPhieuNhapHangRepository.findByMaPhieuNhapId(phieuId);
         for (ChiTietPhieuNhapHang ct : chiTietList) {
-            congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getGiaNhap(), ct.getMaVachBarcode());
+            congTonKhoBienThe(ct.getMaBienTheId(), ct.getSoLuongNhap(), ct.getMaVachBarcode());
         }
 
         PhieuNhapHang ketQua = phieuNhapHangRepository.findById(phieuId).orElse(phieu);
@@ -962,42 +900,19 @@ public class NhapHangService {
         return reloaded;
     }
 
-    private void congTonKhoBienThe(Long bienTheId, int soLuongNhap, BigDecimal giaNhap, String maVachBarcode) {
-        bienTheSanPhamRepository.findById(bienTheId).ifPresent(bt -> {
-            int tonCu = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
-            BigDecimal giaBan = bt.getGiaBan();
-            BigDecimal giaGocCu = bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO;
-
-            // Xác định giá vốn cũ hợp lệ: KHÔNG trộn giá niêm yết bán lẻ (giaGoc > giaBan) vào giá vốn bình quân
-            boolean giaGocLaGiaNiemYetBanLe = giaBan != null && giaBan.compareTo(BigDecimal.ZERO) > 0
-                    && giaGocCu.compareTo(giaBan) > 0;
-            BigDecimal giaVonCu = giaGocLaGiaNiemYetBanLe ? null : giaGocCu;
-
-            // Tính giá vốn bình quân gia quyền di động (Moving Weighted Average Cost Method)
-            // Công thức: Giá vốn mới = ((Tồn cũ * Giá vốn cũ) + (Số lượng nhập mới * Giá nhập mới)) / (Tồn cũ + Số lượng nhập mới)
-            BigDecimal giaGocMoi;
-            // Hàng tặng/khuyến mãi (giá nhập = 0) vẫn phải đưa vào bình quân, nếu không giá vốn bị phình lên
-            if (giaNhap != null && giaNhap.compareTo(BigDecimal.ZERO) >= 0) {
-                if (tonCu > 0 && giaVonCu != null && giaVonCu.compareTo(BigDecimal.ZERO) >= 0) {
-                    BigDecimal tongGiaTriCu = giaVonCu.multiply(BigDecimal.valueOf(tonCu));
-                    BigDecimal tongGiaTriNhap = giaNhap.multiply(BigDecimal.valueOf(soLuongNhap));
-                    BigDecimal tongSoLuong = BigDecimal.valueOf(tonCu + soLuongNhap);
-                    giaGocMoi = tongGiaTriCu.add(tongGiaTriNhap).divide(tongSoLuong, 0, RoundingMode.HALF_UP);
-                } else {
-                    giaGocMoi = giaNhap;
-                }
-            } else {
-                giaGocMoi = giaVonCu != null ? giaVonCu : BigDecimal.ZERO;
-            }
-
-            // Cộng tồn kho + giá vốn bằng câu UPDATE nguyên tử (không ghi đè số lượng vừa bán song song)
-            bienTheSanPhamRepository.nhapKhoAtomic(bienTheId, soLuongNhap, giaGocMoi);
-            if (maVachBarcode != null && !maVachBarcode.isBlank()) {
-                bienTheSanPhamRepository.ganBarcodeNeuTrong(bienTheId, maVachBarcode.trim());
-            }
-            log.info("Nhập kho SKU [{}]: Tồn cũ = {}, Nhập thêm = {}, Tồn mới = {} | Giá vốn cũ = {} đ, Giá nhập mới = {} đ -> Giá vốn BQ mới = {} đ",
-                    bt.getMaSku(), tonCu, soLuongNhap, tonCu + soLuongNhap, giaGocCu, giaNhap, giaGocMoi);
-        });
+    /**
+     * Cộng tồn kho khi nhập hàng: chỉ cộng số lượng bằng 1 câu UPDATE nguyên tử
+     * (so_luong = so_luong + ?). Không tính giá vốn bình quân, không ghi đè gia_goc.
+     */
+    private void congTonKhoBienThe(Long bienTheId, int soLuongNhap, String maVachBarcode) {
+        int soDong = bienTheSanPhamRepository.nhapKhoAtomic(bienTheId, soLuongNhap);
+        if (soDong != 1) {
+            throw new IllegalStateException("Không tìm thấy biến thể ID " + bienTheId + " để cộng tồn kho!");
+        }
+        if (maVachBarcode != null && !maVachBarcode.isBlank()) {
+            bienTheSanPhamRepository.ganBarcodeNeuTrong(bienTheId, maVachBarcode.trim());
+        }
+        log.info("Nhập kho biến thể ID {}: cộng thêm {}", bienTheId, soLuongNhap);
     }
 
     // =========================================================================
@@ -1011,7 +926,6 @@ public class NhapHangService {
         long phieuChoDuyet = phieuNhapHangRepository.countByTrangThai("CHO_NHAP");
         long phieuHoanTat = phieuNhapHangRepository.countByTrangThai("DA_NHAP");
         long phieuHuy = phieuNhapHangRepository.countByTrangThai("DA_HUY");
-        BigDecimal tongTienNhap = phieuNhapHangRepository.tinhTongTienNhapKhoHoanTat();
         Long tongSoLuongNhap = phieuNhapHangRepository.tinhTongSoLuongNhapKhoHoanTat();
 
         map.put("tongPhieu", tongPhieu);
@@ -1019,7 +933,6 @@ public class NhapHangService {
         map.put("phieuChoDuyet", phieuChoDuyet);
         map.put("phieuHoanTat", phieuHoanTat);
         map.put("phieuHuy", phieuHuy);
-        map.put("tongTienNhap", tongTienNhap != null ? tongTienNhap : BigDecimal.ZERO);
         map.put("tongSoLuongNhap", tongSoLuongNhap != null ? tongSoLuongNhap : 0L);
         map.put("tongNhaCungCap", nhaCungCapRepository.count());
         map.put("soSkuSapHetHang", bienTheSanPhamRepository.countBySoLuongLessThanEqual(10));

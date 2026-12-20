@@ -21,7 +21,6 @@ import vn.fpoly.simplain.service.BienTheSanPhamService;
 import vn.fpoly.simplain.service.NhapHangService;
 import vn.fpoly.simplain.service.SanPhamService;
 
-import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.*;
 
@@ -163,9 +162,6 @@ public class NhapHangController {
             btInfo.put("tonKhoHienTai", bienTheKhoiTao.getSoLuong() != null ? bienTheKhoiTao.getSoLuong() : 0);
             btInfo.put("soLuong", 20);
 
-            BigDecimal giaNhap = nhapHangService.tinhGiaNhapGoiY(bienTheKhoiTao);
-            btInfo.put("giaNhap", giaNhap);
-
             final Long btKhoiTaoId = bienTheKhoiTao.getId();
             sanPhamRepository.findById(bienTheKhoiTao.getMaSanPhamId()).ifPresent(sp -> {
                 btInfo.put("tenSanPham", sp.getTenSanPham());
@@ -209,7 +205,6 @@ public class NhapHangController {
 
             res.put("tonKhoHienTai", bt.getSoLuong());
             res.put("giaBan", bt.getGiaBan());
-            res.put("giaGocGoiY", nhapHangService.tinhGiaNhapGoiY(bt));
 
             sanPhamRepository.findById(bt.getMaSanPhamId()).ifPresent(sp -> {
                 res.put("tenSanPham", sp.getTenSanPham());
@@ -222,7 +217,7 @@ public class NhapHangController {
         }
 
         res.put("found", false);
-        res.put("message", "Không tìm thấy sản phẩm nào có mã vạch / SKU: " + maQuet);
+        res.put("message", "Không tìm thấy sản phẩm nào có mã vạch / Mã SPCT: " + maQuet);
         return ResponseEntity.ok(res);
     }
 
@@ -250,8 +245,6 @@ public class NhapHangController {
             item.put("maKichThuoc", kt != null ? kt.getMaKichThuoc() : "Size #" + bt.getMaKichThuocId());
             item.put("soLuong", bt.getSoLuong());
             item.put("giaBan", bt.getGiaBan());
-            item.put("giaGoc", bt.getGiaGoc());
-            item.put("giaNhapGoiY", nhapHangService.tinhGiaNhapGoiY(bt));
             item.put("anhUrl", nhapHangService.layAnhDaiDienBienTheHoacSanPham(bt.getId(), bt.getMaSanPhamId()));
             result.add(item);
         }
@@ -297,7 +290,6 @@ public class NhapHangController {
                                @RequestParam(defaultValue = "false") Boolean hoanTatNgay,
                                @RequestParam("bienTheIds") List<Long> bienTheIds,
                                @RequestParam("soLuongs") List<Integer> soLuongs,
-                               @RequestParam("giaNhaps") List<BigDecimal> giaNhaps,
                                @RequestParam(value = "maVachs", required = false) List<String> maVachs,
                                HttpServletRequest request,
                                RedirectAttributes redirectAttributes) {
@@ -306,10 +298,8 @@ public class NhapHangController {
                 redirectAttributes.addFlashAttribute("thongBaoLoi", "Vui lòng chọn hoặc quét ít nhất một mặt hàng để nhập!");
                 return "redirect:/admin/nhap-hang/tao-phieu";
             }
-            if (soLuongs == null || giaNhaps == null
-                    || soLuongs.size() != bienTheIds.size()
-                    || giaNhaps.size() != bienTheIds.size()) {
-                redirectAttributes.addFlashAttribute("thongBaoLoi", "Dữ liệu danh sách mặt hàng nhập không đồng bộ (thiếu số lượng hoặc giá nhập)!");
+            if (soLuongs == null || soLuongs.size() != bienTheIds.size()) {
+                redirectAttributes.addFlashAttribute("thongBaoLoi", "Dữ liệu danh sách mặt hàng nhập không đồng bộ (thiếu số lượng)!");
                 return "redirect:/admin/nhap-hang/tao-phieu";
             }
 
@@ -324,13 +314,11 @@ public class NhapHangController {
             for (int i = 0; i < bienTheIds.size(); i++) {
                 Long btId = bienTheIds.get(i);
                 Integer sl = soLuongs.get(i);
-                BigDecimal gia = giaNhaps.get(i);
                 String mv = (maVachs != null && i < maVachs.size()) ? maVachs.get(i) : null;
 
                 chiTietList.add(ChiTietPhieuNhapHang.builder()
                         .maBienTheId(btId)
                         .soLuongNhap(sl)
-                        .giaNhap(gia)
                         .maVachBarcode(mv)
                         .build());
             }

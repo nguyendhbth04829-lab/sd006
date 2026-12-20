@@ -89,8 +89,8 @@ class GioHangControllerTest {
 
     private static final String EMAIL_TEST = "us17.cart@gmail.com";
     private static final String SDT_TEST = "0987171717";
-    private static final String SKU_TEST_1 = "SKU-US17-01";
-    private static final String SKU_TEST_2 = "SKU-US17-02";
+    private static final String SKU_TEST_1 = "SPCT-US17-01";
+    private static final String SKU_TEST_2 = "SPCT-US17-02";
     private static final String MA_COMBO_TEST = "COMBO-US17-TEST";
 
     private KhachHang khachHangTest;
@@ -578,7 +578,7 @@ class GioHangControllerTest {
                 .maSanPhamId(spDat.getId())
                 .maMauSacId(mauSacTest.getId())
                 .maKichThuocId(kichThuocTest.getId())
-                .maSku("SKU-DAT-" + System.nanoTime())
+                .maSku("SPCT-DAT-" + System.nanoTime())
                 .giaBan(new BigDecimal("2500000"))
                 .soLuong(10)
                 .kichHoat(true)
@@ -626,7 +626,7 @@ class GioHangControllerTest {
                 .maSanPhamId(sanPhamTest.getId())
                 .maMauSacId(mauSacTest.getId())
                 .maKichThuocId(kichThuocTest.getId())
-                .maSku("SKU-US17-SAME-SP-" + System.nanoTime())
+                .maSku("SPCT-US17-SAME-SP-" + System.nanoTime())
                 .maVachBarcode("BC-SAME-" + System.nanoTime())
                 .giaBan(new BigDecimal("199000"))
                 .soLuong(10)

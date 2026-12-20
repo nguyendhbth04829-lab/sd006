@@ -90,7 +90,7 @@ class DonHangApiControllerTest {
                         .maSanPhamId(1L)
                         .maMauSacId(1L)
                         .maKichThuocId(1L)
-                        .maSku("SKU-US21-" + System.currentTimeMillis())
+                        .maSku("SPCT-US21-" + System.currentTimeMillis())
                         .giaBan(new BigDecimal("180000"))
                         .giaGoc(new BigDecimal("200000"))
                         .soLuong(50)

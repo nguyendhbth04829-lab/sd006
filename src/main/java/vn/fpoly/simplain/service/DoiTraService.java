@@ -759,7 +759,7 @@ public class DoiTraService {
                             + "' thuộc chương trình Flash Sale nên không cho phép đổi sang sản phẩm/phân loại khác. Vui lòng chỉ chọn hình thức 'Trả hàng & Hoàn tiền'!");
                 }
                 if (itemReq.getMaBienTheMoiId() == null) {
-                    throw new IllegalArgumentException("Vui lòng chọn SKU mới (màu/size) muốn đổi cho sản phẩm: " + ct.getTenSanPham());
+                    throw new IllegalArgumentException("Vui lòng chọn SPCT mới (màu/size) muốn đổi cho sản phẩm: " + ct.getTenSanPham());
                 }
                 BienTheSanPham btMoi = bienTheSanPhamRepository.findById(itemReq.getMaBienTheMoiId())
                         .orElseThrow(() -> new IllegalArgumentException("Biến thể mới muốn đổi không tồn tại!"));
@@ -770,7 +770,7 @@ public class DoiTraService {
 
                 // Chống tráo hàng: Biến thể mới muốn đổi PHẢI thuộc cùng sản phẩm đã mua và không được đắt hơn
                 if (btCu == null || btCu.getMaSanPhamId() == null || !Objects.equals(btCu.getMaSanPhamId(), btMoi.getMaSanPhamId())) {
-                    throw new IllegalArgumentException("Chỉ được phép đổi sang biến thể (màu/size) thuộc CÙNG một sản phẩm! Biến thể SKU ["
+                    throw new IllegalArgumentException("Chỉ được phép đổi sang biến thể (màu/size) thuộc CÙNG một sản phẩm! Mã SPCT ["
                             + btMoi.getMaSku() + "] không thuộc sản phẩm '" + ct.getTenSanPham() + "'.");
                 }
                 if (btCu.getGiaBan() != null && btMoi.getGiaBan() != null && btMoi.getGiaBan().compareTo(btCu.getGiaBan()) > 0) {
@@ -778,7 +778,7 @@ public class DoiTraService {
                 }
 
                 if (btMoi.getSoLuong() == null || btMoi.getSoLuong() < itemReq.getSoLuongTra()) {
-                    throw new IllegalArgumentException("Biến thể mới được chọn (SKU: " + btMoi.getMaSku() +
+                    throw new IllegalArgumentException("Biến thể mới được chọn (Mã SPCT: " + btMoi.getMaSku() +
                             ") không đủ số lượng tồn kho (còn: " + (btMoi.getSoLuong() != null ? btMoi.getSoLuong() : 0) + ").");
                 }
             }
@@ -912,7 +912,7 @@ public class DoiTraService {
         // 9. Ghi log lịch sử thay đổi trạng thái đơn hàng
         try {
             String tenHinhThuc = (coItemDoi && coItemHoan) ? "Đổi hàng & Hoàn tiền (Hỗn hợp)"
-                    : (coItemHoan ? "Trả hàng hoàn tiền" : "Đổi sang sản phẩm/SKU mới");
+                    : (coItemHoan ? "Trả hàng hoàn tiền" : "Đổi sang sản phẩm/SPCT mới");
             String moTaLog = String.format("Khách hàng đã gửi Yêu cầu Đổi/Trả online [#%s] hình thức: %s. Trạng thái đơn hàng chuyển sang [Đang đổi / trả]. Lý do: %s",
                     maRma,
                     tenHinhThuc,
@@ -1205,7 +1205,7 @@ public class DoiTraService {
 
         if ("DANG_GIAO_MOI".equalsIgnoreCase(target)) {
             if (req.getGhiChuAdmin() == null || req.getGhiChuAdmin().trim().isBlank()) {
-                req.setGhiChuAdmin("Xuất kho SKU mới và bàn giao vận chuyển cho khách.");
+                req.setGhiChuAdmin("Xuất kho SPCT mới và bàn giao vận chuyển cho khách.");
             }
             if ("DANG_XU_LY".equalsIgnoreCase(cur) && "HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())) {
                 if (req.getMaGiaoDichNganHang() == null || req.getMaGiaoDichNganHang().trim().isBlank()) {
@@ -1361,7 +1361,7 @@ public class DoiTraService {
                 if (!chuyenHoanTuKiemDinh && itemLaDoi && ct.getMaBienTheMoiId() != null) {
                     int row = bienTheSanPhamRepository.truTonKhoAtomic(ct.getMaBienTheMoiId(), ct.getSoLuongTra());
                     if (row == 0) {
-                        throw new IllegalStateException("Biến thể SKU mới muốn đổi không đủ số lượng tồn kho để xuất hàng hoàn tất!");
+                        throw new IllegalStateException("SPCT mới muốn đổi không đủ số lượng tồn kho để xuất hàng hoàn tất!");
                     }
                 }
 
@@ -1409,7 +1409,7 @@ public class DoiTraService {
                 if (monConDungDuoc) {
                     if (btId != null && btId > 0) {
                         bienTheSanPhamRepository.hoanTonKhoAtomic(btId, ct.getSoLuongTra());
-                        log.info("RMA QC: Hàng {} còn dùng được -> Đã cộng {} sản phẩm vào tồn kho SKU: {}",
+                        log.info("RMA QC: Hàng {} còn dùng được -> Đã cộng {} sản phẩm vào tồn kho Mã SPCT: {}",
                                 itemLaDoi ? "đổi" : "hoàn trả", ct.getSoLuongTra(), sku != null ? sku : btId);
 
                         if (laMonFlashSale && flashSaleService != null) {
@@ -1622,7 +1622,7 @@ public class DoiTraService {
                             ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("HOAN_THANH")
                                     .orElse(dh.getTrangThaiDonHang());
                         }
-                        moTaLog = String.format("CSKH [%s] đã hoàn tất Đổi hàng sang SKU mới qua RMA [#%s]. Đã trừ kho và xuất hàng mới. Đơn hàng chuyển sang trạng thái [Đã đổi hàng]. Ghi chú: %s",
+                        moTaLog = String.format("CSKH [%s] đã hoàn tất Đổi hàng sang SPCT mới qua RMA [#%s]. Đã trừ kho và xuất hàng mới. Đơn hàng chuyển sang trạng thái [Đã đổi hàng]. Ghi chú: %s",
                                 tenActor, rma.getMaYeuCauRma(),
                                 ghiChuMoi.isBlank() ? "Không có" : ghiChuMoi);
                     }
@@ -1639,7 +1639,7 @@ public class DoiTraService {
                 } else if ("DANG_GIAO_MOI".equalsIgnoreCase(trangThaiMoi)) {
                     ttMoiCuaDonHang = trangThaiDonHangRepository.findByMaTrangThai("DANG_DOI_TRA")
                             .orElse(dh.getTrangThaiDonHang());
-                    moTaLog = String.format("CSKH [%s] đã kiểm định & xuất kho SKU mới ĐANG GIAO HÀNG ĐỔI cho RMA [#%s]. Ghi chú: %s",
+                    moTaLog = String.format("CSKH [%s] đã kiểm định & xuất kho SPCT mới ĐANG GIAO HÀNG ĐỔI cho RMA [#%s]. Ghi chú: %s",
                             tenActor, rma.getMaYeuCauRma(), ghiChuMoi.isBlank() ? "Đang giao hàng đổi" : ghiChuMoi);
                 } else {
                     moTaLog = String.format("CSKH [%s] cập nhật trạng thái phiếu RMA #%s sang [%s]. Ghi chú: %s",
@@ -1690,7 +1690,7 @@ public class DoiTraService {
         return giaTriHoan;
     }
 
-    private BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
+    BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
             BigDecimal tongTienHangTra, DonHang dh, List<ChiTietDonHang> danhSachChiTiet) {
         if (tongTienHangTra == null || tongTienHangTra.compareTo(BigDecimal.ZERO) <= 0 || dh == null) {
             return tongTienHangTra != null ? tongTienHangTra.max(BigDecimal.ZERO) : BigDecimal.ZERO;
@@ -1701,13 +1701,20 @@ public class DoiTraService {
                         .map(c -> c.getThanhTien() != null ? c.getThanhTien() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal giamVoucher = dh.getTienGiamGia() != null ? dh.getTienGiamGia() : BigDecimal.ZERO;
+        // Mã freeship giảm vào phí vận chuyển, không phải tiền hàng: không phân bổ vào tiền hoàn của món trả
+        if (giamVoucher.signum() > 0 && voucherKhachHangService != null
+                && voucherKhachHangService.laVoucherVanChuyenTheoId(dh.getMaGiamGiaId())) {
+            giamVoucher = BigDecimal.ZERO;
+        }
         BigDecimal giamCoolcash = dh.getTienCoolcashDung() != null ? dh.getTienCoolcashDung() : BigDecimal.ZERO;
         BigDecimal tongGiamGiaDon = giamVoucher.add(giamCoolcash);
 
         BigDecimal ketQua = tongTienHangTra;
         if (tongTienHangDon.compareTo(BigDecimal.ZERO) > 0 && tongGiamGiaDon.compareTo(BigDecimal.ZERO) > 0) {
+            // Làm tròn LÊN phần giảm phân bổ: tổng các lần hoàn từng phần không bao giờ vượt số khách thực trả
+            // (trả toàn bộ đơn một lần thì phân bổ đúng bằng tổng giảm, không lệch đồng nào)
             BigDecimal giamPhanBo = tongGiamGiaDon.multiply(tongTienHangTra)
-                    .divide(tongTienHangDon, 0, RoundingMode.HALF_UP);
+                    .divide(tongTienHangDon, 0, RoundingMode.CEILING);
             ketQua = ketQua.subtract(giamPhanBo).max(BigDecimal.ZERO);
         }
         if (dh.getTongThanhToan() != null && dh.getTongThanhToan().compareTo(BigDecimal.ZERO) >= 0

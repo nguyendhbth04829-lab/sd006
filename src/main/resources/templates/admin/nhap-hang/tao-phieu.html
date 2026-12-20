@@ -143,8 +143,8 @@
             <div class="p-3 flex flex-wrap items-center gap-2 border-b border-neutral-200">
                 <div class="relative flex-1 min-w-[240px]">
                     <i class="fa-solid fa-barcode absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400"></i>
-                    <input type="text" id="oQuet" autofocus autocomplete="off" placeholder="Quét hoặc nhập mã vạch, SKU rồi nhấn Enter (F2)"
-                           class="sp-o w-full pl-9 sp-mono" aria-label="Mã vạch hoặc SKU">
+                    <input type="text" id="oQuet" autofocus autocomplete="off" placeholder="Quét hoặc nhập mã vạch, Mã SPCT rồi nhấn Enter (F2)"
+                           class="sp-o w-full pl-9 sp-mono" aria-label="Mã vạch hoặc Mã SPCT">
                 </div>
                 <button type="button" id="nutCamera" class="sp-nut h-9 px-3" aria-pressed="false"><i class="fa-solid fa-camera text-neutral-500"></i><span>Camera</span></button>
                 <button type="button" id="nutBip" class="sp-nut h-9 w-9 px-0 justify-center" title="Âm báo khi quét: đang bật" aria-label="Bật hoặc tắt âm báo khi quét"><i class="fa-solid fa-volume-high text-neutral-500"></i></button>
@@ -164,13 +164,11 @@
                         <th>Sản phẩm</th>
                         <th class="text-right">Tồn</th>
                         <th class="text-right w-28">Số lượng</th>
-                        <th class="text-right w-36">Giá nhập (đ)</th>
-                        <th class="text-right">Thành tiền</th>
                         <th class="w-px text-right"><button type="button" id="nutXoaHet" class="sp-nut-icon" title="Xóa tất cả mặt hàng" aria-label="Xóa tất cả mặt hàng"><i class="fa-regular fa-trash-can"></i></button></th>
                     </tr>
                     </thead>
                     <tbody id="thanBang">
-                    <tr id="dongTrong"><td colspan="6" class="py-16 text-center text-neutral-500">Chưa có mặt hàng nào</td></tr>
+                    <tr id="dongTrong"><td colspan="4" class="py-16 text-center text-neutral-500">Chưa có mặt hàng nào</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -207,8 +205,7 @@
 
                 <dl class="border-t border-neutral-200 pt-3 space-y-1.5 text-sm">
                     <div class="flex items-center justify-between"><dt class="text-neutral-500">Mặt hàng</dt><dd id="tongDong" class="tabular-nums">0</dd></div>
-                    <div class="flex items-center justify-between"><dt class="text-neutral-500">Số lượng</dt><dd id="tongSl" class="tabular-nums">0</dd></div>
-                    <div class="flex items-baseline justify-between pt-1"><dt class="font-medium text-neutral-900">Tổng tiền</dt><dd id="tongTien" class="text-xl font-semibold text-neutral-900 tabular-nums">0 đ</dd></div>
+                    <div class="flex items-baseline justify-between pt-1"><dt class="font-medium text-neutral-900">Tổng số lượng</dt><dd id="tongSl" class="text-xl font-semibold text-neutral-900 tabular-nums">0</dd></div>
                 </dl>
 
                 <button type="submit" id="nutLuu" class="w-full h-10 rounded-md bg-[#C2410C] hover:bg-[#9A3412] disabled:opacity-60 disabled:cursor-wait text-white font-semibold text-sm transition">Lưu phiếu nhập</button>
@@ -237,7 +234,7 @@
                 <div class="relative flex-1 min-w-[220px]">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
                     <input type="search" id="oTim" autocomplete="off" spellcheck="false"
-                           placeholder="Tìm tên sản phẩm, SKU, mã vạch, màu hoặc size..."
+                           placeholder="Tìm tên sản phẩm, Mã SPCT, mã vạch, màu hoặc size..."
                            aria-label="Tìm sản phẩm"
                            class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
                     <button type="button" id="bcXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
@@ -249,8 +246,6 @@
                 <button type="button" id="bcLocTrongPhieu" class="bc-chip" aria-pressed="false">Trong phiếu (<span id="bcDemTrongPhieuChip" class="tabular-nums">0</span>)</button>
                 <select id="bcSapXep" aria-label="Sắp xếp sản phẩm" class="bc-select h-8 px-2.5 rounded-md border text-[13px] font-medium cursor-pointer focus:outline-none focus:border-[#C2410C]">
                     <option value="ton-tang">Tồn kho ít trước</option>
-                    <option value="gia-tang">Giá nhập thấp → cao</option>
-                    <option value="gia-giam">Giá nhập cao → thấp</option>
                     <option value="ten-az">Tên A → Z</option>
                 </select>
                 <button type="button" id="xoaLocChon" data-xoa-loc class="hidden h-8 px-2.5 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer">Xóa lọc</button>
@@ -307,7 +302,7 @@ window.NH_DU_LIEU = {
 
     const form = $('formNhapHang'), tbody = $('thanBang'), dongTrong = $('dongTrong');
     const oQuet = $('oQuet'), ketQua = $('ketQuaQuet'), modal = $('modalChonSanPhamNhap');
-    const ds = []; // { bienTheId, maSku, maVach, tenSanPham, tenMauSac, maKichThuoc, anhUrl, tonKhoHienTai, soLuong, giaNhap }
+    const ds = []; // { bienTheId, maSku, maVach, tenSanPham, tenMauSac, maKichThuoc, anhUrl, tonKhoHienTai, soLuong }
 
     // ---------- Âm báo khi quét ----------
     let bipBat = true, audioCtx = null;
@@ -349,8 +344,6 @@ window.NH_DU_LIEU = {
             '<input type="hidden" name="maVachs" value="' + esc(m.maVach || '') + '"></td>' +
             '<td class="text-right tabular-nums text-neutral-500">' + fmt(m.tonKhoHienTai) + '</td>' +
             '<td><input type="number" name="soLuongs" min="1" step="1" value="' + m.soLuong + '" data-sl class="bt-o nh-o-so" aria-label="Số lượng nhập"></td>' +
-            '<td><input type="number" name="giaNhaps" min="0" step="1" value="' + m.giaNhap + '" data-gia class="bt-o nh-o-so" aria-label="Giá nhập"></td>' +
-            '<td class="text-right whitespace-nowrap tabular-nums font-medium text-neutral-900" data-thanh-tien></td>' +
             '<td class="text-right"><button type="button" class="sp-nut-icon" data-xoa title="Xóa dòng này" aria-label="Xóa dòng này"><i class="fa-regular fa-trash-can"></i></button></td>';
         return tr;
     }
@@ -359,16 +352,14 @@ window.NH_DU_LIEU = {
     function capNhatDong(m) {
         const tr = dongCua(m.bienTheId);
         if (!tr) return;
-        tr.querySelector('[data-thanh-tien]').textContent = fmt(m.soLuong * m.giaNhap) + ' đ';
         tr.querySelector('[data-sl]').classList.toggle('loi', m.soLuong < 1);
     }
 
     function tinhTong() {
-        let sl = 0, tien = 0;
-        ds.forEach(m => { sl += m.soLuong || 0; tien += (m.soLuong || 0) * (m.giaNhap || 0); });
+        let sl = 0;
+        ds.forEach(m => { sl += m.soLuong || 0; });
         $('tongDong').textContent = ds.length;
         $('tongSl').textContent = fmt(sl);
-        $('tongTien').textContent = fmt(tien) + ' đ';
         dongTrong.hidden = ds.length > 0;
     }
 
@@ -392,7 +383,7 @@ window.NH_DU_LIEU = {
             m = {
                 bienTheId: id, maSku: it.maSku, maVach: it.maVach, tenSanPham: it.tenSanPham, tenMauSac: it.tenMauSac,
                 maKichThuoc: it.maKichThuoc, anhUrl: it.anhUrl || '', tonKhoHienTai: it.tonKhoHienTai || 0,
-                soLuong: them, giaNhap: Math.round(Number(it.giaNhap) || 0)
+                soLuong: them
             };
             ds.push(m);
             tbody.appendChild(taoDong(m));
@@ -430,8 +421,7 @@ window.NH_DU_LIEU = {
                 maKichThuoc: it.maKichThuoc,
                 anhUrl: it.anhUrl || '',
                 tonKhoHienTai: it.tonKhoHienTai || 0,
-                soLuong: target,
-                giaNhap: Math.round(Number(it.giaNhapGoiY != null ? it.giaNhapGoiY : (it.giaBan || 0) * 0.6) || 0)
+                soLuong: target
             };
             ds.push(m);
             tbody.appendChild(taoDong(m));
@@ -445,7 +435,6 @@ window.NH_DU_LIEU = {
         const m = tr && ds.find(x => x.bienTheId === Number(tr.dataset.id));
         if (!m) return;
         if (e.target.matches('[data-sl]')) m.soLuong = parseInt(e.target.value) || 0;
-        else if (e.target.matches('[data-gia]')) m.giaNhap = parseFloat(e.target.value) || 0;
         else return;
         capNhatDong(m); tinhTong();
         if (BoChon && BoChon.dangMo()) BoChon.capNhat();
@@ -468,7 +457,7 @@ window.NH_DU_LIEU = {
         if (BoChon && BoChon.dangMo()) BoChon.capNhat();
     });
 
-    // ---------- Quét mã vạch / SKU ----------
+    // ---------- Quét mã vạch / Mã SPCT ----------
     function datQuet(loai, html) {
         ketQua.className = 'px-3 py-2 text-sm border-b border-neutral-200 ' +
             (loai === 'ok' ? 'text-emerald-700' : loai === 'loi' ? 'text-red-600' : 'text-neutral-500');
@@ -487,10 +476,10 @@ window.NH_DU_LIEU = {
                 const m = themMatHang({
                     bienTheId: d.bienTheId, maSku: d.maSku, maVach: d.maVach || ma, tenSanPham: d.tenSanPham,
                     tenMauSac: d.tenMauSac, maKichThuoc: d.maKichThuoc, anhUrl: d.anhUrl,
-                    tonKhoHienTai: d.tonKhoHienTai || 0, soLuong: 1, giaNhap: d.giaGocGoiY || (d.giaBan || 0) * 0.6
+                    tonKhoHienTai: d.tonKhoHienTai || 0, soLuong: 1
                 });
                 datQuet('ok', 'Đã thêm <b>' + esc(d.tenSanPham) + '</b> (' + esc(d.tenMauSac) + ' / ' + esc(d.maKichThuoc) +
-                    ') · SKU <span class="sp-mono">' + esc(d.maSku) + '</span> · trong phiếu: <b>' + m.soLuong + '</b>');
+                    ') · Mã SPCT <span class="sp-mono">' + esc(d.maSku) + '</span> · trong phiếu: <b>' + m.soLuong + '</b>');
                 oQuet.value = '';
                 oQuet.focus();
             } else {
@@ -587,7 +576,6 @@ window.NH_DU_LIEU = {
         const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
         const THU_TU = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', 'XXXL', '4XL', '5XL'];
         const hangSize = x => { const i = THU_TU.indexOf(String(x || '').toUpperCase()); return i >= 0 ? i : (isNaN(parseFloat(x)) ? 100 : 50 + parseFloat(x) / 1000); };
-        const giaCuaBt = b => Number(b.giaNhapGoiY != null ? b.giaNhapGoiY : (b.giaBan || 0) * 0.6) || 0;
 
         function mapPhieu() {
             const m = {};
@@ -596,9 +584,6 @@ window.NH_DU_LIEU = {
         }
         function tongSlPhieu() {
             return ds.reduce((t, it) => t + (it.soLuong || 0), 0);
-        }
-        function tongTienPhieu() {
-            return ds.reduce((t, it) => t + (it.soLuong || 0) * (it.giaNhap || 0), 0);
         }
 
         function anh(url, sizeCls) {
@@ -699,7 +684,7 @@ window.NH_DU_LIEU = {
                 sp.ton = sp.ds.reduce((t, b) => t + Math.max(0, b.tonKhoHienTai || 0), 0);
                 sp.tonMin = sp.ds.length ? Math.min(...sp.ds.map(b => Math.max(0, b.tonKhoHienTai || 0))) : 0;
                 sp.trongPhieu = sp.ds.reduce((t, b) => t + (g[b.bienTheId] || 0), 0);
-                const gias = sp.ds.map(giaCuaBt);
+                const gias = sp.ds.map(b => Number(b.giaBan) || 0);
                 sp.giaMin = gias.length ? Math.min(...gias) : 0;
                 sp.giaMax = gias.length ? Math.max(...gias) : 0;
             });
@@ -708,8 +693,6 @@ window.NH_DU_LIEU = {
             if (chiTrongPhieu) nhom = nhom.filter(sp => sp.trongPhieu > 0);
 
             if (sapXep === 'ton-tang') nhom.sort((a, b) => a.tonMin - b.tonMin || a.ton - b.ton || a.ten.localeCompare(b.ten, 'vi'));
-            else if (sapXep === 'gia-tang') nhom.sort((a, b) => a.giaMin - b.giaMin || a.ten.localeCompare(b.ten, 'vi'));
-            else if (sapXep === 'gia-giam') nhom.sort((a, b) => b.giaMax - a.giaMax || a.ten.localeCompare(b.ten, 'vi'));
             else if (sapXep === 'ten-az') nhom.sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
 
             const spCu = nhom.find(x => x.id === spDangChonId);
@@ -797,7 +780,7 @@ window.NH_DU_LIEU = {
                     <div class="flex-1 min-w-0">
                         <div class="text-[13px] font-semibold leading-snug line-clamp-2" title="${esc(sp.ten)}">${esc(sp.ten)}</div>
                         <div class="flex items-center gap-2 mt-1 flex-wrap">
-                            <span class="text-[13px] text-[#C2410C] font-semibold tabular-nums" title="Giá nhập gợi ý">${giaKhoang(sp)}</span>
+                            <span class="text-[13px] text-[var(--ops-muted,#6E6E68)] tabular-nums" title="Giá bán">${giaKhoang(sp)}</span>
                             ${sp.ds.length > 1 ? chamMauHtml(sp) : ''}
                         </div>
                         <div class="text-xs mt-0.5 text-[var(--ops-muted,#6E6E68)] truncate" data-ton-sp="${esc(sp.id)}">${subTextHtml(sp)}</div>
@@ -823,7 +806,7 @@ window.NH_DU_LIEU = {
                                 <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
                                 <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.maKichThuoc || 'Freesize')}</b></span>
                             </div>
-                            <div class="text-[var(--ops-muted,#6E6E68)] font-mono truncate">${esc(b.maSku || '')} · ${tien(giaCuaBt(b))}</div>
+                            <div class="text-[var(--ops-muted,#6E6E68)] font-mono truncate">${esc(b.maSku || '')}</div>
                         </div>
                         ${demHtml(b, g)}
                     </div>`).join('')}
@@ -870,7 +853,7 @@ window.NH_DU_LIEU = {
                                     <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
                                     <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.maKichThuoc || 'Freesize')}</b></span>
                                 </div>
-                                <div class="text-[var(--ops-muted,#6E6E68)] tabular-nums"><span class="font-mono">${esc(b.maSku || '')}</span> · ${tien(giaCuaBt(b))} · <span data-bt-ton="${b.bienTheId}">${tonB > 0 ? 'tồn ' + tonB : '<span class="text-red-600">hết</span>'}</span></div>
+                                <div class="text-[var(--ops-muted,#6E6E68)] tabular-nums"><span class="font-mono">${esc(b.maSku || '')}</span> · <span data-bt-ton="${b.bienTheId}">${tonB > 0 ? 'tồn ' + tonB : '<span class="text-red-600">hết</span>'}</span></div>
                             </div>
                             ${demHtml(b, g)}
                         </div>`;
@@ -910,11 +893,10 @@ window.NH_DU_LIEU = {
                 <div class="flex items-start justify-between gap-2">
                     <div class="min-w-0">
                         <div class="text-sm font-semibold">${esc(bt.tenMauSac || 'Mặc định')} · ${esc(bt.maKichThuoc || 'Freesize')}</div>
-                        <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">SKU: ${esc(bt.maSku || '—')}${bt.maVach ? ' · ' + esc(bt.maVach) : ''}</div>
+                        <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">Mã SPCT: ${esc(bt.maSku || '—')}${bt.maVach ? ' · ' + esc(bt.maVach) : ''}</div>
                     </div>
                     <div class="text-right shrink-0">
-                        <div class="text-base font-semibold text-[#C2410C] tabular-nums" title="Giá nhập gợi ý">${tien(giaCuaBt(bt))}</div>
-                        <div class="text-[11px] text-[var(--ops-muted,#6E6E68)] tabular-nums">Bán: ${tien(bt.giaBan)}</div>
+                        <div class="text-[11px] text-[var(--ops-muted,#6E6E68)] tabular-nums">Giá bán: ${tien(bt.giaBan)}</div>
                         <div class="text-xs tabular-nums ${tonChon > 0 ? (tonChon <= 10 ? 'text-amber-700' : 'text-emerald-700') : 'text-red-600'}" data-bt-ton="${bt.bienTheId}">${tonChon > 0 ? 'Tồn ' + tonChon : 'Hết hàng'}</div>
                     </div>
                 </div>
@@ -944,7 +926,7 @@ window.NH_DU_LIEU = {
             const tong = tongSlPhieu();
             const chenh = tong - soLucMo;
             const badgeThem = chenh > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold">+${chenh} mới</span>` : '';
-            $('bcTomTatPhieu').innerHTML = `<span class="text-[var(--ops-muted,#6E6E68)]">Đang chọn:</span> <b>${tong} món</b> <span class="text-[var(--ops-muted,#6E6E68)]">·</span> <b class="text-[#C2410C]">${tien(tongTienPhieu())}</b> ${badgeThem}`;
+            $('bcTomTatPhieu').innerHTML = `<span class="text-[var(--ops-muted,#6E6E68)]">Đang chọn:</span> <b>${tong} món</b> ${badgeThem}`;
             $('bcDemTrongPhieuChip').textContent = String(tong);
         }
 
@@ -1308,8 +1290,6 @@ window.NH_DU_LIEU = {
         if (!ds.length) return { msg: 'Thêm ít nhất một mặt hàng vào phiếu', el: oQuet };
         const sai = ds.find(m => m.soLuong < 1);
         if (sai) return { msg: 'Số lượng nhập phải từ 1 trở lên', el: dongCua(sai.bienTheId).querySelector('[data-sl]') };
-        const saiGia = ds.find(m => !(m.giaNhap >= 0));
-        if (saiGia) return { msg: 'Giá nhập không hợp lệ', el: dongCua(saiGia.bienTheId).querySelector('[data-gia]') };
         return null;
     }
     form.addEventListener('submit', e => {
@@ -1331,7 +1311,7 @@ window.NH_DU_LIEU = {
     const kt = window.NH_DU_LIEU || {};
     if (kt.bienThe && kt.bienThe.bienTheId) {
         const m = themMatHang(kt.bienThe);
-        datQuet('ok', 'Đã thêm sẵn <b>' + esc(m.tenSanPham) + '</b> (' + esc(m.tenMauSac) + ' / ' + esc(m.maKichThuoc) + ') · SKU <span class="sp-mono">' + esc(m.maSku) + '</span>');
+        datQuet('ok', 'Đã thêm sẵn <b>' + esc(m.tenSanPham) + '</b> (' + esc(m.tenMauSac) + ' / ' + esc(m.maKichThuoc) + ') · Mã SPCT <span class="sp-mono">' + esc(m.maSku) + '</span>');
     } else if (kt.timSanPham) {
         moModal(kt.timSanPham);
     }

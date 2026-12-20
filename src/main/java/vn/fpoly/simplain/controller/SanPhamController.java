@@ -548,7 +548,7 @@ public class SanPhamController {
             SanPham updated = sanPhamService.sua(sanPham.getId(), sanPham, apDungGiaChoBienThe);
             String msg = "Cập nhật sản phẩm [" + updated.getMaSanPham() + " - " + updated.getTenSanPham() + "] thành công!";
             if (apDungGiaChoBienThe) {
-                msg += " (Đã đồng bộ giá bán cơ bản cho toàn bộ biến thể SKU)";
+                msg += " (Đã đồng bộ giá bán cơ bản cho toàn bộ SPCT)";
             }
             if (updated.getSoComboDaDongTuDong() != null && updated.getSoComboDaDongTuDong() > 0) {
                 msg += " (Đã tự động đóng " + updated.getSoComboDaDongTuDong() + " gói combo chứa sản phẩm này)";
@@ -1263,7 +1263,7 @@ public class SanPhamController {
                 sku = maSku.trim().toUpperCase();
                 if (bienTheSanPhamRepository.existsByMaSkuIgnoreCase(sku)) {
                     resp.put("success", false);
-                    resp.put("message", "Mã SKU [" + sku + "] đã tồn tại trên hệ thống!");
+                    resp.put("message", "Mã SPCT [" + sku + "] đã tồn tại trên hệ thống!");
                     return ResponseEntity.badRequest().body(resp);
                 }
             } else {
@@ -1397,14 +1397,14 @@ public class SanPhamController {
             int soCapNhat = sanPhamService.apDungGiaBanChoTatCaBienThe(sanPhamId, giaBanMoi);
             if (soCapNhat == 0) {
                 resp.put("success", false);
-                resp.put("message", "Sản phẩm chưa có biến thể SKU nào để đặt đồng giá!");
+                resp.put("message", "Sản phẩm chưa có SPCT nào để đặt đồng giá!");
                 return ResponseEntity.badRequest().body(resp);
             }
             String giaFormatted = java.text.NumberFormat.getInstance(new java.util.Locale("vi", "VN")).format(giaBanMoi);
             resp.put("success", true);
             resp.put("soBienTheCapNhat", soCapNhat);
             resp.put("giaBanMoi", giaBanMoi);
-            resp.put("message", "Đã đặt đồng giá " + giaFormatted + " đ cho toàn bộ " + soCapNhat + " biến thể SKU!");
+            resp.put("message", "Đã đặt đồng giá " + giaFormatted + " đ cho toàn bộ " + soCapNhat + " SPCT!");
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             resp.put("success", false);
@@ -1435,12 +1435,12 @@ public class SanPhamController {
             BienTheSanPham updated = bienTheSanPhamService.dieuChinhGiaVonThuCong(id, giaVonMoi);
             XacThucNhanVienResponse actor = phanQuyenAdminInterceptor.layNhanVienDangNhap(request);
             String nguoiThaoTac = actor != null ? actor.getTenDangNhap() : "ADMIN_SYSTEM";
-            log.info("ADMIN [{}] điều chỉnh giá vốn SKU [{}] (#{}): {} -> {}. Lý do: {}",
+            log.info("ADMIN [{}] điều chỉnh giá vốn Mã SPCT [{}] (#{}): {} -> {}. Lý do: {}",
                     nguoiThaoTac, updated.getMaSku(), updated.getId(), giaVonCu, updated.getGiaGoc(),
                     (lyDo != null && !lyDo.isBlank()) ? lyDo.trim() : "Không ghi chú");
             resp.put("success", true);
             resp.put("giaGoc", updated.getGiaGoc());
-            resp.put("message", "Đã điều chỉnh giá vốn SKU [" + updated.getMaSku() + "] thành công!");
+            resp.put("message", "Đã điều chỉnh giá vốn Mã SPCT [" + updated.getMaSku() + "] thành công!");
             return ResponseEntity.ok(resp);
         } catch (Exception e) {
             resp.put("success", false);
@@ -1478,7 +1478,7 @@ public class SanPhamController {
     public ResponseEntity<Map<String, Object>> apiXoaBienTheTrucTiep(@RequestParam Long id) {
         Map<String, Object> resp = new HashMap<>();
         resp.put("success", false);
-        resp.put("message", "Chức năng xóa biến thể SKU đã bị vô hiệu hóa để bảo đảm toàn vẹn dữ liệu đơn hàng và lịch sử kho. Vui lòng chuyển trạng thái biến thể sang Tạm ngưng bán.");
+        resp.put("message", "Chức năng xóa SPCT đã bị vô hiệu hóa để bảo đảm toàn vẹn dữ liệu đơn hàng và lịch sử kho. Vui lòng chuyển trạng thái biến thể sang Tạm ngưng bán.");
         return ResponseEntity.badRequest().body(resp);
     }
 
@@ -1573,7 +1573,7 @@ public class SanPhamController {
             } else {
                 BienTheSanPham updated = bienTheSanPhamService.ganAnhChoBienThe(bienTheId, hinhAnhId, fileAnh, urlAnh);
                 resp.put("success", true);
-                resp.put("message", "Đã cập nhật hình ảnh cho biến thể SKU [" + updated.getMaSku() + "]!");
+                resp.put("message", "Đã cập nhật hình ảnh cho SPCT [" + updated.getMaSku() + "]!");
                 resp.put("anhDaiDienUrl", updated.getAnhDaiDienUrl());
             }
             return ResponseEntity.ok(resp);
@@ -1633,7 +1633,7 @@ public class SanPhamController {
                     .build();
             BienTheSanPham saved = bienTheSanPhamService.them(bt, null, null);
             resp.put("success", true);
-            resp.put("message", "Đã thêm biến thể SKU [" + saved.getMaSku() + "] thành công!");
+            resp.put("message", "Đã thêm SPCT [" + saved.getMaSku() + "] thành công!");
             resp.put("bienThe", saved);
             return ResponseEntity.ok(resp);
         } catch (IllegalArgumentException | IllegalStateException e) {

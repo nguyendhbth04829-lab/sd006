@@ -682,6 +682,12 @@ public class VoucherKhachHangService {
         return sb.toString();
     }
 
+    /** Voucher có ID này là mã giảm phí vận chuyển (giảm vào phí ship, không vào tiền hàng)? */
+    public boolean laVoucherVanChuyenTheoId(Long voucherId) {
+        if (voucherId == null) return false;
+        return maGiamGiaRepository.findById(voucherId).map(VoucherKhachHangService::laVoucherVanChuyen).orElse(false);
+    }
+
     /** Nhận biết mã giảm phí vận chuyển của một voucher (theo mã/tên, không có cột riêng trong CSDL). */
     public static boolean laVoucherVanChuyen(MaGiamGia voucher) {
         if (voucher == null) return false;

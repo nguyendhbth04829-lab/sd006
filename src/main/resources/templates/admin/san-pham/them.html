@@ -346,7 +346,7 @@
                             <thead>
                             <tr>
                                 <th class="w-56">Biến thể</th>
-                                <th class="w-[340px]">SKU</th>
+                                <th class="w-[340px]">Mã SPCT</th>
                                 <th class="w-48 text-right">Giá bán (VNĐ)</th>
                                 <th></th>
                                 <th class="w-14"></th>
@@ -663,7 +663,7 @@
     khoiTaoSelectTimKiem($('maChatLieuId'), { placeholder: 'Chọn chất liệu', allowClear: false });
     khoiTaoSelectTimKiem($('maFormDangId'), { placeholder: 'Chọn form dáng', allowClear: false });
 
-    // ---------- Mã SKU gợi ý ----------
+    // ---------- Mã SPCT gợi ý ----------
     function boDau(s) {
         return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, '');
     }
@@ -859,7 +859,7 @@
                 var tr = document.createElement('tr');
                 tr.innerHTML =
                     '<td class="pl-8 text-neutral-700">' + esc(tenSize) + '</td>' +
-                    '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + esc(d.mau) + '" data-size="' + esc(d.size) + '" maxlength="100" autocomplete="off" aria-label="SKU ' + esc(tt.ten + ' / ' + tenSize) + '"></td>' +
+                    '<td><input class="tsp-input tsp-mono uppercase" data-sku data-mau="' + esc(d.mau) + '" data-size="' + esc(d.size) + '" maxlength="100" autocomplete="off" aria-label="Mã SPCT ' + esc(tt.ten + ' / ' + tenSize) + '"></td>' +
                     '<td><div class="relative"><input class="tsp-input pr-7 text-right tabular-nums" data-gia data-khong-dinh-dang inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Giá bán ' + esc(tt.ten + ' / ' + tenSize) + '">' +
                     '<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-500">đ</span></div></td>' +
                     '<td></td><td class="text-right"><button type="button" class="tsp-nut-icon" aria-label="Xóa biến thể ' + esc(tt.ten + ' / ' + tenSize) + '"><i class="fa-regular fa-trash-can text-[13px]"></i></button></td>';

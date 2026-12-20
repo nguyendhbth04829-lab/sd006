@@ -75,11 +75,11 @@
 
             <section class="km-panel">
                 <div class="flex items-center justify-between gap-3 flex-wrap pr-5">
-                    <h2>Giá và số lượng theo SKU</h2>
+                    <h2>Giá và số lượng theo SPCT</h2>
                     <div class="pt-4">
                         <button type="button" onclick="moModalChonBienThe()"
                                 class="h-9 px-3.5 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white font-semibold text-sm inline-flex items-center gap-2 transition">
-                            <i class="fa-solid fa-plus"></i>Chọn SKU
+                            <i class="fa-solid fa-plus"></i>Chọn SPCT
                         </button>
                     </div>
                 </div>
@@ -87,7 +87,7 @@
                 <div class="km-than space-y-3">
                     <div th:if="${#fields.hasErrors('danhSachChiTiet')}" class="px-3 py-2 rounded-md bg-red-50 border border-red-200 text-red-700 text-sm flex items-center gap-2">
                         <i class="fa-solid fa-circle-exclamation"></i>
-                        <span th:errors="*{danhSachChiTiet}">Vui lòng chọn ít nhất 1 biến thể SKU</span>
+                        <span th:errors="*{danhSachChiTiet}">Vui lòng chọn ít nhất 1 SPCT</span>
                     </div>
 
                     <div class="border border-neutral-200 rounded-lg overflow-hidden overflow-x-auto">
@@ -150,7 +150,7 @@
                                 </td>
                             </tr>
                             <tr id="emptyRowMessage" th:classappend="*{!danhSachChiTiet.empty} ? 'hidden' : ''">
-                                <td colspan="6" class="py-10 text-center text-neutral-500">Chưa chọn SKU nào</td>
+                                <td colspan="6" class="py-10 text-center text-neutral-500">Chưa chọn SPCT nào</td>
                             </tr>
                             </tbody>
                         </table>
@@ -180,7 +180,7 @@
                     <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Bắt đầu</dt><dd id="tomTatBatDau" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
                     <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Kết thúc</dt><dd id="tomTatKetThuc" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
                     <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Thời lượng</dt><dd id="tomTatThoiLuong" class="font-medium text-neutral-900 tabular-nums">—</dd></div>
-                    <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-neutral-100"><dt class="text-neutral-500">Số SKU</dt><dd id="tomTatSoSku" class="font-medium text-neutral-900 tabular-nums">0</dd></div>
+                    <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-neutral-100"><dt class="text-neutral-500">Số SPCT</dt><dd id="tomTatSoSku" class="font-medium text-neutral-900 tabular-nums">0</dd></div>
                     <div class="flex items-center justify-between gap-3"><dt class="text-neutral-500">Tổng số lượng mở bán</dt><dd id="tomTatTongSoLuong" class="font-medium text-neutral-900 tabular-nums">0</dd></div>
                 </dl>
             </section>
@@ -195,13 +195,13 @@
   </div>
 </main>
 
-<!-- Chọn SKU tham gia -->
+<!-- Chọn SPCT (sản phẩm chi tiết) tham gia -->
 <div id="modalChonBienThe" class="fixed inset-0 z-[70] hidden bg-neutral-900/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSku">
     <div class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
         <div class="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3 shrink-0">
             <div class="flex items-center gap-2 flex-wrap">
-                <h3 id="tieuDeChonSku" class="text-base font-semibold text-neutral-900">Chọn SKU tham gia</h3>
-                <span id="badgeSoSkuFsModal" class="km-tt" th:text="${(danhSachBienTheKhaDung != null ? danhSachBienTheKhaDung.size() : 0) + ' SKU'}">0 SKU</span>
+                <h3 id="tieuDeChonSku" class="text-base font-semibold text-neutral-900">Chọn SPCT (sản phẩm chi tiết) tham gia</h3>
+                <span id="badgeSoSkuFsModal" class="km-tt" th:text="${(danhSachBienTheKhaDung != null ? danhSachBienTheKhaDung.size() : 0) + ' SPCT'}">0 SPCT</span>
                 <span id="badgeDaChonFsModal" class="km-tt cam">Đã chọn 0</span>
             </div>
             <button type="button" onclick="dongModalChonBienThe()" class="w-8 h-8 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center" aria-label="Đóng">
@@ -213,7 +213,7 @@
             <div class="relative">
                 <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
                 <input type="text" id="inputModalSearchFs" autocomplete="off" oninput="timKiemSkuFsDebounce(this.value)"
-                       placeholder="Tìm theo tên, mã sản phẩm, SKU, mã vạch, màu sắc, kích thước"
+                       placeholder="Tìm theo tên, mã sản phẩm, Mã SPCT, mã vạch, màu sắc, kích thước"
                        class="sp-o w-full pl-8 pr-9">
                 <button type="button" id="btnClearSearchModalFs" onclick="xoaTuKhoaModalFs()"
                         class="hidden absolute inset-y-0 right-0 pr-3 items-center text-neutral-400 hover:text-neutral-800" aria-label="Xóa từ khóa">
@@ -260,7 +260,7 @@
                     <option value="CON_NHIEU">Từ 20 trở lên</option>
                 </select>
                 <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="chonTatCaDangLocFs()" class="sp-nut h-9 px-3 flex-1 whitespace-nowrap" title="Chọn tất cả SKU đang lọc">Chọn hết</button>
+                    <button type="button" onclick="chonTatCaDangLocFs()" class="sp-nut h-9 px-3 flex-1 whitespace-nowrap" title="Chọn tất cả SPCT đang lọc">Chọn hết</button>
                     <button type="button" onclick="xoaBoLocModalFs()" class="sp-nut-icon" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc"><i class="fa-solid fa-rotate-left"></i></button>
                 </div>
             </div>
@@ -269,7 +269,7 @@
         <div id="gridModalSkuFs" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#F7F7F5]"></div>
 
         <div class="px-5 py-3 border-t border-neutral-200 shrink-0">
-            <div id="txtModalTomTatFs" class="text-sm text-neutral-600">Đã chọn <b class="text-neutral-900 tabular-nums">0</b> SKU</div>
+            <div id="txtModalTomTatFs" class="text-sm text-neutral-600">Đã chọn <b class="text-neutral-900 tabular-nums">0</b> SPCT</div>
         </div>
     </div>
 </div>
@@ -444,17 +444,17 @@ function taiDanhSachSkuModalFs() {
     if (khoangGia.giaDen !== null) params.append('giaDen', khoangGia.giaDen);
     if (tonKho) params.append('tonKho', tonKho);
 
-    grid.innerHTML = `<div class="col-span-full py-10 text-center text-neutral-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải SKU...</div>`;
+    grid.innerHTML = `<div class="col-span-full py-10 text-center text-neutral-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải SPCT...</div>`;
 
     fetch('/admin/flash-sale/api/tim-kiem-bien-the?' + params.toString())
         .then(res => res.json())
         .then(items => {
             modalFsSkuMap = {};
             modalFsCurrentList = Array.isArray(items) ? items : [];
-            badgeSo.textContent = `${modalFsCurrentList.length} SKU`;
+            badgeSo.textContent = `${modalFsCurrentList.length} SPCT`;
 
             if (modalFsCurrentList.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-neutral-500 text-sm">Không tìm thấy SKU nào</div>`;
+                grid.innerHTML = `<div class="col-span-full py-12 text-center text-neutral-500 text-sm">Không tìm thấy SPCT nào</div>`;
                 capNhatTrangThaiNutTrongModal();
                 return;
             }
@@ -503,7 +503,7 @@ function taiDanhSachSkuModalFs() {
             capNhatTrangThaiNutTrongModal();
         })
         .catch(err => {
-            grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-sm">Không tải được danh sách SKU: ${escapeHtmlFs(err.message || err)}</div>`;
+            grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-sm">Không tải được danh sách SPCT: ${escapeHtmlFs(err.message || err)}</div>`;
         });
 }
 
@@ -535,7 +535,7 @@ function chonTatCaDangLocFs() {
 function capNhatTrangThaiNutTrongModal() {
     const addedIds = layTapBienTheIdDaChonFs();
     document.getElementById('badgeDaChonFsModal').textContent = `Đã chọn ${addedIds.size}`;
-    document.getElementById('txtModalTomTatFs').innerHTML = `Đã chọn <b class="text-neutral-900 tabular-nums">${addedIds.size}</b> SKU`;
+    document.getElementById('txtModalTomTatFs').innerHTML = `Đã chọn <b class="text-neutral-900 tabular-nums">${addedIds.size}</b> SPCT`;
 
     document.querySelectorAll('[id^="btn-add-sku-"]').forEach(btn => {
         const id = btn.id.replace('btn-add-sku-', '');
@@ -619,7 +619,7 @@ function themBienTheVaoBang(bienTheId) {
     fetch(`/admin/flash-sale/api/bien-the/${bienTheId}`)
         .then(res => res.json())
         .then(item => { chenDongBienTheVaoBang(item); capNhatTrangThaiNutTrongModal(); })
-        .catch(err => hienThiLoiInline('Không tải được thông tin SKU: ' + (err.message || err)));
+        .catch(err => hienThiLoiInline('Không tải được thông tin SPCT: ' + (err.message || err)));
 }
 
 function xoaDongBienThe(btn) {
@@ -704,7 +704,7 @@ document.addEventListener('DOMContentLoaded', function () {
         const rows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
         if (!coLoi && rows.length === 0) {
             coLoi = true;
-            thongBaoLoi = 'Vui lòng chọn ít nhất một SKU tham gia flash sale';
+            thongBaoLoi = 'Vui lòng chọn ít nhất một SPCT tham gia flash sale';
         }
 
         if (!coLoi) {

@@ -177,17 +177,17 @@ class CuaHangSanPhamVideoRegressionTest {
         SanPham spNgoaiKhoang = taoSanPhamMau("OUT", dmRoot.getId(), new BigDecimal("250000"), null);
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spNgoaiKhoang.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-OUT1-" + suffix).maVachBarcode("BC-OUT1-" + suffix)
+                .maSku("SPCT-OUT1-" + suffix).maVachBarcode("BC-OUT1-" + suffix)
                 .giaBan(new BigDecimal("100000")).giaGoc(new BigDecimal("120000")).soLuong(10).kichHoat(true).build());
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spNgoaiKhoang.getId()).maMauSacId(mau1.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-OUT2-" + suffix).maVachBarcode("BC-OUT2-" + suffix)
+                .maSku("SPCT-OUT2-" + suffix).maVachBarcode("BC-OUT2-" + suffix)
                 .giaBan(new BigDecimal("500000")).giaGoc(new BigDecimal("550000")).soLuong(10).kichHoat(true).build());
 
         SanPham spTrongKhoang = taoSanPhamMau("IN", dmRoot.getId(), new BigDecimal("280000"), null);
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTrongKhoang.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-IN1-" + suffix).maVachBarcode("BC-IN1-" + suffix)
+                .maSku("SPCT-IN1-" + suffix).maVachBarcode("BC-IN1-" + suffix)
                 .giaBan(new BigDecimal("280000")).giaGoc(new BigDecimal("350000")).soLuong(10).kichHoat(true).build());
 
         Page<SanPham> page = sanPhamService.timKiemVaLocStorefront(
@@ -244,7 +244,7 @@ class CuaHangSanPhamVideoRegressionTest {
         SanPham spCap3 = taoSanPhamMau("LV3", dmCap3.getId(), new BigDecimal("299000"), null);
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spCap3.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-LV3-" + suffix).maVachBarcode("BC-LV3-" + suffix)
+                .maSku("SPCT-LV3-" + suffix).maVachBarcode("BC-LV3-" + suffix)
                 .giaBan(new BigDecimal("299000")).giaGoc(new BigDecimal("350000")).soLuong(10).kichHoat(true).build());
 
         List<DanhMuc> cayActive = danhMucService.layCayDanhMuc(null, true);
@@ -272,11 +272,11 @@ class CuaHangSanPhamVideoRegressionTest {
         SanPham sp = taoSanPhamMau("IMG", dmRoot.getId(), new BigDecimal("300000"), null);
         BienTheSanPham bt1 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-IMG1-" + suffix).maVachBarcode("BC-IMG1-" + suffix)
+                .maSku("SPCT-IMG1-" + suffix).maVachBarcode("BC-IMG1-" + suffix)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("350000")).soLuong(5).kichHoat(true).build());
         BienTheSanPham bt2 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau1.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-IMG2-" + suffix).maVachBarcode("BC-IMG2-" + suffix)
+                .maSku("SPCT-IMG2-" + suffix).maVachBarcode("BC-IMG2-" + suffix)
                 .giaBan(new BigDecimal("300000")).giaGoc(new BigDecimal("350000")).soLuong(5).kichHoat(true).build());
 
         // Tạo ảnh cũ làm đại diện cho bt1
@@ -323,7 +323,7 @@ class CuaHangSanPhamVideoRegressionTest {
         SanPham sp = taoSanPhamMau("VAL", dmRoot.getId(), new BigDecimal("200000"), "Cao 1m70-1m75 nang 65kg mac size L");
         BienTheSanPham bt = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-VAL1-" + suffix).maVachBarcode("BC-DUP-" + suffix)
+                .maSku("SPCT-VAL1-" + suffix).maVachBarcode("BC-DUP-" + suffix)
                 .giaBan(new BigDecimal("200000")).giaGoc(new BigDecimal("320000")).soLuong(12).kichHoat(true).build());
 
         // Chặn giá bán âm khi thêm biến thể trực tiếp

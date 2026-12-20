@@ -119,7 +119,7 @@ class VanDonVaKiemDinhHangLoiTest {
         ChiTietDonHang ctdh = ChiTietDonHang.builder()
                 .id(101L)
                 .maBienTheId(55L)
-                .maSku("SKU-AO-POLO-L")
+                .maSku("SPCT-AO-POLO-L")
                 .build();
 
         ChiTietSanPhamDoiTra item = ChiTietSanPhamDoiTra.builder()
@@ -169,7 +169,7 @@ class VanDonVaKiemDinhHangLoiTest {
         ChiTietDonHang ctdh = ChiTietDonHang.builder()
                 .id(102L)
                 .maBienTheId(77L)
-                .maSku("SKU-QUAN-JEAN-32")
+                .maSku("SPCT-QUAN-JEAN-32")
                 .build();
 
         ChiTietSanPhamDoiTra item = ChiTietSanPhamDoiTra.builder()

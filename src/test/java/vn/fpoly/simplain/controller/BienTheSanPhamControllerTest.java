@@ -337,7 +337,7 @@ class BienTheSanPhamControllerTest {
                         .param("id", String.valueOf(spTest.getId())))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/san-pham/hien-thi"))
-                .andExpect(flash().attribute("thongBaoLoi", containsString("biến thể SKU")));
+                .andExpect(flash().attribute("thongBaoLoi", containsString("SPCT")));
         assertTrue(sanPhamRepository.existsById(spTest.getId()));
 
         // 2. Thử xóa Màu sắc (US07) khi đang có SKU -> Bị chặn!

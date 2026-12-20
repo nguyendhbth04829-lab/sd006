@@ -260,7 +260,7 @@
                                       th:text="${#numbers.formatDecimal(item.donGia, 0, 'POINT', 0, 'COMMA') + ' đ'}">250,000 đ</span>
                             </div>
                             <div class="flex items-center gap-2 text-xs text-neutral-600 flex-wrap">
-                                <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 font-mono" th:text="${'SKU cũ: ' + item.skuCu}">SKU-1</span>
+                                <span class="px-2 py-0.5 rounded bg-white border border-neutral-200 font-mono" th:text="${'Mã SPCT cũ: ' + item.skuCu}">SPCT-1</span>
                                 <span th:if="${item.phanLoaiCu != null && !item.phanLoaiCu.isBlank()}" th:text="${'Phân loại: ' + item.phanLoaiCu}">Đen / L</span>
                                 <span>&bull;</span>
                                 <span>Số lượng gửi trả: <strong class="text-neutral-900 font-semibold" th:text="${item.soLuongTra}">1</strong></span>
@@ -272,13 +272,13 @@
                         </div>
                     </div>
 
-                    <!-- Dòng SKU MỚI ĐỔI SANG (Nếu là Đổi hàng) -->
+                    <!-- Dòng Mã SPCT MỚI ĐỔI SANG (Nếu là Đổi hàng) -->
                     <div th:if="${item.maBienTheMoiId != null}"
                          class="p-3 rounded bg-neutral-50 border border-neutral-200 flex items-center justify-between flex-wrap gap-3">
                         <div class="flex items-center gap-3">
                             <div class="text-sm">
-                                <span class="text-xs text-neutral-600 block">Đổi sang SKU mới</span>
-                                <strong class="font-semibold text-neutral-900 font-mono" th:text="${item.skuMoi}">SKU-MOI</strong>
+                                <span class="text-xs text-neutral-600 block">Đổi sang SPCT mới</span>
+                                <strong class="font-semibold text-neutral-900 font-mono" th:text="${item.skuMoi}">SPCT-MOI</strong>
                                 <span class="text-neutral-700 ml-1.5" th:if="${item.phanLoaiMoi != null}" th:text="${'(' + item.phanLoaiMoi + ')'}">(Trắng / XL)</span>
                             </div>
                         </div>

@@ -118,7 +118,7 @@ class DonHangKhachHangControllerTest {
         bienTheTest = bienTheSanPhamRepository.findAll().stream().findFirst()
                 .orElseGet(() -> bienTheSanPhamRepository.save(BienTheSanPham.builder()
                         .maSanPhamId(1L).maMauSacId(1L).maKichThuocId(1L)
-                        .maSku("SKU-US23-" + timestamp)
+                        .maSku("SPCT-US23-" + timestamp)
                         .giaBan(new BigDecimal("300000"))
                         .giaGoc(new BigDecimal("350000"))
                         .soLuong(100)
@@ -386,7 +386,8 @@ class DonHangKhachHangControllerTest {
                 .andExpect(view().name("khach-hang/don-hang/danh-sach"))
                 .andExpect(content().string(containsString("Áo Thun Polo Simplain")))
                 .andExpect(content().string(containsString("Đơn hàng gồm")))
-                .andExpect(content().string(containsString("Xem thêm")))
+                // Danh sách đơn hiện ĐỦ mọi dòng sản phẩm (không còn chỉ hiện dòng đầu + "Xem thêm")
+                .andExpect(content().string(containsString("Quần Short Kaki Nam")))
                 .andExpect(content().string(containsString("3 món")));
 
         // 2. Kiểm tra màn hình chi tiết đơn hàng:
@@ -714,15 +715,15 @@ class DonHangKhachHangControllerTest {
 
         ChiTietDonHang it1 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
                 .maDonHangId(dhLoss.getId()).maBienTheId(bienTheTest.getId())
-                .tenSanPham("Món 1").maSku("SKU-1").donGia(new BigDecimal("200000")).soLuong(1)
+                .tenSanPham("Món 1").maSku("SPCT-1").donGia(new BigDecimal("200000")).soLuong(1)
                 .thanhTien(new BigDecimal("200000")).trangThaiItem("BINH_THUONG").build());
         ChiTietDonHang it2 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
                 .maDonHangId(dhLoss.getId()).maBienTheId(bienTheTest.getId())
-                .tenSanPham("Món 2").maSku("SKU-2").donGia(new BigDecimal("200000")).soLuong(1)
+                .tenSanPham("Món 2").maSku("SPCT-2").donGia(new BigDecimal("200000")).soLuong(1)
                 .thanhTien(new BigDecimal("200000")).trangThaiItem("BINH_THUONG").build());
         chiTietDonHangRepository.save(ChiTietDonHang.builder()
                 .maDonHangId(dhLoss.getId()).maBienTheId(bienTheTest.getId())
-                .tenSanPham("Món 3").maSku("SKU-3").donGia(new BigDecimal("200000")).soLuong(1)
+                .tenSanPham("Món 3").maSku("SPCT-3").donGia(new BigDecimal("200000")).soLuong(1)
                 .thanhTien(new BigDecimal("200000")).trangThaiItem("BINH_THUONG").build());
 
         // Lần 1: báo mất Món 1 -> còn 400.000đ

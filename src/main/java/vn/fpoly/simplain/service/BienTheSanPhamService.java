@@ -175,7 +175,7 @@ public class BienTheSanPhamService {
 
         // 3. Kiểm tra trùng mã SKU
         if (bienTheRepository.existsByMaSkuIgnoreCase(bienThe.getMaSku())) {
-            throw new IllegalArgumentException("Mã SKU [" + bienThe.getMaSku() + "] đã tồn tại trên hệ thống!");
+            throw new IllegalArgumentException("Mã SPCT [" + bienThe.getMaSku() + "] đã tồn tại trên hệ thống!");
         }
 
         // 4. Kiểm tra trùng mã vạch Barcode
@@ -216,13 +216,13 @@ public class BienTheSanPhamService {
                 duLieuMoi.getMaSanPhamId(), duLieuMoi.getMaMauSacId(), duLieuMoi.getMaKichThuocId(), id)) {
             throw new IllegalArgumentException(
                     "Biến thể của sản phẩm [" + sp.getTenSanPham() + "] với Màu [" + ms.getTenMau() +
-                    "] và Size [" + kt.getMaKichThuoc() + "] đã tồn tại ở SKU khác!"
+                    "] và Size [" + kt.getMaKichThuoc() + "] đã tồn tại ở SPCT khác!"
             );
         }
 
         // 3. Kiểm tra trùng mã SKU (loại trừ chính ID đang sửa)
         if (bienTheRepository.existsByMaSkuIgnoreCaseAndIdNot(duLieuMoi.getMaSku(), id)) {
-            throw new IllegalArgumentException("Mã SKU [" + duLieuMoi.getMaSku() + "] đã được sử dụng ở biến thể khác!");
+            throw new IllegalArgumentException("Mã SPCT [" + duLieuMoi.getMaSku() + "] đã được sử dụng ở biến thể khác!");
         }
 
         // 4. Kiểm tra trùng mã vạch Barcode (loại trừ chính ID đang sửa)
@@ -416,28 +416,28 @@ public class BienTheSanPhamService {
         long soChiTietDonHang = demBanGhiThamChieu("chi_tiet_don_hang", "ma_bien_the_id", id);
         if (soChiTietDonHang > 0) {
             throw new IllegalStateException(
-                    "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] vì đã phát sinh trong " + soChiTietDonHang + " chi tiết đơn hàng!"
+                    "Không thể xóa SPCT [" + bt.getMaSku() + "] vì đã phát sinh trong " + soChiTietDonHang + " chi tiết đơn hàng!"
             );
         }
 
         long soGioHang = demBanGhiThamChieu("chi_tiet_gio_hang", "ma_bien_the_id", id);
         if (soGioHang > 0) {
             throw new IllegalStateException(
-                    "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] vì đang có khách hàng lưu trong giỏ hàng!"
+                    "Không thể xóa SPCT [" + bt.getMaSku() + "] vì đang có khách hàng lưu trong giỏ hàng!"
             );
         }
 
         long soDoiTra = demBanGhiThamChieu("chi_tiet_san_pham_doi_tra", "ma_bien_the_moi_id", id);
         if (soDoiTra > 0) {
             throw new IllegalStateException(
-                    "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] vì đang được tham chiếu trong phiếu đổi trả!"
+                    "Không thể xóa SPCT [" + bt.getMaSku() + "] vì đang được tham chiếu trong phiếu đổi trả!"
             );
         }
 
         long soFlashSale = demBanGhiThamChieu("chi_tiet_flash_sale", "ma_bien_the_id", id);
         if (soFlashSale > 0) {
             throw new IllegalStateException(
-                    "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] vì đang nằm trong chương trình Flash Sale!"
+                    "Không thể xóa SPCT [" + bt.getMaSku() + "] vì đang nằm trong chương trình Flash Sale!"
             );
         }
 
@@ -452,7 +452,7 @@ public class BienTheSanPhamService {
             dongBoGiaCoBanTuBienThe(sanPhamId);
         } catch (DataIntegrityViolationException e) {
             throw new IllegalStateException(
-                    "Không thể xóa biến thể SKU [" + bt.getMaSku() + "] do đang được tham chiếu bởi dữ liệu giao dịch trên hệ thống!"
+                    "Không thể xóa SPCT [" + bt.getMaSku() + "] do đang được tham chiếu bởi dữ liệu giao dịch trên hệ thống!"
             );
         }
     }
@@ -642,10 +642,10 @@ public class BienTheSanPhamService {
             sku = sinhMaSkuTuDong(bt.getMaSanPhamId(), bt.getMaMauSacId(), bt.getMaKichThuocId());
         }
         if (sku.length() < 3 || sku.length() > 100) {
-            throw new IllegalArgumentException("Mã SKU phải từ 3 đến 100 ký tự!");
+            throw new IllegalArgumentException("Mã SPCT phải từ 3 đến 100 ký tự!");
         }
         if (!sku.matches("^[A-Z0-9_-]+$")) {
-            throw new IllegalArgumentException("Mã SKU chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_)!");
+            throw new IllegalArgumentException("Mã SPCT chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_)!");
         }
         bt.setMaSku(sku);
 
@@ -880,7 +880,7 @@ public class BienTheSanPhamService {
      */
     public String sinhMaVachBarcodeTuDong(String sku) {
         if (sku == null || sku.isBlank()) {
-            sku = "SKU" + System.currentTimeMillis();
+            sku = "SPCT" + System.currentTimeMillis();
         }
         String baseBarcode = "BC-" + sku.trim().toUpperCase();
         String candidateBarcode = baseBarcode;
@@ -982,10 +982,10 @@ public class BienTheSanPhamService {
             if (it.getMaSku() != null && !it.getMaSku().isBlank()) {
                 String skuNhap = it.getMaSku().trim().toUpperCase();
                 if (!seenManualSkus.add(skuNhap)) {
-                    throw new IllegalArgumentException("Mã SKU [" + skuNhap + "] bị trùng lặp trong danh sách thêm hàng loạt!");
+                    throw new IllegalArgumentException("Mã SPCT [" + skuNhap + "] bị trùng lặp trong danh sách thêm hàng loạt!");
                 }
                 if (bienTheRepository.existsByMaSkuIgnoreCase(skuNhap)) {
-                    throw new IllegalArgumentException("Mã SKU [" + skuNhap + "] đã tồn tại trên hệ thống!");
+                    throw new IllegalArgumentException("Mã SPCT [" + skuNhap + "] đã tồn tại trên hệ thống!");
                 }
             }
 
@@ -1021,7 +1021,7 @@ public class BienTheSanPhamService {
             } else {
                 sku = sku.trim().toUpperCase();
                 if (bienTheRepository.existsByMaSkuIgnoreCase(sku)) {
-                    throw new IllegalArgumentException("Mã SKU [" + sku + "] đã tồn tại trên hệ thống!");
+                    throw new IllegalArgumentException("Mã SPCT [" + sku + "] đã tồn tại trên hệ thống!");
                 }
             }
 

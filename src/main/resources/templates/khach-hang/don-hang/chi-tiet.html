@@ -261,7 +261,7 @@
         <!-- 2 Columns Grid: Shipping & Tracking Details (Left) + Order Items & Price Summary (Right) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
 
-            <!-- Cột trái: Mã Vận Đơn, Địa Chỉ & Hành Trình Vận Chuyển (5 cols) -->
+            <!-- Cột trái: Địa Chỉ & Hành Trình Vận Chuyển (5 cols) -->
             <div class="lg:col-span-5 space-y-6">
 
                 <!-- Thông Tin Giao Nhận (Recipient Information) -->
@@ -420,7 +420,7 @@
                                     <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
                                         <span th:if="${it.tenMau != null and !it.tenMau.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Màu: ' + it.tenMau}">Trắng</span>
                                         <span th:if="${it.tenKichThuoc != null and !it.tenKichThuoc.empty}" class="bg-neutral-100 px-2 py-0.5 rounded text-neutral-700" th:text="${'Size: ' + it.tenKichThuoc}">XL</span>
-                                        <span class="font-mono text-slate-400" th:text="${'SKU: ' + it.maSku}">SKU-123</span>
+                                        <span class="font-mono text-slate-400" th:text="${'Mã SPCT: ' + it.maSku}">SPCT-123</span>
                                     </div>
                                     <div class="text-xs text-slate-600 font-medium">
                                         Đơn giá: 

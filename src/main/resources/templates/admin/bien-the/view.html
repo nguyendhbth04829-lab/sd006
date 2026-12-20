@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chi tiết Biến thể SKU &amp; Quản lý Hình ảnh | SIMPLAIN STORE CMS</title>
+    <title>Sản phẩm chi tiết (SPCT) &amp; Quản lý Hình ảnh | SIMPLAIN STORE CMS</title>
     <script src="https://cdn.tailwindcss.com"></script><script src="/js/tw-theme.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,500;6..72,600&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"><link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
     <style>
@@ -40,7 +40,7 @@
             <div class="flex items-center gap-3">
                 <div>
                     <h2 class="text-2xl font-semibold text-neutral-900">
-                        Cập nhật Biến thể SKU: <span class="font-mono" th:text="${bienThe.maSku}">SP-01</span>
+                        Cập nhật SPCT: <span class="font-mono" th:text="${bienThe.maSku}">SP-01</span>
                     </h2>
                 </div>
             </div>
@@ -51,7 +51,7 @@
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
 
-            <!-- CỘT TRÁI (7/12): FORM CẬP NHẬT THÔNG TIN SKU, MÀU + SIZE, GIÁ & TỒN KHO -->
+            <!-- CỘT TRÁI (7/12): FORM CẬP NHẬT THÔNG TIN Mã SPCT, MÀU + SIZE, GIÁ & TỒN KHO -->
             <div class="lg:col-span-7 bg-white p-6 rounded-3xl border border-slate-200/90 h-fit">
                 <h3 class="text-base font-semibold text-slate-900 mb-5 border-b border-slate-100 pb-3 flex items-center">
                     <i class="fa-solid fa-sliders text-neutral-500 mr-2"></i>Thông tin Biến thể (Màu + Size) &amp; Tồn kho
@@ -120,10 +120,10 @@
                         </div>
                     </div>
 
-                    <!-- Mã SKU & Barcode -->
+                    <!-- Mã SPCT & Barcode -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-xs font-bold text-neutral-600 mb-1">Mã SKU <span class="text-red-500">*</span></label>
+                            <label class="block text-xs font-bold text-neutral-600 mb-1">Mã SPCT <span class="text-red-500">*</span></label>
                             <input type="text" th:field="*{maSku}"
                                    class="w-full px-4 h-9 rounded border border-neutral-300 focus:border-black outline-none text-sm font-mono uppercase">
                             <span class="error" th:if="${#fields.hasErrors('maSku')}" th:errors="*{maSku}"></span>
@@ -137,27 +137,18 @@
                         </div>
                     </div>
 
-                    <!-- Giá bán, Giá vốn (BQ - AVCO) & Số lượng tồn kho -->
+                    <!-- Giá bán & Số lượng tồn kho (không còn giá vốn: phiếu nhập chỉ ghi số lượng) -->
                     <div class="grid grid-cols-1 gap-4 p-4 rounded-xl bg-neutral-50 border border-neutral-200"
-                         th:classappend="${coQuyenXemGiaVon} ? 'sm:grid-cols-3' : 'sm:grid-cols-2'">
+                         th:classappend="'sm:grid-cols-2'">
                         <div>
                             <label class="block text-xs font-bold text-neutral-600 mb-1">Giá bán (VNĐ) <span class="text-red-500">*</span></label>
                             <input type="number" id="inputGiaBanBienTheView" th:field="*{giaBan}" min="0" step="any"
-                                   oninput="kiemTraGiaBanBienTheView()"
                                    class="w-full px-4 h-9 rounded border border-neutral-300 bg-white focus:border-black outline-none text-sm font-mono">
                             <span class="error" th:if="${#fields.hasErrors('giaBan')}" th:errors="*{giaBan}"></span>
-                            <div id="canhBaoGiaBanBienTheView" class="hidden mt-1.5 px-2.5 py-1 rounded bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold"></div>
                         </div>
 
-                        <div th:if="${coQuyenXemGiaVon}">
-                            <label class="block text-xs font-bold text-neutral-600 mb-1" title="Tự động tính bình quân gia quyền từ Phiếu nhập kho">
-                                Giá vốn (BQ - AVCO)
-                            </label>
-                            <input type="number" id="inputGiaGocReadonlyView" th:field="*{giaGoc}" readonly
-                                   class="w-full px-4 h-9 rounded border border-neutral-200 bg-slate-100 text-slate-500 outline-none text-sm font-mono cursor-not-allowed">
-                            <p class="text-[11px] text-slate-400 mt-1">Tự động cập nhật khi hoàn tất Phiếu nhập kho</p>
-                        </div>
-                        <input th:unless="${coQuyenXemGiaVon}" type="hidden" name="giaGoc" value="0">
+                        <!-- Giữ giá trị gia_goc cũ khi lưu form (cột CSDL còn dùng), không hiển thị -->
+                        <input type="hidden" th:field="*{giaGoc}">
 
                         <div>
                             <label class="block text-xs font-bold text-neutral-600 mb-1" title="Tồn kho chỉ thay đổi khi hoàn tất Phiếu nhập kho hoặc giao dịch bán/trả hàng">
@@ -201,7 +192,7 @@
                     <!-- Trạng thái mở bán -->
                     <div class="p-4 rounded-xl border border-neutral-200 flex items-center justify-between">
                         <div>
-                            <div class="text-xs font-bold text-neutral-800">Trạng thái Mở bán Biến thể SKU</div>
+                            <div class="text-xs font-bold text-neutral-800">Trạng thái Mở bán SPCT</div>
                             <div class="text-xs text-neutral-400">Cho phép khách hàng đặt mua phiên bản Màu + Size này</div>
                         </div>
                         <input type="checkbox" th:field="*{kichHoat}" class="w-4 h-4 rounded text-black focus:ring-black cursor-pointer">
@@ -213,7 +204,7 @@
                         </a>
                         <button type="submit" class="flex items-center justify-center gap-2 cursor-pointer transition h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
                             <i class="fa-solid fa-floppy-disk"></i>
-                            <span>Lưu Cập nhật Biến thể SKU</span>
+                            <span>Lưu Cập nhật SPCT</span>
                         </button>
                     </div>
                 </form>
@@ -224,7 +215,7 @@
                 <div class="flex items-center justify-between border-b border-slate-100 pb-3">
                     <div>
                         <h3 class="text-base font-semibold text-slate-900">
-                            <i class="fa-solid fa-photo-film text-neutral-500 mr-2"></i>Album Hình ảnh SKU
+                            <i class="fa-solid fa-photo-film text-neutral-500 mr-2"></i>Album hình ảnh SPCT
                         </h3>
                         <p class="text-xs text-slate-400 mt-0.5">Chọn ảnh đại diện chính hoặc xóa từng ảnh của biến thể</p>
                     </div>
@@ -232,13 +223,13 @@
                           th:text="${#lists.size(bienThe.danhSachHinhAnh) + ' ảnh'}">0 ảnh</span>
                 </div>
 
-                <!-- Danh sách ảnh hiện có của SKU -->
+                <!-- Danh sách ảnh hiện có của Mã SPCT -->
                 <div th:if="${not #lists.isEmpty(bienThe.danhSachHinhAnh)}" class="grid grid-cols-2 gap-3">
                     <div th:each="anh : ${bienThe.danhSachHinhAnh}"
                          th:classappend="${anh.laAnhDaiDien} ? 'border-[#C2410C] ring-2 ring-[#C2410C]/20' : 'border-neutral-200'"
                          class="relative rounded-xl overflow-hidden border bg-neutral-50 group">
                         <div class="h-36 w-full bg-neutral-100 overflow-hidden">
-                            <img th:src="${anh.duongDanAnh}" alt="SKU Gallery" class="w-full h-full object-cover">
+                            <img th:src="${anh.duongDanAnh}" alt="Ảnh SPCT" class="w-full h-full object-cover">
                         </div>
 
                         <!-- Nhãn Ảnh đại diện -->
@@ -256,7 +247,7 @@
                             <span th:if="${anh.laAnhDaiDien}" class="text-xs font-semibold text-emerald-600">Đang hiển thị chính</span>
 
                             <a th:href="@{/admin/bien-the/xoa-anh(hinhAnhId=${anh.id}, bienTheId=${bienThe.id})}"
-                               onclick="return confirm('Xóa hình ảnh này khỏi biến thể SKU?');"
+                               onclick="return confirm('Xóa hình ảnh này khỏi SPCT?');"
                                class="w-6 h-6 rounded bg-red-50 text-red-600 hover:bg-red-600 hover:text-white flex items-center justify-center text-xs transition"
                                title="Xóa ảnh này">
                                 <i class="fa-solid fa-trash-can"></i>
@@ -267,7 +258,7 @@
 
                 <div th:if="${#lists.isEmpty(bienThe.danhSachHinhAnh)}" class="py-10 text-center border border-dashed border-neutral-300 rounded-xl bg-neutral-50 text-neutral-400 text-xs">
                     <i class="fa-regular fa-images text-2xl mb-2 block"></i>
-                    Biến thể SKU này chưa có hình ảnh nào.
+                    SPCT này chưa có hình ảnh nào.
                 </div>
 
                 <!-- Form Upload Nhanh Nhiều Ảnh trực tiếp tại cột phải -->
@@ -307,7 +298,7 @@
                            placeholder="Hoặc dán thêm nhiều URL hình ảnh (cách nhau dấu phẩy)..."
                            class="w-full px-3 h-9 rounded border border-neutral-300 bg-white focus:border-black outline-none text-sm font-mono">
                     <button type="submit" class="w-full transition cursor-pointer h-9 px-4 rounded bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold">
-                        <i class="fa-solid fa-upload mr-1"></i>Tải Tất Cả Ảnh Đã Chọn Lên Album SKU
+                        <i class="fa-solid fa-upload mr-1"></i>Tải Tất Cả Ảnh Đã Chọn Lên Album SPCT
                     </button>
                 </form>
 
@@ -517,22 +508,7 @@
                 dd.classList.add('hidden');
             }
         });
-        function kiemTraGiaBanBienTheView() {
-            const inpBan = document.getElementById('inputGiaBanBienTheView');
-            const inpVon = document.getElementById('inputGiaGocReadonlyView');
-            const box = document.getElementById('canhBaoGiaBanBienTheView');
-            if (!inpBan || !inpVon || !box) return;
-            const gb = parseFloat(inpBan.value) || 0;
-            const gv = parseFloat(inpVon.value) || 0;
-            if (gv > 0 && gb < gv) {
-                box.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i>Giá bán đang thấp hơn giá vốn (${new Intl.NumberFormat('vi-VN').format(gv)} đ)!`;
-                box.classList.remove('hidden');
-            } else {
-                box.classList.add('hidden');
-            }
-        }
         window.addEventListener('DOMContentLoaded', function() {
-            kiemTraGiaBanBienTheView();
             const sel = document.getElementById('selectSpView');
             const input = document.getElementById('inputTimKiemSpView');
             if (sel && sel.value && input) {

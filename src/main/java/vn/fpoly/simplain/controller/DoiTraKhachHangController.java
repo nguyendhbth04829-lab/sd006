@@ -229,7 +229,7 @@ public class DoiTraKhachHangController {
                     }
                     if (!("TRA_HANG_HOAN_TIEN".equalsIgnoreCase(act) || "TRA_HANG".equalsIgnoreCase(act) || "HOAN_TIEN".equalsIgnoreCase(act))) {
                         if (it.getMaBienTheMoiId() == null) {
-                            bindingResult.reject("error.maBienTheMoi", "Vui lòng chọn SKU mới (màu/size) muốn đổi cho tất cả các sản phẩm đã tick chọn!");
+                            bindingResult.reject("error.maBienTheMoi", "Vui lòng chọn SPCT mới (màu/size) muốn đổi cho tất cả các sản phẩm đã tick chọn!");
                             break;
                         }
                     }

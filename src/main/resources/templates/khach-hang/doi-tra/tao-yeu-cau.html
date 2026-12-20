@@ -252,7 +252,7 @@
                                 </div>
 
                                 <div class="flex items-center gap-2 text-xs text-neutral-500 flex-wrap">
-                                    <span class="px-2 py-0.5 rounded bg-neutral-100 font-mono" th:text="${'SKU: ' + item.maSku}">SKU-123</span>
+                                    <span class="px-2 py-0.5 rounded bg-neutral-100 font-mono" th:text="${'Mã SPCT: ' + item.maSku}">SPCT-123</span>
                                     <span>Màu: <strong class="text-neutral-700" th:text="${item.tenMau}">Đen</strong></span>
                                     <span>Size: <strong class="text-neutral-700" th:text="${item.tenKichThuoc}">L</strong></span>
                                     <span class="text-neutral-400">&bull;</span>
@@ -282,7 +282,7 @@
                                             <label class="text-xs font-bold text-neutral-900 flex items-center gap-1.5">
                                                 Yêu cầu cho sản phẩm này: <span class="text-rose-600">*</span>
                                             </label>
-                                            <span th:if="${item.loaiHang != 'COMBO'}" class="text-xs text-neutral-600">Cho phép đổi món này sang SKU mới và hoàn tiền món khác trong cùng đơn</span>
+                                            <span th:if="${item.loaiHang != 'COMBO'}" class="text-xs text-neutral-600">Cho phép đổi món này sang SPCT mới và hoàn tiền món khác trong cùng đơn</span>
                                             <span th:if="${item.loaiHang == 'COMBO'}" class="text-xs text-neutral-600">Đổi hàng lỗi: chọn lẻ từng món &bull; Hoàn tiền: tự động chọn cả gói</span>
                                         </div>
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -356,7 +356,7 @@
                                            th:field="*{items[__${stat.index}__].tinhTrangSanPham}"
                                            class="input-tinh-trang-item" />
 
-                                    <!-- CHỌN SKU MỚI MUỐN ĐỔI SANG (TIÊU CHÍ 2 - CHỈ DÙNG KHI ĐỔI HÀNG) -->
+                                    <!-- CHỌN Mã SPCT MỚI MUỐN ĐỔI SANG (TIÊU CHÍ 2 - CHỈ DÙNG KHI ĐỔI HÀNG) -->
                                     <div class="sm:col-span-2 block-sku-moi">
                                         <label class="block text-sm font-medium text-neutral-800 mb-0.5">
                                             Chọn sản phẩm đổi (mặc định đúng màu/size đã mua) <span class="text-rose-600">*</span>
@@ -395,7 +395,7 @@
                                                 th:data-index="${stat.index}"
                                                 onchange="renderVisualSkuForItem(this.getAttribute('data-index'), this)"
                                                 class="hidden select-sku-moi">
-                                            <option value="">Chọn SKU mới muốn đổi sang</option>
+                                            <option value="">Chọn SPCT mới muốn đổi sang</option>
                                             <option th:each="btMoi : ${item.danhSachBienTheDoi}"
                                                     th:with="giaGoc=${item.donGia != null ? item.donGia : T(java.math.BigDecimal).ZERO},
                                                              giaMoi=${btMoi.giaBan != null ? btMoi.giaBan : giaGoc},
@@ -412,7 +412,7 @@
                                                     th:data-re-hon="${giaMoi.compareTo(giaGoc) < 0}"
                                                     th:data-img="${btMoi.hinhAnhUrl}"
                                                     th:text="${btMoi.maSku + ' - Phân loại: ' + btMoi.tenMau + ' / Size ' + btMoi.tenKichThuoc + ' (Còn ' + btMoi.soLuongTon + ' cái)'}">
-                                                SKU-Moi (Đen / XL)
+                                                SPCT-Moi (Đen / XL)
                                             </option>
                                         </select>
 
@@ -1932,7 +1932,7 @@
                             if (isHoanItem) {
                                 hasItemRefund = true;
                             } else {
-                                // Món này là ĐỔI HÀNG -> Kiểm tra ràng buộc Flash Sale & SKU mới
+                                // Món này là ĐỔI HÀNG -> Kiểm tra ràng buộc Flash Sale & SPCT mới
                                 const loaiHang = chk.getAttribute('data-loai-hang');
                                 if (loaiHang === 'FLASH_SALE') {
                                     e.preventDefault();
@@ -1948,7 +1948,7 @@
                                 const selSku = configBox ? configBox.querySelector('.select-sku-moi') : null;
                                 if (selSku && !selSku.value) {
                                     e.preventDefault();
-                                    alert('Vui lòng chọn SKU mới (Màu sắc / Kích cỡ) muốn đổi cho tất cả các sản phẩm đã tick chọn!');
+                                    alert('Vui lòng chọn SPCT mới (Màu sắc / Kích cỡ) muốn đổi cho tất cả các sản phẩm đã tick chọn!');
                                     if (configBox) configBox.scrollIntoView({ behavior: 'smooth', block: 'center' });
                                     return false;
                                 }

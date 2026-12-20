@@ -130,16 +130,13 @@ public class QuanLyDonHangController {
                     || dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()) {
                 continue;
             }
-            BigDecimal soTienHoan = chiTietDonHangRepository.findByMaDonHangId(dh.getId()).stream()
-                    .filter(ct -> "MAT_HANG".equalsIgnoreCase(ct.getTrangThaiItem()))
-                    .map(ct -> {
-                        if (ct.getThanhTien() != null) return ct.getThanhTien();
-                        BigDecimal gia = ct.getDonGia() != null ? ct.getDonGia() : BigDecimal.ZERO;
-                        int sl = ct.getSoLuong() != null ? ct.getSoLuong() : 0;
-                        return gia.multiply(BigDecimal.valueOf(sl));
-                    })
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
+            // Cùng một công thức với ghi chú hoàn tiền: tính từ các dòng hóa đơn, không vượt số khách đã trả
+            String maTtHoan = dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getMaTrangThai() : "";
+            BigDecimal soTienHoan = vn.fpoly.simplain.service.QuanLyVanDonService.tinhSoTienCanHoan(
+                    dh, chiTietDonHangRepository.findByMaDonHangId(dh.getId()), maTtHoan);
+            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0
+                    && ("DANG_DOI_TRA".equalsIgnoreCase(maTtHoan) || "DA_TRA_HANG".equalsIgnoreCase(maTtHoan) || "DA_DOI_HANG".equalsIgnoreCase(maTtHoan))) {
+                // Hoàn tiền đổi/trả tính ở màn Đổi/Trả; ở đây chỉ giữ cách hiển thị cũ
                 soTienHoan = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
             }
             if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
@@ -320,7 +317,7 @@ public class QuanLyDonHangController {
 
             Map<String, Object> res = new HashMap<>();
             res.put("success", true);
-            res.put("message", "Cập nhật trạng thái vận đơn thành công!");
+            res.put("message", "Cập nhật trạng thái đơn hàng thành công!");
             res.put("donHangId", donHang.getId());
             res.put("maDonHang", donHang.getMaDonHang());
             res.put("maVanDon", donHang.getMaVanDon());

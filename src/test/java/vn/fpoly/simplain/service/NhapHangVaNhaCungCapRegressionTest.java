@@ -77,7 +77,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(mau.getId())
                 .maKichThuocId(size.getId())
-                .maSku("SKUG7-" + suffix)
+                .maSku("SPCTG7-" + suffix)
                 .maVachBarcode("BCG7-" + suffix)
                 .giaBan(new BigDecimal("300000"))
                 .giaGoc(new BigDecimal("390000"))
@@ -103,47 +103,38 @@ class NhapHangVaNhaCungCapRegressionTest {
     }
 
     @Test
-    @DisplayName("1. Giá nhập gợi ý không lấy giá bán lẻ 130%, giá vốn bình quân xử lý đúng cả giá nhập 0đ & null-safe")
-    void kiemTraGiaNhapGoiYVaGiaVonBinhQuan() {
-        // Biến thể seed giaGoc=390k > giaBan=300k -> phải gợi ý 60% giá bán = 180.000đ (không phải 390k!)
-        BigDecimal goiY = nhapHangService.tinhGiaNhapGoiY(btSeed130);
-        assertEquals(0, new BigDecimal("180000").compareTo(goiY),
-                "Giá nhập gợi ý không được lấy giaGoc=390k (giá niêm yết bán lẻ 130%)");
+    @DisplayName("1. Phiếu nhập chỉ cộng tồn kho theo số lượng: không lưu giá nhập, không đụng giá gốc (không AVCO)")
+    void kiemTraNhapKhoChiCongSoLuongKhongDungGiaGoc() {
+        BigDecimal giaGocTruoc = bienTheRepository.findById(btSeed130.getId()).orElseThrow().getGiaGoc();
 
-        // Null-safe khi cả giaBan và giaGoc đều null
-        BienTheSanPham btNull = BienTheSanPham.builder().giaBan(null).giaGoc(null).build();
-        assertDoesNotThrow(() -> nhapHangService.tinhGiaNhapGoiY(btNull));
-
-        // Lần nhập 1: 10 cái giá 150.000đ (hoàn tất ngay) -> không trộn 390.000đ vào, giá vốn = 150.000đ, tồn = 20
+        // Lần nhập 1: 10 cái (hoàn tất ngay) -> tồn 10 + 10 = 20, giá gốc giữ nguyên
         PhieuNhapHang p1 = nhapHangService.taoPhieuNhap(
                 PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).ghiChu("Nhap lan 1").build(),
                 List.of(ChiTietPhieuNhapHang.builder()
                         .maBienTheId(btSeed130.getId())
                         .soLuongNhap(10)
-                        .giaNhap(new BigDecimal("150000"))
+                        .giaNhap(new BigDecimal("150000")) // giá gửi lên bị bỏ qua
                         .build()),
                 true
         );
         assertEquals("DA_NHAP", p1.getTrangThai());
+        assertEquals(0, BigDecimal.ZERO.compareTo(p1.getTongTien()), "Phiếu nhập không còn tổng tiền");
         BienTheSanPham sauLan1 = bienTheRepository.findById(btSeed130.getId()).orElseThrow();
         assertEquals(20, sauLan1.getSoLuong());
-        assertEquals(0, new BigDecimal("150000").compareTo(sauLan1.getGiaGoc()),
-                "Lần nhập đầu không được trộn giá bán lẻ 390k vào giá vốn bình quân");
+        assertEquals(0, giaGocTruoc.compareTo(sauLan1.getGiaGoc()), "Nhập kho không được ghi đè gia_goc");
 
-        // Lần nhập 2: 20 cái hàng tặng khuyến mãi giá 0đ -> giá vốn bình quân = (20*150k + 20*0)/40 = 75.000đ
+        // Lần nhập 2: 20 cái -> tồn 40, giá gốc vẫn giữ nguyên
         nhapHangService.taoPhieuNhap(
-                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).ghiChu("Nhap KM 0d").build(),
+                PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).ghiChu("Nhap lan 2").build(),
                 List.of(ChiTietPhieuNhapHang.builder()
                         .maBienTheId(btSeed130.getId())
                         .soLuongNhap(20)
-                        .giaNhap(BigDecimal.ZERO)
                         .build()),
                 true
         );
         BienTheSanPham sauLan2 = bienTheRepository.findById(btSeed130.getId()).orElseThrow();
         assertEquals(40, sauLan2.getSoLuong());
-        assertEquals(0, new BigDecimal("75000").compareTo(sauLan2.getGiaGoc()),
-                "Hàng nhập khuyến mãi giá 0đ phải được đưa vào công thức bình quân gia quyền");
+        assertEquals(0, giaGocTruoc.compareTo(sauLan2.getGiaGoc()), "Nhập kho không được ghi đè gia_goc");
     }
 
     @Test
@@ -184,8 +175,7 @@ class NhapHangVaNhaCungCapRegressionTest {
         mockMvc.perform(post("/admin/nhap-hang/luu-phieu")
                         .param("maNhaCungCapId", String.valueOf(nccActive.getId()))
                         .param("bienTheIds", String.valueOf(btSeed130.getId()), String.valueOf(btSeed130.getId()))
-                        .param("soLuongs", "5")
-                        .param("giaNhaps", "150000"))
+                        .param("soLuongs", "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/admin/nhap-hang/tao-phieu"))
                 .andExpect(flash().attribute("thongBaoLoi", containsString("không đồng bộ")));
@@ -234,12 +224,13 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.found").value(true))
                 .andExpect(jsonPath("$.anhUrl").value(expectedThumb))
-                .andExpect(jsonPath("$.giaGocGoiY").value(180000));
+                .andExpect(jsonPath("$.giaGocGoiY").doesNotExist())
+                .andExpect(jsonPath("$.giaNhap").doesNotExist());
 
         mockMvc.perform(get("/admin/nhap-hang/api/bien-the-theo-san-pham").param("sanPhamId", String.valueOf(sp.getId())))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].anhUrl").value(expectedThumb))
-                .andExpect(jsonPath("$[0].giaNhapGoiY").value(180000));
+                .andExpect(jsonPath("$[0].giaNhapGoiY").doesNotExist());
 
         PhieuNhapHang p = nhapHangService.taoPhieuNhap(
                 PhieuNhapHang.builder().maNhaCungCapId(nccActive.getId()).build(),
@@ -299,8 +290,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                         .param("maNhaCungCapId", String.valueOf(nccActive.getId()))
                         .param("ghiChu", ghiChuUnique)
                         .param("bienTheIds", String.valueOf(btSeed130.getId()))
-                        .param("soLuongs", "4")
-                        .param("giaNhaps", "150000"))
+                        .param("soLuongs", "4"))
                 .andExpect(status().is3xxRedirection());
 
         PhieuNhapHang saved = phieuNhapHangRepository.findAll().stream()
@@ -378,7 +368,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .maSanPhamId(spTrongDmCon.getId())
                 .maMauSacId(mau1.getId())
                 .maKichThuocId(size1.getId())
-                .maSku("SKU-HET-" + suffix)
+                .maSku("SPCT-HET-" + suffix)
                 .maVachBarcode("BC-HET-" + suffix)
                 .giaBan(new BigDecimal("400000"))
                 .giaGoc(new BigDecimal("220000"))
@@ -390,7 +380,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .maSanPhamId(spTrongDmCon.getId())
                 .maMauSacId(mau2.getId())
                 .maKichThuocId(size2.getId())
-                .maSku("SKU-CON-" + suffix)
+                .maSku("SPCT-CON-" + suffix)
                 .maVachBarcode("BC-CON-" + suffix)
                 .giaBan(new BigDecimal("400000"))
                 .giaGoc(new BigDecimal("250000"))
@@ -414,7 +404,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .maSanPhamId(spNgungBan.getId())
                 .maMauSacId(mau1.getId())
                 .maKichThuocId(size1.getId())
-                .maSku("SKU-STOP-" + suffix)
+                .maSku("SPCT-STOP-" + suffix)
                 .maVachBarcode("BC-STOP-" + suffix)
                 .giaBan(new BigDecimal("300000"))
                 .giaGoc(new BigDecimal("180000"))
@@ -433,7 +423,7 @@ class NhapHangVaNhaCungCapRegressionTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].maSku").value(btHetHang.getMaSku()))
-                .andExpect(jsonPath("$[0].giaNhapGoiY").value(220000))
+                .andExpect(jsonPath("$[0].giaNhapGoiY").doesNotExist())
                 .andExpect(jsonPath("$[1].maSku").value(btConHang.getMaSku()));
 
         // 3. Tìm kiếm không dấu tiếng Việt ("ao khoac gio the thao")

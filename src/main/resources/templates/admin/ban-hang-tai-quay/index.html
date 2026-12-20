@@ -236,13 +236,13 @@
              1. THANH CÔNG CỤ POS & QUÉT MÃ VẠCH NHANH (SUB-HEADER)
              ========================================================================= -->
         <div class="bg-white text-neutral-900 h-14 shrink-0 px-4 flex items-center gap-3 border-b border-neutral-200 z-20">
-            <!-- Ô quét mã vạch Barcode / Tìm nhanh SKU (Hỗ trợ súng bắn Barcode & Phím Enter) -->
+            <!-- Ô quét mã vạch Barcode / Tìm nhanh Mã SPCT (Hỗ trợ súng bắn Barcode & Phím Enter) -->
             <div class="flex-1 max-w-2xl">
                 <div class="relative">
                     <span class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-neutral-500">
                         <i class="fa-solid fa-barcode text-sm"></i>
                     </span>
-                    <input type="text" id="inputBarcodeScan" placeholder="Quét mã vạch hoặc nhập SKU rồi nhấn Enter"
+                    <input type="text" id="inputBarcodeScan" placeholder="Quét mã vạch hoặc nhập Mã SPCT (sản phẩm chi tiết) rồi nhấn Enter"
                            autocomplete="off"
                            class="w-full pl-9 pr-24 h-9 text-sm rounded bg-white border border-neutral-300 text-neutral-900 placeholder-neutral-500 font-mono focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100 transition"
                            onkeydown="xuLyQuetBarcode(event)" />
@@ -688,7 +688,7 @@
                     <div class="relative flex-1 min-w-[220px]">
                         <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
                         <input type="search" id="inputModalSearchSp" autocomplete="off" spellcheck="false"
-                               placeholder="Tìm tên sản phẩm, SKU, mã vạch, màu hoặc size..."
+                               placeholder="Tìm tên sản phẩm, Mã SPCT, mã vạch, màu hoặc size..."
                                class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
                         <button type="button" id="bcXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
                                 class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer">
@@ -1506,7 +1506,7 @@
             }
         }
 
-        // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ SKU Enter
+        // 8. Thêm sản phẩm bằng quét mã vạch Barcode hoặc gõ Mã SPCT Enter
         function xuLyQuetBarcode(event) {
             if (event.key !== 'Enter') return;
             event.preventDefault();
@@ -1520,7 +1520,7 @@
                 return;
             }
 
-            // Gọi API tìm kiếm biến thể theo Barcode hoặc SKU
+            // Gọi API tìm kiếm biến thể theo Barcode hoặc Mã SPCT
             fetch('/admin/ban-hang-tai-quay/api/san-pham?q=' + encodeURIComponent(kw))
                 .then(res => res.json())
                 .then(items => {
@@ -3170,7 +3170,7 @@
                     <div class="flex items-start justify-between gap-2">
                         <div class="min-w-0">
                             <div class="text-sm font-semibold">${escHtml(bt.tenMauSac || 'Mặc định')} · ${escHtml(bt.tenKichThuoc || 'Freesize')}</div>
-                            <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">SKU: ${escHtml(bt.maSku || '—')}${bt.maVachBarcode ? ' · ' + escHtml(bt.maVachBarcode) : ''}</div>
+                            <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">Mã SPCT: ${escHtml(bt.maSku || '—')}${bt.maVachBarcode ? ' · ' + escHtml(bt.maVachBarcode) : ''}</div>
                         </div>
                         <div class="text-right shrink-0">
                             <div class="text-base font-semibold text-[#C2410C] tabular-nums">${tien(bt.donGia)}</div>
@@ -3324,7 +3324,7 @@
 
                 if (targetQty > toiDa) {
                     targetQty = toiDa;
-                    hienToast('SKU [' + (b ? b.maSku : '') + '] chỉ còn tối đa ' + toiDa + ' sản phẩm!', 'warning');
+                    hienToast('Mã SPCT [' + (b ? b.maSku : '') + '] chỉ còn tối đa ' + toiDa + ' sản phẩm!', 'warning');
                 }
                 if (targetQty === slCu) {
                     document.querySelectorAll(`[data-nhap-sl="${maBienTheId}"]`).forEach(inp => { inp.value = String(slCu); });

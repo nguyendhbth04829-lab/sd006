@@ -28,7 +28,7 @@ public class ChiTietDoiTraItemRequest {
     @Schema(description = "Mô tả tình trạng lỗi của sản phẩm (VD: bung chỉ, rách vải, sai size/màu...)")
     private String tinhTrangSanPham;
 
-    @Schema(description = "Mã biến thể mới (SKU mới) muốn đổi sang (khi hình thức là ĐỔI HÀNG)")
+    @Schema(description = "Mã biến thể mới (SPCT mới) muốn đổi sang (khi hình thức là ĐỔI HÀNG)")
     private Long maBienTheMoiId;
 
     @Schema(description = "Hành động cho riêng sản phẩm này: DOI_HANG hoặc TRA_HANG_HOAN_TIEN")

@@ -33,7 +33,7 @@ public class ChiTietFlashSale {
     @Column(name = "ma_flash_sale_id", nullable = false)
     private Long maFlashSaleId;
 
-    @NotNull(message = "Biến thể sản phẩm (SKU) không được để trống")
+    @NotNull(message = "Sản phẩm chi tiết (SPCT) không được để trống")
     @Column(name = "ma_bien_the_id", nullable = false)
     private Long maBienTheId;
 

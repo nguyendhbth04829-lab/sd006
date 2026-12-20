@@ -86,11 +86,11 @@ public enum ChucNangHeThong {
     ),
     BIEN_THE(
             "BIEN_THE",
-            "Biến thể SKU & Tồn kho",
+            "Sản phẩm chi tiết (SPCT) & Tồn kho",
             "HÀNG HÓA & KHO",
             "fa-solid fa-cubes",
             "/admin/bien-the/hien-thi",
-            "Quản lý mã SKU, giá bán, barcode và tồn kho từng biến thể màu/size.",
+            "Quản lý Mã SPCT, giá bán, barcode và tồn kho từng biến thể màu/size.",
             null,
             true
     ),

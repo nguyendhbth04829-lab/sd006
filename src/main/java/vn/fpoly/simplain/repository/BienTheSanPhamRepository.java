@@ -161,10 +161,10 @@ public interface BienTheSanPhamRepository extends JpaRepository<BienTheSanPham, 
     @Query("UPDATE BienTheSanPham bt SET bt.soLuong = bt.soLuong + :soLuongHoan WHERE bt.id = :id")
     int hoanTonKhoGiuNguCanh(@Param("id") Long id, @Param("soLuongHoan") Integer soLuongHoan);
 
-    /** Nhập kho nguyên tử: cộng tồn + cập nhật giá vốn bình quân trong 1 câu UPDATE (không ghi đè số lượng bán song song). */
+    /** Nhập kho nguyên tử: chỉ cộng tồn trong 1 câu UPDATE (không ghi đè số lượng bán song song, không đụng gia_goc). */
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
-    @Query("UPDATE BienTheSanPham bt SET bt.soLuong = COALESCE(bt.soLuong, 0) + :soLuongNhap, bt.giaGoc = :giaGoc WHERE bt.id = :id")
-    int nhapKhoAtomic(@Param("id") Long id, @Param("soLuongNhap") Integer soLuongNhap, @Param("giaGoc") java.math.BigDecimal giaGoc);
+    @Query("UPDATE BienTheSanPham bt SET bt.soLuong = COALESCE(bt.soLuong, 0) + :soLuongNhap WHERE bt.id = :id")
+    int nhapKhoAtomic(@Param("id") Long id, @Param("soLuongNhap") Integer soLuongNhap);
 
     @org.springframework.data.jpa.repository.Modifying(clearAutomatically = true)
     @Query("UPDATE BienTheSanPham bt SET bt.maVachBarcode = :barcode WHERE bt.id = :id AND (bt.maVachBarcode IS NULL OR bt.maVachBarcode = '')")

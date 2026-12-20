@@ -40,9 +40,9 @@ public class BienTheSanPham {
     @Column(name = "ma_kich_thuoc_id", nullable = false)
     private Long maKichThuocId;
 
-    @NotBlank(message = "Mã SKU không được để trống")
-    @Size(min = 3, max = 100, message = "Mã SKU phải từ 3 đến 100 ký tự")
-    @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Mã SKU chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_) (VD: SP-POLO-01-DEN-L)")
+    @NotBlank(message = "Mã SPCT không được để trống")
+    @Size(min = 3, max = 100, message = "Mã SPCT phải từ 3 đến 100 ký tự")
+    @Pattern(regexp = "^[A-Za-z0-9_-]+$", message = "Mã SPCT chỉ gồm chữ cái không dấu, chữ số, dấu gạch ngang (-) hoặc gạch dưới (_) (VD: SP-POLO-01-DEN-L)")
     @Column(name = "ma_sku", nullable = false, length = 100, unique = true)
     private String maSku;
 

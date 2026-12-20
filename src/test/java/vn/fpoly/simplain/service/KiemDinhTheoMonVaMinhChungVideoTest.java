@@ -73,8 +73,8 @@ class KiemDinhTheoMonVaMinhChungVideoTest {
     @DisplayName("Một phiếu 2 món: món còn dùng được thì nhập lại kho, món hỏng thì không, mỗi món lưu kết quả riêng")
     void kiemDinhTungMon() {
         YeuCauDoiTra rma = taoPhieu(60L);
-        ChiTietSanPhamDoiTra monTot = taoMon(10L, 101L, 55L, "SKU-AO-L", 60L);
-        ChiTietSanPhamDoiTra monHong = taoMon(11L, 102L, 77L, "SKU-QUAN-32", 60L);
+        ChiTietSanPhamDoiTra monTot = taoMon(10L, 101L, 55L, "SPCT-AO-L", 60L);
+        ChiTietSanPhamDoiTra monHong = taoMon(11L, 102L, 77L, "SPCT-QUAN-32", 60L);
 
         when(yeuCauDoiTraRepository.findById(60L)).thenReturn(Optional.of(rma));
         when(chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(60L)).thenReturn(List.of(monTot, monHong));
@@ -106,7 +106,7 @@ class KiemDinhTheoMonVaMinhChungVideoTest {
     @DisplayName("Kết quả kiểm định của một món sai giá trị thì báo lỗi, không cộng kho")
     void ketQuaKhongHopLe() {
         YeuCauDoiTra rma = taoPhieu(61L);
-        ChiTietSanPhamDoiTra mon = taoMon(12L, 103L, 88L, "SKU-AO-M", 61L);
+        ChiTietSanPhamDoiTra mon = taoMon(12L, 103L, 88L, "SPCT-AO-M", 61L);
 
         when(yeuCauDoiTraRepository.findById(61L)).thenReturn(Optional.of(rma));
         when(chiTietSanPhamDoiTraRepository.findByMaYeuCauDoiTraId(61L)).thenReturn(List.of(mon));

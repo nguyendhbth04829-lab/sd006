@@ -456,7 +456,7 @@ class SanPhamControllerTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(mau.getId())
                 .maKichThuocId(size.getId())
-                .maSku("SKU-GIA-GN-" + ts)
+                .maSku("SPCT-GIA-GN-" + ts)
                 .soLuong(20)
                 .giaBan(new BigDecimal("250000"))
                 .giaGoc(new BigDecimal("135000"))

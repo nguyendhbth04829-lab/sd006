@@ -165,7 +165,7 @@ public class BanHangTaiQuayService {
                 .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
 
         if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-            throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+            throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
         }
         if (bt.getMaSanPhamId() != null) {
             SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
@@ -179,7 +179,7 @@ public class BanHangTaiQuayService {
         int soLuongThem = (req.getSoLuong() != null && req.getSoLuong() > 0) ? req.getSoLuong() : 1;
 
         if (tonKho <= 0) {
-            throw new IllegalArgumentException("Sản phẩm SKU [" + bt.getMaSku() + "] đã hết hàng trong kho!");
+            throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đã hết hàng trong kho!");
         }
         if (soLuongThem > tonKho) {
             throw new IllegalArgumentException("Không thể thêm! Số lượng yêu cầu " + soLuongThem +
@@ -253,7 +253,7 @@ public class BanHangTaiQuayService {
             BienTheSanPham bt = bienTheSanPhamRepository.findById(chiTiet.getMaBienTheId())
                     .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm không tồn tại!"));
             if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
+                throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đang tạm ngưng kinh doanh!");
             }
             if (bt.getMaSanPhamId() != null) {
                 SanPham spCheck = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
@@ -265,7 +265,7 @@ public class BanHangTaiQuayService {
             // Kho đã trừ sẵn phần trong giỏ, nên tối đa = số đang giữ + số còn trong kho
             int toiDa = soLuongCu + tonKho;
             if (req.getSoLuong() > toiDa) {
-                throw new IllegalArgumentException("Không đủ hàng! SKU [" + bt.getMaSku() + "] chỉ đặt được tối đa " + toiDa + " cái.");
+                throw new IllegalArgumentException("Không đủ hàng! Mã SPCT [" + bt.getMaSku() + "] chỉ đặt được tối đa " + toiDa + " cái.");
             }
             BigDecimal donGiaHienTai = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
             int chenhLech = req.getSoLuong() - soLuongCu;
@@ -641,7 +641,7 @@ public class BanHangTaiQuayService {
                     .orElseThrow(() -> new IllegalArgumentException("Biến thể ID " + item.getMaBienTheId() + " không tồn tại!"));
 
             if (!Boolean.TRUE.equals(bt.getKichHoat())) {
-                throw new IllegalArgumentException("Biến thể sản phẩm SKU [" + bt.getMaSku() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
+                throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] đã ngừng kinh doanh, vui lòng xóa khỏi hóa đơn chờ!");
             }
             SanPham sp = bt.getMaSanPhamId() != null ? mapSp.get(bt.getMaSanPhamId()) : null;
             if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
@@ -1000,7 +1000,7 @@ public class BanHangTaiQuayService {
         int rows = bienTheSanPhamRepository.truTonKhoAtomic(bienTheId, soLuong);
         if (rows != 1) {
             Integer conLai = bienTheSanPhamRepository.findById(bienTheId).map(BienTheSanPham::getSoLuong).orElse(0);
-            throw new IllegalArgumentException("Không đủ hàng! SKU [" + maSku + "] trong kho chỉ còn "
+            throw new IllegalArgumentException("Không đủ hàng! Mã SPCT [" + maSku + "] trong kho chỉ còn "
                     + (conLai != null ? conLai : 0) + " cái.");
         }
     }

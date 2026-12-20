@@ -734,11 +734,11 @@ public class FlashSaleService {
                 throw new IllegalArgumentException("Biến thể sản phẩm không hợp lệ!");
             }
             if (!setBienTheId.add(item.getMaBienTheId())) {
-                throw new IllegalArgumentException("Biến thể SKU ID [" + item.getMaBienTheId() + "] bị thêm lặp lại nhiều lần trong cùng một đợt Flash Sale!");
+                throw new IllegalArgumentException("SPCT ID [" + item.getMaBienTheId() + "] bị thêm lặp lại nhiều lần trong cùng một đợt Flash Sale!");
             }
 
             BienTheSanPham bt = bienTheRepository.findById(item.getMaBienTheId())
-                    .orElseThrow(() -> new IllegalArgumentException("Biến thể SKU ID [" + item.getMaBienTheId() + "] không tồn tại trên hệ thống!"));
+                    .orElseThrow(() -> new IllegalArgumentException("SPCT ID [" + item.getMaBienTheId() + "] không tồn tại trên hệ thống!"));
 
             // Kiểm tra giá sốc Flash Sale
             if (item.getGiaFlashSale() == null || item.getGiaFlashSale().compareTo(new BigDecimal("1000")) < 0) {

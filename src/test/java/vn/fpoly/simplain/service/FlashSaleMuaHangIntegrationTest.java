@@ -79,7 +79,7 @@ class FlashSaleMuaHangIntegrationTest {
                 .maSanPhamId(sp.getId())
                 .maMauSacId(ms.getId())
                 .maKichThuocId(kt.getId())
-                .maSku("SKU-FS-" + randomSuffix)
+                .maSku("SPCT-FS-" + randomSuffix)
                 .giaBan(new BigDecimal("300000"))
                 .soLuong(50)
                 .kichHoat(true)
@@ -175,15 +175,15 @@ class FlashSaleMuaHangIntegrationTest {
                 .findFirst().orElseThrow();
         BienTheSanPham bt1 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
-                .maSku("SKU-FS3-A-" + suffix).maVachBarcode("BC-FS3-A-" + suffix)
+                .maSku("SPCT-FS3-A-" + suffix).maVachBarcode("BC-FS3-A-" + suffix)
                 .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
         BienTheSanPham bt2 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
-                .maSku("SKU-FS3-B-" + suffix).maVachBarcode("BC-FS3-B-" + suffix)
+                .maSku("SPCT-FS3-B-" + suffix).maVachBarcode("BC-FS3-B-" + suffix)
                 .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
         BienTheSanPham bt3 = bienTheSanPhamRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(ms.getId()).maKichThuocId(kt.getId())
-                .maSku("SKU-FS3-C-" + suffix).maVachBarcode("BC-FS3-C-" + suffix)
+                .maSku("SPCT-FS3-C-" + suffix).maVachBarcode("BC-FS3-C-" + suffix)
                 .giaBan(new BigDecimal("300000")).soLuong(50).kichHoat(true).build());
 
         BigDecimal giaFs = new BigDecimal("199000");
