@@ -122,7 +122,7 @@ public class BannerQuangCaoService {
         BannerQuangCao banner = BannerQuangCao.builder()
                 .tieuDe(request.getTieuDe().trim())
                 .hinhAnhUrl(urlAnh.trim())
-                .duongDanDich(request.getDuongDanDich() != null ? request.getDuongDanDich().trim() : null)
+                .duongDanDich(chuanHoaDuongDanDich(request.getDuongDanDich()))
                 .viTriHienThi(chuanHoaViTri(request.getViTriHienThi()))
                 .kichHoat(request.getKichHoat() != null ? request.getKichHoat() : true)
                 .build();
@@ -147,7 +147,7 @@ public class BannerQuangCaoService {
 
         existing.setTieuDe(request.getTieuDe().trim());
         existing.setHinhAnhUrl(urlAnh);
-        existing.setDuongDanDich(request.getDuongDanDich() != null ? request.getDuongDanDich().trim() : null);
+        existing.setDuongDanDich(chuanHoaDuongDanDich(request.getDuongDanDich()));
         existing.setViTriHienThi(chuanHoaViTri(request.getViTriHienThi()));
         if (request.getKichHoat() != null) {
             existing.setKichHoat(request.getKichHoat());
@@ -177,6 +177,25 @@ public class BannerQuangCaoService {
         BannerQuangCao banner = layTheoId(id);
         bannerQuangCaoRepository.delete(banner);
         log.info("Đã xóa banner quảng cáo ID [{}] thành công", id);
+    }
+
+    /**
+     * Chỉ cho phép đường dẫn nội bộ (/...) hoặc URL http://, https:// — chặn javascript:/data: XSS.
+     */
+    public String chuanHoaDuongDanDich(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String url = raw.trim();
+        String lower = url.toLowerCase();
+        boolean hopLe = (url.startsWith("/") && !url.startsWith("//"))
+                || lower.startsWith("http://")
+                || lower.startsWith("https://");
+        if (!hopLe) {
+            throw new IllegalArgumentException(
+                    "Đường dẫn đích không hợp lệ! Chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng '/' hoặc URL 'http://', 'https://'.");
+        }
+        return url;
     }
 
     /**

@@ -72,15 +72,15 @@
              th:with="coLoc=${tuKhoa != '' or loaiDonHang != '' or tuNgay != '' or denNgay != ''},
                       laKhac=${maTrangThai != '' and maTrangThai != 'CHO_XAC_NHAN' and maTrangThai != 'DANG_XU_LY' and maTrangThai != 'DANG_GIAO' and maTrangThai != 'HOAN_THANH' and maTrangThai != 'DA_HUY' and maTrangThai != 'CHO_HOAN_TIEN'}">
 
-        <div class="flex items-end justify-between gap-3 flex-wrap border-b border-neutral-200">
-            <nav class="sp-tabs flex items-center gap-6 overflow-x-auto" aria-label="Trạng thái đơn">
+        <div class="flex items-end justify-between gap-2 border-b border-neutral-200">
+            <nav class="sp-tabs flex items-center gap-2 overflow-x-auto min-w-0 flex-1" aria-label="Trạng thái đơn">
                 <button th:each="t : ${ {{'', 'tat-ca', 'Tất cả'}, {'CHO_XAC_NHAN', 'CHO_XAC_NHAN', 'Chờ xác nhận'}, {'DANG_XU_LY', 'DANG_XU_LY', 'Đã xác nhận'}, {'DANG_GIAO', 'DANG_GIAO', 'Đang giao'}, {'HOAN_THANH', 'HOAN_THANH', 'Đã nhận hàng'}, {'DA_HUY', 'DA_HUY', 'Đã hủy'}, {'CHO_HOAN_TIEN', 'CHO_HOAN_TIEN', 'Chờ hoàn tiền'}} }"
-                        type="button" class="sp-tab" th:data-tab="${t[1]}"
+                        type="button" class="sp-tab !text-[12px] !gap-1 !px-0 shrink-0" th:data-tab="${t[1]}"
                         th:classappend="${(t[0] == 'CHO_XAC_NHAN' or t[0] == 'CHO_HOAN_TIEN') and soLuongTab[t[1]] > 0} ? 'canh-bao'"
                         th:attr="aria-current=${maTrangThai == t[0] ? 'page' : null}">
-                    <span th:text="${t[2]}">Tất cả</span> <span class="so" th:text="${soLuongTab[t[1]]}">0</span>
+                    <span th:text="${t[2]}">Tất cả</span> <span class="so !px-1.5 !py-0 !text-[10px]" th:text="${soLuongTab[t[1]]}">0</span>
                 </button>
-                <select id="chonTrangThaiKhac" class="sp-o h-8 text-xs w-auto" aria-label="Trạng thái khác" th:classappend="${laKhac} ? 'border-[#C2410C]'">
+                <select id="chonTrangThaiKhac" class="sp-o h-8 text-xs w-auto min-w-[68px] !pl-2 !pr-5 shrink-0" aria-label="Trạng thái khác" th:classappend="${laKhac} ? 'border-[#C2410C]'">
                     <option value="" disabled th:selected="${!laKhac}">Khác</option>
                     <th:block th:each="tt : ${dsTrangThai}"
                               th:unless="${tt.maTrangThai == 'CHO_XAC_NHAN' or tt.maTrangThai == 'DANG_XU_LY' or tt.maTrangThai == 'DANG_GIAO' or tt.maTrangThai == 'HOAN_THANH' or tt.maTrangThai == 'DA_HUY'}">
@@ -89,11 +89,11 @@
                     <option value="DA_HOAN_TIEN" th:selected="${maTrangThai == 'DA_HOAN_TIEN'}">Đã hoàn tiền</option>
                 </select>
             </nav>
-            <div class="flex items-center gap-3 pb-2">
+            <div class="flex items-center gap-2 pb-2 shrink-0 whitespace-nowrap">
                 <button th:if="${coLoc}" type="button" data-xoa-loc class="text-xs font-medium text-neutral-500 hover:text-neutral-900">Xóa lọc</button>
-                <label class="flex items-center gap-2 text-xs text-neutral-500">
+                <label class="flex items-center gap-1.5 text-xs text-neutral-500">
                     Hiển thị
-                    <select id="chonSoDong" class="sp-o h-8 text-xs pr-7">
+                    <select id="chonSoDong" class="sp-o h-8 text-xs !pl-2 !pr-6">
                         <option th:each="s : ${ {10, 20, 50} }" th:value="${s}" th:text="${s}" th:selected="${pageSize == s}">10</option>
                     </select>
                 </label>
@@ -296,7 +296,7 @@
                 <div class="flex justify-between"><span class="text-neutral-500">Tiền hàng</span><span id="ctTienHang" class="tabular-nums"></span></div>
                 <div id="ctDongGiamGia" class="flex justify-between"><span class="text-neutral-500">Giảm giá voucher</span><span id="ctGiamGia" class="tabular-nums text-red-700"></span></div>
                 <div id="ctDongDiem" class="flex justify-between"><span class="text-neutral-500">Điểm tích lũy đã dùng</span><span id="ctDiem" class="tabular-nums text-red-700"></span></div>
-                <div class="flex justify-between"><span class="text-neutral-500">Phí vận chuyển</span><span id="ctPhiShip" class="tabular-nums"></span></div>
+                <div class="flex justify-between gap-4"><span class="text-neutral-500 whitespace-nowrap">Phí vận chuyển</span><span id="ctPhiShip" class="tabular-nums text-right"></span></div>
                 <div class="flex justify-between items-baseline pt-1.5 border-t border-neutral-200">
                     <span id="ctNhanTong" class="font-semibold text-neutral-900">Tổng thanh toán</span>
                     <span id="ctTong" class="text-base font-semibold text-[#C2410C] tabular-nums"></span>
@@ -616,8 +616,8 @@
                     + '<i class="fa-solid fa-gift text-neutral-400 mr-1.5"></i>' + esc(tenCombo(n.ds))
                     + ' <span class="text-xs text-neutral-500 font-normal">· combo ' + n.ds.length + ' món</span></td>'
                     + '<td class="px-3 py-2 text-center tabular-nums">' + sl + '</td>'
-                    + '<td class="px-3 py-2 text-right tabular-nums">' + tien(gia.donGia) + '</td>'
-                    + '<td class="px-3 py-2 text-right tabular-nums font-medium">' + tien(tt) + '</td></tr>';
+                    + '<td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">' + tien(gia.donGia) + '</td>'
+                    + '<td class="px-3 py-2 text-right tabular-nums font-medium whitespace-nowrap">' + tien(tt) + '</td></tr>';
                 n.ds.forEach(s => {
                     const mat = s.trangThaiItem === 'MAT_HANG';
                     html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="pl-8 pr-3 py-1.5 text-neutral-700 ' + (mat ? 'line-through' : '') + '">'
@@ -630,10 +630,10 @@
                 const it = n.it, mat = it.trangThaiItem === 'MAT_HANG';
                 html += '<tr class="' + (mat ? 'bg-red-50/60' : '') + '"><td class="px-3 py-2 text-neutral-900 ' + (mat ? 'line-through' : '') + '">'
                     + esc(tenKemPhanLoai(it, it.tenSanPham || 'Sản phẩm')) + (mat ? nhanMat : '') + '</td>'
-                    + '<td class="px-3 py-2 sp-mono text-xs">' + renderCotMaSp(it) + '</td>'
+                    + '<td class="px-3 py-2 sp-mono text-xs whitespace-nowrap">' + renderCotMaSp(it) + '</td>'
                     + '<td class="px-3 py-2 text-center tabular-nums">' + it.soLuong + '</td>'
-                    + '<td class="px-3 py-2 text-right tabular-nums">' + tien(it.donGia) + '</td>'
-                    + '<td class="px-3 py-2 text-right tabular-nums font-medium ' + (mat ? 'line-through text-red-600' : '') + '">' + tien(it.thanhTien) + '</td></tr>';
+                    + '<td class="px-3 py-2 text-right tabular-nums whitespace-nowrap">' + tien(it.donGia) + '</td>'
+                    + '<td class="px-3 py-2 text-right tabular-nums font-medium whitespace-nowrap ' + (mat ? 'line-through text-red-600' : '') + '">' + tien(it.thanhTien) + '</td></tr>';
             }
         });
         tb.innerHTML = html;

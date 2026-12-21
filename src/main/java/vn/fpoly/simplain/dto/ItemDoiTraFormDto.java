@@ -55,7 +55,7 @@ public class ItemDoiTraFormDto {
     @Builder.Default
     private List<BienTheDoiTraDto> danhSachBienTheDoi = new ArrayList<>();
 
-    // Kiểm tra đã đánh giá hay chưa: Nếu đã đánh giá thì không cho đổi trả (US15 & US24)
+    // Trạng thái đã đánh giá sản phẩm (vẫn cho phép đổi/trả trong hạn 7 ngày kể cả khi đã đánh giá)
     private boolean daDanhGia;
     private String lyDoKhongChoDoiTra;
 

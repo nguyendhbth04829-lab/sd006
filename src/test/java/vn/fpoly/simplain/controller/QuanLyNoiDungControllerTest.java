@@ -518,4 +518,27 @@ class QuanLyNoiDungControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("request", hasProperty("viTriHienThi", is("HERO_SLIDER"))));
     }
+
+    @Test
+    @DisplayName("19. Chặn đường dẫn đích banner nguy hiểm (javascript:, data:, //) và giữ an toàn URL hợp lệ")
+    void testChanDuongDanDichBannerNguyHiem() {
+        assertEquals("/cua-hang", bannerQuangCaoService.chuanHoaDuongDanDich(" /cua-hang "));
+        assertEquals("https://simplain.vn/khuyen-mai", bannerQuangCaoService.chuanHoaDuongDanDich("https://simplain.vn/khuyen-mai"));
+        assertNull(bannerQuangCaoService.chuanHoaDuongDanDich("   "));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("javascript:alert(1)"));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("data:text/html,<script>alert(1)</script>"));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("//evil.example/x"));
+    }
+
+    @Test
+    @DisplayName("20. YeuCauDoiTra.themHinhAnhBill không âm thầm xóa biên lai cũ khi vượt giới hạn 1.000 ký tự")
+    void testKhongXoaBienLaiCuKhiVuot1000KyTu() {
+        vn.fpoly.simplain.entity.YeuCauDoiTra rma = new vn.fpoly.simplain.entity.YeuCauDoiTra();
+        String bill1 = "/uploads/doi-tra/" + "a".repeat(950) + ".png";
+        rma.themHinhAnhBill(bill1);
+        assertEquals(bill1, rma.getHinhAnhBill());
+        String bill2 = "/uploads/doi-tra/" + "b".repeat(80) + ".png";
+        assertThrows(IllegalArgumentException.class, () -> rma.themHinhAnhBill(bill2));
+        assertEquals(bill1, rma.getHinhAnhBill());
+    }
 }

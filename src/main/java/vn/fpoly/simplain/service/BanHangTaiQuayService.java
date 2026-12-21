@@ -718,21 +718,13 @@ public class BanHangTaiQuayService {
             }
         }
 
-        // Hình thức nhận hàng: nhận luôn tại quầy (Đã nhận) hoặc cửa hàng giao đến địa chỉ (Giao hàng)
-        boolean laGiaoHang = GIAO_HANG.equalsIgnoreCase(req.getHinhThucNhanHang());
+        // Hình thức nhận hàng: POS chỉ hỗ trợ bán và nhận hàng trực tiếp tại quầy
+        if (GIAO_HANG.equalsIgnoreCase(req.getHinhThucNhanHang())) {
+            throw new IllegalArgumentException("Bán hàng tại quầy (POS) chỉ hỗ trợ nhận hàng trực tiếp tại quầy, không hỗ trợ giao hàng.");
+        }
+        boolean laGiaoHang = false;
         BigDecimal phiVanChuyen = BigDecimal.ZERO;
         String diaChiGiao = "Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE";
-        if (laGiaoHang) {
-            if (req.getTinhThanh() == null || req.getTinhThanh().isBlank()
-                    || req.getDiaChiGiaoHang() == null || req.getDiaChiGiaoHang().isBlank()) {
-                throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
-            }
-            // Khách đã trả tiền tại quầy nên không có phí thu hộ COD
-            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false, tongTienHang).getTongPhi();
-            String diaChi = req.getDiaChiGiaoHang().trim();
-            diaChiGiao = diaChi.toLowerCase().contains(req.getTinhThanh().trim().toLowerCase())
-                    ? diaChi : diaChi + ", " + req.getTinhThanh().trim();
-        }
 
         // Voucher tại quầy: máy chủ kiểm tra và tự tính tiền giảm (không tin số giảm gửi từ trình duyệt)
         Long maGiamGiaId = null;

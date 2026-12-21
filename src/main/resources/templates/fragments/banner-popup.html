@@ -5,11 +5,11 @@
 <th:block th:fragment="popup(danhSachBannerPopup)">
     <div th:if="${danhSachBannerPopup != null and !danhSachBannerPopup.isEmpty()}"
          id="modalBannerPopup"
-         onclick="if (event.target === this) this.remove()"
+         onclick="if (event.target === this) dongBannerPopup()"
          class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70"
          role="dialog" aria-modal="true" aria-label="Popup khuyến mãi">
         <div class="relative bg-white max-w-lg w-full overflow-hidden border border-neutral-200 shadow-2xl">
-            <button type="button" onclick="document.getElementById('modalBannerPopup')?.remove()"
+            <button type="button" onclick="dongBannerPopup()"
                     aria-label="Đóng popup"
                     class="absolute top-3 right-3 w-9 h-9 bg-neutral-900/85 hover:bg-black text-white flex items-center justify-center text-sm transition z-30 cursor-pointer">
                 <i class="fa-solid fa-xmark"></i>
@@ -51,8 +51,21 @@
             </div>
         </div>
     </div>
-    <script th:if="${danhSachBannerPopup != null and danhSachBannerPopup.size() > 1}">
+    <script th:if="${danhSachBannerPopup != null and !danhSachBannerPopup.isEmpty()}">
         (function () {
+            const KEY = 'simplain_popup_banner_dismissed_v1';
+            const modal = document.getElementById('modalBannerPopup');
+            if (!modal) return;
+            try {
+                if (sessionStorage.getItem(KEY) === '1') {
+                    modal.remove();
+                    return;
+                }
+            } catch (e) {}
+            window.dongBannerPopup = function () {
+                try { sessionStorage.setItem(KEY, '1'); } catch (e) {}
+                modal.remove();
+            };
             const container = document.getElementById('popupBannerSlides');
             if (!container) return;
             const slides = Array.from(container.querySelectorAll('[data-popup-slide]'));

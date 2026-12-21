@@ -378,7 +378,7 @@ public class ThongKeDoanhThuService {
     }
 
     /** Kỳ trước cần ít nhất ngần này đơn hoàn thành mới hiện % tăng trưởng doanh thu. */
-    public static final long SO_DON_TOI_THIEU_SO_SANH = 3;
+    public static final long SO_DON_TOI_THIEU_SO_SANH = 10;
 
     /**
      * Tên ngắn của phương thức thanh toán cho biểu đồ: COD, Tiền mặt, VNPay, MoMo, ZaloPay, ShopeePay, VietQR.

@@ -388,13 +388,9 @@ public class BanHangTaiQuayController {
             @RequestParam(name = "khachHangId", required = false) Long khachHangId,
             @RequestParam(name = "hinhThucNhanHang", required = false) String hinhThucNhanHang,
             @RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
-        // Mã freeship chỉ dùng được cho đơn giao hàng có phí ship (tính như lúc kiểm tra mã)
-        final boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
-        java.math.BigDecimal phiShipTam = java.math.BigDecimal.ZERO;
-        if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
-            phiShipTam = phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang).getTongPhi();
-        }
-        final java.math.BigDecimal phiShip = phiShipTam;
+        // POS chỉ hỗ trợ nhận trực tiếp tại quầy (không có giao hàng / phí ship)
+        final boolean laGiaoHang = false;
+        final java.math.BigDecimal phiShip = java.math.BigDecimal.ZERO;
         java.math.BigDecimal tienHang = (tongTienHang != null && tongTienHang.compareTo(java.math.BigDecimal.ZERO) > 0)
                 ? tongTienHang : java.math.BigDecimal.ZERO;
         java.time.format.DateTimeFormatter fmt = java.time.format.DateTimeFormatter.ofPattern("HH:mm dd/MM/yyyy");
@@ -465,23 +461,8 @@ public class BanHangTaiQuayController {
             @RequestParam(name = "khachHangId", required = false) Long khachHangId,
             @RequestParam(name = "hinhThucNhanHang", required = false) String hinhThucNhanHang,
             @RequestParam(name = "tinhThanh", required = false) String tinhThanh) {
-        // Phí ship do máy chủ tự tính theo tỉnh/thành (không tin số gửi từ trình duyệt)
-        boolean laGiaoHang = "GIAO_HANG".equalsIgnoreCase(hinhThucNhanHang);
-        java.math.BigDecimal phiShip = java.math.BigDecimal.ZERO;
-        if (laGiaoHang && tinhThanh != null && !tinhThanh.isBlank()) {
-            phiShip = phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang).getTongPhi();
-        }
-        return ResponseEntity.ok(voucherKhachHangService.kiemTraVoucherTaiQuay(maVoucher, tongTienHang, khachHangId, laGiaoHang, phiShip));
-    }
-
-    /**
-     * Phí vận chuyển cho đơn bán tại quầy nhưng giao đến địa chỉ khách (đã thanh toán tại quầy, không có phí COD).
-     */
-    @GetMapping("/admin/ban-hang-tai-quay/api/phi-van-chuyen")
-    @ResponseBody
-    public ResponseEntity<?> tinhPhiVanChuyenTaiQuay(@RequestParam(name = "tinhThanh", required = false) String tinhThanh,
-                                                     @RequestParam(name = "tongTienHang", required = false) java.math.BigDecimal tongTienHang) {
-        return ResponseEntity.ok(phiVanChuyenService.tinhPhi(tinhThanh, false, tongTienHang));
+        // POS chỉ hỗ trợ nhận trực tiếp tại quầy (không có phí ship / mã freeship)
+        return ResponseEntity.ok(voucherKhachHangService.kiemTraVoucherTaiQuay(maVoucher, tongTienHang, khachHangId, false, java.math.BigDecimal.ZERO));
     }
 
     /**

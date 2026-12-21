@@ -221,16 +221,10 @@ public class YeuCauDoiTra {
             return;
         }
         String ketQua = String.join(",", set);
-        if (ketQua.length() <= 1000) {
-            this.hinhAnhBill = ketQua;
-        } else {
-            // Phòng trường hợp vượt quá cột NVARCHAR(1000): giữ URL mới nhất kèm các URL còn vừa
-            List<String> list = new ArrayList<>(set);
-            while (list.size() > 1 && String.join(",", list).length() > 1000) {
-                list.remove(0);
-            }
-            String rutGon = String.join(",", list);
-            this.hinhAnhBill = rutGon.length() > 1000 ? cleanUrl.substring(0, 1000) : rutGon;
+        if (ketQua.length() > 1000) {
+            throw new IllegalArgumentException(
+                    "Không thể lưu thêm biên lai hoàn tiền vì tổng độ dài đường dẫn vượt giới hạn 1.000 ký tự. Biên lai cũ được giữ nguyên.");
         }
+        this.hinhAnhBill = ketQua;
     }
 }

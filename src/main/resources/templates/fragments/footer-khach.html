@@ -10,14 +10,18 @@
         <div th:classappend="${footerDanhSachBanner.size() > 1} ? 'grid grid-cols-1 md:grid-cols-2 gap-4' : ''">
             <a th:each="bn : ${footerDanhSachBanner}"
                th:href="${bn.duongDanDich != null and !bn.duongDanDich.isBlank() ? bn.duongDanDich : '/cua-hang'}"
-               class="group relative block overflow-hidden border border-neutral-200 bg-neutral-100">
+               class="group block overflow-hidden border border-neutral-200 bg-[#f4f4f1] hover:border-neutral-400 transition">
                 <img loading="lazy" decoding="async"
                      th:src="${bn.hinhAnhUrl}"
                      th:alt="${bn.tieuDe}"
                      onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-1.jpg'; } else { this.onerror = null; }"
-                     class="w-full h-36 sm:h-48 lg:h-52 object-cover transition-transform duration-500 group-hover:scale-[1.02]">
-                <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
-                <span class="absolute left-4 bottom-3 right-4 text-white text-sm sm:text-base font-medium truncate" th:text="${bn.tieuDe}">Banner chân trang</span>
+                     class="w-full h-auto max-h-60 object-contain mx-auto transition-transform duration-500 group-hover:scale-[1.01]">
+                <div class="px-4 py-2.5 bg-white border-t border-neutral-200 flex items-center justify-between gap-3">
+                    <span class="text-neutral-900 text-sm font-medium truncate" th:text="${bn.tieuDe}">Banner chân trang</span>
+                    <span class="text-xs font-medium text-[#2F4A3A] whitespace-nowrap inline-flex items-center gap-1">
+                        Xem thêm <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                    </span>
+                </div>
             </a>
         </div>
     </section>

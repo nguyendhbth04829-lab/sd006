@@ -156,38 +156,26 @@ class PosVoucherVaGiaoHangTest {
     }
 
     @Test
-    @DisplayName("Đơn POS giao hàng: phí ship theo tỉnh, trạng thái Giao hàng -> chỉ được chuyển sang Đã nhận")
+    @DisplayName("Đơn POS chỉ nhận tại quầy: từ chối GIAO_HANG (400) và đã gỡ API tính phí vận chuyển")
     void donPosGiaoHangChiCoHaiTrangThai() throws Exception {
         Long hdcId = taoHoaDonCoHang(1);
-        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
                                 .hinhThucNhanHang("GIAO_HANG").tinhThanh("Đà Nẵng")
                                 .diaChiGiaoHang("12 Bạch Đằng, Hải Châu")
                                 .tienKhachDua(new BigDecimal("300000")).build())))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        JsonNode json = objectMapper.readTree(res);
-        assertEquals(35000.0, json.get("phiVanChuyen").asDouble(), "Miền Trung 35.000 đ, không có phí COD");
-        assertEquals(285000.0, json.get("tongThanhToan").asDouble());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("chỉ hỗ trợ nhận hàng trực tiếp tại quầy")));
 
-        Long id = json.get("donHangId").asLong();
-        DonHang dh = donHangRepository.findById(id).orElseThrow();
-        assertEquals("DANG_GIAO", dh.getTrangThaiDonHang().getMaTrangThai());
-        assertTrue(dh.getDiaChiGiaoHang().endsWith("Đà Nẵng"));
-
-        // Không được hủy đơn POS
-        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id).param("maTrangThai", "DA_HUY"))
-                .andExpect(flash().attributeExists("thongBaoLoi"));
-        // Giao hàng -> Đã nhận
-        mockMvc.perform(post("/admin/don-hang/cap-nhat-trang-thai/" + id).param("maTrangThai", "HOAN_THANH"))
-                .andExpect(flash().attributeExists("thongBaoThanhCong"));
-        assertEquals("HOAN_THANH", donHangRepository.findById(id).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/phi-van-chuyen").param("tinhThanh", "Đà Nẵng"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
     }
 
     @Test
-    @DisplayName("Đơn POS giao hàng thiếu địa chỉ: báo lỗi")
+    @DisplayName("Đơn POS gửi GIAO_HANG thiếu địa chỉ cũng bị từ chối vì POS không giao hàng")
     void donPosGiaoHangThieuDiaChi() throws Exception {
         Long hdcId = taoHoaDonCoHang(1);
         mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
@@ -246,43 +234,29 @@ class PosVoucherVaGiaoHangTest {
     }
 
     @Test
-    @DisplayName("Mã freeship khi Giao hàng: chỉ giảm vào phí ship, tối đa bằng phí ship")
+    @DisplayName("Mã freeship tại quầy luôn bị từ chối kể cả khi client gửi GIAO_HANG")
     void voucherFreeshipKhiGiaoHang() throws Exception {
-        // Đà Nẵng (miền Trung) phí 35.000 đ; mã 50.000 đ chỉ được giảm 35.000 đ
         MaGiamGia lon = taoVoucherFreeship("50000");
         mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
                         .param("maVoucher", lon.getMaCode()).param("tongTienHang", "250000")
                         .param("khachHangId", String.valueOf(khachHang.getId()))
                         .param("hinhThucNhanHang", "GIAO_HANG").param("tinhThanh", "Đà Nẵng"))
-                .andExpect(jsonPath("$.hopLe").value(true))
-                .andExpect(jsonPath("$.voucherVanChuyen").value(true))
-                .andExpect(jsonPath("$.tienGiam").value(35000.0));
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.hopLe").value(false))
+                .andExpect(jsonPath("$.tienGiam").value(0));
 
-        // Giao hàng nhưng chưa chọn tỉnh (chưa có phí ship): chưa áp dụng được
-        mockMvc.perform(get("/admin/ban-hang-tai-quay/api/voucher/kiem-tra")
-                        .param("maVoucher", lon.getMaCode()).param("tongTienHang", "250000")
-                        .param("khachHangId", String.valueOf(khachHang.getId()))
-                        .param("hinhThucNhanHang", "GIAO_HANG"))
-                .andExpect(jsonPath("$.hopLe").value(false));
-
-        // Thanh toán: 250.000 - 30.000 (freeship) + 35.000 ship = 255.000
-        MaGiamGia v = taoVoucherFreeship("30000");
         Long hdcId = taoHoaDonCoHang(1);
-        String res = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
                                 .maKhachHangId(khachHang.getId())
                                 .hinhThucNhanHang("GIAO_HANG").tinhThanh("Đà Nẵng")
-                                .diaChiGiaoHang("12 Bạch Đằng, Hải Châu").maVoucher(v.getMaCode())
+                                .diaChiGiaoHang("12 Bạch Đằng, Hải Châu").maVoucher(lon.getMaCode())
                                 .tienKhachDua(new BigDecimal("300000")).build())))
-                .andExpect(status().isOk())
-                .andReturn().getResponse().getContentAsString();
-        JsonNode json = objectMapper.readTree(res);
-        assertEquals(35000.0, json.get("phiVanChuyen").asDouble());
-        assertEquals(30000.0, json.get("tienGiamGia").asDouble());
-        assertEquals(255000.0, json.get("tongThanhToan").asDouble());
-        assertEquals(1, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung());
+                .andExpect(status().isBadRequest());
+        assertEquals(0, maGiamGiaRepository.findById(lon.getId()).orElseThrow().getSoLuongDaDung());
+        mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
     }
 
     @Test
