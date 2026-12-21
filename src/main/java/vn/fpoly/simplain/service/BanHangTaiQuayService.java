@@ -576,6 +576,11 @@ public class BanHangTaiQuayService {
         return khMoi;
     }
 
+    /** Định dạng tiền kiểu Việt Nam cho thông báo lỗi (vd 1.250.000). */
+    private static String dinhDangTienVnd(BigDecimal soTien) {
+        return String.format(java.util.Locale.US, "%,.0f", soTien != null ? soTien : BigDecimal.ZERO).replace(',', '.');
+    }
+
     /**
      * Thanh toán Hóa đơn bán hàng tại quầy (POS):
      * 1. Trừ tồn kho thật nguyên tử (Atomic decrement).
@@ -660,6 +665,11 @@ public class BanHangTaiQuayService {
             BigDecimal donGiaHienTai = (bt != null && bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
             BigDecimal thanhTienHienTai = donGiaHienTai.multiply(BigDecimal.valueOf(item.getSoLuong()));
             tongTienHang = tongTienHang.add(thanhTienHienTai);
+        }
+        // Giá bán / Flash Sale vừa đổi sau khi thu ngân mở hóa đơn: chặn, không chốt theo số khác số trên màn hình
+        if (req.getTongTienHangHienThi() != null && tongTienHang.compareTo(req.getTongTienHangHienThi()) != 0) {
+            throw new IllegalArgumentException("Tổng tiền hàng vừa được cập nhật từ " + dinhDangTienVnd(req.getTongTienHangHienThi())
+                    + " đ sang " + dinhDangTienVnd(tongTienHang) + " đ, vui lòng kiểm tra lại hóa đơn trước khi thanh toán!");
         }
 
         // Không tin tưởng số tiền giảm giá gửi tùy ý từ trình duyệt khi không có voucher hợp lệ
@@ -760,6 +770,11 @@ public class BanHangTaiQuayService {
         if (!laVoucherVanChuyen && tienGiamGia.compareTo(tongTienHang) > 0) {
             tienGiamGia = tongTienHang;
             giamTrenTienHang = tienGiamGia;
+        }
+        // Mức giảm voucher vừa đổi (voucher vẫn còn hiệu lực) so với số thu ngân đang thấy
+        if (req.getTienGiamGiaHienThi() != null && tienGiamGia.compareTo(req.getTienGiamGiaHienThi()) != 0) {
+            throw new IllegalArgumentException("Mức giảm voucher vừa được cập nhật từ " + dinhDangTienVnd(req.getTienGiamGiaHienThi())
+                    + " đ sang " + dinhDangTienVnd(tienGiamGia) + " đ, vui lòng kiểm tra lại hóa đơn trước khi thanh toán!");
         }
         if (tienCoolcashDung.compareTo(tongTienHang.subtract(giamTrenTienHang)) > 0) {
             tienCoolcashDung = tongTienHang.subtract(giamTrenTienHang).max(BigDecimal.ZERO);

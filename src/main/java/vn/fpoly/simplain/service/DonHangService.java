@@ -288,6 +288,11 @@ public class DonHangService {
         return new KiemTraCodResult(true, null, 0, 0);
     }
 
+    /** Định dạng tiền kiểu Việt Nam cho thông báo lỗi (vd 1.250.000). */
+    private static String dinhDangTienVnd(BigDecimal soTien) {
+        return String.format(java.util.Locale.US, "%,.0f", soTien != null ? soTien : BigDecimal.ZERO).replace(',', '.');
+    }
+
     /**
      * Tiến hành Checkout đặt hàng từ Giỏ hàng (US19).
      * - Tiêu chí 1: Tính Tổng tiền = Hàng - Voucher - Điểm + Ship.
@@ -505,6 +510,13 @@ public class DonHangService {
                     errorMsg = "Mã giảm giá [" + req.getMaVoucher() + "] đã hết hạn sử dụng hoặc tạm khóa. Vui lòng kiểm tra lại!";
                 }
                 throw new IllegalArgumentException(errorMsg);
+            }
+            // Mức giảm của voucher vừa đổi (admin sửa voucher, hoặc giá SP đổi làm voucher %/freeship đổi) so với số khách đang thấy
+            if (req.getTienGiamGiaHienThi() != null && chiPhi.getTienGiamGia() != null
+                    && chiPhi.getTienGiamGia().compareTo(req.getTienGiamGiaHienThi()) != 0) {
+                throw new IllegalArgumentException("Mức giảm của voucher vừa được cập nhật từ "
+                        + dinhDangTienVnd(req.getTienGiamGiaHienThi()) + " đ sang " + dinhDangTienVnd(chiPhi.getTienGiamGia())
+                        + " đ, vui lòng kiểm tra lại tổng tiền trước khi đặt hàng!");
             }
         }
 

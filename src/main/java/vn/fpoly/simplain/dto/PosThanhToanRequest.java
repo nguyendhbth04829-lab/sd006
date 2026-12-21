@@ -49,4 +49,10 @@ public class PosThanhToanRequest {
     /** Bắt buộc khi GIAO_HANG: tỉnh/thành để tính phí vận chuyển và địa chỉ giao đầy đủ. */
     private String tinhThanh;
     private String diaChiGiaoHang;
+
+    /** Tổng tiền hàng thu ngân đang thấy trên màn hình (null = bỏ qua kiểm tra, tương thích ngược). */
+    private BigDecimal tongTienHangHienThi;
+
+    /** Mức giảm voucher thu ngân đang thấy (null = bỏ qua kiểm tra). Không dùng lại tienGiamGia ở trên. */
+    private BigDecimal tienGiamGiaHienThi;
 }

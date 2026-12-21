@@ -98,4 +98,10 @@ public class DatHangRequest {
      * Tổng tiền hàng hiển thị trên giao diện lúc khách mở/cập nhật trang thanh toán (phát hiện đổi giá trước khi đặt).
      */
     private BigDecimal tongTienHangHienThi;
+
+    /**
+     * Mức giảm voucher hiển thị trên giao diện lúc khách bấm Đặt hàng (phát hiện admin đổi mức giảm trước khi đặt).
+     * Để trống (null) thì bỏ qua kiểm tra (tương thích ngược).
+     */
+    private BigDecimal tienGiamGiaHienThi;
 }

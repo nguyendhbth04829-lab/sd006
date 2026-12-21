@@ -97,6 +97,7 @@
             <input type="hidden" th:field="*{bienTheId}" id="inputBienTheId">
             <input type="hidden" th:field="*{soLuong}" id="inputSoLuongMuaNgay">
             <input type="hidden" name="tongTienHangHienThi" id="inputTongTienHangHienThi" th:value="${chiPhi.tongTienHang}">
+            <input type="hidden" name="tienGiamGiaHienThi" id="inputTienGiamGiaHienThi" th:value="${chiPhi.tienGiamGia}">
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
 
@@ -594,6 +595,7 @@
 
         function moModalXacNhanDatHang() {
             capNhatDiaChiGiaoHangDayDu();
+            if (!tongTienDaSanSang()) return;
 
             const ten = (document.getElementById('inputTenNguoiNhan')?.value || '').trim();
             const sdt = (document.getElementById('inputSoDienThoaiNhan')?.value || '').trim();
@@ -669,6 +671,10 @@
         }
 
         function xacNhanGuiDonHangOnline() {
+            if (!tongTienDaSanSang()) {
+                dongModalXacNhanDatHang();
+                return;
+            }
             const btn = document.getElementById('btnDongYDatHangOnline');
             if (btn) {
                 btn.disabled = true;
@@ -834,6 +840,9 @@
 
         // Lắng nghe người dùng gõ mã voucher
         function xuLyNhapMaVoucher(val) {
+            // Mã đang gõ chưa được tính lại: bỏ số giảm của mã cũ để không so sánh nhầm với mã mới
+            const elGiamHienThi = document.getElementById('inputTienGiamGiaHienThi');
+            if (elGiamHienThi && (val || '').trim().toUpperCase() !== maVoucherDaTinh) elGiamHienThi.value = '';
             const coChu = val && val.trim().length > 0;
             const btnXoaNhanh = document.getElementById('btnXoaNhanhVoucher');
             if (btnXoaNhanh) {
@@ -913,9 +922,30 @@
         // Mỗi lần tính phí có số thứ tự: chỉ áp kết quả của lần gọi mới nhất, tránh phản hồi cũ
         // (vd. tính theo COD khi vừa đổi tỉnh) về sau ghi đè phí của phương thức vừa chọn.
         let soLanTinhPhi = 0;
+        // Số yêu cầu tính phí đang chạy và mã voucher của lần tính gần nhất đã áp lên màn hình
+        // (trang vẽ sẵn chiPhi không kèm voucher nên ban đầu là rỗng)
+        let soYeuCauTinhPhiDangChay = 0;
+        let maVoucherDaTinh = '';
+
+        // Chỉ cho đặt hàng khi số tiền trên màn hình là kết quả mới nhất của máy chủ cho đúng mã voucher đang nhập
+        function tongTienDaSanSang() {
+            if (soYeuCauTinhPhiDangChay > 0) {
+                if (typeof showToast === 'function') showToast('Đang cập nhật tổng tiền, vui lòng đợi giây lát rồi bấm Đặt hàng lại.', 'warning');
+                return false;
+            }
+            const maDangNhap = (document.getElementById('inputMaVoucher')?.value || '').trim().toUpperCase();
+            if (maDangNhap !== maVoucherDaTinh) {
+                if (typeof showToast === 'function') showToast('Mã voucher vừa thay đổi, đang tính lại tổng tiền. Vui lòng kiểm tra rồi bấm Đặt hàng lại.', 'warning');
+                tinhPhiAsync(true);
+                return false;
+            }
+            return true;
+        }
+
         function tinhPhiAsync(laBamVoucher = false) {
             const lanTinhNay = ++soLanTinhPhi;
             const maVoucher = document.getElementById('inputMaVoucher') ? document.getElementById('inputMaVoucher').value.trim() : '';
+            soYeuCauTinhPhiDangChay++;
             const inputCoolcash = document.getElementById('inputSoDiemCoolcash');
             // Không cho số âm / vượt số dư: kẹp giá trị ngay trên ô nhập
             if (inputCoolcash && inputCoolcash.value !== '') {
@@ -959,6 +989,9 @@
                 if (elTongTienHienThi && data.tongTienHang != null) {
                     elTongTienHienThi.value = data.tongTienHang;
                 }
+                const elGiamHienThi = document.getElementById('inputTienGiamGiaHienThi');
+                if (elGiamHienThi) elGiamHienThi.value = data.tienGiamGia != null ? data.tienGiamGia : '';
+                maVoucherDaTinh = maVoucher.toUpperCase();
                 document.getElementById('hienThiTienVoucher').innerText = '- ' + dinhDangTien(data.tienGiamGia);
                 // Mã freeship chỉ trừ vào phí vận chuyển, không trừ vào tiền hàng
                 const nhanVoucher = document.getElementById('nhanTienVoucher');
@@ -1052,6 +1085,9 @@
             })
             .catch(err => {
                 console.error('Lỗi tính phí Checkout:', err);
+            })
+            .finally(() => {
+                soYeuCauTinhPhiDangChay = Math.max(0, soYeuCauTinhPhiDangChay - 1);
             });
         }
 

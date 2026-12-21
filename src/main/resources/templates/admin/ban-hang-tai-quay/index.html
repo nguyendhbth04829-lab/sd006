@@ -1215,7 +1215,7 @@
 
         // 2. Tải danh sách Hóa đơn chờ từ Server
         function taiDanhSachHoaDonCho() {
-            fetch('/admin/ban-hang-tai-quay/api/hoa-don-cho')
+            return fetch('/admin/ban-hang-tai-quay/api/hoa-don-cho')
                 .then(res => res.json())
                 .then(data => {
                     danhSachHoaDonCho = data || [];
@@ -3664,7 +3664,10 @@
                 diaChiGiaoHang: null,
                 tienCoolcashDung: tienCoolcashDung,
                 tienKhachDua: tienKhachDuaThuc,
-                ghiChu: ghiChu
+                ghiChu: ghiChu,
+                // Số thu ngân đang thấy: máy chủ tính lại, lệch dù 1 đồng thì từ chối (giá/Flash Sale/voucher vừa đổi)
+                tongTienHangHienThi: tongTienHang,
+                tienGiamGiaHienThi: voucherPos ? giamGia : 0
             };
 
             const fmt = n => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
@@ -3771,6 +3774,15 @@
 
                 if (!ok || data.error || (data.message && !data.maDonHang)) {
                     const msg = data.error || data.message || 'Lỗi xử lý thanh toán đơn hàng!';
+                    if (/vừa được cập nhật/.test(msg)) {
+                        // Giá bán / Flash Sale / mức giảm voucher vừa đổi: không thu theo số cũ, tải lại số mới cho thu ngân xem
+                        pendingPosPayload = null;
+                        dongModal('modalXacNhanThanhToanPos');
+                        hienToast(msg + ' Màn hình đã được cập nhật số tiền mới.', 'warning');
+                        const p = taiDanhSachHoaDonCho();
+                        if (p && voucherPos) p.then(() => { if (voucherPos) apDungVoucherPos(true); });
+                        return;
+                    }
                     hienToast(msg, 'error');
                     if (data.maLoi && data.maLoi.indexOf('CA_') === 0) taiTrangThaiCa();
                     return;

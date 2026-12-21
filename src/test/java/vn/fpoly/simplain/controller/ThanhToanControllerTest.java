@@ -63,6 +63,15 @@ class ThanhToanControllerTest {
     @Autowired
     private KhachHangRepository khachHangRepository;
 
+    @Autowired
+    private MaGiamGiaRepository maGiamGiaRepository;
+
+    @Autowired
+    private HoSoHoiVienRepository hoSoHoiVienRepository;
+
+    @Autowired
+    private vn.fpoly.simplain.service.LoyaltyHoiVienService loyaltyHoiVienService;
+
     private PhuongThucThanhToan ptttTest;
     private BienTheSanPham bienTheTest;
     private GioHang gioHangTest;
@@ -396,5 +405,81 @@ class ThanhToanControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/thanh-toan"))
                 .andExpect(flash().attribute("thongBaoLoi", org.hamcrest.Matchers.containsString("Giá sản phẩm vừa được cập nhật")));
+    }
+
+    // =========================================================================
+    // 4. CHỐNG THU LỆCH TIỀN KHI ADMIN ĐỔI MỨC GIẢM VOUCHER LÚC KHÁCH BẤM ĐẶT HÀNG
+    // =========================================================================
+
+    private MaGiamGia taoVoucherGiamCoDinh(String giaTriGiam) {
+        return maGiamGiaRepository.saveAndFlush(MaGiamGia.builder()
+                .maCode("HTGIAM" + Math.abs(System.nanoTime() % 1000000000L))
+                .tenVoucher("Voucher kiểm thử giảm hiển thị")
+                .loaiGiamGia("FIXED_AMOUNT")
+                .giaTriGiam(new BigDecimal(giaTriGiam))
+                .giaTriDonToiThieu(BigDecimal.ZERO)
+                .tongSoLuong(100).soLuongDaDung(0).gioiHanMoiUser(5)
+                .nganSachDaDung(BigDecimal.ZERO)
+                .ngayBatDau(java.time.LocalDateTime.now().minusDays(1))
+                .ngayKetThuc(java.time.LocalDateTime.now().plusDays(1))
+                .kichHoat(true)
+                .build());
+    }
+
+    @Test
+    @DisplayName("TC12 - tienGiamGiaHienThi khớp mức giảm máy chủ tính -> đặt hàng thành công")
+    void datHang_tienGiamGiaHienThiKhop_thanhCong() throws Exception {
+        MaGiamGia v = taoVoucherGiamCoDinh("20000");
+        String sdtTest = "093" + String.format("%07d", Math.abs(System.nanoTime() % 10000000));
+        mockMvc.perform(post("/thanh-toan/dat-hang")
+                        .sessionAttr("khachHangHienTai", khachHangTest)
+                        .cookie(new Cookie("simplain_cart_id", String.valueOf(gioHangTest.getId())))
+                        .param("tenNguoiNhan", "Khách Voucher Khớp")
+                        .param("soDienThoaiNhan", sdtTest)
+                        .param("diaChiGiaoHang", "12 Cầu Giấy, Hà Nội")
+                        .param("phuongThucThanhToanId", String.valueOf(ptttTest.getId()))
+                        .param("maVoucher", v.getMaCode())
+                        .param("tienGiamGiaHienThi", "20000"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/thanh-toan/thanh-cong/**"));
+    }
+
+    @Test
+    @DisplayName("TC13 - Admin đổi mức giảm voucher (mã còn hiệu lực) -> chặn, không tạo đơn, không trừ kho/CoolCash/lượt voucher")
+    void datHang_mucGiamVoucherVuaDoi_biChan() throws Exception {
+        MaGiamGia v = taoVoucherGiamCoDinh("20000");
+        HoSoHoiVien hoSo = loyaltyHoiVienService.layHoacTaoHoSoHoiVien(khachHangTest.getId());
+        hoSo.setSoDuCoolcash(new BigDecimal("50000"));
+        hoSoHoiVienRepository.saveAndFlush(hoSo);
+
+        // Khách đang thấy giảm 20.000đ; admin sửa voucher thành giảm 30.000đ ngay trước khi khách bấm Đặt hàng
+        v.setGiaTriGiam(new BigDecimal("30000"));
+        maGiamGiaRepository.saveAndFlush(v);
+
+        long soDonTruoc = donHangRepository.count();
+        int tonKhoTruoc = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong();
+        long soMonTrongGioTruoc = chiTietGioHangRepository.countByMaGioHangId(gioHangTest.getId());
+
+        String sdtTest = "092" + String.format("%07d", Math.abs(System.nanoTime() % 10000000));
+        mockMvc.perform(post("/thanh-toan/dat-hang")
+                        .sessionAttr("khachHangHienTai", khachHangTest)
+                        .cookie(new Cookie("simplain_cart_id", String.valueOf(gioHangTest.getId())))
+                        .param("tenNguoiNhan", "Khách Voucher Đổi")
+                        .param("soDienThoaiNhan", sdtTest)
+                        .param("diaChiGiaoHang", "12 Cầu Giấy, Hà Nội")
+                        .param("phuongThucThanhToanId", String.valueOf(ptttTest.getId()))
+                        .param("maVoucher", v.getMaCode())
+                        .param("soDiemCoolcash", "10000")
+                        .param("tienGiamGiaHienThi", "20000"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/thanh-toan"))
+                .andExpect(flash().attribute("thongBaoLoi", containsString("Mức giảm của voucher vừa được cập nhật từ 20.000 đ sang 30.000 đ")));
+
+        assertEquals(soDonTruoc, donHangRepository.count(), "Không được tạo đơn mới");
+        assertEquals(tonKhoTruoc, bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong());
+        assertEquals(soMonTrongGioTruoc, chiTietGioHangRepository.countByMaGioHangId(gioHangTest.getId()), "Giỏ hàng giữ nguyên");
+        assertEquals(0, new BigDecimal("50000").compareTo(
+                hoSoHoiVienRepository.findByMaKhachHangId(khachHangTest.getId()).orElseThrow().getSoDuCoolcash()), "Không trừ CoolCash");
+        assertEquals(0, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung(), "Không ghi nhận lượt voucher");
     }
 }

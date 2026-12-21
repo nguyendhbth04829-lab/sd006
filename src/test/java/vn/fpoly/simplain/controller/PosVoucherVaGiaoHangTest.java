@@ -40,6 +40,8 @@ class PosVoucherVaGiaoHangTest {
     @Autowired private DonHangRepository donHangRepository;
     @Autowired private MaGiamGiaRepository maGiamGiaRepository;
     @Autowired private KhachHangRepository khachHangRepository;
+    @Autowired private HoaDonChoRepository hoaDonChoRepository;
+    @Autowired private ChiTietHoaDonChoRepository chiTietHoaDonChoRepository;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private BienTheSanPham bienThe;
@@ -288,5 +290,87 @@ class PosVoucherVaGiaoHangTest {
                 .andExpect(status().isBadRequest());
         assertEquals(0, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung());
         mockMvc.perform(delete("/admin/ban-hang-tai-quay/api/hoa-don-cho/" + hdcId));
+    }
+
+    // ===== Chống thu lệch tiền khi giá / mức giảm voucher đổi lúc thu ngân bấm thanh toán =====
+
+    private MaGiamGia taoVoucherCoDinhPos(String giaTriGiam) {
+        return maGiamGiaRepository.saveAndFlush(MaGiamGia.builder()
+                .maCode("POSHT" + (System.nanoTime() % 100000000L))
+                .tenVoucher("Giảm cố định kiểm thử").loaiGiamGia("FIXED_AMOUNT")
+                .giaTriGiam(new BigDecimal(giaTriGiam))
+                .giaTriDonToiThieu(BigDecimal.ZERO).tongSoLuong(10).soLuongDaDung(0).gioiHanMoiUser(5)
+                .nganSachDaDung(BigDecimal.ZERO)
+                .ngayBatDau(LocalDateTime.now().minusDays(1)).ngayKetThuc(LocalDateTime.now().plusDays(5))
+                .kichHoat(true).build());
+    }
+
+    @Test
+    @DisplayName("POS: admin đổi giá bán sau khi thêm vào hóa đơn chờ -> tongTienHangHienThi lệch bị chặn 400, không tạo đơn, giữ hóa đơn chờ")
+    void thanhToan_tongTienHangHienThiLech_biChan() throws Exception {
+        Long hdcId = taoHoaDonCoHang(2); // thu ngân thấy 2 x 250.000 = 500.000đ
+        bienThe.setGiaBan(new BigDecimal("260000"));
+        bienTheSanPhamRepository.saveAndFlush(bienThe);
+        long soDonTruoc = donHangRepository.count();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .tongTienHangHienThi(new BigDecimal("500000"))
+                                .tienGiamGiaHienThi(BigDecimal.ZERO)
+                                .tienKhachDua(new BigDecimal("600000")).build())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString(
+                        "Tổng tiền hàng vừa được cập nhật từ 500.000 đ sang 520.000 đ")));
+
+        assertEquals(soDonTruoc, donHangRepository.count(), "Không được tạo đơn");
+        assertTrue(hoaDonChoRepository.findById(hdcId).isPresent(), "Hóa đơn chờ phải giữ nguyên");
+        assertEquals(1, chiTietHoaDonChoRepository.findByMaHoaDonChoIdOrderByIdAsc(hdcId).size());
+    }
+
+    @Test
+    @DisplayName("POS: voucher còn hiệu lực nhưng admin đổi mức giảm -> tienGiamGiaHienThi lệch bị chặn 400, không tạo đơn, không ghi lượt voucher")
+    void thanhToan_tienGiamGiaHienThiLech_biChan() throws Exception {
+        MaGiamGia v = taoVoucherCoDinhPos("20000");
+        Long hdcId = taoHoaDonCoHang(2);
+        v.setGiaTriGiam(new BigDecimal("30000"));
+        maGiamGiaRepository.saveAndFlush(v);
+        long soDonTruoc = donHangRepository.count();
+
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .maKhachHangId(khachHang.getId())
+                                .maVoucher(v.getMaCode())
+                                .tongTienHangHienThi(new BigDecimal("500000"))
+                                .tienGiamGiaHienThi(new BigDecimal("20000"))
+                                .tienKhachDua(new BigDecimal("500000")).build())))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value(org.hamcrest.Matchers.containsString(
+                        "Mức giảm voucher vừa được cập nhật từ 20.000 đ sang 30.000 đ")));
+
+        assertEquals(soDonTruoc, donHangRepository.count(), "Không được tạo đơn");
+        assertTrue(hoaDonChoRepository.findById(hdcId).isPresent(), "Hóa đơn chờ phải giữ nguyên");
+        assertEquals(0, maGiamGiaRepository.findById(v.getId()).orElseThrow().getSoLuongDaDung(), "Không ghi nhận lượt voucher");
+    }
+
+    @Test
+    @DisplayName("POS: tongTienHangHienThi và tienGiamGiaHienThi khớp -> thanh toán thành công")
+    void thanhToan_soHienThiKhop_thanhCong() throws Exception {
+        MaGiamGia v = taoVoucherCoDinhPos("20000");
+        Long hdcId = taoHoaDonCoHang(2);
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId).maPhuongThucId(tienMat.getId())
+                                .maKhachHangId(khachHang.getId())
+                                .maVoucher(v.getMaCode())
+                                .tongTienHangHienThi(new BigDecimal("500000"))
+                                .tienGiamGiaHienThi(new BigDecimal("20000"))
+                                .tienKhachDua(new BigDecimal("480000")).build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.tongThanhToan").value(480000.0));
     }
 }
