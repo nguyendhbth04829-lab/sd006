@@ -83,7 +83,7 @@ public class QuanLyDonHangController {
         try {
             donHangQuaHanThanhToanScheduler.quetVaHuyDonQuaHan();
         } catch (Exception e) {
-            log.warn("Lỗi quét đơn quá hạn 15 phút khi mở danh sách đơn hàng: {}", e.getMessage());
+            log.warn("Lỗi quét đơn quá hạn 5 phút khi mở danh sách đơn hàng: {}", e.getMessage());
         }
 
         String kw = (tuKhoa != null && !tuKhoa.trim().isEmpty()) ? tuKhoa.trim() : null;
@@ -243,7 +243,7 @@ public class QuanLyDonHangController {
         try {
             if (!"DA_HUY".equalsIgnoreCase(maTrangThai) && quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
                 redirectAttributes.addFlashAttribute("thongBaoLoi",
-                        "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
+                        "Đơn hàng đã quá 5 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
                 return "redirect:/admin/don-hang/hien-thi";
             }
             NhanVien actor = layNhanVienHienTai(request, session);
@@ -292,7 +292,7 @@ public class QuanLyDonHangController {
         try {
             if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
                 redirectAttributes.addFlashAttribute("thongBaoLoi",
-                        "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy!");
+                        "Đơn hàng đã quá 5 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy!");
                 return "redirect:/admin/don-hang/hien-thi";
             }
             NhanVien actor = layNhanVienHienTai(request, session);
@@ -330,7 +330,7 @@ public class QuanLyDonHangController {
                     && quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(id)) {
                 Map<String, Object> err = new HashMap<>();
                 err.put("success", false);
-                err.put("message", "Đơn hàng đã quá 15 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
+                err.put("message", "Đơn hàng đã quá 5 phút chưa thanh toán trực tuyến và đã được hệ thống tự động hủy. Admin không thể xác nhận đơn này!");
                 return ResponseEntity.badRequest().body(err);
             }
             NhanVien actor = layNhanVienHienTai(request, session);

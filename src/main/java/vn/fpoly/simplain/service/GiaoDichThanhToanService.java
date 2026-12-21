@@ -1273,9 +1273,12 @@ public class GiaoDichThanhToanService {
             return resp;
         }
         if (!donHangCoTheXacNhanThanhToan(donHang)) {
+            log.warn("SePay Webhook: Từ chối xác nhận đơn #{} (số tiền={}, mã tham chiếu={}) do đã hết hạn thanh toán ({} phút) hoặc không còn chờ thanh toán.",
+                    maDonHang, payload.get("transferAmount"), payload.get("referenceCode"),
+                    QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT);
             resp.put("success", true);
             resp.put("maDonHang", maDonHang);
-            resp.put("message", "Đơn hàng không còn ở trạng thái chờ thanh toán");
+            resp.put("message", "Đơn hàng đã hết hạn thanh toán (quá " + QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT + " phút) hoặc đã hủy, không thể xác nhận đơn");
             return resp;
         }
 

@@ -384,7 +384,7 @@ public class ThanhToanController {
             }
             String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
             if ("DA_HUY".equalsIgnoreCase(maTt)) {
-                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến.";
+                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến.";
                 redirectAttributes.addFlashAttribute("thongBaoLoi", lyDoHuy);
                 return "redirect:/thanh-toan/that-bai/" + donHang.getMaDonHang()
                         + "?lyDo=" + java.net.URLEncoder.encode(lyDoHuy, java.nio.charset.StandardCharsets.UTF_8);
@@ -432,7 +432,7 @@ public class ThanhToanController {
             }
             if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(donHang.getId())
                     || (donHang.getTrangThaiDonHang() != null && "DA_HUY".equalsIgnoreCase(donHang.getTrangThaiDonHang().getMaTrangThai()))) {
-                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến.";
+                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến.";
                 redirectAttributes.addFlashAttribute("thongBaoLoi", lyDoHuy);
                 return "redirect:/thanh-toan/that-bai/" + maDonHang
                         + "?lyDo=" + java.net.URLEncoder.encode(lyDoHuy, java.nio.charset.StandardCharsets.UTF_8);
@@ -494,7 +494,7 @@ public class ThanhToanController {
             }
             if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(donHang.getId())
                     || (donHang.getTrangThaiDonHang() != null && "DA_HUY".equalsIgnoreCase(donHang.getTrangThaiDonHang().getMaTrangThai()))) {
-                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến.";
+                String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến.";
                 redirectAttributes.addFlashAttribute("thongBaoLoi", lyDoHuy);
                 return "redirect:/thanh-toan/that-bai/" + maDonHang
                         + "?lyDo=" + java.net.URLEncoder.encode(lyDoHuy, java.nio.charset.StandardCharsets.UTF_8);
@@ -810,7 +810,7 @@ public class ThanhToanController {
             String lyDoHienThi = (lyDo != null && !lyDo.isBlank())
                     ? lyDo
                     : (daBiHuy
-                    ? "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến."
+                    ? "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến."
                     : "Giao dịch thanh toán chưa hoàn tất!");
             model.addAttribute("donHang", donHang);
             model.addAttribute("lyDo", lyDoHienThi);
@@ -862,7 +862,7 @@ public class ThanhToanController {
         if (daHuy) {
             trangThai = GiaoDichThanhToanService.TRANG_THAI_DA_HUY;
         }
-        String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến.";
+        String lyDoHuy = "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến.";
 
         Map<String, Object> res = new HashMap<>();
         res.put("maDonHang", maDonHang);
@@ -990,7 +990,7 @@ public class ThanhToanController {
             if (quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(donHang.getId())
                     || (donHang.getTrangThaiDonHang() != null && "DA_HUY".equalsIgnoreCase(donHang.getTrangThaiDonHang().getMaTrangThai()))) {
                 redirectAttributes.addFlashAttribute("thongBaoLoi",
-                        "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 15 phút chưa thanh toán trực tuyến!");
+                        "Đơn hàng #" + donHang.getMaDonHang() + " đã tự động hủy do quá 5 phút chưa thanh toán trực tuyến!");
                 return null;
             }
             return donHang;

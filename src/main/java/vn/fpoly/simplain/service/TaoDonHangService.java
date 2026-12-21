@@ -95,45 +95,50 @@ public class TaoDonHangService {
             }
         }
 
-        // 4. Tiêu chí 2: Giảm so_luong trong kho thật nguyên tử (Atomic decrement)
+        // 4. Đơn trả trước (chuyển khoản/ví) trừ kho giữ chỗ ngay (tự hoàn nếu quá 5 phút chưa trả);
+        //    đơn COD ở CHO_XAC_NHAN chỉ kiểm tra đủ hàng ở bước 3, chờ Admin xác nhận mới trừ kho.
+        String maTrangThai = (request.getMaTrangThai() != null && !request.getMaTrangThai().isBlank())
+                ? request.getMaTrangThai()
+                : "CHO_XAC_NHAN";
+        boolean truKhoNgay = QuanLyVanDonService.laPhuongThucThanhToanTruoc(pttt)
+                || !"CHO_XAC_NHAN".equalsIgnoreCase(maTrangThai);
+
         List<CapNhatTonKhoDto> danhSachTonKhoCapNhat = new ArrayList<>();
         int tongSoLuongSanPham = 0;
 
         for (ChiTietDonHangItemRequest item : request.getDanhSachChiTiet()) {
-            int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
-            if (rowsUpdated != 1) {
-                // Nếu không cập nhật được (do xung đột đa luồng: bị khóa kinh doanh hoặc hết hàng ngay thời điểm trừ)
-                BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
-                if (Boolean.FALSE.equals(bt.getKichHoat())) {
-                    throw new IllegalArgumentException("Biến thể sản phẩm [" + bt.getMaSku() + "] hiện đang tạm ngừng kinh doanh!");
-                }
-                if (bt.getMaSanPhamId() != null) {
-                    SanPham sp = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
-                    if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
-                        throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] hiện đang tạm ngừng kinh doanh!");
+            if (truKhoNgay) {
+                int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
+                if (rowsUpdated != 1) {
+                    // Nếu không cập nhật được (do xung đột đa luồng: bị khóa kinh doanh hoặc hết hàng ngay thời điểm trừ)
+                    BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
+                    if (Boolean.FALSE.equals(bt.getKichHoat())) {
+                        throw new IllegalArgumentException("Biến thể sản phẩm [" + bt.getMaSku() + "] hiện đang tạm ngừng kinh doanh!");
                     }
+                    if (bt.getMaSanPhamId() != null) {
+                        SanPham sp = sanPhamRepository.findById(bt.getMaSanPhamId()).orElse(null);
+                        if (sp != null && Boolean.FALSE.equals(sp.getKichHoat())) {
+                            throw new IllegalArgumentException("Sản phẩm [" + sp.getTenSanPham() + "] hiện đang tạm ngừng kinh doanh!");
+                        }
+                    }
+                    throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
                 }
-                throw new KhongDuTonKhoException(bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong());
-            }
 
-            // Đọc lại số lượng tồn kho mới sau khi trừ thành công
-            BienTheSanPham btSauTru = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
-            danhSachTonKhoCapNhat.add(CapNhatTonKhoDto.builder()
-                    .maBienTheId(btSauTru.getId())
-                    .maSku(btSauTru.getMaSku())
-                    .soLuongDaTru(item.getSoLuong())
-                    .soLuongConLai(btSauTru.getSoLuong())
-                    .build());
+                // Đọc lại số lượng tồn kho mới sau khi trừ thành công
+                BienTheSanPham btSauTru = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow();
+                danhSachTonKhoCapNhat.add(CapNhatTonKhoDto.builder()
+                        .maBienTheId(btSauTru.getId())
+                        .maSku(btSauTru.getMaSku())
+                        .soLuongDaTru(item.getSoLuong())
+                        .soLuongConLai(btSauTru.getSoLuong())
+                        .build());
+            }
 
             tongSoLuongSanPham += item.getSoLuong();
         }
 
         // 5. Tiêu chí 1: Sinh mã đơn hàng và Insert don_hang
         String maDonHang = "DH" + System.currentTimeMillis() + (int) (Math.random() * 900 + 100);
-
-        String maTrangThai = (request.getMaTrangThai() != null && !request.getMaTrangThai().isBlank())
-                ? request.getMaTrangThai()
-                : "CHO_XAC_NHAN";
 
         TrangThaiDonHang trangThai = trangThaiDonHangRepository.findByMaTrangThai(maTrangThai)
                 .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow(
@@ -203,12 +208,13 @@ public class TaoDonHangService {
             log.warn("Không thể ghi log lịch sử đơn hàng #{}: {}", donHangSaved.getMaDonHang(), ex.getMessage());
         }
 
-        log.info("US21: Tạo mới thành công đơn hàng #{}, Tổng tiền: {}đ, Đã trừ kho cho {} mặt hàng",
-                donHangSaved.getMaDonHang(), donHangSaved.getTongThanhToan(), danhSachTonKhoCapNhat.size());
+        log.info("US21: Tạo mới thành công đơn hàng #{}, Tổng tiền: {}đ, {}",
+                donHangSaved.getMaDonHang(), donHangSaved.getTongThanhToan(),
+                truKhoNgay ? ("Đã trừ kho cho " + danhSachTonKhoCapNhat.size() + " mặt hàng") : "Đơn COD chờ xác nhận chưa trừ kho");
 
         return TaoDonHangResponse.builder()
                 .success(true)
-                .message("Tạo mới đơn hàng và trừ tồn kho thành công!")
+                .message(truKhoNgay ? "Tạo mới đơn hàng và trừ tồn kho thành công!" : "Tạo mới đơn hàng COD thành công (tồn kho sẽ trừ khi xác nhận đơn)!")
                 .donHangId(donHangSaved.getId())
                 .maDonHang(donHangSaved.getMaDonHang())
                 .tongThanhToan(donHangSaved.getTongThanhToan())

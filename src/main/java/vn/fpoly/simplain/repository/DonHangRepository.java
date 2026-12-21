@@ -339,7 +339,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
             @Param("tuKhoa") String tuKhoa);
 
     /**
-     * Tìm ID các đơn thanh toán trước đang ở trạng thái CHO_XAC_NHAN, chưa thanh toán và đã quá hạn 15 phút.
+     * Tìm ID các đơn thanh toán trước đang ở trạng thái CHO_XAC_NHAN, chưa thanh toán và đã quá hạn.
      */
     @Query("SELECT d.id FROM DonHang d JOIN d.phuongThucThanhToan p " +
            "WHERE d.trangThaiDonHang.maTrangThai = 'CHO_XAC_NHAN' " +
@@ -349,6 +349,18 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            "AND UPPER(COALESCE(p.maPhuongThuc, '')) NOT IN ('COD', 'TIEN_MAT', 'TAI_QUAY') " +
            "AND d.ngayTao IS NOT NULL AND d.ngayTao <= :mocHetHan")
     List<Long> timIdDonThanhToanTruocQuaHan(@Param("mocHetHan") LocalDateTime mocHetHan);
+
+    /**
+     * Đếm số đơn hàng của khách bị hệ thống tự động hủy do quá hạn thanh toán trực tuyến.
+     * Truyền mẫu tìm kiếm qua tham số để SQL Server gửi NVARCHAR (không mất dấu tiếng Việt).
+     */
+    @Query("SELECT COUNT(DISTINCT d.id) FROM LichSuTrangThaiDonHang ls " +
+           "JOIN ls.donHang d " +
+           "WHERE d.khachHang.id = :khachHangId " +
+           "AND d.trangThaiDonHang.maTrangThai = 'DA_HUY' " +
+           "AND ls.ghiChu LIKE :tuKhoa")
+    long demSoDonQuaHanChuaThanhToanCuaKhachHang(@Param("khachHangId") Long khachHangId,
+                                                 @Param("tuKhoa") String tuKhoa);
 
     @Query("SELECT COUNT(d) FROM DonHang d WHERE " +
            "((:khachHangId IS NOT NULL AND d.khachHang.id = :khachHangId) OR " +

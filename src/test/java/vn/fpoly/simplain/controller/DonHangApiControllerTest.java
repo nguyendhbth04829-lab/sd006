@@ -140,23 +140,30 @@ class DonHangApiControllerTest {
                 .andExpect(jsonPath("$.maDonHang", notNullValue()))
                 .andExpect(jsonPath("$.maDonHang", startsWith("DH")))
                 .andExpect(jsonPath("$.trangThai", notNullValue()))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat", hasSize(1)))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].maBienTheId", is(bienTheTest.getId().intValue())))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongDaTru", is(soLuongMua)))
-                .andExpect(jsonPath("$.danhSachTonKhoCapNhat[0].soLuongConLai", is(tonKhoBanDau - soLuongMua)))
+                .andExpect(jsonPath("$.danhSachTonKhoCapNhat", hasSize(0)))
                 .andReturn().getResponse().getContentAsString();
 
-        // Kiểm tra cơ sở dữ liệu thật xem tồn kho đã bị trừ chưa
-        BienTheSanPham bienTheSauKhiTru = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
-        assertEquals(tonKhoBanDau - soLuongMua, bienTheSauKhiTru.getSoLuong(),
-                "Tồn kho thực tế trong DB phải giảm chính xác bằng số lượng mua");
+        // Đơn COD ở CHO_XAC_NHAN chưa trừ tồn kho
+        BienTheSanPham bienTheSauKhiTao = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
+        assertEquals(tonKhoBanDau, bienTheSauKhiTao.getSoLuong(),
+                "Đơn COD chờ xác nhận chưa được trừ tồn kho");
 
-        // Lấy mã đơn hàng và kiểm tra bảng chi_tiet_don_hang
+        // Lấy mã đơn hàng, xác nhận sang DANG_XU_LY và kiểm tra tồn kho đã bị trừ
         String maDonHang = objectMapper.readTree(responseJson).get("maDonHang").asText();
         DonHang donHangDb = donHangRepository.findByMaDonHang(maDonHang).orElseThrow();
         List<ChiTietDonHang> chiTiets = chiTietDonHangRepository.findByMaDonHangId(donHangDb.getId());
         assertFalse(chiTiets.isEmpty(), "Chi tiết đơn hàng phải được lưu trong bảng chi_tiet_don_hang");
         assertEquals(soLuongMua, chiTiets.get(0).getSoLuong());
+
+        mockMvc.perform(put("/api/don-hang/" + donHangDb.getId() + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CapNhatTrangThaiVanDonRequest.builder()
+                                .maTrangThai("DANG_XU_LY").ghiChu("Xác nhận đơn COD").build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maTrangThai", is("DANG_XU_LY")));
+        BienTheSanPham bienTheSauKhiXacNhan = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
+        assertEquals(tonKhoBanDau - soLuongMua, bienTheSauKhiXacNhan.getSoLuong(),
+                "Tồn kho phải giảm chính xác sau khi xác nhận đơn COD");
     }
 
     @Test
@@ -371,9 +378,18 @@ class DonHangApiControllerTest {
 
         Long donHangId = objectMapper.readTree(resStr).get("donHangId").asLong();
 
-        // Kiểm tra tồn kho sau khi tạo đơn
+        // Đơn COD mới tạo (CHO_XAC_NHAN) chưa trừ kho -> xác nhận sang DANG_XU_LY mới trừ kho
         BienTheSanPham btSauTao = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
-        assertEquals(tonKhoTruoc - 4, btSauTao.getSoLuong(), "Tồn kho phải giảm 4 sau khi tạo đơn");
+        assertEquals(tonKhoTruoc, btSauTao.getSoLuong(), "Đơn COD chờ xác nhận chưa trừ tồn kho");
+
+        mockMvc.perform(put("/api/don-hang/" + donHangId + "/trang-thai")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(CapNhatTrangThaiVanDonRequest.builder()
+                                .maTrangThai("DANG_XU_LY").ghiChu("Xác nhận đơn COD").build())))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.maTrangThai", is("DANG_XU_LY")));
+        BienTheSanPham btSauXacNhan = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
+        assertEquals(tonKhoTruoc - 4, btSauXacNhan.getSoLuong(), "Tồn kho phải giảm 4 sau khi xác nhận đơn COD");
 
         // 2. Chuyển trạng thái sang DA_HUY
         CapNhatTrangThaiVanDonRequest huyReq = CapNhatTrangThaiVanDonRequest.builder()

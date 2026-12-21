@@ -238,7 +238,7 @@ class HoanTraDonKhongHoanThanhIntegrationTest {
     @Test
     @DisplayName("1. Khách hủy đơn (DA_HUY) phải hoàn Voucher, suất Flash Sale (kể cả khi Flash Sale đã tắt) và toàn bộ tồn kho Combo")
     void testKhachHuyDon_HoanVoucherFlashSaleVaCombo() {
-        DonHang dh = taoDonMauDayDu("DH-HUY-" + System.nanoTime(), "CHO_XAC_NHAN");
+        DonHang dh = taoDonMauDayDu("DH-HUY-" + System.nanoTime(), "DANG_XU_LY");
 
         // Giả lập Flash Sale vừa tạm ngưng sau khi khách đặt hàng -> vẫn phải hoàn đúng suất Flash Sale
         flashSale.setKichHoat(false);

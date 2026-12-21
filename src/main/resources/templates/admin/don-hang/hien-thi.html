@@ -183,7 +183,7 @@
                                 <th:block th:unless="${dh.daThanhToan}">
                                     <span th:if="${chuaTT and ma == 'CHO_XAC_NHAN'}" class="dh-nhan cho">Chờ thanh toán online</span>
                                     <div th:if="${chuaTT and ma == 'CHO_XAC_NHAN' and dh.ngayTao != null}" class="text-[11px] text-amber-700 mt-0.5 whitespace-nowrap"
-                                         th:text="${'Hạn ' + #temporals.format(dh.ngayTao.plusMinutes(15), 'HH:mm') + ', tự hủy sau 15 phút'}">Hạn 15:45, tự hủy sau 15 phút</div>
+                                         th:text="${'Hạn ' + #temporals.format(dh.ngayTao.plusMinutes(5), 'HH:mm') + ', tự hủy sau 5 phút'}">Hạn 15:45, tự hủy sau 5 phút</div>
                                     <span th:unless="${chuaTT and ma == 'CHO_XAC_NHAN'}" class="dh-nhan">Chưa thanh toán</span>
                                 </th:block>
                             </div>
@@ -310,7 +310,7 @@
                     <span class="text-neutral-500">Thanh toán</span>
                     <span id="ctPhuongThuc" class="font-medium text-neutral-900"></span>
                     <span id="ctThanhToanNhan" class="dh-nhan"></span>
-                    <span id="ctGhiChuCong" class="hidden text-xs text-amber-700">Chờ cổng thanh toán tự xác nhận, tự hủy sau 15 phút nếu chưa thanh toán.</span>
+                    <span id="ctGhiChuCong" class="hidden text-xs text-amber-700">Chờ cổng thanh toán tự xác nhận, tự hủy sau 5 phút nếu chưa thanh toán.</span>
                 </div>
                 <form id="formXacNhanThanhToan" method="post" action="" class="hidden"
                       onsubmit="return confirm('Xác nhận cửa hàng đã nhận đủ tiền cho đơn này?');">
@@ -407,7 +407,7 @@
                 <div id="dtBuoc" class="dh-buoc"></div>
 
                 <div id="dtCanhBaoChuaTT" class="hidden bg-amber-50 border border-amber-200 text-amber-800 rounded-lg px-3 py-2 text-[13px]">
-                    Khách chưa thanh toán trực tuyến nên chưa xác nhận được đơn. Đơn tự hủy sau 15 phút nếu khách không thanh toán.
+                    Khách chưa thanh toán trực tuyến nên chưa xác nhận được đơn. Đơn tự hủy sau 5 phút nếu khách không thanh toán.
                 </div>
 
                 <div id="dtDanhSachHanhDong" role="radiogroup" aria-label="Thao tác" class="space-y-2"></div>
@@ -854,7 +854,7 @@
     // =====================================================================
     const HANH_DONG = {
         DANG_XU_LY: { ten: 'Xác nhận đơn', mt: 'Chuyển kho chuẩn bị hàng', icon: 'fa-box-open', nut: 'Xác nhận đơn',
-            luuY: 'Tồn kho đã được giữ từ lúc khách đặt, xác nhận đơn không trừ kho thêm lần nữa.' },
+            luuY: 'Với đơn COD, xác nhận đơn sẽ trừ tồn kho. Đơn thanh toán trước đã giữ kho từ lúc khách đặt.' },
         DANG_GIAO: { ten: 'Giao hàng', mt: 'Đã đóng gói, bàn giao vận chuyển', icon: 'fa-truck-fast', nut: 'Bắt đầu giao hàng' },
         HOAN_THANH: { ten: 'Giao thành công', mt: 'Khách đã nhận hàng', icon: 'fa-circle-check', nut: 'Xác nhận giao thành công',
             luuY: 'Khách được cộng điểm tích lũy và mở quyền đánh giá sản phẩm. Đơn bị khóa sau bước này.' },

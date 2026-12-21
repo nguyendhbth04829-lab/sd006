@@ -529,7 +529,7 @@ class PaymentIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC10 - Tự hủy đơn thanh toán trước quá 15 phút, hoàn kho & đồng bộ giao dịch; giữ đơn còn hạn và đơn COD")
+    @DisplayName("TC10 - Tự hủy đơn thanh toán trước quá 5 phút, hoàn kho & đồng bộ giao dịch; giữ đơn còn hạn và đơn COD")
     void testTuDongHuyDonThanhToanTruocQua15PhutVaChanAdminXacNhan() throws Exception {
         TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
@@ -548,7 +548,7 @@ class PaymentIntegrationTest {
                 .orElseThrow();
         int tonKhoBanDau = bienThe.getSoLuong();
 
-        // 1. Đơn VNPay quá 16 phút chưa thanh toán -> PHẢI tự động hủy & hoàn kho
+        // 1. Đơn VNPay quá 6 phút chưa thanh toán -> PHẢI tự động hủy & hoàn kho
         DonHang donQuaHan = donHangRepository.save(DonHang.builder()
                 .maDonHang("DH_EXPIRED_" + System.nanoTime())
                 .trangThaiDonHang(ttCho)
@@ -561,7 +561,7 @@ class PaymentIntegrationTest {
                 .tenNguoiNhan("Khách Quá Hạn")
                 .soDienThoaiNhan("0911223344")
                 .diaChiGiaoHang("Hà Nội")
-                .ngayTao(LocalDateTime.now().minusMinutes(16))
+                .ngayTao(LocalDateTime.now().minusMinutes(6))
                 .build());
         chiTietDonHangRepository.save(ChiTietDonHang.builder()
                 .maDonHangId(donQuaHan.getId())
@@ -575,7 +575,7 @@ class PaymentIntegrationTest {
                 .build());
         GiaoDichThanhToan gdQuaHan = giaoDichThanhToanService.khoiTaoGiaoDich(donQuaHan, ptttVnpay);
 
-        // 2. Đơn VNPay mới đặt 5 phút -> KHÔNG bị tự hủy, nhưng Admin vẫn bị chặn không cho xác nhận
+        // 2. Đơn VNPay mới đặt 2 phút -> KHÔNG bị tự hủy, nhưng Admin vẫn bị chặn không cho xác nhận
         DonHang donConHan = donHangRepository.save(DonHang.builder()
                 .maDonHang("DH_FRESH_" + System.nanoTime())
                 .trangThaiDonHang(ttCho)
@@ -588,7 +588,7 @@ class PaymentIntegrationTest {
                 .tenNguoiNhan("Khách Mới Đặt")
                 .soDienThoaiNhan("0911223355")
                 .diaChiGiaoHang("Hà Nội")
-                .ngayTao(LocalDateTime.now().minusMinutes(5))
+                .ngayTao(LocalDateTime.now().minusMinutes(2))
                 .build());
 
         // 3. Đơn COD đặt 20 phút trước -> KHÔNG bị tự hủy
@@ -614,7 +614,7 @@ class PaymentIntegrationTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
 
-        // Chạy scheduler quét đơn quá hạn 15 phút
+        // Chạy scheduler quét đơn quá hạn 5 phút
         donHangQuaHanThanhToanScheduler.quetVaHuyDonQuaHan();
 
         DonHang donQuaHanSau = donHangRepository.findById(donQuaHan.getId()).orElseThrow();
@@ -622,7 +622,7 @@ class PaymentIntegrationTest {
         assertEquals(tonKhoBanDau + 2, bienTheSanPhamRepository.findById(bienThe.getId()).orElseThrow().getSoLuong());
         assertEquals("DA_HUY", giaoDichThanhToanRepository.findById(gdQuaHan.getId()).orElseThrow().getTrangThai());
         assertTrue(lichSuTrangThaiDonHangRepository.layLichSuTheoDonHangIdAsc(donQuaHan.getId())
-                .stream().anyMatch(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains("15 phút")));
+                .stream().anyMatch(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains("5 phút")));
 
         assertEquals("CHO_XAC_NHAN", donHangRepository.findById(donConHan.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
         assertEquals("CHO_XAC_NHAN", donHangRepository.findById(donCodCu.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
@@ -633,7 +633,7 @@ class PaymentIntegrationTest {
     }
 
     @Test
-    @DisplayName("TC11 - Mở màn hình QR của đơn online quá 15 phút tự động hủy realtime và chuyển sang trang thất bại")
+    @DisplayName("TC11 - Mở màn hình QR của đơn online quá 5 phút tự động hủy realtime và chuyển sang trang thất bại")
     void testMoQrDonQuaHan15PhutTuDongHuyRealtime() throws Exception {
         TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
                 .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
@@ -658,7 +658,7 @@ class PaymentIntegrationTest {
                 .tenNguoiNhan("Khách Hết Hạn QR")
                 .soDienThoaiNhan(chuDon.getSoDienThoai())
                 .diaChiGiaoHang("Hà Nội")
-                .ngayTao(LocalDateTime.now().minusMinutes(16))
+                .ngayTao(LocalDateTime.now().minusMinutes(6))
                 .build());
 
         mockMvc.perform(get("/thanh-toan/qr/" + donQuaHan.getMaDonHang())
@@ -667,6 +667,61 @@ class PaymentIntegrationTest {
                 .andExpect(redirectedUrlPattern("/thanh-toan/that-bai/" + donQuaHan.getMaDonHang() + "*"));
 
         assertEquals("DA_HUY", donHangRepository.findById(donQuaHan.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    @Test
+    @DisplayName("TC11b - Chuyển khoản QR muộn sau 5 phút bị từ chối; quá hạn 2 lần tự động khóa tài khoản khách hàng")
+    void testChuyenKhoanMuonSau5PhutBiTuChoiVaKhoaTaiKhoanSau2Lan() throws Exception {
+        TrangThaiDonHang ttCho = trangThaiDonHangRepository.findByMaTrangThai("CHO_XAC_NHAN")
+                .orElseGet(() -> trangThaiDonHangRepository.findById(1L).orElseThrow());
+        PhuongThucThanhToan ptttVietQr = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
+                .orElseGet(() -> phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("QR_PAY").orElseThrow());
+        KhachHang kh = khachHangRepository.save(KhachHang.builder()
+                .maKhachHang("KH-LOCK2-" + System.nanoTime())
+                .hoTen("Khách Quá Hạn 2 Lần")
+                .email("lock2." + System.nanoTime() + "@simplain.vn")
+                .soDienThoai("093" + String.format("%07d", Math.abs(System.nanoTime() % 10000000)))
+                .matKhauHash("secret")
+                .trangThai(1)
+                .build());
+
+        // Lần 1 quá hạn: hủy đơn, từ chối webhook chuyển khoản muộn, tài khoản VẪN mở
+        DonHang d1 = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH_LATE1_" + System.nanoTime())
+                .khachHang(kh).trangThaiDonHang(ttCho).phuongThucThanhToan(ptttVietQr)
+                .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN).loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("200000")).phiVanChuyen(BigDecimal.ZERO).tongThanhToan(new BigDecimal("200000"))
+                .tenNguoiNhan(kh.getHoTen()).soDienThoaiNhan(kh.getSoDienThoai()).diaChiGiaoHang("Hà Nội")
+                .ngayTao(LocalDateTime.now().minusMinutes(6)).build());
+
+        Map<String, Object> kqMuon = giaoDichThanhToanService.xuLyWebhookSePay(
+                "Apikey SIMPLAIN_SEPAY_2026",
+                Map.of(
+                        "transferType", "in",
+                        "content", "Thanh toan " + d1.getMaDonHang(),
+                        "transferAmount", 200000,
+                        "referenceCode", "REF_LATE_" + System.nanoTime()));
+        assertTrue(String.valueOf(kqMuon.get("message")).contains("5 phút"), "Phải từ chối chuyển khoản muộn: " + kqMuon);
+        assertFalse(donHangRepository.findById(d1.getId()).orElseThrow().isDaThanhToan());
+
+        donHangQuaHanThanhToanScheduler.quetVaHuyDonQuaHan();
+        assertEquals("DA_HUY", donHangRepository.findById(d1.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+        assertEquals(1, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai(), "Lần 1 quá hạn chưa khóa tài khoản");
+
+        // Lần 2 quá hạn: hủy đơn VÀ tự động khóa tài khoản (trangThai = 0)
+        DonHang d2 = donHangRepository.save(DonHang.builder()
+                .maDonHang("DH_LATE2_" + System.nanoTime())
+                .khachHang(kh).trangThaiDonHang(ttCho).phuongThucThanhToan(ptttVietQr)
+                .trangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN).loaiDonHang("ONLINE")
+                .tongTienHang(new BigDecimal("200000")).phiVanChuyen(BigDecimal.ZERO).tongThanhToan(new BigDecimal("200000"))
+                .tenNguoiNhan(kh.getHoTen()).soDienThoaiNhan(kh.getSoDienThoai()).diaChiGiaoHang("Hà Nội")
+                .ngayTao(LocalDateTime.now().minusMinutes(6)).build());
+
+        donHangQuaHanThanhToanScheduler.quetVaHuyDonQuaHan();
+        assertEquals("DA_HUY", donHangRepository.findById(d2.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+        assertEquals(0, khachHangRepository.findById(kh.getId()).orElseThrow().getTrangThai(), "Lần 2 quá hạn phải tự khóa tài khoản");
+        assertTrue(lichSuTrangThaiDonHangRepository.layLichSuTheoDonHangIdAsc(d2.getId())
+                .stream().anyMatch(ls -> ls.getGhiChu() != null && ls.getGhiChu().contains("khóa tài khoản")));
     }
 
     @Test

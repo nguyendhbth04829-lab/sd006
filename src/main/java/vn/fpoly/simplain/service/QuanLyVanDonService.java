@@ -31,7 +31,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class QuanLyVanDonService {
 
-    public static final long THOI_HAN_THANH_TOAN_TRUOC_PHUT = 15L;
+    public static final long THOI_HAN_THANH_TOAN_TRUOC_PHUT = 5L;
+    public static final int SO_LAN_QUA_HAN_KHOA_TAI_KHOAN = 2;
+    public static final String GHI_CHU_TU_DONG_HUY_QUA_HAN =
+            "Hệ thống tự động hủy đơn do quá " + THOI_HAN_THANH_TOAN_TRUOC_PHUT + " phút chưa thanh toán trực tuyến.";
 
     @jakarta.persistence.PersistenceContext
     private jakarta.persistence.EntityManager entityManager;
@@ -51,6 +54,7 @@ public class QuanLyVanDonService {
     private final FlashSaleService flashSaleService;
     private final GiaoDichThanhToanRepository giaoDichThanhToanRepository;
     private final HoanKhuyenMaiService hoanKhuyenMaiService;
+    private final KhachHangRepository khachHangRepository;
 
     /**
      * Cập nhật trạng thái đơn hàng và mã vận đơn (US22 - Tiêu chí 1 & 2).
@@ -120,6 +124,54 @@ public class QuanLyVanDonService {
         // 2. Validate quy trình chuyển đổi trạng thái (đơn tại quầy chỉ có Giao hàng -> Đã nhận;
         //    đơn online trả trước phải được xác nhận thanh toán rồi mới được xác nhận đơn)
         kiemTraChuyenDoiTrangThaiHopLe(donHang, oldMaTrangThai, maTrangThaiMoi);
+
+        // 2.1. Đơn COD chưa trừ kho lúc đặt -> chỉ trừ kho nguyên tử khi chuyển từ CHO_XAC_NHAN sang DANG_XU_LY.
+        //      Đơn trả trước đã giữ kho lúc đặt nên không trừ lần 2.
+        if ("CHO_XAC_NHAN".equalsIgnoreCase(oldMaTrangThai)
+                && "DANG_XU_LY".equalsIgnoreCase(maTrangThaiMoi)
+                && !laDonThanhToanTruoc(donHang)) {
+            List<ChiTietDonHang> itemsCanTru = chiTietDonHangRepository.findByMaDonHangId(donHang.getId());
+            // Kiểm tra trước toàn bộ dòng để nếu dòng sau thiếu hàng thì không trừ dở dang dòng đầu
+            for (ChiTietDonHang item : itemsCanTru) {
+                if (item.getMaBienTheId() == null || item.getSoLuong() == null || item.getSoLuong() <= 0) {
+                    continue;
+                }
+                BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId())
+                        .orElseThrow(() -> new IllegalArgumentException("Biến thể sản phẩm ID " + item.getMaBienTheId() + " không tồn tại!"));
+                if (Boolean.FALSE.equals(bt.getKichHoat())) {
+                    throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] hiện đang tạm ngừng kinh doanh!");
+                }
+                int tonHienCo = bt.getSoLuong() != null ? bt.getSoLuong() : 0;
+                if (tonHienCo < item.getSoLuong()) {
+                    throw new vn.fpoly.simplain.exception.KhongDuTonKhoException(
+                            bt.getId(), bt.getMaSku(), item.getSoLuong(), tonHienCo);
+                }
+            }
+            for (ChiTietDonHang item : itemsCanTru) {
+                if (item.getMaBienTheId() == null || item.getSoLuong() == null || item.getSoLuong() <= 0) {
+                    continue;
+                }
+                int rowsUpdated = bienTheSanPhamRepository.truTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
+                if (rowsUpdated != 1) {
+                    BienTheSanPham bt = bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElse(null);
+                    if (bt == null) {
+                        throw new IllegalArgumentException("Biến thể sản phẩm ID " + item.getMaBienTheId() + " không tồn tại!");
+                    }
+                    if (Boolean.FALSE.equals(bt.getKichHoat())) {
+                        throw new IllegalArgumentException("Mã SPCT [" + bt.getMaSku() + "] hiện đang tạm ngừng kinh doanh!");
+                    }
+                    throw new vn.fpoly.simplain.exception.KhongDuTonKhoException(
+                            bt.getId(), bt.getMaSku(), item.getSoLuong(), bt.getSoLuong() != null ? bt.getSoLuong() : 0);
+                }
+            }
+            // truTonKhoAtomic dùng clearAutomatically=true nên nạp lại entity trước khi gán trạng thái mới
+            if (!itemsCanTru.isEmpty()) {
+                donHang = donHangRepository.findById(donHangId)
+                        .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng ID: " + donHangId));
+                ttMoi = trangThaiDonHangRepository.findByMaTrangThai(maTrangThaiMoi)
+                        .orElseThrow(() -> new IllegalArgumentException("Mã trạng thái [" + maTrangThaiMoi + "] không hợp lệ!"));
+            }
+        }
 
         // 2. Cập nhật Mã Vận Đơn (nếu có truyền vào, không bắt buộc, không tự sinh mã bên thứ 3)
         if (req.getMaVanDon() != null && !req.getMaVanDon().isBlank()) {
@@ -324,7 +376,9 @@ public class QuanLyVanDonService {
             boolean huyDoThatLac = Boolean.TRUE.equals(req.getHangBiThatLac());
             // Admin bỏ tích "Hoàn hàng về kho" (hàng hỏng / rách / không bán lại được): không cộng tồn kho,
             // các bước hoàn CoolCash, voucher, suất Flash Sale, hủy giao dịch chờ, hoàn tiền bên dưới vẫn chạy như thường.
-            boolean hoanKho = !Boolean.FALSE.equals(req.getHoanKho());
+            // Đơn COD hủy khi đang ở CHO_XAC_NHAN chưa từng trừ kho nên tuyệt đối không hoàn kho.
+            boolean daTruKho = !("CHO_XAC_NHAN".equalsIgnoreCase(oldMaTrangThai) && !laDonThanhToanTruoc(donHang));
+            boolean hoanKho = !Boolean.FALSE.equals(req.getHoanKho()) && daTruKho;
             for (ChiTietDonHang item : allItems) {
                 if (hoanKho && !huyDoThatLac && !"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem()) &&
                         item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
@@ -465,7 +519,7 @@ public class QuanLyVanDonService {
         }
         if (daQuaHanThanhToanTruoc(donHang)) {
             throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang()
-                    + " đã quá thời hạn 15 phút thanh toán trực tuyến và sẽ bị tự động hủy, không thể xác nhận thanh toán!");
+                    + " đã quá thời hạn " + THOI_HAN_THANH_TOAN_TRUOC_PHUT + " phút thanh toán trực tuyến và sẽ bị tự động hủy, không thể xác nhận thanh toán!");
         }
         String tenPt = donHang.getPhuongThucThanhToan() != null ? donHang.getPhuongThucThanhToan().getTenPhuongThuc() : "Chưa rõ";
         if (laCongThanhToanTuDong(donHang)) {
@@ -574,7 +628,8 @@ public class QuanLyVanDonService {
     }
 
     /**
-     * Tự động hủy đơn thanh toán trước nếu đã quá 15 phút mà khách chưa thanh toán.
+     * Tự động hủy đơn thanh toán trước nếu đã quá 5 phút mà khách chưa thanh toán.
+     * Nếu tài khoản khách có từ 2 đơn quá hạn không thanh toán trở lên thì tự động khóa tài khoản (trangThai = 0).
      *
      * @return true nếu đơn vừa được tự động hủy trong lần kiểm tra này
      */
@@ -596,10 +651,34 @@ public class QuanLyVanDonService {
         }
         CapNhatTrangThaiVanDonRequest req = CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("DA_HUY")
-                .ghiChu("Hệ thống tự động hủy đơn do quá 15 phút chưa thanh toán trực tuyến.")
+                .ghiChu(GHI_CHU_TU_DONG_HUY_QUA_HAN)
                 .build();
-        capNhatTrangThaiVanDon(donHangId, req, null);
-        log.info("Đã tự động hủy đơn thanh toán trước quá hạn 15 phút: #{}", donHang.getMaDonHang());
+        DonHang donDaHuy = capNhatTrangThaiVanDon(donHangId, req, null);
+        log.info("Đã tự động hủy đơn thanh toán trước quá hạn {} phút: #{}",
+                THOI_HAN_THANH_TOAN_TRUOC_PHUT, donDaHuy.getMaDonHang());
+
+        if (donDaHuy.getKhachHang() != null && donDaHuy.getKhachHang().getId() != null) {
+            Long khId = donDaHuy.getKhachHang().getId();
+            long soLanQuaHan = donHangRepository.demSoDonQuaHanChuaThanhToanCuaKhachHang(
+                    khId, "%chưa thanh toán trực tuyến%");
+            if (soLanQuaHan >= SO_LAN_QUA_HAN_KHOA_TAI_KHOAN) {
+                KhachHang kh = khachHangRepository.findById(khId).orElse(null);
+                if (kh != null && (kh.getTrangThai() == null || kh.getTrangThai() != 0)) {
+                    kh.setTrangThai(0);
+                    khachHangRepository.save(kh);
+                    lichSuTrangThaiDonHangRepository.save(LichSuTrangThaiDonHang.builder()
+                            .donHang(donDaHuy)
+                            .trangThaiMoi(donDaHuy.getTrangThaiDonHang())
+                            .nguoiThucHien(null)
+                            .ghiChu("Hệ thống tự động khóa tài khoản khách hàng do quá hạn thanh toán trực tuyến "
+                                    + soLanQuaHan + " lần.")
+                            .ngayChuyen(LocalDateTime.now())
+                            .build());
+                    log.warn("Đã tự động khóa tài khoản khách hàng #{} (ID={}) do quá hạn thanh toán trực tuyến {} lần.",
+                            kh.getMaKhachHang(), khId, soLanQuaHan);
+                }
+            }
+        }
         return true;
     }
 
@@ -607,7 +686,10 @@ public class QuanLyVanDonService {
         if (donHang == null || "TAI_QUAY".equalsIgnoreCase(donHang.getLoaiDonHang())) {
             return false;
         }
-        PhuongThucThanhToan pt = donHang.getPhuongThucThanhToan();
+        return laPhuongThucThanhToanTruoc(donHang.getPhuongThucThanhToan());
+    }
+
+    public static boolean laPhuongThucThanhToanTruoc(PhuongThucThanhToan pt) {
         if (pt == null) {
             return false;
         }
@@ -758,7 +840,7 @@ public class QuanLyVanDonService {
                 && !oldStatus.equalsIgnoreCase(newStatus)) {
             if (daQuaHanThanhToanTruoc(donHang)) {
                 throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang()
-                        + " thanh toán trước đã quá 15 phút chưa thanh toán và sẽ bị tự động hủy. Admin không được xác nhận đơn này!");
+                        + " thanh toán trước đã quá " + THOI_HAN_THANH_TOAN_TRUOC_PHUT + " phút chưa thanh toán và sẽ bị tự động hủy. Admin không được xác nhận đơn này!");
             }
             String tenPt = donHang.getPhuongThucThanhToan() != null
                     ? donHang.getPhuongThucThanhToan().getTenPhuongThuc()

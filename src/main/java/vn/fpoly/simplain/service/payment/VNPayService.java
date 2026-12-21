@@ -80,7 +80,7 @@ public class VNPayService {
         LocalDateTime now = LocalDateTime.now();
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         String createDate = now.format(formatter);
-        String expireDate = now.plusMinutes(15).format(formatter);
+        String expireDate = now.plusMinutes(vn.fpoly.simplain.service.QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT).format(formatter);
 
         String ip = (ipAddress != null && !ipAddress.isBlank() && !"0:0:0:0:0:0:0:1".equals(ipAddress))
                 ? ipAddress

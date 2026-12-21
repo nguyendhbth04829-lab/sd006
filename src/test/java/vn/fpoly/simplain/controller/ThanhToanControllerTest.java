@@ -251,9 +251,9 @@ class ThanhToanControllerTest {
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("/thanh-toan/thanh-cong/**"));
 
-        // Kiểm tra tồn kho đã bị trừ đúng 2 cái
+        // Đơn COD mới đặt (CHO_XAC_NHAN) chưa trừ kho cho tới khi Admin xác nhận
         BienTheSanPham btCapNhat = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow();
-        assertEquals(tonKhoTruoc - 2, btCapNhat.getSoLuong());
+        assertEquals(tonKhoTruoc, btCapNhat.getSoLuong());
 
         // Kiểm tra giỏ hàng đã được dọn sạch
         long soLuongTrongGio = chiTietGioHangRepository.countByMaGioHangId(gioHangTest.getId());

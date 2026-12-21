@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Tác vụ định kỳ tự động hủy các đơn hàng thanh toán trước quá hạn 15 phút mà khách chưa thanh toán.
+ * Tác vụ định kỳ tự động hủy các đơn hàng thanh toán trước quá hạn 5 phút mà khách chưa thanh toán.
  */
 @Slf4j
 @Component
@@ -21,7 +21,7 @@ public class DonHangQuaHanThanhToanScheduler {
     private final QuanLyVanDonService quanLyVanDonService;
 
     /**
-     * Quét và tự động hủy các đơn thanh toán trước quá 15 phút chưa thanh toán.
+     * Quét và tự động hủy các đơn thanh toán trước quá 5 phút chưa thanh toán.
      *
      * @return số lượng đơn hàng đã được hủy thành công trong lượt quét
      */
@@ -42,13 +42,14 @@ public class DonHangQuaHanThanhToanScheduler {
             }
         }
         if (soDonDaHuy > 0) {
-            log.info("Scheduler: Đã tự động hủy {} đơn thanh toán trước quá hạn 15 phút.", soDonDaHuy);
+            log.info("Scheduler: Đã tự động hủy {} đơn thanh toán trước quá hạn {} phút.",
+                    soDonDaHuy, QuanLyVanDonService.THOI_HAN_THANH_TOAN_TRUOC_PHUT);
         }
         return soDonDaHuy;
     }
 
     @Scheduled(
-            fixedDelayString = "${simplain.don-hang.kiem-tra-qua-han-ms:60000}",
+            fixedDelayString = "${simplain.don-hang.kiem-tra-qua-han-ms:30000}",
             initialDelayString = "${simplain.don-hang.khoi-tao-qua-han-ms:30000}"
     )
     public void chayLichTuDongHuyDonQuaHan() {

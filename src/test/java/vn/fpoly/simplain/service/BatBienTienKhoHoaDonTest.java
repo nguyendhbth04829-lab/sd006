@@ -199,16 +199,49 @@ class BatBienTienKhoHoaDonTest {
     // ------------------------------------------------------------------ 2. tồn kho
 
     @Test
-    @DisplayName("3. Hủy đơn hoàn kho đúng một lần, hủy lần hai bị chặn và kho không đổi")
+    @DisplayName("3. COD chỉ trừ kho khi xác nhận (hủy từ CHO_XAC_NHAN không hoàn kho); đơn trả trước giữ kho ngay và tự hoàn sau 5 phút")
     void huyDonHoanKhoMotLan() {
-        DonHang dh = taoDon(yeuCau(List.of(dong(btA, 3)), "0", "0", "30000", "10000"));
-        assertEquals(7, ton(btA), "Đặt đơn trừ kho ngay");
+        // 3a. COD: đặt chưa trừ kho, hủy từ CHO_XAC_NHAN không cộng khống tồn kho
+        DonHang dhCodHuySom = taoDon(yeuCau(List.of(dong(btA, 3)), "0", "0", "30000", "10000"));
+        assertEquals(10, ton(btA), "Đơn COD chờ xác nhận chưa được trừ kho");
+        chuyen(dhCodHuySom, "DA_HUY");
+        assertEquals(10, ton(btA), "Hủy đơn COD từ CHO_XAC_NHAN không được cộng khống kho");
+        assertThrows(Exception.class, () -> chuyen(dhCodHuySom, "DA_HUY"));
+        assertEquals(10, ton(btA));
 
-        chuyen(dh, "DA_HUY");
-        assertEquals(10, ton(btA), "Hủy đơn hoàn đủ 3 cái");
+        // 3b. COD: xác nhận (DANG_XU_LY) mới trừ kho, hủy từ DANG_XU_LY hoàn kho đúng 1 lần
+        DonHang dhCod = taoDon(yeuCau(List.of(dong(btA, 3)), "0", "0", "30000", "10000"));
+        assertEquals(10, ton(btA));
+        chuyen(dhCod, "DANG_XU_LY");
+        assertEquals(7, ton(btA), "Xác nhận đơn COD phải trừ kho");
+        chuyen(dhCod, "DA_HUY");
+        assertEquals(10, ton(btA), "Hủy đơn COD đã xác nhận phải hoàn đủ 3 cái");
 
-        assertThrows(Exception.class, () -> chuyen(dh, "DA_HUY"));
-        assertEquals(10, ton(btA), "Không được hoàn kho lần hai");
+        // 3c. COD thiếu hàng khi xác nhận (món đầu đủ, món sau thiếu): rollback toàn bộ, giữ CHO_XAC_NHAN
+        DonHang dh1 = taoDon(yeuCau(List.of(dong(btA, 2), dong(btB, 8)), "0", "0", "30000", "10000"));
+        DonHang dh2 = taoDon(yeuCau(List.of(dong(btA, 2), dong(btB, 8)), "0", "0", "30000", "10000"));
+        chuyen(dh1, "DANG_XU_LY");
+        assertEquals(8, ton(btA));
+        assertEquals(2, ton(btB));
+        assertThrows(vn.fpoly.simplain.exception.KhongDuTonKhoException.class, () -> chuyen(dh2, "DANG_XU_LY"));
+        entityManager.clear();
+        assertEquals(8, ton(btA), "Rollback không được trừ món đầu khi món sau hết hàng");
+        assertEquals(2, ton(btB));
+        assertEquals("CHO_XAC_NHAN", donHangRepository.findById(dh2.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
+
+        // 3d. Đơn trả trước (chuyển khoản/ví): trừ kho giữ chỗ ngay và tự hoàn khi quá 5 phút chưa thanh toán
+        PhuongThucThanhToan ptOnline = phuongThucThanhToanRepository.findAll().stream()
+                .filter(QuanLyVanDonService::laPhuongThucThanhToanTruoc)
+                .filter(p -> Boolean.TRUE.equals(p.getKichHoat()))
+                .findFirst().orElseThrow();
+        TaoDonHangMod4Request reqOnline = yeuCau(List.of(dong(btA, 3)), "0", "0", "30000", "0");
+        reqOnline.setMaPhuongThucId(ptOnline.getId());
+        DonHang dhOnline = taoDon(reqOnline);
+        assertEquals(5, ton(btA), "Đơn trả trước phải giữ kho ngay lúc đặt");
+        dhOnline.setNgayTao(java.time.LocalDateTime.now().minusMinutes(6));
+        donHangRepository.saveAndFlush(dhOnline);
+        assertTrue(quanLyVanDonService.huyDonThanhToanTruocQuaHanNeuCan(dhOnline.getId()));
+        assertEquals(8, ton(btA), "Tự hủy sau 5 phút phải hoàn lại kho cho đơn trả trước");
     }
 
     @Test
@@ -388,8 +421,9 @@ class BatBienTienKhoHoaDonTest {
         assertTrue(lsCo.contains("Khách từ chối nhận hàng") && lsCo.contains("[Đã hoàn kho]"), lsCo);
 
         DonHang khongHoan = taoDon(yeuCau(List.of(dong(btB, 3)), "0", "0", "30000", "10000"));
-        assertEquals(7, ton(btB));
+        assertEquals(10, ton(btB), "Đơn COD chờ xác nhận chưa trừ kho");
         chuyen(khongHoan, "DANG_XU_LY");
+        assertEquals(7, ton(btB), "Xác nhận đơn COD mới trừ kho");
         chuyen(khongHoan, "DANG_GIAO");
         quanLyVanDonService.capNhatTrangThaiVanDon(khongHoan.getId(), CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("GIAO_THAT_BAI").ghiChu("Kiện hàng bị ướt, rách").hoanKho(false).build(), null);
@@ -399,8 +433,10 @@ class BatBienTienKhoHoaDonTest {
         String lsKhong = lichSuMoiNhat(khongHoan);
         assertTrue(lsKhong.contains("Kiện hàng bị ướt, rách") && lsKhong.contains("[Không hoàn kho - hàng hỏng/không đạt]"), lsKhong);
 
-        // Hủy đơn (chưa giao) bỏ tích hoàn kho cũng không cộng kho
+        // Hủy đơn đã xác nhận (chưa giao) bỏ tích hoàn kho cũng không cộng kho
         DonHang huy = taoDon(yeuCau(List.of(dong(btA, 1)), "0", "0", "30000", "10000"));
+        chuyen(huy, "DANG_XU_LY");
+        assertEquals(9, ton(btA));
         quanLyVanDonService.capNhatTrangThaiVanDon(huy.getId(), CapNhatTrangThaiVanDonRequest.builder()
                 .maTrangThai("DA_HUY").ghiChu("Hàng lỗi phát hiện khi đóng gói").hoanKho(false).build(), null);
         assertEquals(9, ton(btA));
@@ -412,7 +448,7 @@ class BatBienTienKhoHoaDonTest {
         DonHang dh = taoDon(yeuCau(List.of(dong(btA, 2)), "0", "0", "30000", "10000"));
         assertThrows(IllegalArgumentException.class, () -> quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(),
                 CapNhatTrangThaiVanDonRequest.builder().maTrangThai("DA_HUY").ghiChu("   ").build(), null));
-        assertEquals(8, ton(btA));
+        assertEquals(10, ton(btA));
         assertEquals("CHO_XAC_NHAN", donHangRepository.findById(dh.getId()).orElseThrow().getTrangThaiDonHang().getMaTrangThai());
 
         chuyen(dh, "DANG_XU_LY");

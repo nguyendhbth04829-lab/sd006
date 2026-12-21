@@ -134,7 +134,7 @@
                                 <span class="text-neutral-600 inline-flex items-center gap-1.5">
                                     <i class="fa-regular fa-clock"></i> Mã thanh toán hết hạn sau
                                 </span>
-                                <span id="countdownTimer" class="font-mono font-bold text-rose-600 tabular-nums">15:00</span>
+                                <span id="countdownTimer" class="font-mono font-bold text-rose-600 tabular-nums">05:00</span>
                             </div>
                             <div class="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                                 <div id="countdownProgress" class="h-full transition-all duration-1000 rounded-full"
@@ -374,8 +374,8 @@
     <script th:inline="javascript">
         /*<![CDATA[*/
         const maDonHang = /*[[${donHang.maDonHang}]]*/ '';
-        const tongGiay = 15 * 60;
-        let giayConLai = /*[[${soGiayConLai != null ? soGiayConLai : 900}]]*/ 900;
+        const tongGiay = 5 * 60;
+        let giayConLai = /*[[${soGiayConLai != null ? soGiayConLai : 300}]]*/ 300;
 
         function saoChep(giaTri, nhan) {
             if (!giaTri) return;
@@ -407,7 +407,7 @@
             const stEl = document.getElementById('trangThaiGiaoDich');
             if (stEl) {
                 stEl.className = 'inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold';
-                stEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i><span>Đơn hàng đã tự động hủy do quá 15 phút chưa thanh toán!</span>';
+                stEl.innerHTML = '<i class="fa-solid fa-circle-xmark"></i><span>Đơn hàng đã tự động hủy do quá 5 phút chưa thanh toán!</span>';
             }
             setTimeout(() => {
                 window.location.href = redirectUrl || ('/thanh-toan/that-bai/' + maDonHang);

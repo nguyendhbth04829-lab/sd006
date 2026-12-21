@@ -291,8 +291,9 @@ class DonHangKhachHangControllerTest {
         hs.setSoDuCoolcash(new BigDecimal("50000"));
         hoSoHoiVienRepository.save(hs);
 
-        // Đơn hàng có dùng 20.000 điểm Coolcash
-        DonHang dh = taoDonHangTest(khachHangA, ttChoXacNhan, null, new BigDecimal("20000"));
+        // Đơn hàng đã xác nhận (đã trừ kho), có dùng 20.000 điểm Coolcash
+        TrangThaiDonHang ttDangXuLy = trangThaiDonHangRepository.findByMaTrangThai("DANG_XU_LY").orElseThrow();
+        DonHang dh = taoDonHangTest(khachHangA, ttDangXuLy, null, new BigDecimal("20000"));
 
         int tonKhoTruoc = bienTheSanPhamRepository.findById(bienTheTest.getId()).orElseThrow().getSoLuong();
 

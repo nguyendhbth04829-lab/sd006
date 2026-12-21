@@ -1161,12 +1161,15 @@ public class DonHangService {
 
         DonHang dhSaved = donHangRepository.saveAndFlush(dh);
 
-        // 1. Hoàn trả tồn kho thật nguyên tử (Atomic inventory restock, gồm cả sản phẩm lẻ và toàn bộ thành phần gói Combo) & suất Flash Sale nếu có
+        // 1. Hoàn trả tồn kho thật nguyên tử (chỉ khi đơn đã từng trừ kho: đơn trả trước hoặc COD đã xác nhận)
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dhSaved.getId());
-        for (ChiTietDonHang item : items) {
-            if (item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
-                bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
-                log.info("US23: Đã hoàn trả {} cái vào tồn kho cho biến thể #{}", item.getSoLuong(), item.getMaBienTheId());
+        boolean daTruKho = !("CHO_XAC_NHAN".equalsIgnoreCase(maTtHienTai) && !quanLyVanDonService.laDonThanhToanTruoc(dhSaved));
+        if (daTruKho) {
+            for (ChiTietDonHang item : items) {
+                if (item.getMaBienTheId() != null && item.getSoLuong() != null && item.getSoLuong() > 0) {
+                    bienTheSanPhamRepository.hoanTonKhoAtomic(item.getMaBienTheId(), item.getSoLuong());
+                    log.info("US23: Đã hoàn trả {} cái vào tồn kho cho biến thể #{}", item.getSoLuong(), item.getMaBienTheId());
+                }
             }
         }
 
