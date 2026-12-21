@@ -544,7 +544,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
     }
 
     @Test
-    @DisplayName("11. Phiếu RMA hỗn hợp (HON_HOP): bắt nhập mã GD ngân hàng, trừ kho SKU đổi, hoàn kho hàng tốt & trừ doanh thu phần hoàn")
+    @DisplayName("11. Phiếu RMA hỗn hợp (HON_HOP): bắt nhập mã GD ngân hàng, trừ kho SKU đổi, hoàn kho hàng tốt & giữ nguyên tổng đơn gốc")
     void testRmaHonHop_TruKhoHoanKhoVaBatMaGiaoDich() {
         // Bổ sung món 2 vào đơn hàng (tổng 600k: Món 1 400k, Món 2 200k)
         ChiTietDonHang ct2 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
@@ -612,7 +612,11 @@ class ChuyenDoiTrangThaiDoiTraTest {
         int tonDoiSau = bienTheSanPhamRepository.findById(btDoi.getId()).orElseThrow().getSoLuong();
         assertEquals(tonGocTruoc + 2, tonGocSau, "Cả 2 món gửi trả đạt QC phải được cộng lại tồn kho");
         assertEquals(tonDoiTruoc - 1, tonDoiSau, "SKU đổi mới phải bị trừ đúng 1 cái tồn kho");
-        assertEquals(0, new BigDecimal("400000").compareTo(donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow().getTongThanhToan()));
+        DonHang dhSau = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("600000").compareTo(dhSau.getTongThanhToan()),
+                "Chi tiết đơn hàng phải giữ nguyên tổng thanh toán gốc 600.000đ, không tự trừ phần hoàn RMA");
+        assertEquals(0, new BigDecimal("400000").compareTo(ThongKeDoanhThuService.tinhDoanhThuThucNhan(dhSau, new BigDecimal("200000"))),
+                "Doanh thu thực nhận sau khi trừ hoàn RMA 200.000đ phải là 400.000đ");
     }
 
     @Test
@@ -731,12 +735,19 @@ class ChuyenDoiTrangThaiDoiTraTest {
         entityManager.flush();
         entityManager.clear();
 
-        // Tổng thanh toán của đơn phải giảm từ 400k xuống còn 200k
+        // Tổng thanh toán gốc của đơn phải giữ nguyên 400k (không tự trừ tiền hàng đã hoàn)
         DonHang dhSauRma1 = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
-        assertEquals(0, new BigDecimal("200000").compareTo(dhSauRma1.getTongThanhToan()));
+        assertEquals(0, new BigDecimal("400000").compareTo(dhSauRma1.getTongThanhToan()),
+                "Chi tiết đơn hàng phải giữ nguyên tổng thanh toán gốc 400.000đ");
 
-        // Kiểm tra thông tin form đổi/trả: đã trả 1, còn lại 1
+        // Kiểm tra trần hoàn còn lại vẫn bị chặn đúng 200k (400k - 200k đã hoàn ở RMA 1)
+        assertEquals(0, new BigDecimal("200000").compareTo(
+                doiTraService.tinhTienHoanSauGiamGiaVaTranThanhToan(new BigDecimal("350000"), dhSauRma1, List.of(chiTietDonHang))),
+                "Trần hoàn lần sau phải trừ phần 200.000đ đã hoàn trước đó");
+
+        // Kiểm tra thông tin form đổi/trả: đã trả 1, còn lại 1, số tiền tối đa còn có thể hoàn 200k
         var info = doiTraService.layThongTinDonHangDeDoiTra(donHangHoanThanh.getMaDonHang(), khachHang.getId(), null);
+        assertEquals(0, new BigDecimal("200000").compareTo(info.getSoTienConLaiCoTheHoan()));
         assertEquals(1, info.getDanhSachItem().get(0).getSoLuongDaDoiTra());
         assertEquals(1, info.getDanhSachItem().get(0).getSoLuongConLai());
         assertFalse(info.getDanhSachItem().get(0).isDaDoiTraHet());
@@ -899,7 +910,8 @@ class ChuyenDoiTrangThaiDoiTraTest {
 
         // Ở Bước 4 (DANG_GIAO_MOI), nếu chuyển sang hoàn tiền phần đổi thất bại thì chỉ còn hoàn phần còn lại (240k = 600k - 360k)
         var dtoBuoc4 = doiTraService.layChiTietRmaTheoIdChoAdmin(rmaHonHop.getId());
-        assertEquals(0, new BigDecimal("240000").compareTo(dtoBuoc4.getDonHang().getTongThanhToan()));
+        // Tổng thanh toán gốc giữ nguyên 600k; phần còn hoàn được tính từ đối soát phiếu (600k - 360k)
+        assertEquals(0, new BigDecimal("600000").compareTo(dtoBuoc4.getDonHang().getTongThanhToan()));
         assertNull(dtoBuoc4.getVietQrHoanTienUrl(), "Không tạo lại QR cho 360k đã chuyển");
         assertTrue(dtoBuoc4.getVietQrChuyenHoanUrl().contains("amount=240000&"));
         assertEquals(0, new BigDecimal("240000").compareTo(dtoBuoc4.getSoTienHoanDuKienNeuChuyenHoan()),
@@ -912,8 +924,10 @@ class ChuyenDoiTrangThaiDoiTraTest {
         entityManager.clear();
 
         DonHang dhSau = donHangRepository.findById(dhHonHop.getId()).orElseThrow();
-        assertEquals(0, new BigDecimal("240000").compareTo(dhSau.getTongThanhToan()),
-                "Sau khi hoàn 360k cho SP A, phần khách thực trả còn lại ở SP B phải là 240.000đ");
+        assertEquals(0, new BigDecimal("600000").compareTo(dhSau.getTongThanhToan()),
+                "Chi tiết đơn hàng phải giữ nguyên tổng thanh toán gốc 600.000đ sau khi hoàn 360k cho SP A");
+        assertEquals(0, new BigDecimal("240000").compareTo(ThongKeDoanhThuService.tinhDoanhThuThucNhan(dhSau, new BigDecimal("360000"))),
+                "Doanh thu thực nhận còn lại sau khi hoàn 360k phải là 240.000đ");
     }
 
     @Test
@@ -971,8 +985,11 @@ class ChuyenDoiTrangThaiDoiTraTest {
 
         YeuCauDoiTra reloaded = yeuCauDoiTraRepository.findById(ketQua.getId()).orElseThrow();
         assertEquals(0, new BigDecimal("400000").compareTo(reloaded.getSoTienHoan()));
-        assertEquals(0, new BigDecimal("200000").compareTo(
-                donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow().getTongThanhToan()));
+        DonHang dhSauHaiLanChi = donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("600000").compareTo(dhSauHaiLanChi.getTongThanhToan()),
+                "Tổng thanh toán gốc giữ nguyên khi hoàn tiền");
+        assertEquals(0, new BigDecimal("200000").compareTo(RmaSettlement.of(dhSauHaiLanChi,
+                yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(dhSauHaiLanChi.getId())).net()));
         var cacKhoanChi = lichSuTrangThaiDonHangRepository.layLichSuTheoDonHangIdAsc(donHangHoanThanh.getId())
                 .stream().map(LichSuTrangThaiDonHang::getGhiChu).filter(gc -> gc.contains("Số tiền hoàn:")).toList();
         assertEquals(2, cacKhoanChi.size());
@@ -1037,14 +1054,14 @@ class ChuyenDoiTrangThaiDoiTraTest {
         donHangHoanThanh.setTongThanhToan(BigDecimal.valueOf(858000));
         loyaltyHoiVienService.xuLyTichDiemVaThangHang(donHangHoanThanh.getId());
 
-        BigDecimal truocDoiTra = donHangRepository.tinhTongDoanhThuToanHeThong();
+        BigDecimal truocDoiTra = doanhThuThucNhanToanHeThong();
         var doi = taoPhieu(chiTietDonHang.getId(), "DOI_HANG");
         var tra = taoPhieu(aoKhoac.getId(), "TRA_HANG_HOAN_TIEN");
         kiemDinh(tra);
         kiemDinh(doi);
         xuLy(doi, "DANG_GIAO_MOI");
         assertEquals(0, BigDecimal.valueOf(858000).compareTo(docLaiDon().getTongThanhToan()));
-        assertEquals(0, truocDoiTra.compareTo(donHangRepository.tinhTongDoanhThuToanHeThong()));
+        assertEquals(0, truocDoiTra.compareTo(doanhThuThucNhanToanHeThong()));
         if (!doiTruoc) chiTien(tra, false);
         assertEquals("DANG_DOI_TRA", docLaiDon().getTrangThaiDonHang().getMaTrangThai());
         if (doiThatBai) chiTien(doi, true);
@@ -1053,11 +1070,12 @@ class ChuyenDoiTrangThaiDoiTraTest {
 
         var don = docLaiDon();
         assertEquals(trangThai, don.getTrangThaiDonHang().getMaTrangThai());
-        assertEquals(0, BigDecimal.valueOf(thucTra).compareTo(don.getTongThanhToan()));
+        assertEquals(0, BigDecimal.valueOf(858000).compareTo(don.getTongThanhToan()), "Giữ nguyên tổng thanh toán gốc");
         var ketQua = RmaSettlement.of(don, yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(don.getId()));
+        assertEquals(0, BigDecimal.valueOf(thucTra).compareTo(ketQua.net()));
         assertEquals(0, BigDecimal.valueOf(858000).compareTo(ketQua.original()));
         assertEquals(0, BigDecimal.valueOf(858000 - thucTra).compareTo(ketQua.refunded()));
-        BigDecimal giamDoanhThu = truocDoiTra.subtract(donHangRepository.tinhTongDoanhThuToanHeThong());
+        BigDecimal giamDoanhThu = truocDoiTra.subtract(doanhThuThucNhanToanHeThong());
         assertEquals(0, BigDecimal.valueOf(doiThatBai ? 858000 : 449000).compareTo(giamDoanhThu));
         var top = chiTietDonHangRepository.findTopSanPhamTheoDoanhThu(don.getNgayTao().minusSeconds(1),
                 don.getNgayTao().plusSeconds(1), "ONLINE", org.springframework.data.domain.PageRequest.of(0, 10));
@@ -1091,7 +1109,9 @@ class ChuyenDoiTrangThaiDoiTraTest {
             chiTien(phieu, false);
         }
         var don = docLaiDon();
-        assertEquals(0, BigDecimal.valueOf(30000).compareTo(don.getTongThanhToan()));
+        assertEquals(0, BigDecimal.valueOf(320000).compareTo(don.getTongThanhToan()), "Giữ nguyên tổng thanh toán gốc");
+        assertEquals(0, BigDecimal.valueOf(30000).compareTo(RmaSettlement.of(don,
+                yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(don.getId())).net()));
         assertEquals("DA_TRA_HANG", don.getTrangThaiDonHang().getMaTrangThai());
     }
 
@@ -1125,5 +1145,11 @@ class ChuyenDoiTrangThaiDoiTraTest {
         assertEquals("HOAN_THANH", don.getTrangThaiDonHang().getMaTrangThai());
         assertEquals(0, BigDecimal.valueOf(400000).compareTo(don.getTongThanhToan()));
         assertNull(doiTraService.layChiTietRmaTheoIdChoAdmin(tuChoi.getId()).getVietQrHoanTienUrl());
+    }
+
+    /** Doanh thu như Dashboard: tổng tongThanhToan các đơn tính doanh thu trừ phần đã hoàn RMA. */
+    private BigDecimal doanhThuThucNhanToanHeThong() {
+        return donHangRepository.tinhTongDoanhThuToanHeThong().subtract(
+                ThongKeDoanhThuService.tinhTongKhauTruHoanRma(yeuCauDoiTraRepository.layDonHangCoHoanRmaToanHeThong()));
     }
 }

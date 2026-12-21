@@ -979,7 +979,8 @@ class DonHangKhachHangControllerTest {
         assertEquals("HOAN_THANH", don.getTrangThaiDonHang().getMaTrangThai());
         assertEquals(2, chiTietDonHangRepository.findByMaDonHangId(dh.getId()).size());
         assertEquals(0, BigDecimal.valueOf(858000).compareTo(don.getTongHoaDonBanDau()));
-        assertEquals(0, BigDecimal.valueOf(409000).compareTo(don.getTongThanhToan()));
+        // Tổng thanh toán gốc giữ nguyên; thực trả 409.000 đ hiển thị từ đối soát phiếu đổi/trả
+        assertEquals(0, BigDecimal.valueOf(858000).compareTo(don.getTongThanhToan()));
         mockMvc.perform(get("/khach-hang/don-hang/" + dh.getMaDonHang()).cookie(cookieKhachA))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Áo hoodie")))

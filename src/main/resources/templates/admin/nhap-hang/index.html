@@ -100,12 +100,17 @@
                             <span th:if="${p.trangThai == 'DA_HUY'}" class="inline-flex items-center gap-1.5 text-neutral-500"><span class="w-2 h-2 rounded-full bg-neutral-400"></span>Đã hủy</span>
                         </td>
                         <td class="whitespace-nowrap text-right">
-                            <div th:if="${p.trangThai == 'CHO_NHAP'}" class="inline-flex items-center gap-1">
-                                <form th:action="@{/admin/nhap-hang/hoan-tat}" method="post" class="inline" data-hoi="Duyệt nhập kho? Tồn kho các sản phẩm trong phiếu sẽ được cộng ngay.">
-                                    <input type="hidden" name="id" th:value="${p.id}">
-                                    <button type="submit" class="sp-nut"><i class="fa-solid fa-check text-neutral-500"></i>Duyệt nhập kho</button>
-                                </form>
-                                <button type="button" class="sp-nut-icon" data-huy th:data-id="${p.id}" th:data-ma="${p.maPhieuNhap}" title="Hủy phiếu" aria-label="Hủy phiếu"><i class="fa-solid fa-xmark"></i></button>
+                            <div class="inline-flex items-center gap-1">
+                                <a th:href="@{/admin/nhap-hang/chi-tiet(id=${p.id})}" class="sp-nut" title="Xem chi tiết phiếu nhập">
+                                    <i class="fa-regular fa-eye text-neutral-500"></i>Xem chi tiết
+                                </a>
+                                <th:block th:if="${p.trangThai == 'CHO_NHAP'}">
+                                    <form th:action="@{/admin/nhap-hang/hoan-tat}" method="post" class="inline" data-hoi="Duyệt nhập kho? Tồn kho các sản phẩm trong phiếu sẽ được cộng ngay.">
+                                        <input type="hidden" name="id" th:value="${p.id}">
+                                        <button type="submit" class="sp-nut"><i class="fa-solid fa-check text-neutral-500"></i>Duyệt nhập kho</button>
+                                    </form>
+                                    <button type="button" class="sp-nut-icon" data-huy th:data-id="${p.id}" th:data-ma="${p.maPhieuNhap}" title="Hủy phiếu" aria-label="Hủy phiếu"><i class="fa-solid fa-xmark"></i></button>
+                                </th:block>
                             </div>
                         </td>
                     </tr>

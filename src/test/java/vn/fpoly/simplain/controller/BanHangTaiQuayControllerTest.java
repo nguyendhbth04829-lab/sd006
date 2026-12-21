@@ -70,23 +70,48 @@ class BanHangTaiQuayControllerTest {
     private BienTheSanPham bienTheTest;
     private PhuongThucThanhToan ptttTienMat;
 
-    // Giao ca: thanh toán POS bắt buộc có ca DANG_MO của chính thu ngân
-    @Autowired private org.springframework.jdbc.core.JdbcTemplate jdbcTemplateGiaoCa;
-    @Autowired private VaiTroRepository vaiTroRepositoryGiaoCa;
-    @Autowired private VaiTroQuyenHanRepository vaiTroQuyenHanRepositoryGiaoCa;
-    @Autowired private NhanVienRepository nhanVienRepositoryGiaoCa;
-    @Autowired private vn.fpoly.simplain.service.GiaoCaService giaoCaServiceTest;
+    // Thu ngân test có quyền BAN_HANG_POS để qua kiểm tra phân quyền API thanh toán
+    @Autowired private VaiTroRepository vaiTroRepositoryPos;
+    @Autowired private VaiTroQuyenHanRepository vaiTroQuyenHanRepositoryPos;
+    @Autowired private NhanVienRepository nhanVienRepositoryPos;
     private org.springframework.mock.web.MockHttpSession sessionCa;
+
+    private static org.springframework.mock.web.MockHttpSession taoSessionPos(
+            VaiTroRepository vaiTroRepo, VaiTroQuyenHanRepository quyenRepo, NhanVienRepository nvRepo) {
+        String h = java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+        VaiTro vt = vaiTroRepo.saveAndFlush(VaiTro.builder()
+                .maVaiTro("VT_TEST_POS_" + h)
+                .tenVaiTro("Thu ngân test POS " + h)
+                .trangThai(1)
+                .build());
+        quyenRepo.saveAndFlush(VaiTroQuyenHan.builder()
+                .maVaiTroId(vt.getId())
+                .maQuyen("BAN_HANG_POS")
+                .build());
+        NhanVien nv = nvRepo.saveAndFlush(NhanVien.builder()
+                .maNhanVien("NV-TEST-POS-" + h)
+                .hoTen("Nhân viên test POS " + h)
+                .tenDangNhap("nv_test_pos_" + h.toLowerCase())
+                .matKhauHash("khong-dung-de-dang-nhap")
+                .email("nv_test_pos_" + h.toLowerCase() + "@test.simplain.vn")
+                .vaiTro(vt)
+                .trangThai(1)
+                .ngayTao(java.time.LocalDateTime.now())
+                .build());
+        org.springframework.mock.web.MockHttpSession s = new org.springframework.mock.web.MockHttpSession();
+        XacThucNhanVienResponse xt = new XacThucNhanVienResponse();
+        xt.setId(nv.getId());
+        xt.setMaNhanVien(nv.getMaNhanVien());
+        xt.setHoTen(nv.getHoTen());
+        xt.setTenDangNhap(nv.getTenDangNhap());
+        xt.setMaVaiTro(vt.getMaVaiTro());
+        s.setAttribute("nhanVienHienTai", xt);
+        return s;
+    }
 
     @BeforeEach
     void setUp() {
-        // Giao ca: tạm đóng ca thật (nếu có) trong transaction test rồi mở ca test cho thu ngân test
-        vn.fpoly.simplain.giaoca.GiaoCaTestHelper.tamDongCaThatTrongTransaction(jdbcTemplateGiaoCa);
-        NhanVien thuNganTest = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.taoNhanVienPos(
-                vaiTroRepositoryGiaoCa, vaiTroQuyenHanRepositoryGiaoCa, nhanVienRepositoryGiaoCa);
-        giaoCaServiceTest.moCa(thuNganTest, vn.fpoly.simplain.dto.MoCaRequest.builder()
-                .tienDauCa(BigDecimal.ZERO).ghiChu("Ca test tự động").build());
-        sessionCa = vn.fpoly.simplain.giaoca.GiaoCaTestHelper.session(thuNganTest);
+        sessionCa = taoSessionPos(vaiTroRepositoryPos, vaiTroQuyenHanRepositoryPos, nhanVienRepositoryPos);
 
         // Đảm bảo có phương thức thanh toán TIEN_MAT
         ptttTienMat = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("TIEN_MAT")

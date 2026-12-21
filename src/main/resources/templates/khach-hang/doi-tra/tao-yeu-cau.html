@@ -525,7 +525,7 @@
                                   th:data-giam-tren-hang="${donHangInfo.giamTrenHang}"
                                   th:data-hang-tra-truoc="${donHangInfo.hangTraTruoc}"
                                   th:data-tien-hoan-truoc="${donHangInfo.tienHoanTruoc}"
-                                  th:data-tong-thanh-toan="${donHangInfo.donHang.tongThanhToan != null ? donHangInfo.donHang.tongThanhToan : -1}"
+                                  th:data-tong-thanh-toan="${donHangInfo.soTienConLaiCoTheHoan != null ? donHangInfo.soTienConLaiCoTheHoan : (donHangInfo.donHang.tongThanhToan != null ? donHangInfo.donHang.tongThanhToan : -1)}"
                                   class="font-semibold text-neutral-900 font-mono tabular-nums ml-1">0 đ</span>
                         </div>
                     </div>

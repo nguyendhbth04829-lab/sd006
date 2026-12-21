@@ -39,7 +39,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class YeuCauNghiepVuVaPhanQuyenTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private vn.fpoly.simplain.service.GiaoCaService giaoCaService;
     @Autowired private SanPhamRepository sanPhamRepository;
     @Autowired private DanhMucRepository danhMucRepository;
     @Autowired private GoiComboRepository goiComboRepository;
@@ -266,10 +265,8 @@ class YeuCauNghiepVuVaPhanQuyenTest {
     }
 
     @Test
-    @DisplayName("3. Sau khi đăng nhập Admin/CMS, hóa đơn chờ POS cũ bị xóa trống hoàn toàn")
-    void yeuCau3_DangNhapXoaHetHoaDonChoCu() throws Exception {
-        org.junit.jupiter.api.Assumptions.assumeFalse(giaoCaService.coCaDangMo(),
-                "Simpl6 đang có ca DANG_MO thật: đăng nhập không xóa hóa đơn chờ (luật giao ca), bỏ qua test này.");
+    @DisplayName("3. Đăng nhập Admin/CMS không xóa hóa đơn chờ POS của quầy khác")
+    void yeuCau3_DangNhapKhongXoaHoaDonChoQuayKhac() throws Exception {
         HoaDonCho hdcCu = hoaDonChoRepository.saveAndFlush(HoaDonCho.builder()
                 .maHoaDon("HDC-CU-" + suffix)
                 .tenKhachHang("Khách cũ còn tồn đọng")
@@ -288,15 +285,18 @@ class YeuCauNghiepVuVaPhanQuyenTest {
                     .build());
         }
 
-        assertTrue(hoaDonChoRepository.count() > 0);
+        long soHoaDonCho = hoaDonChoRepository.count();
+        long soChiTietCho = chiTietHoaDonChoRepository.count();
+        assertTrue(soHoaDonCho > 0);
 
         mockMvc.perform(post("/admin/dang-nhap")
                         .param("tenDangNhap", "superadmin")
                         .param("matKhau", "hashed_pass_123"))
                 .andExpect(status().is3xxRedirection());
 
-        assertEquals(0, chiTietHoaDonChoRepository.count(), "Chi tiết hóa đơn chờ cũ phải bị xóa sạch khi đăng nhập");
-        assertEquals(0, hoaDonChoRepository.count(), "Hóa đơn chờ cũ phải bị xóa sạch khi đăng nhập");
+        // Đăng nhập KHÔNG được xóa giỏ chờ: giỏ có thể thuộc quầy/nhân viên khác đang bán (đã giữ kho)
+        assertEquals(soChiTietCho, chiTietHoaDonChoRepository.count(), "Đăng nhập không được xóa chi tiết hóa đơn chờ");
+        assertEquals(soHoaDonCho, hoaDonChoRepository.count(), "Đăng nhập không được xóa hóa đơn chờ của quầy khác");
     }
 
     @Test

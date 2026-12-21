@@ -11,6 +11,7 @@ import vn.fpoly.simplain.dto.TopSanPhamDoanhThuDto;
 import vn.fpoly.simplain.entity.DonHang;
 import vn.fpoly.simplain.repository.ChiTietDonHangRepository;
 import vn.fpoly.simplain.repository.DonHangRepository;
+import vn.fpoly.simplain.repository.YeuCauDoiTraRepository;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -33,6 +34,7 @@ public class ThongKeDoanhThuService {
 
     private final DonHangRepository donHangRepository;
     private final ChiTietDonHangRepository chiTietDonHangRepository;
+    private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
 
     private static final DateTimeFormatter FMT_NGAY_LABEL = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter FMT_NGAY_TABLE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
@@ -125,19 +127,20 @@ public class ThongKeDoanhThuService {
                         "DA_HUY".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai())
         ).collect(Collectors.toList());
 
-        // 4. Tính toán các chỉ số KPI
+        // 4. Tính toán các chỉ số KPI (trừ phần tiền hoàn RMA thực tế khi DonHang.tongThanhToan được giữ nguyên gốc)
+        Map<Long, BigDecimal> tienHoanRmaMap = layMapTienHoanRma(yeuCauDoiTraRepository, donThanhCong);
         BigDecimal tongDoanhThu = donThanhCong.stream()
-                .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal doanhThuOnline = donThanhCong.stream()
                 .filter(d -> !"TAI_QUAY".equalsIgnoreCase(d.getLoaiDonHang()))
-                .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal doanhThuPos = donThanhCong.stream()
                 .filter(d -> "TAI_QUAY".equalsIgnoreCase(d.getLoaiDonHang()))
-                .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal tongTienHangChuaGiam = donThanhCong.stream()
@@ -184,8 +187,9 @@ public class ThongKeDoanhThuService {
                 })
                 .filter(DonHang::tinhDoanhThu)
                 .collect(Collectors.toList());
+        Map<Long, BigDecimal> tienHoanRmaKyTruoc = layMapTienHoanRma(yeuCauDoiTraRepository, donThanhCongKyTruoc);
         BigDecimal doanhThuKyTruoc = donThanhCongKyTruoc.stream()
-                .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaKyTruoc.getOrDefault(d.getId(), BigDecimal.ZERO)))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         long soDonKyTruoc = donThanhCongKyTruoc.size();
 
@@ -232,12 +236,12 @@ public class ThongKeDoanhThuService {
 
             BigDecimal revOnline = donTcNgay.stream()
                     .filter(d -> !"TAI_QUAY".equalsIgnoreCase(d.getLoaiDonHang()))
-                    .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                    .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             BigDecimal revPos = donTcNgay.stream()
                     .filter(d -> "TAI_QUAY".equalsIgnoreCase(d.getLoaiDonHang()))
-                    .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
+                    .map(d -> tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)))
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
             BigDecimal revTotal = revOnline.add(revPos);
@@ -281,7 +285,7 @@ public class ThongKeDoanhThuService {
         Map<String, BigDecimal> doanhThuTheoPt = new java.util.LinkedHashMap<>();
         for (DonHang d : donThanhCong) {
             String tenPt = tenNganPhuongThuc(d.getPhuongThucThanhToan());
-            doanhThuTheoPt.merge(tenPt, d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO, BigDecimal::add);
+            doanhThuTheoPt.merge(tenPt, tinhDoanhThuThucNhan(d, tienHoanRmaMap.getOrDefault(d.getId(), BigDecimal.ZERO)), BigDecimal::add);
         }
         doanhThuTheoPt.entrySet().stream()
                 .sorted(Map.Entry.<String, BigDecimal>comparingByValue().reversed())
@@ -396,5 +400,87 @@ public class ThongKeDoanhThuService {
         if ("ZALOPAY".equals(cong) || ma.startsWith("ZALOPAY")) return "ZaloPay";
         if ("SHOPEEPAY".equals(cong) || ma.startsWith("SHOPEEPAY")) return "ShopeePay";
         return pt.getTenPhuongThuc() != null ? pt.getTenPhuongThuc() : "Khác";
+    }
+
+    /**
+     * Tính doanh thu thực nhận của đơn hàng sau khi trừ khoản hoàn tiền RMA.
+     * Vừa hỗ trợ đơn mới (giữ nguyên tongThanhToan gốc), vừa không trừ đúp với đơn cũ từng bị trừ sẵn tongThanhToan.
+     */
+    public static BigDecimal tinhDoanhThuThucNhan(DonHang d, BigDecimal daHoanRma) {
+        if (d == null) return BigDecimal.ZERO;
+        return tinhDoanhThuThucNhan(
+                d.getTongThanhToan(),
+                d.getTongTienHang(),
+                d.getTienGiamGia(),
+                d.getTienCoolcashDung(),
+                d.getPhiVanChuyen(),
+                daHoanRma
+        );
+    }
+
+    public static BigDecimal tinhDoanhThuThucNhan(
+            BigDecimal tongThanhToan, BigDecimal tongTienHang, BigDecimal tienGiamGia,
+            BigDecimal tienCoolcashDung, BigDecimal phiVanChuyen, BigDecimal daHoanRma) {
+        BigDecimal tt = tongThanhToan != null ? tongThanhToan : BigDecimal.ZERO;
+        BigDecimal hoan = daHoanRma != null ? daHoanRma.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        if (hoan.compareTo(BigDecimal.ZERO) <= 0) {
+            return tt;
+        }
+        if (tongTienHang != null && tongTienHang.compareTo(BigDecimal.ZERO) > 0) {
+            BigDecimal giam = tienGiamGia != null ? tienGiamGia : BigDecimal.ZERO;
+            BigDecimal diem = tienCoolcashDung != null ? tienCoolcashDung : BigDecimal.ZERO;
+            BigDecimal ship = phiVanChuyen != null ? phiVanChuyen : BigDecimal.ZERO;
+            BigDecimal tongGoc = tongTienHang.subtract(giam).subtract(diem).add(ship).max(BigDecimal.ZERO);
+            BigDecimal thucNhanTheoGoc = tongGoc.subtract(hoan).max(BigDecimal.ZERO);
+            return tt.min(thucNhanTheoGoc);
+        }
+        return tt.subtract(hoan).max(BigDecimal.ZERO);
+    }
+
+    /**
+     * Tính tổng số tiền cần khấu trừ thêm khỏi SUM(d.tongThanhToan) cho các đơn có phát sinh hoàn RMA.
+     */
+    public static BigDecimal tinhTongKhauTruHoanRma(List<Object[]> rows) {
+        if (rows == null || rows.isEmpty()) return BigDecimal.ZERO;
+        BigDecimal tongKhauTru = BigDecimal.ZERO;
+        for (Object[] row : rows) {
+            if (row == null || row.length < 7) continue;
+            BigDecimal tongThanhToan = (BigDecimal) row[1];
+            BigDecimal tt = tongThanhToan != null ? tongThanhToan : BigDecimal.ZERO;
+            BigDecimal thucNhan = tinhDoanhThuThucNhan(
+                    tongThanhToan,
+                    (BigDecimal) row[2],
+                    (BigDecimal) row[3],
+                    (BigDecimal) row[4],
+                    (BigDecimal) row[5],
+                    (BigDecimal) row[6]
+            );
+            tongKhauTru = tongKhauTru.add(tt.subtract(thucNhan).max(BigDecimal.ZERO));
+        }
+        return tongKhauTru;
+    }
+
+    /**
+     * Nạp tổng tiền hoàn RMA theo từng đơn hàng (chia lô tối đa 500 ID để tương thích giới hạn tham số SQL Server).
+     */
+    public static Map<Long, BigDecimal> layMapTienHoanRma(YeuCauDoiTraRepository repo, Collection<DonHang> donHangs) {
+        Map<Long, BigDecimal> map = new HashMap<>();
+        if (repo == null || donHangs == null || donHangs.isEmpty()) return map;
+        List<Long> ids = donHangs.stream()
+                .map(DonHang::getId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .toList();
+        for (int i = 0; i < ids.size(); i += 500) {
+            List<Long> batch = ids.subList(i, Math.min(i + 500, ids.size()));
+            List<Object[]> rows = repo.tinhTongTienHoanTheoDanhSachDonHang(batch);
+            if (rows == null) continue;
+            for (Object[] row : rows) {
+                if (row != null && row.length >= 2 && row[0] instanceof Long id && row[1] instanceof BigDecimal sum) {
+                    map.put(id, sum);
+                }
+            }
+        }
+        return map;
     }
 }

@@ -475,10 +475,13 @@ class BatBienTienKhoHoaDonTest {
         assertEquals(0, new BigDecimal("500000").compareTo(dat.getTongThanhToan()));
 
         var datCod = donHangService.tinhToanChiPhi(new BigDecimal("500000"), null, null, null, "Cần Thơ", true);
-        assertEquals(0, new BigDecimal("10000").compareTo(datCod.getPhiVanChuyen()), "Chỉ còn phụ phí thu hộ COD");
-        assertEquals(0, new BigDecimal("510000").compareTo(datCod.getTongThanhToan()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(datCod.getPhiVanChuyen()), "Miễn phí cả giao hàng lẫn thu hộ COD");
+        assertEquals(0, BigDecimal.ZERO.compareTo(datCod.getPhiThuHoCod()), "Phí thu hộ COD phải bằng 0 khi miễn phí ship");
+        assertEquals(0, new BigDecimal("500000").compareTo(datCod.getTongThanhToan()));
 
         // Đơn lưu với các số này qua bộ chặn tiền hóa đơn không lệch đồng nào
+        assertDoesNotThrow(() -> TaoDonHangService.kiemTraTienHoaDon(
+                yeuCau(List.of(dong(btA, 1), dong(btB, 1)), "0", "0", "0", "0")));
         assertDoesNotThrow(() -> TaoDonHangService.kiemTraTienHoaDon(
                 yeuCau(List.of(dong(btA, 1), dong(btB, 1)), "0", "0", "10000", "10000")));
     }

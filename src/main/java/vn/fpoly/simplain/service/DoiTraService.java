@@ -400,6 +400,7 @@ public class DoiTraService {
         boolean daDanhGiaHet = monKhaDung.stream().allMatch(ItemDoiTraFormDto::isDaDanhGia);
 
         RefundBasis basis = refundBasis(dh, danhSachChiTiet, null);
+        BigDecimal soTienConLaiCoTheHoan = dh.getTongThanhToan() == null ? null : tranHoanConLai(dh, null, BigDecimal.ZERO);
         return DonHangDoiTraInfoDto.builder()
                 .giamTrenHang(basis.discount())
                 .hangTraTruoc(basis.previousGoods())
@@ -414,6 +415,7 @@ public class DoiTraService {
                 .coTheDoiHang(coTheDoiHang)
                 .hopLeDeDoiTra(true)
                 .daDanhGiaHet(daDanhGiaHet)
+                .soTienConLaiCoTheHoan(soTienConLaiCoTheHoan)
                 .danhSachItem(items)
                 .build();
     }
@@ -1612,13 +1614,15 @@ public class DoiTraService {
                         || settlement.net().compareTo(dh.getTongThanhToan()) > 0) {
                     throw new IllegalStateException("Số tiền đã hoàn không khớp với đơn hàng. Vui lòng đối soát.");
                 }
-                if (settlement.net().compareTo(dh.getTongThanhToan()) < 0) {
-                    loyaltyHoiVienService.thuHoiDiemKhiTraHang(dh.getId(), settlement.refunded());
-                    dh.setTongThanhToan(settlement.net());
-                }
             }
             // Phiếu hỗn hợp chi lần đầu lúc xuất hàng đổi. Chỉ ghi khoản tăng thêm tại mỗi mốc.
             BigDecimal chiLanNay = rma.isDaChiTien() ? rma.getSoTienHoan().subtract(daChiTrenPhieu) : BigDecimal.ZERO;
+            // GIỮ NGUYÊN DonHang.tongThanhToan gốc (hóa đơn khách đã trả); số đã hoàn đối soát từ các phiếu đã chi
+            // (RmaSettlement / YeuCauDoiTra.soTienHoan). Chỉ thu hồi điểm cho phần vừa chi lần này.
+            if (chiLanNay.signum() > 0) {
+                loyaltyHoiVienService.thuHoiDiemKhiTraHang(dh.getId(),
+                        settlement.refunded().subtract(chiLanNay).max(BigDecimal.ZERO), settlement.refunded());
+            }
             String tienHoan = chiLanNay.signum() > 0 ? " Số tiền hoàn: "
                     + chiLanNay.stripTrailingZeros().toPlainString() + " đ." : "";
             String moTaLog;
@@ -1707,6 +1711,14 @@ public class DoiTraService {
         return giaTriHoan;
     }
 
+    private BigDecimal tinhTongTienDaHoanCuaDonHang(Long donHangId, Long excludeRmaId) {
+        if (donHangId == null || yeuCauDoiTraRepository == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal sum = yeuCauDoiTraRepository.tinhTongTienDaHoanTheoDonHang(donHangId, excludeRmaId);
+        return sum != null ? sum.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+    }
+
     BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
             BigDecimal tongTienHangTra, DonHang dh, List<ChiTietDonHang> danhSachChiTiet) {
         if (tongTienHangTra == null || tongTienHangTra.signum() <= 0 || dh == null) {
@@ -1718,7 +1730,23 @@ public class DoiTraService {
                         .map(c -> c.getThanhTien() != null ? c.getThanhTien() : BigDecimal.ZERO)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
         return refundBasis(dh, danhSachChiTiet, null).estimate(tongTienHangTra, tongTienHangDon,
-                dh.getTongThanhToan());
+                tranHoanConLai(dh, null, BigDecimal.ZERO));
+    }
+
+    /**
+     * Trần còn có thể hoàn của đơn = hóa đơn gốc trừ các phiếu khác đã chi (không trừ phiếu excludeRmaId).
+     * Đơn mới giữ nguyên tongThanhToan gốc; đơn cũ từng bị trừ sẵn tongThanhToan thì min() không trừ đúp.
+     * {@code daChiTrenPhieu}: phần phiếu excludeRmaId đã chi, cộng lại cho đơn cũ đã trừ cả phần này vào tongThanhToan.
+     */
+    private BigDecimal tranHoanConLai(DonHang dh, Long excludeRmaId, BigDecimal daChiTrenPhieu) {
+        BigDecimal tt = Objects.requireNonNullElse(dh.getTongThanhToan(), BigDecimal.ZERO);
+        BigDecimal daHoanKhac = tinhTongTienDaHoanCuaDonHang(dh.getId(), excludeRmaId);
+        BigDecimal theoGoc = dh.getTongHoaDonBanDau().subtract(daHoanKhac).max(BigDecimal.ZERO);
+        BigDecimal theoHoaDon = tt.add(daChiTrenPhieu);
+        if (dh.getTongTienHang() == null || dh.getTongTienHang().signum() <= 0) {
+            return theoHoaDon.subtract(daHoanKhac).max(BigDecimal.ZERO);
+        }
+        return theoHoaDon.min(theoGoc).max(BigDecimal.ZERO);
     }
 
     // Tính trên giá trị lũy kế để lần trả cuối nhận đúng phần lẻ của voucher và điểm.
@@ -1772,7 +1800,7 @@ public class DoiTraService {
                                         List<ChiTietDonHang> items) {
         if (order == null) return BigDecimal.ZERO;
         BigDecimal daChi = request.isDaChiTien() ? request.getSoTienHoan() : BigDecimal.ZERO;
-        BigDecimal cap = Objects.requireNonNullElse(order.getTongThanhToan(), BigDecimal.ZERO).add(daChi);
+        BigDecimal cap = tranHoanConLai(order, request.getId(), daChi);
         return refundBasis(order, items, request.getId()).estimate(goods, order.getTongTienHang(), cap);
     }
 

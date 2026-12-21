@@ -58,14 +58,15 @@ WITH Hang AS (
 )
 SELECT ma_don_hang, ma_trang_thai, ma_phuong_thuc, trang_thai_thanh_toan,
        tong_tien_hang, phi_da_gom_cod, voucher, diem, hoa_don_truoc_doi_tra, da_hoan_rma,
-       sau_doi_tra, gia_tri_luu, gia_tri_luu - sau_doi_tra AS lech_sau_doi_tra,
+       sau_doi_tra, gia_tri_luu, gia_tri_luu - hoa_don_truoc_doi_tra AS lech_hoa_don_goc,
        thu_qua_gd, so_gd_thanh_cong, tien_mat AS tien_hang_that_lac, trang_thai_hoan_tien,
        tien_da_hoan_van_don,
        CONCAT(
           CASE WHEN tien_luc_dat IS NULL THEN N'Thiếu dòng hàng. ' END,
           CASE WHEN tien_luc_dat - tien_mat <> tong_tien_hang AND ma_trang_thai <> 'HANG_THAT_LAC'
                THEN N'Lệch tổng các dòng hàng. ' END,
-          CASE WHEN gia_tri_luu <> sau_doi_tra THEN N'Lệch giá trị lưu. ' END,
+          -- Từ 21/12/2026 tong_thanh_toan giữ nguyên hóa đơn gốc khi đổi/trả; đơn cũ có thể đã bị trừ sẵn phần hoàn.
+          CASE WHEN gia_tri_luu <> hoa_don_truoc_doi_tra AND gia_tri_luu <> sau_doi_tra THEN N'Lệch giá trị lưu. ' END,
           CASE WHEN da_hoan_rma < 0 OR sau_doi_tra < 0 OR sl_tra > sl_da_giao
                THEN N'Hoàn quá giá trị hoặc số lượng. ' END,
           CASE WHEN ma_trang_thai = 'DA_TRA_HANG' AND sl_tra < sl_da_giao

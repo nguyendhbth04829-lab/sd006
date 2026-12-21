@@ -261,27 +261,6 @@
                 <span>Màn hình khách</span>
             </button>
 
-            <!-- GIAO CA: trạng thái ca + nút (không có số tiền: đếm mù) -->
-            <div id="khungCa" class="no-print flex items-center gap-2 shrink-0" th:data-co-ca-mo="${caHienTai != null and caHienTai.coCaMo}" th:data-la-cua-toi="${caHienTai != null and caHienTai.laCuaToi}">
-                <span id="chipCa" class="h-9 px-3 rounded border border-neutral-300 bg-neutral-50 text-xs font-semibold text-neutral-700 flex items-center gap-2 whitespace-nowrap max-w-[300px] overflow-hidden"
-                      th:title="${caHienTai != null and caHienTai.coCaMo} ? ('Ca ' + ${caHienTai.maCa} + ' mở bởi ' + ${caHienTai.tenChuCa}) : 'Chưa mở ca'">
-                    <span id="chamCa" class="w-2 h-2 rounded-full shrink-0" th:classappend="${caHienTai != null and caHienTai.coCaMo} ? 'bg-emerald-500' : 'bg-red-500'"></span>
-                    <span id="chuCa" class="truncate" th:text="${caHienTai != null and caHienTai.coCaMo} ? (${caHienTai.tenChuCa} + ' · ' + ${#temporals.format(caHienTai.thoiGianMo, 'HH:mm dd/MM')}) : 'Chưa mở ca'">Chưa mở ca</span>
-                </span>
-                <button type="button" id="btnMoCa" onclick="moModalMoCa()" class="hidden h-9 px-3 rounded bg-[#161615] text-white text-xs font-semibold items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-door-open"></i><span>Mở ca</span>
-                </button>
-                <button type="button" id="btnThuChi" onclick="moModalThuChi()" class="hidden h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-money-bill-transfer"></i><span>Thu/Chi</span>
-                </button>
-                <button type="button" id="btnDongCa" onclick="moModalDongCa()" class="hidden h-9 px-3 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-xs font-semibold text-neutral-700 items-center gap-1.5 cursor-pointer">
-                    <i class="fa-solid fa-door-closed"></i><span>Đóng ca</span>
-                </button>
-                <a id="lnkLichSuCa" href="/admin/giao-ca" class="h-9 w-9 rounded border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-600 flex items-center justify-center" title="Lịch sử giao ca">
-                    <i class="fa-solid fa-clock-rotate-left text-xs"></i>
-                </a>
-            </div>
-
         </div>
 
     <!-- =========================================================================
@@ -1060,87 +1039,6 @@
                     <i class="fa-solid fa-check-circle"></i>
                     <span>Xác nhận thanh toán &amp; In hóa đơn</span>
                 </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- =========================================================================
-         GIAO CA: MỞ CA / THU CHI / ĐÓNG CA (tất cả .no-print)
-         ========================================================================= -->
-    <div id="modalMoCa" class="fixed inset-0 bg-slate-900/65 z-[77] hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-neutral-50">
-                <h3 class="font-semibold text-sm text-slate-900">Mở ca làm việc</h3>
-                <button type="button" onclick="dongModal('modalMoCa')" class="text-neutral-500 hover:text-slate-700 p-1 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-5 space-y-3 text-xs">
-                <p class="text-slate-600">Đếm tiền đang có trong két rồi nhập số tiền thực đếm.</p>
-                <p id="moCaGoiY" class="text-slate-500"></p>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Tiền đầu ca (đ)</span>
-                    <input type="number" id="moCaTien" min="0" step="1000" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm" value="0"></label>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Ghi chú (bắt buộc nếu khác tiền ca trước để lại)</span>
-                    <input type="text" id="moCaGhiChu" maxlength="500" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm"></label>
-                <p id="moCaLoi" class="text-red-600 hidden"></p>
-            </div>
-            <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-neutral-50">
-                <button type="button" onclick="dongModal('modalMoCa')" class="h-9 px-3 rounded border border-neutral-300 bg-white text-xs font-semibold cursor-pointer">Hủy</button>
-                <button type="button" id="btnXacNhanMoCa" onclick="guiMoCa()" class="h-9 px-4 rounded bg-[#161615] text-white text-xs font-semibold cursor-pointer">Mở ca</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="modalThuChi" class="fixed inset-0 bg-slate-900/65 z-[77] hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-neutral-50">
-                <h3 class="font-semibold text-sm text-slate-900">Phiếu thu / chi tiền mặt trong ca</h3>
-                <button type="button" onclick="dongModal('modalThuChi')" class="text-neutral-500 hover:text-slate-700 p-1 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <div class="p-5 space-y-3 text-xs overflow-y-auto pos-scroll">
-                <div class="flex gap-2">
-                    <label class="flex items-center gap-1.5"><input type="radio" name="tcLoai" value="THU" checked> Thu (bổ sung tiền lẻ...)</label>
-                    <label class="flex items-center gap-1.5"><input type="radio" name="tcLoai" value="CHI"> Chi (chi lặt vặt, nộp giữa ca...)</label>
-                </div>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Số tiền (đ)</span>
-                    <input type="number" id="tcSoTien" min="1000" step="1000" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm"></label>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Lý do</span>
-                    <input type="text" id="tcLyDo" maxlength="255" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm"></label>
-                <p id="tcLoi" class="text-red-600 hidden"></p>
-                <div>
-                    <div class="font-semibold text-slate-700 mb-1">Phiếu đã lập trong ca</div>
-                    <div id="tcDanhSach" class="space-y-1 text-slate-600"></div>
-                </div>
-            </div>
-            <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-neutral-50">
-                <button type="button" onclick="dongModal('modalThuChi')" class="h-9 px-3 rounded border border-neutral-300 bg-white text-xs font-semibold cursor-pointer">Đóng</button>
-                <button type="button" id="btnLuuThuChi" onclick="guiPhieuThuChi()" class="h-9 px-4 rounded bg-[#161615] text-white text-xs font-semibold cursor-pointer">Lập phiếu</button>
-            </div>
-        </div>
-    </div>
-
-    <div id="modalDongCa" class="fixed inset-0 bg-slate-900/65 z-[77] hidden items-center justify-center p-4 no-print">
-        <div class="bg-white rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between bg-neutral-50">
-                <h3 class="font-semibold text-sm text-slate-900">Đóng ca: đếm tiền trong két</h3>
-                <button type="button" onclick="dongModal('modalDongCa')" class="text-neutral-500 hover:text-slate-700 p-1 cursor-pointer"><i class="fa-solid fa-xmark text-lg"></i></button>
-            </div>
-            <!-- Bước 1: đếm mù -->
-            <div id="dongCaBuoc1" class="p-5 space-y-3 text-xs overflow-y-auto pos-scroll">
-                <div id="dongCaHdc" class="hidden p-3 rounded border border-amber-200 bg-amber-50 text-amber-800"></div>
-                <p class="text-slate-600">Đếm số tờ từng mệnh giá. Hệ thống chỉ hiện số đối chiếu sau khi bạn chốt.</p>
-                <div id="luoiMenhGia" class="grid grid-cols-3 gap-2"></div>
-                <div class="flex justify-between font-semibold text-slate-800 text-sm"><span>Tổng đã đếm</span><span id="dongCaTongDem">0 đ</span></div>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Tiền để lại két cho ca sau (đ)</span>
-                    <input type="number" id="dongCaDeLai" min="0" step="1000" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm" value="0"></label>
-                <label class="block space-y-1"><span class="font-semibold text-slate-700">Lý do chênh lệch (bắt buộc nếu tiền đếm không khớp)</span>
-                    <input type="text" id="dongCaLyDo" maxlength="500" class="w-full h-9 px-3 rounded border border-neutral-300 text-sm"></label>
-                <p id="dongCaLoi" class="text-red-600 hidden"></p>
-            </div>
-            <!-- Bước 2: bảng đối chiếu (chỉ có sau khi chốt thành công) -->
-            <div id="dongCaBuoc2" class="hidden p-5 space-y-1 text-xs overflow-y-auto pos-scroll"></div>
-            <div class="px-5 py-3 border-t border-slate-200 flex justify-end gap-2 bg-neutral-50">
-                <button type="button" id="btnHuyDongCa" onclick="dongModal('modalDongCa')" class="h-9 px-3 rounded border border-neutral-300 bg-white text-xs font-semibold cursor-pointer">Hủy</button>
-                <button type="button" id="btnChotDongCa" onclick="guiDongCa()" class="h-9 px-4 rounded bg-[#161615] text-white text-xs font-semibold cursor-pointer">Chốt đóng ca</button>
-                <button type="button" id="btnXongDongCa" onclick="location.reload()" class="hidden h-9 px-4 rounded bg-[#161615] text-white text-xs font-semibold cursor-pointer">Xong</button>
             </div>
         </div>
     </div>
@@ -2235,13 +2133,10 @@
             const nut = document.getElementById('btnThanhToanVaIn');
             if (!nut || nut.dataset.dangXuLy === '1') return;
             const cho = qrChuaNhanTien();
-            const khoaCa = !caChoPhepBan();
-            nut.disabled = cho || khoaCa;
-            nut.classList.toggle('opacity-50', cho || khoaCa);
-            nut.classList.toggle('cursor-not-allowed', cho || khoaCa);
-            nut.innerHTML = khoaCa
-                ? '<i class="fa-solid fa-lock"></i><span>' + (caState && caState.coCaMo ? 'Ca của người khác' : 'Chưa mở ca') + '</span>'
-                : cho
+            nut.disabled = cho;
+            nut.classList.toggle('opacity-50', cho);
+            nut.classList.toggle('cursor-not-allowed', cho);
+            nut.innerHTML = cho
                 ? '<i class="fa-solid fa-hourglass-half"></i><span>Chờ khách chuyển khoản</span>'
                 : (laThanhToanQr() ? '<i class="fa-solid fa-circle-check"></i><span>Đã nhận tiền · Hoàn tất (F9)</span>' : '<span>Thanh toán và in hóa đơn (F9)</span>');
             document.querySelectorAll('[data-qr-trang-thai]').forEach(el => {
@@ -3587,10 +3482,6 @@
         let pendingPosPayload = null;
 
         function moFormXacNhanThanhToanPos() {
-            if (!caChoPhepBan()) {
-                baoChuaCoCa();
-                return;
-            }
             if (hoaDonDangChonId && qrChuaNhanTien()) {
                 hienToast('Khách chưa chuyển khoản', 'warning');
                 return;
@@ -3784,7 +3675,6 @@
                         return;
                     }
                     hienToast(msg, 'error');
-                    if (data.maLoi && data.maLoi.indexOf('CA_') === 0) taiTrangThaiCa();
                     return;
                 }
 
@@ -3958,250 +3848,6 @@
             // Dùng chung thông báo giữa màn hình (simplain-toast.js)
             if (typeof window.showToast === 'function') window.showToast(msg, type);
         }
-    </script>
-    <script>
-        // ===================== GIAO CA (đếm mù: không nhận/hiện số liệu tiền của ca đang mở) =====================
-        // Trạng thái ban đầu do máy chủ render (tránh nút Thanh toán nhấp nháy), sau đó tải lại qua API
-        let caState = (function () {
-            const k = document.getElementById('khungCa');
-            return k ? { coCaMo: k.dataset.coCaMo === 'true', laCuaToi: k.dataset.laCuaToi === 'true' } : null;
-        })();
-        const MENH_GIA_VN = [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000];
-        const dinhDangTien = (n) => new Intl.NumberFormat('vi-VN').format(Number(n) || 0) + ' đ';
-
-        function caChoPhepBan() { return !!(caState && caState.coCaMo && caState.laCuaToi); }
-
-        function baoChuaCoCa() {
-            if (!caState || !caState.coCaMo) {
-                hienToast('Chưa mở ca. Bấm "Mở ca" và nhập tiền đầu ca trước khi thanh toán.', 'warning');
-                moModalMoCa();
-            } else {
-                hienToast('Ca ' + caState.maCa + ' đang mở bởi ' + caState.tenChuCa + '. Chỉ người mở ca mới được thanh toán; đợi đóng ca hoặc nhờ quản trị viên đóng hộ.', 'warning');
-            }
-        }
-
-        async function goiApiCa(url, method, body) {
-            const res = await fetch(url, {
-                method: method || 'GET',
-                headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-                body: body ? JSON.stringify(body) : undefined
-            });
-            let data = {};
-            try { data = await res.json(); } catch (e) { data = { message: 'Máy chủ trả về dữ liệu không hợp lệ. Tải lại trang rồi thử lại.' }; }
-            if (res.status === 401) data.message = data.message || 'Phiên đăng nhập đã hết hạn. Tải lại trang để đăng nhập lại.';
-            return { ok: res.ok, status: res.status, data };
-        }
-
-        function veTrangThaiCa() {
-            const cham = document.getElementById('chamCa');
-            const ten = document.getElementById('chuCa');
-            const chip = document.getElementById('chipCa');
-            const hien = (id, co) => { const el = document.getElementById(id); if (el) { el.classList.toggle('hidden', !co); el.classList.toggle('flex', co); } };
-            if (!caState) return;
-            if (caState.coCaMo) {
-                const gio = caState.thoiGianMo ? new Date(caState.thoiGianMo).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
-                ten.textContent = (caState.laCuaToi ? 'Ca của bạn' : caState.tenChuCa) + ' · ' + gio;
-                chip.title = 'Ca ' + caState.maCa + ' mở bởi ' + caState.tenChuCa + (caState.quaHan ? ' (đã mở quá 12 giờ)' : '');
-                cham.className = 'w-2 h-2 rounded-full shrink-0 ' + (caState.laCuaToi ? 'bg-emerald-500' : 'bg-amber-500');
-                chip.classList.toggle('border-red-400', !!(caState.quaHan && caState.laAdmin));
-            } else {
-                ten.textContent = 'Chưa mở ca';
-                chip.title = 'Chưa mở ca';
-                cham.className = 'w-2 h-2 rounded-full shrink-0 bg-red-500';
-            }
-            hien('btnMoCa', !caState.coCaMo);
-            hien('btnThuChi', caState.coCaMo && caState.laCuaToi);
-            hien('btnDongCa', caState.coCaMo && caState.laCuaToi);
-            if (typeof capNhatNutThanhToan === 'function') capNhatNutThanhToan();
-        }
-
-        async function taiTrangThaiCa() {
-            try {
-                const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/hien-tai');
-                if (ok && data.success) { caState = data.data; veTrangThaiCa(); }
-            } catch (e) { /* giữ trạng thái cũ, server vẫn chặn cứng */ }
-        }
-
-        function hienLoi(id, msg) { const el = document.getElementById(id); el.textContent = msg || ''; el.classList.toggle('hidden', !msg); }
-
-        function moModalMoCa() {
-            hienLoi('moCaLoi', '');
-            // Luôn làm mới form: không giữ số tiền/ghi chú của lần mở ca trước
-            document.getElementById('moCaGhiChu').value = '';
-            const gy = document.getElementById('moCaGoiY');
-            if (caState && caState.tienCaTruocDeLai != null) {
-                gy.textContent = 'Ca trước để lại két: ' + dinhDangTien(caState.tienCaTruocDeLai) + '.';
-                document.getElementById('moCaTien').value = Number(caState.tienCaTruocDeLai);
-            } else {
-                gy.textContent = '';
-                document.getElementById('moCaTien').value = 0;
-            }
-            moModal('modalMoCa');
-        }
-
-        async function guiMoCa() {
-            const nut = document.getElementById('btnXacNhanMoCa');
-            nut.disabled = true;
-            try {
-                const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/mo', 'POST', {
-                    tienDauCa: Number(document.getElementById('moCaTien').value || 0),
-                    ghiChu: document.getElementById('moCaGhiChu').value
-                });
-                if (!ok || !data.success) { hienLoi('moCaLoi', data.message || 'Không mở được ca.'); if (data.maLoi === 'CA_DA_MO') taiTrangThaiCa(); return; }
-                caState = data.data; veTrangThaiCa();
-                dongModal('modalMoCa');
-                hienToast('Đã mở ca ' + caState.maCa, 'success');
-            } catch (e) { hienLoi('moCaLoi', 'Mất kết nối máy chủ. Kiểm tra mạng rồi thử lại.'); }
-            finally { nut.disabled = false; }
-        }
-
-        async function taiDanhSachPhieu() {
-            const hop = document.getElementById('tcDanhSach');
-            hop.innerHTML = '';
-            const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/phieu-thu-chi');
-            if (!ok || !data.success) { hop.textContent = data.message || ''; return; }
-            if (!data.data.length) { hop.textContent = 'Chưa có phiếu nào.'; return; }
-            data.data.forEach(p => {
-                const d = document.createElement('div');
-                d.className = 'flex justify-between gap-2';
-                const trai = document.createElement('span'); trai.textContent = (p.loai === 'THU' ? 'Thu · ' : 'Chi · ') + p.lyDo;
-                const phai = document.createElement('span'); phai.className = 'font-semibold tabular-nums ' + (p.loai === 'THU' ? 'text-emerald-700' : 'text-red-600');
-                phai.textContent = (p.loai === 'THU' ? '+' : '−') + dinhDangTien(p.soTien);
-                d.append(trai, phai); hop.appendChild(d);
-            });
-        }
-
-        function moModalThuChi() {
-            hienLoi('tcLoi', '');
-            document.getElementById('tcSoTien').value = '';
-            document.getElementById('tcLyDo').value = '';
-            moModal('modalThuChi');
-            taiDanhSachPhieu();
-        }
-
-        async function guiPhieuThuChi() {
-            const nut = document.getElementById('btnLuuThuChi');
-            nut.disabled = true;
-            try {
-                const loai = (document.querySelector('input[name="tcLoai"]:checked') || {}).value;
-                const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/phieu-thu-chi', 'POST', {
-                    loai, soTien: Number(document.getElementById('tcSoTien').value || 0), lyDo: document.getElementById('tcLyDo').value
-                });
-                if (!ok || !data.success) { hienLoi('tcLoi', data.message || 'Không lập được phiếu.'); return; }
-                hienLoi('tcLoi', '');
-                document.getElementById('tcSoTien').value = '';
-                document.getElementById('tcLyDo').value = '';
-                hienToast('Đã lập phiếu ' + data.data.maPhieu, 'success');
-                taiDanhSachPhieu();
-            } catch (e) { hienLoi('tcLoi', 'Mất kết nối máy chủ. Kiểm tra mạng rồi thử lại.'); }
-            finally { nut.disabled = false; }
-        }
-
-        function tongDem() {
-            let t = 0;
-            document.querySelectorAll('#luoiMenhGia input[data-mg]').forEach(i => { t += Number(i.dataset.mg) * Math.max(0, parseInt(i.value || '0', 10) || 0); });
-            document.getElementById('dongCaTongDem').textContent = dinhDangTien(t);
-            return t;
-        }
-
-        function veLuoiMenhGia() {
-            const luoi = document.getElementById('luoiMenhGia');
-            if (luoi.childElementCount) return;
-            MENH_GIA_VN.forEach(mg => {
-                const l = document.createElement('label');
-                l.className = 'flex flex-col gap-1';
-                l.innerHTML = '<span class="text-slate-600">' + new Intl.NumberFormat('vi-VN').format(mg) + ' đ</span>'
-                    + '<input type="number" min="0" step="1" value="0" data-mg="' + mg + '" class="h-9 px-2 rounded border border-neutral-300 text-sm">';
-                luoi.appendChild(l);
-            });
-            luoi.addEventListener('input', tongDem);
-        }
-
-        function veHoaDonChoChan(ds) {
-            const hop = document.getElementById('dongCaHdc');
-            if (!ds || !ds.length) { hop.classList.add('hidden'); hop.textContent = ''; return; }
-            hop.classList.remove('hidden');
-            hop.textContent = 'Còn ' + ds.length + ' hóa đơn chờ đang giữ hàng: '
-                + ds.map(h => h.maHoaDon + ' (' + h.soMatHang + ' món)').join(', ')
-                + '. Thanh toán hoặc hủy các hóa đơn này trước khi đóng ca.';
-        }
-
-        async function moModalDongCa() {
-            veLuoiMenhGia();
-            // Luôn làm mới form đếm: không giữ số tờ, tiền để lại, lý do của ca trước
-            document.querySelectorAll('#luoiMenhGia input[data-mg]').forEach(i => { i.value = 0; });
-            document.getElementById('dongCaDeLai').value = 0;
-            document.getElementById('dongCaLyDo').value = '';
-            document.getElementById('dongCaBuoc2').innerHTML = '';
-            tongDem();
-            hienLoi('dongCaLoi', '');
-            document.getElementById('dongCaBuoc1').classList.remove('hidden');
-            document.getElementById('dongCaBuoc2').classList.add('hidden');
-            document.getElementById('btnChotDongCa').classList.remove('hidden');
-            document.getElementById('btnHuyDongCa').classList.remove('hidden');
-            document.getElementById('btnXongDongCa').classList.add('hidden');
-            moModal('modalDongCa');
-            const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/hoa-don-cho-dang-giu');
-            veHoaDonChoChan(ok && data.success ? data.data : []);
-        }
-
-        function veDoiChieu(d) {
-            const dong = (nhan, gt, cls) => '<div class="flex justify-between gap-3 py-1 border-b border-dashed border-slate-200"><span>' + nhan
-                + '</span><span class="font-semibold tabular-nums ' + (cls || '') + '">' + gt + '</span></div>';
-            const lech = Number(d.chenhLech || 0);
-            let html = '<div class="font-semibold text-sm text-slate-900 mb-1">Bảng đối chiếu ca ' + d.maCa + '</div>'
-                + dong('Tiền đầu ca', dinhDangTien(d.tienDauCa))
-                + dong('+ Tiền mặt thu từ đơn POS', dinhDangTien(d.tongTienMatDon))
-                + dong('+ Phiếu thu', dinhDangTien(d.tongPhieuThu))
-                + dong('− Phiếu chi', dinhDangTien(d.tongPhieuChi))
-                + dong('= Tiền mặt kỳ vọng', dinhDangTien(d.tienMatKyVong))
-                + dong('Tiền mặt thực đếm', dinhDangTien(d.tienMatThucDem))
-                + dong('Chênh lệch', dinhDangTien(lech), lech === 0 ? 'text-emerald-700' : 'text-red-600')
-                + dong('Để lại két', dinhDangTien(d.tienDeLaiKet))
-                + dong('Nộp quỹ', dinhDangTien(d.tienNopQuy))
-                + '<div class="font-semibold text-slate-900 mt-3 mb-1">Doanh thu POS (' + (d.soDonPos || 0) + ' đơn)</div>'
-                + dong('Tiền mặt', dinhDangTien(d.dtTienMat))
-                + dong('QR / chuyển khoản', dinhDangTien(d.dtQrChuyenKhoan))
-                + dong('ShopeePay', dinhDangTien(d.dtShopeepay))
-                + (Number(d.dtKhac) ? dong('Khác', dinhDangTien(d.dtKhac)) : '')
-                + dong('Tổng', dinhDangTien(d.tongDoanhThuPos));
-            const hop = document.getElementById('dongCaBuoc2');
-            hop.innerHTML = html;
-            hop.classList.remove('hidden');
-        }
-
-        async function guiDongCa() {
-            if (!caState || !caState.id) return;
-            const nut = document.getElementById('btnChotDongCa');
-            nut.disabled = true;
-            try {
-                const menhGia = {};
-                document.querySelectorAll('#luoiMenhGia input[data-mg]').forEach(i => { menhGia[i.dataset.mg] = Math.max(0, parseInt(i.value || '0', 10) || 0); });
-                const { ok, data } = await goiApiCa('/admin/ban-hang-tai-quay/api/ca/dong', 'POST', {
-                    caId: caState.id, menhGia,
-                    tienDeLaiKet: Number(document.getElementById('dongCaDeLai').value || 0),
-                    lyDoChenhLech: document.getElementById('dongCaLyDo').value
-                });
-                if (!ok || !data.success) {
-                    hienLoi('dongCaLoi', data.message || 'Không đóng được ca.');
-                    if (data.maLoi === 'CON_HOA_DON_CHO') veHoaDonChoChan(data.duLieu);
-                    return;
-                }
-                document.getElementById('dongCaBuoc1').classList.add('hidden');
-                nut.classList.add('hidden');
-                document.getElementById('btnHuyDongCa').classList.add('hidden');
-                document.getElementById('btnXongDongCa').classList.remove('hidden');
-                veDoiChieu(data.data);
-                caState = { coCaMo: false, laAdmin: caState.laAdmin, tienCaTruocDeLai: data.data.tienDeLaiKet };
-                veTrangThaiCa();
-            } catch (e) { hienLoi('dongCaLoi', 'Mất kết nối máy chủ. Kiểm tra mạng rồi thử lại.'); }
-            finally { nut.disabled = false; }
-        }
-
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') { dongModal('modalMoCa'); dongModal('modalThuChi'); dongModal('modalDongCa'); }
-        });
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', taiTrangThaiCa); else taiTrangThaiCa();
     </script>
     <script src="/js/simplain-toast.js?v=20261214a"></script>
     <script src="/js/nhap-lieu.js?v=20261214a"></script>

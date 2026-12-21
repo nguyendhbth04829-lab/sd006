@@ -86,7 +86,7 @@ public class DonHangService {
     /**
      * Tính chi phí đơn hàng có phí vận chuyển theo tỉnh/thành.
      * Chưa có tỉnh/thành thì chưa cộng phí ship (hiển thị "Nhập địa chỉ để tính phí").
-     * Thanh toán COD cộng thêm phí thu hộ.
+     * Thanh toán COD cộng thêm phí thu hộ, trừ đơn có tiền hàng từ 500.000 đ (miễn cả phí giao lẫn thu hộ COD).
      */
     public CheckoutTinhTienResponse tinhToanChiPhi(BigDecimal tongTienHang, String maVoucher, BigDecimal soDiemCoolcash,
                                                    Long khachHangId, String tinhThanh, boolean laCod) {

@@ -373,6 +373,14 @@ public class LoyaltyHoiVienService {
      */
     @Transactional
     public HoSoHoiVien thuHoiDiemKhiTraHang(Long donHangId, BigDecimal tongDaHoan) {
+        return thuHoiDiemKhiTraHang(donHangId, null, tongDaHoan);
+    }
+
+    /**
+     * Thu hồi điểm theo hai mốc lũy kế tiền đã hoàn của đơn: {@code daHoanTruocDo} (trước lần chi này) và {@code tongDaHoan} (sau).
+     * DonHang.tongThanhToan giữ nguyên gốc khi đổi/trả nên phải truyền mốc trước; null = suy từ đơn cũ (gốc - tongThanhToan).
+     */
+    public HoSoHoiVien thuHoiDiemKhiTraHang(Long donHangId, BigDecimal daHoanTruocDo, BigDecimal tongDaHoan) {
         if (donHangId == null || tongDaHoan == null || tongDaHoan.signum() <= 0) return null;
         DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
         if (donHang == null || donHang.getKhachHang() == null || donHang.getKhachHang().getId() == null) {
@@ -391,7 +399,9 @@ public class LoyaltyHoiVienService {
         // So sánh hai mốc lũy kế trước/sau khi chi. Chia nhỏ phiếu không làm tròn nhiều lần.
         BigDecimal goc = donHang.getTongHoaDonBanDau();
         if (goc.signum() <= 0) return hoSo;
-        BigDecimal daHoanTruoc = goc.subtract(donHang.getTongThanhToan()).max(BigDecimal.ZERO);
+        BigDecimal daHoanTruoc = (daHoanTruocDo != null ? daHoanTruocDo
+                : goc.subtract(java.util.Objects.requireNonNullElse(donHang.getTongThanhToan(), goc)))
+                .max(BigDecimal.ZERO).min(goc);
         BigDecimal chiTieuThuHoi = tongDaHoan.min(goc).subtract(daHoanTruoc);
         if (chiTieuThuHoi.signum() <= 0) return hoSo;
         BigDecimal diemDaCong = optCongDiem.get().getSoDiem();

@@ -19,22 +19,20 @@ import vn.fpoly.simplain.dto.*;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 import vn.fpoly.simplain.service.BanHangTaiQuayService;
-import vn.fpoly.simplain.service.GiaoCaService;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
 import vn.fpoly.simplain.service.VoucherKhachHangService;
 import vn.fpoly.simplain.util.LamTronTien;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 /**
  * Quy tắc tiền chẵn 1.000đ: tiền giảm % làm tròn HALF_UP về bội số 1.000đ ngay tại nguồn (trước khi chặn trần),
- * CoolCash / giảm tay tại quầy phải là bội số 1.000đ, nên mọi hóa đơn và tiền mặt cuối ca luôn chẵn 1.000đ.
+ * CoolCash / giảm tay tại quầy phải là bội số 1.000đ, nên mọi hóa đơn luôn chẵn 1.000đ.
  * Chạy trong transaction, rollback sau mỗi test.
  */
 @SpringBootTest
@@ -48,12 +46,10 @@ class LamTronNghinDongTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private JdbcTemplate jdbcTemplate;
     @Autowired private EntityManager entityManager;
-    @Autowired private GiaoCaService giaoCaService;
     @Autowired private BanHangTaiQuayService banHangTaiQuayService;
     @Autowired private VoucherKhachHangService voucherKhachHangService;
     @Autowired private vn.fpoly.simplain.service.DonHangService donHangService;
     @Autowired private LoyaltyHoiVienService loyaltyHoiVienService;
-    @Autowired private CaLamViecRepository caLamViecRepository;
     @Autowired private DonHangRepository donHangRepository;
     @Autowired private ChiTietDonHangRepository chiTietDonHangRepository;
     @Autowired private SanPhamRepository sanPhamRepository;
@@ -76,12 +72,36 @@ class LamTronNghinDongTest {
     private PhuongThucThanhToan ptTienMat;
     private KhachHang khachHang;
 
+    private NhanVien taoNhanVienPos() {
+        String h = UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+        VaiTro vt = vaiTroRepository.saveAndFlush(VaiTro.builder()
+                .maVaiTro("VT_TEST_LT_" + h).tenVaiTro("Thu ngân test làm tròn " + h).trangThai(1).build());
+        vaiTroQuyenHanRepository.saveAndFlush(VaiTroQuyenHan.builder()
+                .maVaiTroId(vt.getId()).maQuyen("BAN_HANG_POS").build());
+        return nhanVienRepository.saveAndFlush(NhanVien.builder()
+                .maNhanVien("NV-TEST-LT-" + h).hoTen("Nhân viên test làm tròn " + h)
+                .tenDangNhap("nv_test_lt_" + h.toLowerCase()).matKhauHash("khong-dung-de-dang-nhap")
+                .email("nv_test_lt_" + h.toLowerCase() + "@test.simplain.vn")
+                .vaiTro(vt).trangThai(1).ngayTao(LocalDateTime.now()).build());
+    }
+
+    private static MockHttpSession taoSession(NhanVien nv) {
+        MockHttpSession s = new MockHttpSession();
+        XacThucNhanVienResponse xt = new XacThucNhanVienResponse();
+        xt.setId(nv.getId());
+        xt.setMaNhanVien(nv.getMaNhanVien());
+        xt.setHoTen(nv.getHoTen());
+        xt.setTenDangNhap(nv.getTenDangNhap());
+        xt.setMaVaiTro(nv.getVaiTro() != null ? nv.getVaiTro().getMaVaiTro() : null);
+        s.setAttribute("nhanVienHienTai", xt);
+        return s;
+    }
+
     @BeforeEach
     void setUp() {
-        GiaoCaTestHelper.tamDongCaThatTrongTransaction(jdbcTemplate);
         jdbcTemplate.update("UPDATE hoa_don_cho SET trang_thai = 'DA_HUY' WHERE trang_thai = 'CHO_THANH_TOAN'");
-        nv = GiaoCaTestHelper.taoNhanVienPos(vaiTroRepository, vaiTroQuyenHanRepository, nhanVienRepository);
-        session = GiaoCaTestHelper.session(nv);
+        nv = taoNhanVienPos();
+        session = taoSession(nv);
 
         long ts = System.nanoTime();
         MauSac mau = mauSacRepository.findAll().stream().findFirst().orElseThrow();
@@ -147,11 +167,6 @@ class LamTronNghinDongTest {
         return donHangRepository.findByMaDonHang(j.get("maDonHang").asText()).orElseThrow();
     }
 
-    private void moCa() {
-        CaHienTaiDto dto = giaoCaService.moCa(nv, MoCaRequest.builder().tienDauCa(BigDecimal.ZERO).ghiChu("Test làm tròn").build());
-        assertNotNull(caLamViecRepository.findById(dto.getId()).orElseThrow());
-    }
-
     // ------------------------------------------------------------------ test
 
     @Test
@@ -169,7 +184,6 @@ class LamTronNghinDongTest {
     @Test
     @DisplayName("2. Đơn 199.000đ áp voucher 15% (29.850đ) -> giảm 30.000đ, tổng 169.000đ")
     void voucher15PhanTramTren199k() throws Exception {
-        moCa();
         MaGiamGia v = voucherPhanTram("LT15-", "15", null);
         var kq = voucherKhachHangService.kiemTraVoucherTaiQuay(v.getMaCode(), new BigDecimal("199000"), khachHang.getId(), false, BigDecimal.ZERO);
         assertTrue(kq.isHopLe(), kq.getThongBao());
@@ -221,7 +235,6 @@ class LamTronNghinDongTest {
     @Test
     @DisplayName("4. POS dùng CoolCash lẻ 1.500đ -> 400; 1.000đ -> thành công, tổng chẵn 1.000đ")
     void coolcashTaiQuayPhaiChanNghin() throws Exception {
-        moCa();
         HoSoHoiVien hs = loyaltyHoiVienService.layHoacTaoHoSoHoiVien(khachHang.getId());
         hs.setSoDuCoolcash(new BigDecimal("15430"));
         hoSoHoiVienRepository.saveAndFlush(hs);
@@ -246,30 +259,6 @@ class LamTronNghinDongTest {
         assertTrue(LamTronTien.laBoiSoNghin(don.getTongThanhToan()));
     }
 
-    @Test
-    @DisplayName("5. Khép kín giao ca: bán tiền mặt có voucher %, đếm đúng tiền mặt -> chênh lệch 0đ")
-    void giaoCaVoucherPhanTramChenhLech0() throws Exception {
-        CaHienTaiDto ca = giaoCaService.moCa(nv, MoCaRequest.builder().tienDauCa(BigDecimal.ZERO).ghiChu("Test làm tròn").build());
-        MaGiamGia v = voucherPhanTram("LTCA-", "15", null);
-        DonHang don = donTuKetQua(thanhToan(PosThanhToanRequest.builder()
-                .maHoaDonChoId(hoaDonCho(1)).maKhachHangId(khachHang.getId()).maPhuongThucId(ptTienMat.getId())
-                .maVoucher(v.getMaCode()).tienKhachDua(new BigDecimal("200000")).build()));
-        assertTien(169000, don.getTongThanhToan(), "Tổng đơn chẵn 1.000đ");
-
-        // Két: 169.000 = 100k + 50k + 10k + 5k + 2k x 2 (đếm được bằng 9 mệnh giá)
-        Map<String, Integer> menhGia = new LinkedHashMap<>();
-        menhGia.put("100000", 1);
-        menhGia.put("50000", 1);
-        menhGia.put("10000", 1);
-        menhGia.put("5000", 1);
-        menhGia.put("2000", 2);
-        DoiChieuCaDto d = giaoCaService.dongCa(nv, DongCaRequest.builder()
-                .caId(ca.getId()).menhGia(menhGia).tienDeLaiKet(BigDecimal.ZERO).build());
-        assertTien(169000, d.getTienMatKyVong(), "Tiền mặt kỳ vọng");
-        assertTien(169000, d.getTienMatThucDem(), "Thực đếm");
-        assertTien(0, d.getChenhLech(), "Chênh lệch");
-    }
-
     private MaGiamGia voucherFreeshipDb(String giaTri) {
         return maGiamGiaRepository.saveAndFlush(MaGiamGia.builder()
                 .maCode("LTFSHIP" + (System.nanoTime() % 1_000_000)).tenVoucher("Miễn phí vận chuyển test COD")
@@ -281,7 +270,7 @@ class LamTronNghinDongTest {
     }
 
     @Test
-    @DisplayName("6. COD >= 500k: phí giao 0, phí thu hộ 10k; FREESHIP / voucher freeship DB không áp dụng, tổng vẫn giữ 10k COD")
+    @DisplayName("6. COD >= 500k: miễn phí cả phí giao lẫn phí thu hộ COD; FREESHIP / voucher freeship DB không áp dụng")
     void freeshipKhongTruPhiThuHoCodKhiDaMienPhiGiao() {
         MaGiamGia v = voucherFreeshipDb("30000");
         BigDecimal hang = new BigDecimal("500000");
@@ -289,10 +278,10 @@ class LamTronNghinDongTest {
             CheckoutTinhTienResponse r = donHangService.tinhToanChiPhi(hang, ma, null, khachHang.getId(), "Cần Thơ", true);
             assertFalse(r.isHopLe(), ma + ": " + r.getThongBao());
             assertTien(0, r.getPhiGiaoHang(), ma + " phí giao");
-            assertTien(10000, r.getPhiThuHoCod(), ma + " phí thu hộ COD");
+            assertTien(0, r.getPhiThuHoCod(), ma + " phí thu hộ COD");
             assertTien(0, r.getTienGiamGia(), ma + " tiền giảm");
-            assertTien(10000, r.getPhiVanChuyen(), ma + " phí vận chuyển (gồm COD)");
-            assertTien(510000, r.getTongThanhToan(), ma + " tổng thanh toán");
+            assertTien(0, r.getPhiVanChuyen(), ma + " phí vận chuyển");
+            assertTien(500000, r.getTongThanhToan(), ma + " tổng thanh toán");
         }
     }
 
