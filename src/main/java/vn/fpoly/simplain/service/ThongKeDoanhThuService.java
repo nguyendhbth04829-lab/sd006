@@ -104,7 +104,7 @@ public class ThongKeDoanhThuService {
 
         LocalDateTime batDau = tuNgay.atStartOfDay();
         // Không dùng LocalTime.MAX: SQL Server làm tròn 23:59:59.999999999 thành 00:00 ngày hôm sau
-        LocalDateTime ketThuc = denNgay.atTime(23, 59, 59);
+        LocalDateTime ketThuc = denNgay.atTime(23, 59, 59, 999_999_900);
 
         // 1. Lấy tất cả đơn hàng trong khoảng thời gian
         List<DonHang> danhSachDonGoc = donHangRepository.findByNgayTaoBetweenOrderByNgayTaoAsc(batDau, ketThuc);
@@ -118,11 +118,7 @@ public class ThongKeDoanhThuService {
         }).collect(Collectors.toList());
 
         // 3. Phân loại đơn hàng
-        List<DonHang> donThanhCong = danhSachDon.stream().filter(dh ->
-                dh.getTrangThaiDonHang() != null &&
-                        ("HOAN_THANH".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()) ||
-                         "DA_DOI_HANG".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()))
-        ).collect(Collectors.toList());
+        List<DonHang> donThanhCong = danhSachDon.stream().filter(DonHang::tinhDoanhThu).toList();
 
         List<DonHang> donHuy = danhSachDon.stream().filter(dh ->
                 dh.getTrangThaiDonHang() != null &&
@@ -178,7 +174,7 @@ public class ThongKeDoanhThuService {
         LocalDate denNgayTruoc = tuNgay.minusDays(1);
         // Kỳ trước phải lọc CÙNG kênh bán và cùng tiêu chí "đơn thành công" như kỳ này
         List<DonHang> donThanhCongKyTruoc = donHangRepository
-                .findByNgayTaoBetweenOrderByNgayTaoAsc(tuNgayTruoc.atStartOfDay(), denNgayTruoc.atTime(23, 59, 59))
+                .findByNgayTaoBetweenOrderByNgayTaoAsc(tuNgayTruoc.atStartOfDay(), denNgayTruoc.atTime(23, 59, 59, 999_999_900))
                 .stream()
                 .filter(dh -> {
                     boolean isPos = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang());
@@ -186,9 +182,7 @@ public class ThongKeDoanhThuService {
                     if ("POS".equals(kenhChuan)) return isPos;
                     return true;
                 })
-                .filter(dh -> dh.getTrangThaiDonHang() != null &&
-                        ("HOAN_THANH".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()) ||
-                         "DA_DOI_HANG".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai())))
+                .filter(DonHang::tinhDoanhThu)
                 .collect(Collectors.toList());
         BigDecimal doanhThuKyTruoc = donThanhCongKyTruoc.stream()
                 .map(d -> d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO)
@@ -228,11 +222,7 @@ public class ThongKeDoanhThuService {
             List<DonHang> donTrongNgay = donTheoNgayMap.getOrDefault(loop, Collections.emptyList());
             long countDon = donTrongNgay.size();
 
-            List<DonHang> donTcNgay = donTrongNgay.stream().filter(dh ->
-                    dh.getTrangThaiDonHang() != null &&
-                            ("HOAN_THANH".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()) ||
-                             "DA_DOI_HANG".equalsIgnoreCase(dh.getTrangThaiDonHang().getMaTrangThai()))
-            ).collect(Collectors.toList());
+            List<DonHang> donTcNgay = donTrongNgay.stream().filter(DonHang::tinhDoanhThu).toList();
 
             long countTc = donTcNgay.size();
             long countHuy = donTrongNgay.stream().filter(dh ->
@@ -332,8 +322,8 @@ public class ThongKeDoanhThuService {
                     String tenSp = (String) row[0];
                     Long sl = (Long) row[1];
                     BigDecimal dt = (BigDecimal) row[2];
-                    double tyLe = (tongDoanhThu.compareTo(BigDecimal.ZERO) > 0 && dt != null)
-                            ? Math.min(100.0, dt.multiply(BigDecimal.valueOf(100)).divide(tongDoanhThu, 1, RoundingMode.HALF_UP).doubleValue())
+                    double tyLe = (mauSoTyTrong.signum() > 0 && dt != null)
+                            ? Math.min(100.0, dt.multiply(BigDecimal.valueOf(100)).divide(mauSoTyTrong, 1, RoundingMode.HALF_UP).doubleValue())
                             : 0.0;
 
                     topSanPham.add(TopSanPhamDoanhThuDto.builder()

@@ -232,7 +232,7 @@
                         </span>
 
                         <!-- Refund Status Badge -->
-                        <span th:if="${dhDto.donHang.trangThaiHoanTien == 'CHO_HOAN_TIEN'}"
+                        <span th:if="${dhDto.tienChoHoanVanDon > 0}"
                               class="h-[22px] px-2 rounded font-semibold text-xs bg-amber-50 text-amber-800 flex items-center">
                             Chờ hoàn tiền
                         </span>
@@ -333,12 +333,16 @@
                     <div class="flex items-center justify-between sm:justify-end gap-4">
                         <div class="text-right">
                             <span class="text-xs text-neutral-500 block">
-                                Tổng thanh toán (<span th:text="${dhDto.tongSoLuong + ' món'}">1 món</span>):
+                                <span th:text="${dhDto.doiSoat.refunded > 0 ? 'Tổng hóa đơn ban đầu' : 'Tổng thanh toán'}"></span> (<span th:text="${dhDto.tongSoLuong + ' món'}">1 món</span>):
                             </span>
                             <span class="text-lg font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(dhDto.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(dhDto.doiSoat.original, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
+                            <div th:if="${dhDto.doiSoat.refunded > 0}" class="text-xs text-emerald-800">
+                                <span class="block" th:text="${'Đã hoàn ' + #numbers.formatDecimal(dhDto.doiSoat.refunded, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                                <span th:text="${'Thực trả ' + #numbers.formatDecimal(dhDto.doiSoat.net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap justify-end">

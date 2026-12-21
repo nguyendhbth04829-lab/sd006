@@ -1288,7 +1288,7 @@ public class GiaoDichThanhToanService {
             }
         }
         BigDecimal canThanhToan = donHang.getTongThanhToan() != null ? donHang.getTongThanhToan() : BigDecimal.ZERO;
-        if (transferAmount.compareTo(canThanhToan) < 0) {
+        if (canThanhToan.signum() <= 0 || transferAmount.compareTo(canThanhToan) < 0) {
             log.warn("SePay Webhook: Số tiền chuyển khoản chưa đủ cho đơn #{}! Nhận: {}, Cần: {}",
                     maDonHang, transferAmount, canThanhToan);
             resp.put("success", true);
@@ -1298,9 +1298,22 @@ public class GiaoDichThanhToanService {
         }
 
         PhuongThucThanhToan pttt = donHang.getPhuongThucThanhToan();
-        if (pttt == null) {
-            pttt = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
-                    .orElseGet(() -> phuongThucThanhToanRepository.findAll().stream().findFirst().orElse(null));
+        if (pttt == null || !("CHUYEN_KHOAN".equalsIgnoreCase(pttt.getMaPhuongThuc())
+                || "VIETQR".equalsIgnoreCase(pttt.getMaPhuongThuc()) || "QR_PAY".equalsIgnoreCase(pttt.getMaPhuongThuc())
+                || "VIETQR".equalsIgnoreCase(pttt.getLoaiCong()))) {
+            resp.put("success", true);
+            resp.put("message", "Đơn hàng không dùng phương thức chuyển khoản VietQR");
+            return resp;
+        }
+        String maCong = java.util.Objects.toString(payload.get("referenceCode"), "").trim();
+        if (maCong.isEmpty()) {
+            String maSePay = java.util.Objects.toString(payload.get("id"), "").trim();
+            if (!maSePay.isEmpty()) maCong = "SEPAY_" + maSePay;
+        }
+        if (maCong.isEmpty() || giaoDichRepository.existsByMaGiaoDichCongAndTrangThai(maCong, TRANG_THAI_THANH_CONG)) {
+            resp.put("success", true);
+            resp.put("message", "Thiếu mã tham chiếu hoặc giao dịch đã được ghi nhận");
+            return resp;
         }
         final DonHang donHangTarget = donHang;
         final String maDonTarget = maDonHang;
@@ -1308,6 +1321,9 @@ public class GiaoDichThanhToanService {
         final BigDecimal soTienNhan = transferAmount;
 
         GiaoDichThanhToan giaoDich = giaoDichRepository.findTopByDonHangIdOrderByIdDesc(donHangTarget.getId())
+                .filter(gd -> gd.getPhuongThucThanhToan() != null
+                        && ptttDung.getId().equals(gd.getPhuongThucThanhToan().getId())
+                        && TRANG_THAI_CHO.equals(gd.getTrangThai()))
                 .orElseGet(() -> GiaoDichThanhToan.builder()
                         .donHang(donHangTarget)
                         .phuongThucThanhToan(ptttDung)
@@ -1316,10 +1332,6 @@ public class GiaoDichThanhToanService {
                         .ngayTao(LocalDateTime.now())
                         .build());
 
-        Object refObj = payload.get("referenceCode");
-        String maCong = (refObj != null && !refObj.toString().isBlank())
-                ? refObj.toString().trim()
-                : ("SEPAY_" + String.valueOf(payload.get("id")));
         giaoDich.setMaGiaoDichCong(maCong);
         giaoDich.setSoTien(transferAmount);
         giaoDich.setTrangThai(TRANG_THAI_THANH_CONG);

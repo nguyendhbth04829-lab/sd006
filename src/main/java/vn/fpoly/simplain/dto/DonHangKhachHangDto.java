@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import vn.fpoly.simplain.entity.DonHang;
+import vn.fpoly.simplain.service.RmaSettlement;
 
 import java.util.List;
 
@@ -20,6 +21,8 @@ import java.util.List;
 public class DonHangKhachHangDto {
 
     private DonHang donHang;
+    private RmaSettlement doiSoat;
+    private java.math.BigDecimal tienChoHoanVanDon;
     private List<DonHangItemDto> danhSachItem;
     private int tongSoLuong;
     private boolean coTheHuy;

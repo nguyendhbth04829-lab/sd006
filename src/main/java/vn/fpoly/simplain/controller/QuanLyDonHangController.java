@@ -20,12 +20,10 @@ import vn.fpoly.simplain.dto.LichSuTrangThaiDonHangResponse;
 import vn.fpoly.simplain.dto.XacThucNhanVienResponse;
 import vn.fpoly.simplain.entity.ChiTietDonHang;
 import vn.fpoly.simplain.entity.DonHang;
-import vn.fpoly.simplain.entity.LichSuTrangThaiDonHang;
 import vn.fpoly.simplain.entity.NhanVien;
 import vn.fpoly.simplain.entity.TrangThaiDonHang;
 import vn.fpoly.simplain.repository.ChiTietDonHangRepository;
 import vn.fpoly.simplain.repository.DonHangRepository;
-import vn.fpoly.simplain.repository.LichSuTrangThaiDonHangRepository;
 import vn.fpoly.simplain.repository.NhanVienRepository;
 import vn.fpoly.simplain.repository.TrangThaiDonHangRepository;
 import vn.fpoly.simplain.service.DoiTraService;
@@ -65,7 +63,6 @@ public class QuanLyDonHangController {
     private final QuanLyVanDonService quanLyVanDonService;
     private final NhanVienRepository nhanVienRepository;
     private final NhanVienService nhanVienService;
-    private final LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
     private final DonHangQuaHanThanhToanScheduler donHangQuaHanThanhToanScheduler;
     private final vn.fpoly.simplain.service.DonHangService donHangService;
 
@@ -127,24 +124,13 @@ public class QuanLyDonHangController {
         Map<Long, BigDecimal> soTienHoanMap = new HashMap<>();
         Map<Long, String> noiDungHoanMap = new HashMap<>();
         for (DonHang dh : trangDonHang.getContent()) {
-            if ("DA_HOAN_TIEN".equalsIgnoreCase(dh.getTrangThaiHoanTien())
-                    || dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()) {
-                continue;
-            }
-            // Cùng một công thức với ghi chú hoàn tiền: tính từ các dòng hóa đơn, không vượt số khách đã trả
-            String maTtHoan = dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getMaTrangThai() : "";
-            BigDecimal soTienHoan = vn.fpoly.simplain.service.QuanLyVanDonService.tinhSoTienCanHoan(
-                    dh, chiTietDonHangRepository.findByMaDonHangId(dh.getId()), maTtHoan);
-            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0
-                    && ("DANG_DOI_TRA".equalsIgnoreCase(maTtHoan) || "DA_TRA_HANG".equalsIgnoreCase(maTtHoan) || "DA_DOI_HANG".equalsIgnoreCase(maTtHoan))) {
-                // Hoàn tiền đổi/trả tính ở màn Đổi/Trả; ở đây chỉ giữ cách hiển thị cũ
-                soTienHoan = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
-            }
-            if (soTienHoan.compareTo(BigDecimal.ZERO) <= 0) {
-                continue;
-            }
-            String noiDung = ("HOAN TIEN " + (dh.getMaDonHang() != null ? dh.getMaDonHang() : "")).trim();
+            if (!"CHO_HOAN_TIEN".equals(dh.getTrangThaiHoanTien())) continue;
+            BigDecimal soTienHoan = QuanLyVanDonService.tienChoHoanVanDon(
+                    dh, chiTietDonHangRepository.findByMaDonHangId(dh.getId()));
+            if (soTienHoan.signum() <= 0) continue;
             soTienHoanMap.put(dh.getId(), soTienHoan);
+            if (dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()) continue;
+            String noiDung = ("HOAN TIEN " + (dh.getMaDonHang() != null ? dh.getMaDonHang() : "")).trim();
             noiDungHoanMap.put(dh.getId(), noiDung);
             String bin = DoiTraService.timMaBinNganHang(dh.getNganHangHoanTien());
             String qrUrl = DoiTraService.taoUrlVietQrHoanTien(
@@ -154,6 +140,7 @@ public class QuanLyDonHangController {
             }
         }
 
+        model.addAttribute("doiSoatMap", donHangService.doiSoatDoiTra(trangDonHang.getContent()));
         model.addAttribute("trangDonHang", trangDonHang);
         model.addAttribute("vietQrHoanTienMap", vietQrHoanTienMap);
         model.addAttribute("soTienHoanMap", soTienHoanMap);
@@ -379,9 +366,6 @@ public class QuanLyDonHangController {
             HttpSession session,
             RedirectAttributes redirectAttributes) {
         try {
-            DonHang donHang = donHangRepository.findById(id)
-                    .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại!"));
-
             String billPath = (anhBillUrl != null && !anhBillUrl.isBlank()) ? anhBillUrl.trim() : null;
             if (anhBillFile != null && !anhBillFile.isEmpty()) {
                 Path folder = Paths.get("uploads", "refunds");
@@ -397,36 +381,8 @@ public class QuanLyDonHangController {
                 billPath = "/uploads/refunds/" + fileName;
             }
 
-            if (billPath == null && (donHang.getAnhBillHoanTien() == null || donHang.getAnhBillHoanTien().isBlank())) {
-                redirectAttributes.addFlashAttribute("thongBaoLoi",
-                        "Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách hàng trước khi xác nhận đã hoàn tiền!");
-                return "redirect:/admin/don-hang/hien-thi";
-            }
-
-            if (billPath != null) {
-                donHang.setAnhBillHoanTien(billPath);
-            }
-            donHang.setMaGiaoDichHoanTien(maGiaoDich != null ? maGiaoDich.trim() : null);
-            donHang.setNgayHoanTien(LocalDateTime.now());
-            donHang.setTrangThaiHoanTien("DA_HOAN_TIEN");
-            donHang.setNgayCapNhat(LocalDateTime.now());
-            donHangRepository.save(donHang);
-
-            // Ghi log lịch sử hoàn tiền (US35)
-            NhanVien actor = layNhanVienHienTai(request, session);
-            String lyDoHoanTien = (donHang.getTrangThaiDonHang() != null && "DA_HUY".equalsIgnoreCase(donHang.getTrangThaiDonHang().getMaTrangThai()))
-                    ? "đơn hàng đã hủy"
-                    : "sản phẩm bị thất lạc / đổi trả";
-            LichSuTrangThaiDonHang logRefund = LichSuTrangThaiDonHang.builder()
-                    .donHang(donHang)
-                    .trangThaiMoi(donHang.getTrangThaiDonHang())
-                    .nguoiThucHien(actor)
-                    .ghiChu("Shop đã hoàn tiền thành công cho " + lyDoHoanTien
-                            + (maGiaoDich != null && !maGiaoDich.isBlank() ? " (Mã GD: " + maGiaoDich.trim() + ")" : "")
-                            + ". Quý khách vui lòng kiểm tra tài khoản ngân hàng hoặc xem biên lai chuyển khoản.")
-                    .ngayChuyen(LocalDateTime.now())
-                    .build();
-            lichSuTrangThaiDonHangRepository.save(logRefund);
+            DonHang donHang = donHangService.xacNhanHoanVanDon(id, maGiaoDich, billPath,
+                    layNhanVienHienTai(request, session));
 
             redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã xác nhận hoàn tiền và gửi bill thành công cho khách hàng đơn #" + donHang.getMaDonHang() + "!");
             redirectAttributes.addFlashAttribute("donHangVuaCapNhatId", donHang.getId());

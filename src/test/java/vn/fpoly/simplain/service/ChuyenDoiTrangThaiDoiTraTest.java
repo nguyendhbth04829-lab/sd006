@@ -164,6 +164,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .tongTienHang(new BigDecimal("400000"))
                 .tongThanhToan(new BigDecimal("400000"))
                 .trangThaiDonHang(ttHoanThanh)
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
                 .ngayTao(LocalDateTime.now().minusDays(2))
                 .build());
 
@@ -818,6 +819,7 @@ class ChuyenDoiTrangThaiDoiTraTest {
                 .tienGiamGia(new BigDecimal("400000"))
                 .tongThanhToan(new BigDecimal("600000"))
                 .trangThaiDonHang(ttHoanThanh)
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
                 .ngayTao(LocalDateTime.now().minusDays(2))
                 .build());
 
@@ -897,6 +899,9 @@ class ChuyenDoiTrangThaiDoiTraTest {
 
         // Ở Bước 4 (DANG_GIAO_MOI), nếu chuyển sang hoàn tiền phần đổi thất bại thì chỉ còn hoàn phần còn lại (240k = 600k - 360k)
         var dtoBuoc4 = doiTraService.layChiTietRmaTheoIdChoAdmin(rmaHonHop.getId());
+        assertEquals(0, new BigDecimal("240000").compareTo(dtoBuoc4.getDonHang().getTongThanhToan()));
+        assertNull(dtoBuoc4.getVietQrHoanTienUrl(), "Không tạo lại QR cho 360k đã chuyển");
+        assertTrue(dtoBuoc4.getVietQrChuyenHoanUrl().contains("amount=240000&"));
         assertEquals(0, new BigDecimal("240000").compareTo(dtoBuoc4.getSoTienHoanDuKienNeuChuyenHoan()),
                 "Phần tiền hoàn bổ sung ở Bước 4 của HON_HOP phải loại trừ 360k đã hoàn ở Bước 3, chỉ còn 240.000đ");
 
@@ -965,9 +970,160 @@ class ChuyenDoiTrangThaiDoiTraTest {
         entityManager.clear();
 
         YeuCauDoiTra reloaded = yeuCauDoiTraRepository.findById(ketQua.getId()).orElseThrow();
+        assertEquals(0, new BigDecimal("400000").compareTo(reloaded.getSoTienHoan()));
+        assertEquals(0, new BigDecimal("200000").compareTo(
+                donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow().getTongThanhToan()));
+        var cacKhoanChi = lichSuTrangThaiDonHangRepository.layLichSuTheoDonHangIdAsc(donHangHoanThanh.getId())
+                .stream().map(LichSuTrangThaiDonHang::getGhiChu).filter(gc -> gc.contains("Số tiền hoàn:")).toList();
+        assertEquals(2, cacKhoanChi.size());
+        assertTrue(cacKhoanChi.get(0).contains("Số tiền hoàn: 200000 đ") && cacKhoanChi.get(0).contains("TXN-BILL-1"));
+        assertTrue(cacKhoanChi.get(1).contains("Số tiền hoàn: 200000 đ") && cacKhoanChi.get(1).contains("TXN-BILL-2"));
         List<String> bills = reloaded.getDanhSachHinhAnhBill();
         assertEquals(2, bills.size(), "Phải giữ lại cả 2 ảnh biên lai đã gửi khách");
         assertTrue(bills.contains("/uploads/bills/bill-lan-1.jpg"), "Không được làm mất bill lần 1");
         assertTrue(bills.contains("/uploads/bills/bill-lan-2.jpg"), "Phải lưu thêm bill lần 2");
+    }
+
+    private YeuCauDoiTra taoPhieu(Long dongId, String loai) {
+        return doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang()).loaiDoiTra(loai).lyDo("Sản phẩm lỗi đường may")
+                .tenNganHang("Vietcombank").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                .hinhAnhMinhChung("/uploads/rma/test.jpg")
+                .items(List.of(ChiTietDoiTraItemRequest.builder().chiTietDonHangId(dongId)
+                        .selected(true).soLuongTra(1).loaiYeuCauItem(loai)
+                        .maBienTheMoiId("DOI_HANG".equals(loai) ? btDoi.getId() : null).build()))
+                .build(), khachHang.getId(), null);
+    }
+
+    private void xuLy(YeuCauDoiTra phieu, String trangThai) {
+        doiTraService.xetDuyetYeuCauRma(phieu.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi(trangThai).ghiChuAdmin("Xử lý kiểm thử")
+                .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor);
+    }
+
+    private void kiemDinh(YeuCauDoiTra phieu) {
+        xuLy(phieu, "DA_TIEP_NHAN");
+        xuLy(phieu, "DANG_XU_LY");
+    }
+
+    private void chiTien(YeuCauDoiTra phieu, boolean chuyenHoan) {
+        doiTraService.xetDuyetYeuCauRma(phieu.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").chuyenSangHoanTien(chuyenHoan)
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TX-" + phieu.getId())
+                .hinhAnhBill("/uploads/bills/test-" + phieu.getId() + ".jpg").build(), cskhActor);
+    }
+
+    private DonHang docLaiDon() {
+        entityManager.flush();
+        entityManager.clear();
+        return donHangRepository.findById(donHangHoanThanh.getId()).orElseThrow();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"false,false,409000,DA_DOI_HANG", "true,false,409000,DA_DOI_HANG",
+            "false,true,10000,DA_TRA_HANG", "true,true,10000,DA_TRA_HANG"})
+    @DisplayName("COD 858.000, hai phiếu 399.000 và 449.000 đóng theo hai thứ tự, giao đổi thành công hoặc thất bại")
+    void doiVaTraHaiPhieu(boolean doiTruoc, boolean doiThatBai, int thucTra, String trangThai) {
+        chiTietDonHang.setSoLuong(1);
+        chiTietDonHang.setDonGia(BigDecimal.valueOf(399000));
+        chiTietDonHang.setThanhTien(BigDecimal.valueOf(399000));
+        var aoKhoac = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(donHangHoanThanh.getId()).maBienTheId(btGoc.getId()).maSku(btGoc.getMaSku())
+                .tenSanPham("Áo khoác").soLuong(1).donGia(BigDecimal.valueOf(449000))
+                .thanhTien(BigDecimal.valueOf(449000)).build());
+        donHangHoanThanh.setTongTienHang(BigDecimal.valueOf(848000));
+        donHangHoanThanh.setPhiVanChuyen(BigDecimal.valueOf(10000));
+        donHangHoanThanh.setPhiThuHoCod(BigDecimal.valueOf(10000));
+        donHangHoanThanh.setTongThanhToan(BigDecimal.valueOf(858000));
+        loyaltyHoiVienService.xuLyTichDiemVaThangHang(donHangHoanThanh.getId());
+
+        BigDecimal truocDoiTra = donHangRepository.tinhTongDoanhThuToanHeThong();
+        var doi = taoPhieu(chiTietDonHang.getId(), "DOI_HANG");
+        var tra = taoPhieu(aoKhoac.getId(), "TRA_HANG_HOAN_TIEN");
+        kiemDinh(tra);
+        kiemDinh(doi);
+        xuLy(doi, "DANG_GIAO_MOI");
+        assertEquals(0, BigDecimal.valueOf(858000).compareTo(docLaiDon().getTongThanhToan()));
+        assertEquals(0, truocDoiTra.compareTo(donHangRepository.tinhTongDoanhThuToanHeThong()));
+        if (!doiTruoc) chiTien(tra, false);
+        assertEquals("DANG_DOI_TRA", docLaiDon().getTrangThaiDonHang().getMaTrangThai());
+        if (doiThatBai) chiTien(doi, true);
+        else xuLy(doi, "HOAN_THANH");
+        if (doiTruoc) chiTien(tra, false);
+
+        var don = docLaiDon();
+        assertEquals(trangThai, don.getTrangThaiDonHang().getMaTrangThai());
+        assertEquals(0, BigDecimal.valueOf(thucTra).compareTo(don.getTongThanhToan()));
+        var ketQua = RmaSettlement.of(don, yeuCauDoiTraRepository.findByMaDonHangIdOrderByIdDesc(don.getId()));
+        assertEquals(0, BigDecimal.valueOf(858000).compareTo(ketQua.original()));
+        assertEquals(0, BigDecimal.valueOf(858000 - thucTra).compareTo(ketQua.refunded()));
+        BigDecimal giamDoanhThu = truocDoiTra.subtract(donHangRepository.tinhTongDoanhThuToanHeThong());
+        assertEquals(0, BigDecimal.valueOf(doiThatBai ? 858000 : 449000).compareTo(giamDoanhThu));
+        var top = chiTietDonHangRepository.findTopSanPhamTheoDoanhThu(don.getNgayTao().minusSeconds(1),
+                don.getNgayTao().plusSeconds(1), "ONLINE", org.springframework.data.domain.PageRequest.of(0, 10));
+        assertTrue(top.stream().noneMatch(row -> "Áo khoác".equals(row[0])));
+        if (!doiThatBai) {
+            var giuLai = top.stream().filter(row -> "Áo Thun RMA Test".equals(row[0])).findFirst().orElseThrow();
+            assertEquals(1L, giuLai[1]);
+            assertEquals(0, BigDecimal.valueOf(399000).compareTo((BigDecimal) giuLai[2]));
+        }
+        assertNull(don.getTrangThaiHoanTien());
+        var hoSo = hoSoHoiVienRepository.findByMaKhachHangId(khachHang.getId()).orElseThrow();
+        assertEquals(0, BigDecimal.valueOf(thucTra).compareTo(hoSo.getTongChiTieuNam()));
+        assertNull(doiTraService.layChiTietRmaTheoIdChoAdmin(tra.getId()).getVietQrHoanTienUrl());
+        assertThrows(IllegalStateException.class, () -> chiTien(tra, false));
+    }
+
+    @Test
+    @DisplayName("Trả ba lần hết 300.000 sau giảm 10.000 phải hoàn đủ 290.000 và giữ đúng 30.000 phí giao")
+    void traNhieuLanKhongLechDongNao() {
+        chiTietDonHang.setSoLuong(3);
+        chiTietDonHang.setDonGia(BigDecimal.valueOf(100000));
+        chiTietDonHang.setThanhTien(BigDecimal.valueOf(300000));
+        donHangHoanThanh.setTongTienHang(BigDecimal.valueOf(300000));
+        donHangHoanThanh.setTienCoolcashDung(BigDecimal.valueOf(10000));
+        donHangHoanThanh.setPhiVanChuyen(BigDecimal.valueOf(30000));
+        donHangHoanThanh.setTongThanhToan(BigDecimal.valueOf(320000));
+        for (int amount : List.of(96666, 96667, 96667)) {
+            var phieu = taoPhieu(chiTietDonHang.getId(), "TRA_HANG_HOAN_TIEN");
+            assertEquals(0, BigDecimal.valueOf(amount).compareTo(phieu.getSoTienHoan()));
+            kiemDinh(phieu);
+            chiTien(phieu, false);
+        }
+        var don = docLaiDon();
+        assertEquals(0, BigDecimal.valueOf(30000).compareTo(don.getTongThanhToan()));
+        assertEquals("DA_TRA_HANG", don.getTrangThaiDonHang().getMaTrangThai());
+    }
+
+    @Test
+    void doiThatBaiKhiGiamHetTienHangKhongCanChungTuChiTienGia() {
+        donHangHoanThanh.setTienGiamGia(donHangHoanThanh.getTongTienHang());
+        donHangHoanThanh.setPhiVanChuyen(BigDecimal.valueOf(30000));
+        donHangHoanThanh.setTongThanhToan(BigDecimal.valueOf(30000));
+        var doi = taoPhieu(chiTietDonHang.getId(), "DOI_HANG");
+        kiemDinh(doi);
+        var ketQua = doiTraService.xetDuyetYeuCauRma(doi.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").chuyenSangHoanTien(true)
+                .ketQuaKiemDinh("CON_DUNG_DUOC").build(), cskhActor);
+        assertFalse(ketQua.isDaChiTien());
+        assertEquals(0, BigDecimal.valueOf(30000).compareTo(docLaiDon().getTongThanhToan()));
+    }
+
+    @Test
+    void khongHoanChoDonChuaThanhToan() {
+        donHangHoanThanh.setTrangThaiThanhToan(DonHang.TT_CHUA_THANH_TOAN);
+        assertThrows(IllegalStateException.class, () -> taoPhieu(chiTietDonHang.getId(), "TRA_HANG_HOAN_TIEN"));
+    }
+
+    @Test
+    void phieuTuChoiVaDaHuyKhongLamGiamTien() {
+        var tuChoi = taoPhieu(chiTietDonHang.getId(), "TRA_HANG_HOAN_TIEN");
+        var huy = taoPhieu(chiTietDonHang.getId(), "TRA_HANG_HOAN_TIEN");
+        xuLy(tuChoi, "TU_CHOI");
+        doiTraService.huyYeuCauDoiTraCuaKhach(huy.getMaYeuCauRma(), khachHang.getId(), "Không cần nữa");
+        var don = docLaiDon();
+        assertEquals("HOAN_THANH", don.getTrangThaiDonHang().getMaTrangThai());
+        assertEquals(0, BigDecimal.valueOf(400000).compareTo(don.getTongThanhToan()));
+        assertNull(doiTraService.layChiTietRmaTheoIdChoAdmin(tuChoi.getId()).getVietQrHoanTienUrl());
     }
 }

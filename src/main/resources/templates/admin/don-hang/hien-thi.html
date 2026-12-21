@@ -128,7 +128,7 @@
                                  keTiep=${pos ? (ma == 'DANG_GIAO' ? 'HOAN_THANH' : '') : (ma == 'CHO_XAC_NHAN' ? (chuaTT ? '' : 'DANG_XU_LY') : (ma == 'DANG_XU_LY' ? 'DANG_GIAO' : ((ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN') ? 'HOAN_THANH' : '')))},
                                  nhanKeTiep=${ {'DANG_XU_LY': 'Xác nhận đơn', 'DANG_GIAO': 'Giao hàng', 'HOAN_THANH': (pos ? 'Khách đã nhận' : 'Đã giao')}.get(keTiep) ?: '' },
                                  choTTThuCong=${ma == 'CHO_XAC_NHAN' and chuaTT and !tuDong},
-                                 choHoanTien=${dh.trangThaiHoanTien == 'CHO_HOAN_TIEN'},
+                                 choHoanTien=${soTienHoanMap[dh.id] != null},
                                  huyDuoc=${!pos and (ma == 'CHO_XAC_NHAN' or ma == 'DANG_XU_LY' or ma == 'THAT_LAC_MOT_PHAN')},
                                  matDuoc=${!pos and (ma == 'DANG_GIAO' or ma == 'THAT_LAC_MOT_PHAN')},
                                  thatBai=${!pos and ma == 'DANG_GIAO'}"
@@ -138,7 +138,9 @@
                         th:data-address="${dh.diaChiGiaoHang}" th:data-note="${dh.ghiChu}"
                         th:data-status-text="${dh.trangThaiDonHang.tenTrangThai}" th:data-status-code="${ma}"
                         th:data-nhan="${nhanTT}" th:data-tone="${toneTT}"
-                        th:data-total="${#numbers.formatDecimal(dh.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}"
+                        th:data-rma-refund="${doiSoatMap[dh.id].refunded}"
+                        th:data-rma-net="${doiSoatMap[dh.id].net}"
+                        th:data-total="${#numbers.formatDecimal(doiSoatMap[dh.id].original, 0, 'POINT', 0, 'COMMA') + ' đ'}"
                         th:data-goods="${dh.tongTienHang}" th:data-discount="${dh.tienGiamGia}"
                         th:data-coolcash="${dh.tienCoolcashDung}" th:data-ship="${dh.phiVanChuyen}" th:data-cod="${dh.phiThuHoCod}"
                         th:data-paid="${dh.daThanhToan}" th:data-auto-gateway="${tuDong}" th:data-online="${traTruoc}"
@@ -187,8 +189,11 @@
                             </div>
                         </td>
 
-                        <td class="text-right whitespace-nowrap tabular-nums font-semibold text-neutral-900"
-                            th:text="${#numbers.formatDecimal(dh.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">350.000 đ</td>
+                        <td class="text-right whitespace-nowrap tabular-nums font-semibold text-neutral-900">
+                            <span th:text="${#numbers.formatDecimal(doiSoatMap[dh.id].original, 0, 'POINT', 0, 'COMMA') + ' đ'}">350.000 đ</span>
+                            <div th:if="${doiSoatMap[dh.id].refunded > 0}" class="text-xs font-normal text-emerald-800"
+                                 th:text="${'Thực trả ' + #numbers.formatDecimal(doiSoatMap[dh.id].net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></div>
+                        </td>
 
                         <td>
                             <span class="dh-nhan" th:classappend="${toneTT}" th:text="${nhanTT}"
@@ -293,9 +298,11 @@
                 <div id="ctDongDiem" class="flex justify-between"><span class="text-neutral-500">Điểm tích lũy đã dùng</span><span id="ctDiem" class="tabular-nums text-red-700"></span></div>
                 <div class="flex justify-between"><span class="text-neutral-500">Phí vận chuyển</span><span id="ctPhiShip" class="tabular-nums"></span></div>
                 <div class="flex justify-between items-baseline pt-1.5 border-t border-neutral-200">
-                    <span class="font-semibold text-neutral-900">Tổng thanh toán</span>
+                    <span id="ctNhanTong" class="font-semibold text-neutral-900">Tổng thanh toán</span>
                     <span id="ctTong" class="text-base font-semibold text-[#C2410C] tabular-nums"></span>
                 </div>
+                <div id="ctDongHoanRma" class="flex justify-between text-emerald-700"><span>Đã hoàn qua đổi trả</span><span id="ctHoanRma"></span></div>
+                <div id="ctDongThucTra" class="flex justify-between font-semibold"><span>Thực trả sau hoàn tiền</span><span id="ctThucTra"></span></div>
             </div>
 
             <div id="ctThanhToan" class="flex flex-wrap items-center justify-between gap-2 py-3 border-y border-neutral-200">
@@ -677,6 +684,12 @@
         $('ctPhiShip').textContent = ship > 0
             ? tien(ship) + (cod > 0 ? ' (gồm thu hộ COD ' + tien(cod) + ')' : '')
             : (d.type === 'TAI_QUAY' ? 'Nhận tại quầy' : '0 đ');
+        const daHoanRma = Number(d.rmaRefund) > 0;
+        $('ctDongThucTra').classList.toggle('hidden', !daHoanRma);
+        $('ctDongHoanRma').classList.toggle('hidden', !daHoanRma);
+        $('ctThucTra').textContent = tien(d.rmaNet);
+        $('ctHoanRma').textContent = '− ' + tien(d.rmaRefund);
+        $('ctNhanTong').textContent = daHoanRma ? 'Tổng hóa đơn ban đầu' : 'Tổng thanh toán';
         $('ctTong').textContent = d.total || '';
 
         // Thanh toán
@@ -695,7 +708,8 @@
         const hoan = $('ctHoanTien');
         const accSo = (d.refundAcc || '').trim();
         const trangThaiHoan = d.refundStatus || '';
-        const coHoan = trangThaiHoan === 'CHO_HOAN_TIEN' || trangThaiHoan === 'DA_HOAN_TIEN' || accSo !== '';
+        const coHoan = !!d.refundAmount || trangThaiHoan === 'DA_HOAN_TIEN';
+        $('formXacNhanHoanTien').reset();
         hoan.classList.toggle('hidden', !coHoan);
         if (coHoan) {
             const daHoan = trangThaiHoan === 'DA_HOAN_TIEN';
@@ -721,7 +735,7 @@
             else { $('ctImgVietQr').removeAttribute('src'); }
             $('ctSdtLienHe').textContent = d.phone || '';
             $('ctDaHoanTien').classList.toggle('hidden', !daHoan);
-            $('formXacNhanHoanTien').classList.toggle('hidden', daHoan);
+            $('formXacNhanHoanTien').classList.toggle('hidden', daHoan || !accSo || !d.refundName || !d.refundBank);
             if (daHoan) {
                 $('ctNgayHoan').textContent = d.refundDate || '';
                 $('ctMaGdHoan').textContent = d.refundTrans || '—';
@@ -826,7 +840,10 @@
             + (giam > 0 ? '<tr><td>Giảm giá voucher</td><td class="phai">- ' + tien(giam) + '</td></tr>' : '')
             + (diem > 0 ? '<tr><td>CoolCash đã dùng</td><td class="phai">- ' + tien(diem) + '</td></tr>' : '')
             + '<tr><td>Phí vận chuyển</td><td class="phai">' + esc($('ctPhiShip').textContent) + '</td></tr>'
-            + '<tr class="cuoi"><td>Tổng thanh toán</td><td class="phai">' + esc(d.total || '') + '</td></tr></table>'
+            + '<tr class="cuoi"><td>' + esc($('ctNhanTong').textContent) + '</td><td class="phai">' + esc(d.total || '') + '</td></tr>'
+            + (Number(d.rmaRefund) > 0 ? '<tr><td>Đã hoàn qua đổi trả</td><td class="phai">− ' + tien(d.rmaRefund) + '</td></tr>'
+                + '<tr><td>Thực trả sau hoàn tiền</td><td class="phai">' + tien(d.rmaNet) + '</td></tr>' : '')
+            + '</table>'
             + '<div style="margin-top:14px;text-align:center">Cảm ơn quý khách đã mua sắm tại Simplain.</div>';
         window.print();
     }

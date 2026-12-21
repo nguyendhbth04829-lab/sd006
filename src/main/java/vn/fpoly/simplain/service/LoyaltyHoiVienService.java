@@ -372,14 +372,8 @@ public class LoyaltyHoiVienService {
      * Thu hồi điểm Coolcash và chi tiêu tích lũy (đồng thời tính lại hạng VIP) khi đơn hàng được Trả hàng hoàn tiền (RMA).
      */
     @Transactional
-    public HoSoHoiVien thuHoiDiemKhiTraHang(Long donHangId, BigDecimal soTienHoanTra) {
-        if (donHangId == null || soTienHoanTra == null || soTienHoanTra.compareTo(BigDecimal.ZERO) <= 0) {
-            return null;
-        }
-        if (bienDongDiemRepository.existsByMaDonHangIdAndLoaiBienDong(donHangId, "THU_HOI_TRA_HANG")) {
-            return null;
-        }
-
+    public HoSoHoiVien thuHoiDiemKhiTraHang(Long donHangId, BigDecimal tongDaHoan) {
+        if (donHangId == null || tongDaHoan == null || tongDaHoan.signum() <= 0) return null;
         DonHang donHang = donHangRepository.findById(donHangId).orElse(null);
         if (donHang == null || donHang.getKhachHang() == null || donHang.getKhachHang().getId() == null) {
             return null;
@@ -393,20 +387,16 @@ public class LoyaltyHoiVienService {
         }
 
         Long khachHangId = donHang.getKhachHang().getId();
-        HoSoHoiVien hoSo = layHoacTaoHoSoHoiVien(khachHangId);
-
-        BigDecimal diemDaCong = optCongDiem.get().getSoDiem() != null ? optCongDiem.get().getSoDiem() : BigDecimal.ZERO;
-        BigDecimal tongThanhToanGoc = (donHang.getTongThanhToan() != null && donHang.getTongThanhToan().compareTo(BigDecimal.ZERO) > 0)
-                ? donHang.getTongThanhToan()
-                : soTienHoanTra;
-
-        BigDecimal chiTieuThuHoi = soTienHoanTra.min(tongThanhToanGoc).max(BigDecimal.ZERO);
-        BigDecimal soDiemThuHoi;
-        if (chiTieuThuHoi.compareTo(tongThanhToanGoc) >= 0) {
-            soDiemThuHoi = diemDaCong;
-        } else {
-            soDiemThuHoi = diemDaCong.multiply(chiTieuThuHoi).divide(tongThanhToanGoc, 0, RoundingMode.HALF_UP);
-        }
+        HoSoHoiVien hoSo = layHoSoVaKhoa(khachHangId);
+        // So sánh hai mốc lũy kế trước/sau khi chi. Chia nhỏ phiếu không làm tròn nhiều lần.
+        BigDecimal goc = donHang.getTongHoaDonBanDau();
+        if (goc.signum() <= 0) return hoSo;
+        BigDecimal daHoanTruoc = goc.subtract(donHang.getTongThanhToan()).max(BigDecimal.ZERO);
+        BigDecimal chiTieuThuHoi = tongDaHoan.min(goc).subtract(daHoanTruoc);
+        if (chiTieuThuHoi.signum() <= 0) return hoSo;
+        BigDecimal diemDaCong = optCongDiem.get().getSoDiem();
+        BigDecimal soDiemThuHoi = diemDaCong.multiply(tongDaHoan.min(goc)).divide(goc, 0, RoundingMode.HALF_UP)
+                .subtract(diemDaCong.multiply(daHoanTruoc).divide(goc, 0, RoundingMode.HALF_UP));
 
         BigDecimal soDuHienCo = hoSo.getSoDuCoolcash() != null ? hoSo.getSoDuCoolcash() : BigDecimal.ZERO;
         hoSo.setSoDuCoolcash(soDuHienCo.subtract(soDiemThuHoi).max(BigDecimal.ZERO));

@@ -22,6 +22,9 @@ import java.util.List;
 public class DonHangDoiTraInfoDto {
 
     private DonHang donHang;
+    private java.math.BigDecimal giamTrenHang;
+    private java.math.BigDecimal hangTraTruoc;
+    private java.math.BigDecimal tienHoanTruoc;
     private LocalDateTime ngayHoanThanh;
     private LocalDateTime hanHoanTien;
     private LocalDateTime hanDoiHang;

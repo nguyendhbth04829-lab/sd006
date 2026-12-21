@@ -1172,7 +1172,7 @@ public class ChatbotGroundingService {
         String statusCode = dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getMaTrangThai() : "CHO_XAC_NHAN";
         String statusLabel = resolveStatusLabel(dh);
         String paymentStatus = dh.isDaThanhToan() ? "Đã thanh toán" : "Chưa thanh toán";
-        String total = String.format(vi, "%,d ₫", dh.getTongThanhToan() != null ? dh.getTongThanhToan().longValue() : 0L);
+        String total = String.format(vi, "%,d ₫", dh.getTongHoaDonBanDau().longValue());
         return ChatbotOrderSummary.builder()
                 .orderCode(dh.getMaDonHang())
                 .statusCode(statusCode)

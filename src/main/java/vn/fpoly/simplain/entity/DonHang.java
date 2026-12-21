@@ -11,6 +11,7 @@ import org.hibernate.annotations.Nationalized;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 
 /**
  * Thực thể ánh xạ bảng [don_hang] trong cơ sở dữ liệu Simpl4.
@@ -30,6 +31,12 @@ public class DonHang {
     /** Đơn đã được xác nhận thanh toán (tiền đã về cửa hàng). */
     public boolean isDaThanhToan() {
         return TT_DA_THANH_TOAN.equals(trangThaiThanhToan);
+    }
+
+    /** Cùng tiêu chí với DonHangRepository.TINH_DOANH_THU. */
+    public boolean tinhDoanhThu() {
+        String ma = trangThaiDonHang == null ? null : trangThaiDonHang.getMaTrangThai();
+        return "HOAN_THANH".equals(ma) || "DA_DOI_HANG".equals(ma) || ("DANG_DOI_TRA".equals(ma) && isDaThanhToan());
     }
 
     @Id
@@ -100,6 +107,10 @@ public class DonHang {
     @Column(name = "tien_giam_gia", precision = 18, scale = 2)
     private BigDecimal tienGiamGia;
 
+    // Chụp loại voucher khi đặt, kể cả mã freeship cũ không có ID.
+    @Column(name = "voucher_van_chuyen")
+    private Boolean voucherVanChuyen;
+
     @Column(name = "tien_coolcash_dung", precision = 18, scale = 2)
     private BigDecimal tienCoolcashDung;
 
@@ -112,6 +123,16 @@ public class DonHang {
 
     @Column(name = "tong_thanh_toan", precision = 18, scale = 2, nullable = false)
     private BigDecimal tongThanhToan;
+
+    /** Hóa đơn trước đổi trả. Tổng thanh toán lưu trong DB phục vụ đối soát sau khi chi hoàn.
+     * Phí vận chuyển đã gồm COD, tiền hàng đã trừ phần thất lạc khi giao. */
+    public BigDecimal getTongHoaDonBanDau() {
+        return Objects.requireNonNullElse(tongTienHang, BigDecimal.ZERO)
+                .add(Objects.requireNonNullElse(phiVanChuyen, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(tienGiamGia, BigDecimal.ZERO))
+                .subtract(Objects.requireNonNullElse(tienCoolcashDung, BigDecimal.ZERO))
+                .max(BigDecimal.ZERO);
+    }
 
     // Trạng thái thanh toán tách riêng khỏi trạng thái giao hàng: CHUA_THANH_TOAN / DA_THANH_TOAN
     @Column(name = "trang_thai_thanh_toan", length = 30)
@@ -177,6 +198,10 @@ public class DonHang {
 
     @Column(name = "trang_thai_hoan_tien", length = 50)
     private String trangThaiHoanTien; // "CHO_HOAN_TIEN", "DA_HOAN_TIEN"
+
+    /** Tổng đã chuyển do hủy, giao thất bại hoặc thất lạc, tách riêng tiền hoàn qua phiếu đổi trả. */
+    @Column(name = "tien_da_hoan_van_don", precision = 18, scale = 2)
+    private BigDecimal tienDaHoanVanDon;
 
     // ==================== BỒI THƯỜNG TỪ ĐƠN VỊ VẬN CHUYỂN (US35 - ĐỐI SOÁT BỒI HOÀN 3PL) ====================
     @Column(name = "trang_thai_boi_thuong_dvvc", length = 50)

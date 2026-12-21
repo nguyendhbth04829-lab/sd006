@@ -56,6 +56,14 @@ public class YeuCauDoiTra {
     @Builder.Default
     private BigDecimal soTienHoan = BigDecimal.ZERO;
 
+    /** Phiếu hỗn hợp đã chuyển tiền phần trả ngay khi xuất kho phần đổi. */
+    public boolean isDaChiTien() {
+        return soTienHoan != null && soTienHoan.signum() > 0
+                && (("TRA_HANG_HOAN_TIEN".equals(loaiDoiTra) && "HOAN_THANH".equals(trangThai))
+                || ("HON_HOP".equals(loaiDoiTra)
+                && ("DANG_GIAO_MOI".equals(trangThai) || "HOAN_THANH".equals(trangThai))));
+    }
+
     @Nationalized
     @Column(name = "thong_tin_ngan_hang", length = 255, columnDefinition = "nvarchar(255)")
     private String thongTinNganHang;

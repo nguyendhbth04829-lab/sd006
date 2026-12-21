@@ -186,7 +186,8 @@
                 </div>
                 <div th:if="${rmaDetail.yeuCauDoiTra.soTienHoan != null and rmaDetail.yeuCauDoiTra.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0}"
                      class="flex items-center justify-between flex-wrap gap-2 pt-2 border-t border-neutral-200">
-                    <span class="text-neutral-600">Số tiền hoàn thực nhận</span>
+                    <span class="text-neutral-600" th:text="${rmaDetail.yeuCauDoiTra.daChiTien ? 'Số tiền đã hoàn' :
+                        (rmaDetail.yeuCauDoiTra.trangThai == 'TU_CHOI' or rmaDetail.yeuCauDoiTra.trangThai == 'DA_HUY' ? 'Dự kiến ban đầu (không chi)' : 'Số tiền hoàn dự kiến')}"></span>
                     <strong class="text-base font-semibold text-neutral-900 font-mono tabular-nums"
                             th:text="${#numbers.formatDecimal(rmaDetail.yeuCauDoiTra.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                         500,000 đ
