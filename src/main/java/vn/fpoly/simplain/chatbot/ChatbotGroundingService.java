@@ -439,17 +439,18 @@ public class ChatbotGroundingService {
         } else {
             facts.append(String.format(vi,
                     "[BIỂU PHÍ VẬN CHUYỂN TOÀN QUỐC]: Nội thành Hà Nội %,d đ; Miền Bắc %,d đ; Miền Trung %,d đ; Miền Nam %,d đ. "
-                            + "Chọn COD cộng thêm %,d đ phụ phí thu hộ; thanh toán online trước miễn phí thu hộ.\n",
+                            + "Đơn dưới %,d đ chọn COD cộng thêm %,d đ phụ phí thu hộ; thanh toán online trước hoặc đơn từ %,d đ miễn phí thu hộ.\n",
                     PhiVanChuyenService.PHI_NOI_THANH.longValue(),
                     PhiVanChuyenService.PHI_MIEN_BAC.longValue(),
                     PhiVanChuyenService.PHI_MIEN_TRUNG.longValue(),
                     PhiVanChuyenService.PHI_MIEN_NAM.longValue(),
-                    PhiVanChuyenService.PHI_THU_HO_COD.longValue()));
+                    PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue(),
+                    PhiVanChuyenService.PHI_THU_HO_COD.longValue(),
+                    PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue()));
         }
         facts.append(String.format(vi,
-                "[MIỄN PHÍ GIAO HÀNG]: Đơn có tiền hàng từ %,d đ được miễn phí giao hàng theo vùng (nếu chọn COD vẫn cộng phụ phí thu hộ %,d đ).\n",
-                PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue(),
-                PhiVanChuyenService.PHI_THU_HO_COD.longValue()));
+                "[MIỄN PHÍ GIAO HÀNG]: Đơn có tiền hàng từ %,d đ được miễn phí giao hàng theo vùng và miễn phí thu hộ COD.\n",
+                PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue()));
         addActionLink(links, "Xem giỏ hàng", "/gio-hang");
     }
 
@@ -553,7 +554,9 @@ public class ChatbotGroundingService {
         facts.append("[PHƯƠNG THỨC THANH TOÁN ONLINE ĐANG BẬT]: ").append(names)
                 .append(". COD cộng phụ phí thu hộ ")
                 .append(String.format(Locale.forLanguageTag("vi-VN"), "%,d đ", PhiVanChuyenService.PHI_THU_HO_COD.longValue()))
-                .append(", thanh toán online trước miễn phí thu hộ.\n");
+                .append(" (miễn phí khi đơn từ ")
+                .append(String.format(Locale.forLanguageTag("vi-VN"), "%,d đ", PhiVanChuyenService.NGUONG_MIEN_PHI_GIAO_HANG.longValue()))
+                .append("), thanh toán online trước miễn phí thu hộ.\n");
         addActionLink(links, "Xem giỏ hàng", "/gio-hang");
     }
 

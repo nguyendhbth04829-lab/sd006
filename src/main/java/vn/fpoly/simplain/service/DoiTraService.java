@@ -392,6 +392,8 @@ public class DoiTraService {
         }
         boolean daDanhGiaHet = monKhaDung.stream().allMatch(ItemDoiTraFormDto::isDaDanhGia);
 
+        BigDecimal soTienConLaiCoTheHoan = tinhTranHoanConLai(dh, tinhTongTienDaHoanCuaDonHang(dh.getId(), null));
+
         return DonHangDoiTraInfoDto.builder()
                 .donHang(dh)
                 .ngayHoanThanh(ngayHoanThanh)
@@ -403,6 +405,7 @@ public class DoiTraService {
                 .coTheDoiHang(coTheDoiHang)
                 .hopLeDeDoiTra(true)
                 .daDanhGiaHet(daDanhGiaHet)
+                .soTienConLaiCoTheHoan(soTienConLaiCoTheHoan)
                 .danhSachItem(items)
                 .build();
     }
@@ -1467,7 +1470,7 @@ public class DoiTraService {
             }
             if (chuyenHoanTuKiemDinh) {
                 loaiDoiTraMoi = "TRA_HANG_HOAN_TIEN";
-                soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc);
+                soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc, rma.getId());
                 if (req.getThongTinNganHang() != null && !req.getThongTinNganHang().isBlank()) {
                     thongTinNganHangMoi = req.getThongTinNganHang().trim();
                 }
@@ -1534,7 +1537,7 @@ public class DoiTraService {
             }
             BigDecimal soTienHoanTruocDo = rma.getSoTienHoan() != null ? rma.getSoTienHoan() : BigDecimal.ZERO;
             loaiDoiTraMoi = "TRA_HANG_HOAN_TIEN";
-            soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc);
+            soTienHoanMoi = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangChuyenHoan, dhGoc, dsChiTietDonGoc, rma.getId());
             BigDecimal soTienHoanBoSung = soTienHoanMoi.subtract(soTienHoanTruocDo).max(BigDecimal.ZERO);
             if (req.getThongTinNganHang() != null && !req.getThongTinNganHang().isBlank()) {
                 thongTinNganHangMoi = req.getThongTinNganHang().trim();
@@ -1628,12 +1631,9 @@ public class DoiTraService {
                                     .findByMaTrangThai(laTraToanBoDon ? "DA_TRA_HANG" : "HOAN_THANH")
                                     .orElse(dh.getTrangThaiDonHang());
                         }
-                        // Đơn hàng đã HOAN_THANH mới phát sinh đổi/trả: KHÔNG hoàn lại lượt sử dụng Voucher dù trả một phần hay toàn bộ
-                        if (!laTraToanBoDon && rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
-                            // Trả một phần: trừ số tiền hoàn vào doanh thu thực nhận của đơn
-                            BigDecimal thanhToanHienTai = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
-                            dh.setTongThanhToan(thanhToanHienTai.subtract(rma.getSoTienHoan()).max(BigDecimal.ZERO));
-                        }
+                        // Đơn hàng đã HOAN_THANH mới phát sinh đổi/trả: KHÔNG hoàn lại lượt sử dụng Voucher dù trả một phần hay toàn bộ.
+                        // Giữ nguyên DonHang.tongThanhToan gốc để chi tiết đơn hàng của khách và admin luôn hiển thị đúng đủ giá trị đơn đã đặt;
+                        // doanh thu thực nhận và trần hoàn tiền được đối soát từ YeuCauDoiTra.soTienHoan.
 
                         String ghiChuVoucher = dh.getMaGiamGiaId() != null
                                 ? " Không hoàn lại lượt dùng Voucher do đơn hàng đã hoàn thành trước khi đổi/trả."
@@ -1663,8 +1663,6 @@ public class DoiTraService {
                         }
                         if (rma.getSoTienHoan() != null && rma.getSoTienHoan().compareTo(BigDecimal.ZERO) > 0) {
                             loyaltyHoiVienService.thuHoiDiemKhiTraHang(dh.getId(), rma.getSoTienHoan());
-                            BigDecimal thanhToanHienTai = dh.getTongThanhToan() != null ? dh.getTongThanhToan() : BigDecimal.ZERO;
-                            dh.setTongThanhToan(thanhToanHienTai.subtract(rma.getSoTienHoan()).max(BigDecimal.ZERO));
                         }
                         moTaLog = String.format("CSKH [%s] đã hoàn tất Đổi hàng & Hoàn tiền (Hỗn hợp) qua RMA [#%s]. Số tiền hoàn: %s đ. Ghi chú: %s",
                                 tenActor, rma.getMaYeuCauRma(),
@@ -1751,8 +1749,35 @@ public class DoiTraService {
         return giaTriHoan;
     }
 
+    private BigDecimal tinhTongTienDaHoanCuaDonHang(Long donHangId, Long excludeRmaId) {
+        if (donHangId == null || yeuCauDoiTraRepository == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal sum = yeuCauDoiTraRepository.tinhTongTienDaHoanTheoDonHang(donHangId, excludeRmaId);
+        return sum != null ? sum.max(BigDecimal.ZERO) : BigDecimal.ZERO;
+    }
+
+    private BigDecimal tinhTranHoanConLai(DonHang dh, BigDecimal daHoanTruoc) {
+        if (dh == null || dh.getTongThanhToan() == null || dh.getTongThanhToan().compareTo(BigDecimal.ZERO) < 0) {
+            return null;
+        }
+        return ThongKeDoanhThuService.tinhDoanhThuThucNhan(
+                dh.getTongThanhToan(),
+                dh.getTongTienHang(),
+                dh.getTienGiamGia(),
+                dh.getTienCoolcashDung(),
+                dh.getPhiVanChuyen(),
+                daHoanTruoc
+        );
+    }
+
     BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
             BigDecimal tongTienHangTra, DonHang dh, List<ChiTietDonHang> danhSachChiTiet) {
+        return tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangTra, dh, danhSachChiTiet, null);
+    }
+
+    BigDecimal tinhTienHoanSauGiamGiaVaTranThanhToan(
+            BigDecimal tongTienHangTra, DonHang dh, List<ChiTietDonHang> danhSachChiTiet, Long excludeRmaId) {
         if (tongTienHangTra == null || tongTienHangTra.compareTo(BigDecimal.ZERO) <= 0 || dh == null) {
             return tongTienHangTra != null ? tongTienHangTra.max(BigDecimal.ZERO) : BigDecimal.ZERO;
         }
@@ -1778,9 +1803,10 @@ public class DoiTraService {
                     .divide(tongTienHangDon, 0, RoundingMode.CEILING);
             ketQua = ketQua.subtract(giamPhanBo).max(BigDecimal.ZERO);
         }
-        if (dh.getTongThanhToan() != null && dh.getTongThanhToan().compareTo(BigDecimal.ZERO) >= 0
-                && ketQua.compareTo(dh.getTongThanhToan()) > 0) {
-            ketQua = dh.getTongThanhToan();
+        BigDecimal daHoanTruoc = tinhTongTienDaHoanCuaDonHang(dh.getId(), excludeRmaId);
+        BigDecimal tranConLai = tinhTranHoanConLai(dh, daHoanTruoc);
+        if (tranConLai != null && ketQua.compareTo(tranConLai) > 0) {
+            ketQua = tranConLai;
         }
         return ketQua;
     }
@@ -1931,7 +1957,7 @@ public class DoiTraService {
                 && rma.getHanGuiHang() != null
                 && rma.getHanGuiHang().isBefore(LocalDateTime.now());
 
-        BigDecimal tongHoanNeuChuyenTatCa = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangDuKienHoan, dh, dsChiTietDonGoc);
+        BigDecimal tongHoanNeuChuyenTatCa = tinhTienHoanSauGiamGiaVaTranThanhToan(tongTienHangDuKienHoan, dh, dsChiTietDonGoc, rma.getId());
         BigDecimal soTienHoanDuKien = tongHoanNeuChuyenTatCa;
         if ("HON_HOP".equalsIgnoreCase(rma.getLoaiDoiTra())
                 && "DANG_GIAO_MOI".equalsIgnoreCase(rma.getTrangThai())

@@ -35,8 +35,8 @@ public class PhiVanChuyenService {
     public static final BigDecimal PHI_MIEN_NAM = new BigDecimal("40000");
     public static final BigDecimal PHI_THU_HO_COD = new BigDecimal("10000");
     /**
-     * Ngưỡng miễn phí giao hàng: tiền hàng của đơn (trước voucher và CoolCash) từ 500.000 đ thì phí giao hàng theo vùng = 0 đ.
-     * Phí thu hộ COD (nếu khách chọn COD) vẫn tính riêng và hiển thị rõ. Đây là nơi DUY NHẤT định nghĩa quy tắc này.
+     * Ngưỡng miễn phí giao hàng: tiền hàng của đơn (trước voucher và CoolCash) từ 500.000 đ thì
+     * miễn phí cả phí giao hàng theo vùng lẫn phụ phí thu hộ COD. Đây là nơi DUY NHẤT định nghĩa quy tắc này.
      */
     public static final BigDecimal NGUONG_MIEN_PHI_GIAO_HANG = new BigDecimal("500000");
 
@@ -93,7 +93,7 @@ public class PhiVanChuyenService {
         BigDecimal phiGiaoGoc = bang != null ? bang.getPhiGiaoHang() : phiMacDinh(VUNG_MIEN_NAM);
         boolean mienPhiGiao = duocMienPhiGiaoHang(tongTienHang);
         BigDecimal phiGiao = mienPhiGiao ? BigDecimal.ZERO : phiGiaoGoc;
-        BigDecimal phiCod = laCod ? (bang != null ? bang.getPhiThuHoCod() : PHI_THU_HO_COD) : BigDecimal.ZERO;
+        BigDecimal phiCod = (laCod && !mienPhiGiao) ? (bang != null ? bang.getPhiThuHoCod() : PHI_THU_HO_COD) : BigDecimal.ZERO;
 
         return PhiVanChuyenDto.builder()
                 .daCoDiaChi(true)

@@ -71,7 +71,7 @@ class PhiVanChuyenServiceTest {
     }
 
     @Test
-    @DisplayName("Đơn 499.000 đ vẫn tính phí giao; đơn 500.000 đ được miễn phí giao hàng, COD vẫn cộng phụ phí thu hộ")
+    @DisplayName("Đơn 499.000 đ vẫn tính phí giao; đơn 500.000 đ được miễn phí cả phí giao hàng và phụ phí thu hộ COD")
     void nguongMienPhiGiaoHang500k() {
         PhiVanChuyenDto duoiNguong = service.tinhPhi("Cần Thơ", false, new BigDecimal("499000"));
         assertFalse(duoiNguong.isMienPhiGiaoHang());
@@ -84,7 +84,10 @@ class PhiVanChuyenServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(datNguong.getTongPhi()));
 
         PhiVanChuyenDto codDatNguong = service.tinhPhi("Cần Thơ", true, new BigDecimal("500000"));
-        assertEquals(0, new BigDecimal("10000").compareTo(codDatNguong.getTongPhi()), "Chỉ còn phụ phí thu hộ COD");
+        assertTrue(codDatNguong.isMienPhiGiaoHang());
+        assertEquals(0, BigDecimal.ZERO.compareTo(codDatNguong.getPhiGiaoHang()));
+        assertEquals(0, BigDecimal.ZERO.compareTo(codDatNguong.getPhiThuHoCod()), "Đơn miễn phí ship không thu phí thu hộ COD 10.000đ");
+        assertEquals(0, BigDecimal.ZERO.compareTo(codDatNguong.getTongPhi()), "Tổng phí vận chuyển = 0 đ");
 
         // Không truyền tiền hàng (tra bảng phí) thì không áp dụng miễn phí
         assertEquals(0, new BigDecimal("40000").compareTo(service.tinhPhi("Cần Thơ", false).getTongPhi()));

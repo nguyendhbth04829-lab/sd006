@@ -496,7 +496,7 @@
                                 </span>
                             </div>
                             <div class="text-xs text-neutral-400 -mt-2 text-right" id="hienThiChiTietPhiShip"
-                                 th:text="${chiPhi.daTinhPhiVanChuyen ? (chiPhi.tenVungGiaoHang + ': giao ' + (chiPhi.mienPhiGiaoHang ? ('0 đ (miễn phí cho đơn từ 500.000 đ, tiết kiệm ' + #numbers.formatDecimal(chiPhi.phiGiaoHangGoc, 0, 'POINT', 0, 'COMMA') + ' đ)') : (#numbers.formatDecimal(chiPhi.phiGiaoHang, 0, 'POINT', 0, 'COMMA') + ' đ')) + (chiPhi.phiThuHoCod > 0 ? ' + thu hộ COD ' + #numbers.formatDecimal(chiPhi.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ' : '') + ' · dự kiến ' + chiPhi.thoiGianGiaoDuKien) : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ. Miễn phí giao hàng cho đơn từ 500.000 đ'}">
+                                 th:text="${chiPhi.daTinhPhiVanChuyen ? (chiPhi.tenVungGiaoHang + ': giao ' + (chiPhi.mienPhiGiaoHang ? ('0 đ (miễn phí giao hàng và thu hộ COD cho đơn từ 500.000 đ, tiết kiệm ' + #numbers.formatDecimal(chiPhi.phiGiaoHangGoc, 0, 'POINT', 0, 'COMMA') + ' đ)') : (#numbers.formatDecimal(chiPhi.phiGiaoHang, 0, 'POINT', 0, 'COMMA') + ' đ')) + (chiPhi.phiThuHoCod > 0 ? ' + thu hộ COD ' + #numbers.formatDecimal(chiPhi.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ' : '') + ' · dự kiến ' + chiPhi.thoiGianGiaoDuKien) : 'Phí tính theo tỉnh/thành nhận hàng, đơn dưới 500.000 đ chọn COD cộng phí thu hộ. Miễn phí giao hàng và thu hộ COD cho đơn từ 500.000 đ'}">
                             </div>
 
                             <!-- TỔNG CỘNG THANH TOÁN (AC 1) -->
@@ -972,11 +972,11 @@
                     elChiTietShip.innerText = data.daTinhPhiVanChuyen
                         ? (data.tenVungGiaoHang + ': giao '
                             + (data.mienPhiGiaoHang
-                                ? '0 đ (miễn phí cho đơn từ 500.000 đ, tiết kiệm ' + dinhDangTien(data.phiGiaoHangGoc) + ')'
+                                ? '0 đ (miễn phí giao hàng và thu hộ COD cho đơn từ 500.000 đ, tiết kiệm ' + dinhDangTien(data.phiGiaoHangGoc) + ')'
                                 : dinhDangTien(data.phiGiaoHang))
                             + (data.phiThuHoCod > 0 ? ' + thu hộ COD ' + dinhDangTien(data.phiThuHoCod) : '')
                             + ' · dự kiến ' + data.thoiGianGiaoDuKien)
-                        : 'Phí tính theo tỉnh/thành nhận hàng, COD cộng phí thu hộ. Miễn phí giao hàng cho đơn từ 500.000 đ';
+                        : 'Phí tính theo tỉnh/thành nhận hàng, đơn dưới 500.000 đ chọn COD cộng phí thu hộ. Miễn phí giao hàng và thu hộ COD cho đơn từ 500.000 đ';
                 }
                 if (!data.daTinhPhiVanChuyen) {
                     document.getElementById('hienThiPhiShip').innerText = 'Chọn địa chỉ để tính';

@@ -60,6 +60,9 @@ public class DashboardService {
     @Autowired(required = false)
     private LichSuTrangThaiDonHangRepository lichSuTrangThaiDonHangRepository;
 
+    @Autowired(required = false)
+    private YeuCauDoiTraRepository yeuCauDoiTraRepository;
+
     private static final DateTimeFormatter DINH_DANG_NGAY_BIEU_DO = DateTimeFormatter.ofPattern("dd/MM");
     private static final DateTimeFormatter DINH_DANG_NGAY_DAY_DU = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -138,11 +141,23 @@ public class DashboardService {
         double tyLeTangTruongDonHang = tinhTyLeTangTruong(BigDecimal.valueOf(soDonHangHomNay), BigDecimal.valueOf(soDonHomQua));
 
         // =========================================================================
-        // 3. THỐNG KÊ DOANH THU TRONG NGÀY (VNĐ)
+        // 3. THỐNG KÊ DOANH THU TRONG NGÀY (VNĐ) - trừ tiền hoàn RMA thực tế vì DonHang.tongThanhToan giữ nguyên gốc
         // =========================================================================
-        BigDecimal doanhThuTrongNgay = damBaoKhongNull(donHangRepository.tinhDoanhThuTrongKhoang(batDauNgay, ketThucNgay));
-        BigDecimal doanhThuHoanThanhTrongNgay = damBaoKhongNull(donHangRepository.tinhDoanhThuHoanThanhTrongKhoang(batDauNgay, ketThucNgay));
-        BigDecimal doanhThuHomQua = damBaoKhongNull(donHangRepository.tinhDoanhThuTrongKhoang(batDauHomQua, ketThucHomQua));
+        BigDecimal khauTruRmaHomNay = (yeuCauDoiTraRepository != null)
+                ? ThongKeDoanhThuService.tinhTongKhauTruHoanRma(yeuCauDoiTraRepository.layDonHangCoHoanRmaTrongKhoang(batDauNgay, ketThucNgay))
+                : BigDecimal.ZERO;
+        BigDecimal khauTruRmaHoanThanhHomNay = (yeuCauDoiTraRepository != null)
+                ? ThongKeDoanhThuService.tinhTongKhauTruHoanRma(yeuCauDoiTraRepository.layDonHangHoanThanhCoHoanRmaTrongKhoang(batDauNgay, ketThucNgay))
+                : BigDecimal.ZERO;
+        BigDecimal khauTruRmaHomQua = (yeuCauDoiTraRepository != null)
+                ? ThongKeDoanhThuService.tinhTongKhauTruHoanRma(yeuCauDoiTraRepository.layDonHangCoHoanRmaTrongKhoang(batDauHomQua, ketThucHomQua))
+                : BigDecimal.ZERO;
+        BigDecimal doanhThuTrongNgay = damBaoKhongNull(donHangRepository.tinhDoanhThuTrongKhoang(batDauNgay, ketThucNgay))
+                .subtract(khauTruRmaHomNay).max(BigDecimal.ZERO);
+        BigDecimal doanhThuHoanThanhTrongNgay = damBaoKhongNull(donHangRepository.tinhDoanhThuHoanThanhTrongKhoang(batDauNgay, ketThucNgay))
+                .subtract(khauTruRmaHoanThanhHomNay).max(BigDecimal.ZERO);
+        BigDecimal doanhThuHomQua = damBaoKhongNull(donHangRepository.tinhDoanhThuTrongKhoang(batDauHomQua, ketThucHomQua))
+                .subtract(khauTruRmaHomQua).max(BigDecimal.ZERO);
 
         double tyLeTangTruongDoanhThu = tinhTyLeTangTruong(doanhThuTrongNgay, doanhThuHomQua);
 
@@ -156,7 +171,11 @@ public class DashboardService {
         // 4. THỐNG KÊ TỔNG QUAN TOÀN HỆ THỐNG
         // =========================================================================
         long tongDonHangToanHeThong = donHangRepository.count();
-        BigDecimal tongDoanhThuToanHeThong = damBaoKhongNull(donHangRepository.tinhTongDoanhThuToanHeThong());
+        BigDecimal khauTruRmaToanHeThong = (yeuCauDoiTraRepository != null)
+                ? ThongKeDoanhThuService.tinhTongKhauTruHoanRma(yeuCauDoiTraRepository.layDonHangCoHoanRmaToanHeThong())
+                : BigDecimal.ZERO;
+        BigDecimal tongDoanhThuToanHeThong = damBaoKhongNull(donHangRepository.tinhTongDoanhThuToanHeThong())
+                .subtract(khauTruRmaToanHeThong).max(BigDecimal.ZERO);
         long tongDanhMuc = danhMucRepository.count();
         long tongBoSuuTap = boSuuTapRepository.count();
         long tongVaiTro = vaiTroRepository.count();
@@ -173,14 +192,18 @@ public class DashboardService {
         // (trước đây mỗi ngày 2 câu SQL -> 90 ngày = 180 câu mỗi lần mở Dashboard)
         java.util.Map<LocalDate, BigDecimal> doanhThuTheoNgay = new java.util.HashMap<>();
         java.util.Map<LocalDate, Long> soDonTheoNgay = new java.util.HashMap<>();
-        for (DonHang d : donHangRepository.findByNgayTaoBetweenOrderByNgayTaoAsc(
-                ngayBatDauBieuDo.atStartOfDay(), ngayChon.atTime(23, 59, 59))) {
+        List<DonHang> dsDonBieuDo = donHangRepository.findByNgayTaoBetweenOrderByNgayTaoAsc(
+                ngayBatDauBieuDo.atStartOfDay(), ngayChon.atTime(23, 59, 59));
+        java.util.Map<Long, BigDecimal> tienHoanRmaBieuDo = ThongKeDoanhThuService.layMapTienHoanRma(yeuCauDoiTraRepository, dsDonBieuDo);
+        for (DonHang d : dsDonBieuDo) {
             if (d.getNgayTao() == null) continue;
             LocalDate ngay = d.getNgayTao().toLocalDate();
             soDonTheoNgay.merge(ngay, 1L, Long::sum);
             String maTt = d.getTrangThaiDonHang() != null ? d.getTrangThaiDonHang().getMaTrangThai() : null;
             if ("HOAN_THANH".equalsIgnoreCase(maTt) || "DA_DOI_HANG".equalsIgnoreCase(maTt)) {
-                doanhThuTheoNgay.merge(ngay, d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO, BigDecimal::add);
+                BigDecimal doanhThuDon = ThongKeDoanhThuService.tinhDoanhThuThucNhan(
+                        d, tienHoanRmaBieuDo.getOrDefault(d.getId(), BigDecimal.ZERO));
+                doanhThuTheoNgay.merge(ngay, doanhThuDon, BigDecimal::add);
             }
         }
         for (int i = 0; i < soNgay; i++) {

@@ -7,6 +7,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import vn.fpoly.simplain.entity.DonHang;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,8 @@ public class DonHangDoiTraInfoDto {
     private boolean hopLeDeDoiTra;
     private String lyDoKhongHopLe;
     private boolean daDanhGiaHet;
+    /** Số tiền tối đa còn lại có thể hoàn (sau khi trừ các phiếu hoàn tiền trước đó trên cùng đơn). */
+    private BigDecimal soTienConLaiCoTheHoan;
     @Builder.Default
     private List<ItemDoiTraFormDto> danhSachItem = new ArrayList<>();
 }

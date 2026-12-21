@@ -45,7 +45,6 @@ public class BanHangTaiQuayController {
     private final vn.fpoly.simplain.service.PhiVanChuyenService phiVanChuyenService;
     private final vn.fpoly.simplain.repository.MauSacRepository mauSacRepository;
     private final vn.fpoly.simplain.repository.KichThuocRepository kichThuocRepository;
-    private final vn.fpoly.simplain.service.GiaoCaService giaoCaService;
 
     /**
      * Màn hình Bán hàng tại quầy (POS Fullscreen Workspace).
@@ -170,8 +169,6 @@ public class BanHangTaiQuayController {
         model.addAttribute("danhSachMauSac", mauSacRepository.findAll());
         model.addAttribute("danhSachKichThuoc", kichThuocRepository.findAll());
         model.addAttribute("nhanVienHienTai", actor);
-        // Giao ca: chỉ trạng thái ca (mã, chủ ca, giờ mở), KHÔNG có số tiền/số đơn (đếm mù)
-        model.addAttribute("caHienTai", giaoCaService.layCaHienTai(actor));
         model.addAttribute("menuActive", "pos");
         model.addAttribute("dsTinhThanh", vn.fpoly.simplain.service.PhiVanChuyenService.TINH_THANH_THEO_VUNG.values().stream()
                 .flatMap(List::stream).sorted(java.text.Collator.getInstance(new java.util.Locale("vi", "VN"))).toList());
@@ -497,11 +494,6 @@ public class BanHangTaiQuayController {
             NhanVien actor = layNhanVienHienTai(request, session);
             PosThanhToanResponse res = banHangTaiQuayService.thanhToan(req, actor);
             return ResponseEntity.ok(res);
-        } catch (vn.fpoly.simplain.exception.GiaoCaException e) {
-            // Lỗi giao ca trả đúng status (401/409/400) để giao diện hiện nút Mở ca
-            Map<String, Object> err = taoErrorMap(e.getMessage());
-            err.put("maLoi", e.getMaLoi());
-            return ResponseEntity.status(e.getStatus()).body(err);
         } catch (Exception e) {
             log.error("Lỗi thanh toán POS: {}", e.getMessage());
             return ResponseEntity.badRequest().body(taoErrorMap(e.getMessage()));

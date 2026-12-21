@@ -170,6 +170,35 @@
                         <span th:errors="*{danhSachChiTiet}">Vui lòng chọn ít nhất 1 SPCT</span>
                     </div>
 
+                    <!-- Thanh áp dụng nhanh giá bán & số lượng mở bán chung theo màu -->
+                    <div id="fsThanhApDungNhanh" class="hidden rounded-lg border border-neutral-200 bg-[#F7F7F5] p-3 space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="text-xs font-semibold text-neutral-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-wand-magic-sparkles text-[#C2410C]"></i>
+                                <span>Áp dụng nhanh theo màu</span>
+                            </div>
+                            <div id="fsChipNhomMau" class="flex flex-wrap items-center gap-1.5"></div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <select id="fsChonNhomApDung" aria-label="Chọn nhóm màu áp dụng" class="sp-o h-9 min-w-[190px] max-w-full bg-white text-sm">
+                                <option value="__ALL__">Tất cả SPCT</option>
+                            </select>
+                            <input type="number" id="fsGiaChung" min="1" step="any" placeholder="Giá FS chung (đ)"
+                                   aria-label="Giá flash sale chung" class="sp-o h-9 w-36 bg-white tabular-nums">
+                            <input type="number" id="fsSlChung" min="1" step="1" placeholder="SL mở bán chung"
+                                   aria-label="Số lượng mở bán chung" class="sp-o h-9 w-36 bg-white tabular-nums">
+                            <button type="button" onclick="apDungNhanhFlashSale()"
+                                    class="h-9 px-3.5 rounded-md bg-[#161615] hover:bg-neutral-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition">
+                                <i class="fa-solid fa-check"></i>Áp dụng
+                            </button>
+                            <button type="button" onclick="dienMaxTonKhoTheoNhom()"
+                                    class="sp-nut h-9 px-3 text-xs cursor-pointer" title="Điền SL mở bán bằng tồn kho cho các dòng đang chọn">
+                                Max tồn
+                            </button>
+                        </div>
+                        <div id="fsThongBaoApDungNhanh" class="hidden text-xs"></div>
+                    </div>
+
                     <div class="border border-neutral-200 rounded-lg overflow-hidden overflow-x-auto">
                         <table class="km-bang">
                             <thead>
@@ -389,6 +418,204 @@ function capNhatTomTat() {
     rows.forEach(r => { const i = r.querySelector('input[name$=".soLuongMoBan"]'); tong += i ? (parseInt(i.value) || 0) : 0; });
     g('tomTatSoSku').textContent = rows.length;
     g('tomTatTongSoLuong').textContent = dinhDangSoFs(tong);
+    capNhatThanhApDungNhanhFs();
+}
+
+function docThongTinNhomRowFs(row) {
+    const lay = sel => { const el = row.querySelector(sel); return el ? String(el.value || '').trim() : ''; };
+    const tenSp = lay('input[name$=".tenSanPham"]') || 'Sản phẩm';
+    const tenMau = lay('input[name$=".tenMauSac"]') || 'Mặc định';
+    const hex = lay('input[name$=".maMauHex"]');
+    return {
+        tenSp,
+        tenMau,
+        hex: /^#[0-9a-fA-F]{3,8}$/.test(hex) ? hex : '#CACAC4',
+        keyMau: 'MAU::' + tenMau,
+        keySpMau: 'SPMAU::' + tenSp + '||' + tenMau
+    };
+}
+
+function layRowsTheoNhomFs(key) {
+    const rows = Array.from(document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)'));
+    if (!key || key === '__ALL__') return rows;
+    return rows.filter(r => {
+        const info = docThongTinNhomRowFs(r);
+        return key === info.keyMau || key === info.keySpMau;
+    });
+}
+
+function danhDauDongTheoNhomFs(key) {
+    const tap = new Set(key && key !== '__ALL__' ? layRowsTheoNhomFs(key) : []);
+    document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)').forEach(r => {
+        r.classList.toggle('bg-orange-50/70', tap.has(r));
+    });
+    document.querySelectorAll('#fsChipNhomMau [data-fs-chip]').forEach(btn => {
+        const active = btn.dataset.fsChip === key;
+        btn.setAttribute('aria-pressed', String(active));
+        btn.classList.toggle('border-[#C2410C]', active);
+        btn.classList.toggle('bg-[#FFF7ED]', active);
+        btn.classList.toggle('text-[#9A3412]', active);
+        btn.classList.toggle('font-semibold', active);
+    });
+}
+
+function capNhatThanhApDungNhanhFs() {
+    const bar = document.getElementById('fsThanhApDungNhanh');
+    const sel = document.getElementById('fsChonNhomApDung');
+    const chipBox = document.getElementById('fsChipNhomMau');
+    if (!bar || !sel || !chipBox) return;
+
+    const rows = Array.from(document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)'));
+    bar.classList.toggle('hidden', rows.length === 0);
+    if (!rows.length) {
+        danhDauDongTheoNhomFs('__ALL__');
+        return;
+    }
+
+    const giaTriCu = sel.value || '__ALL__';
+    const mapMau = new Map();
+    const mapSpMau = new Map();
+    const tapSp = new Set();
+
+    rows.forEach(r => {
+        const info = docThongTinNhomRowFs(r);
+        tapSp.add(info.tenSp);
+        if (!mapMau.has(info.keyMau)) mapMau.set(info.keyMau, { key: info.keyMau, tenMau: info.tenMau, hex: info.hex, count: 0 });
+        mapMau.get(info.keyMau).count++;
+        if (!mapSpMau.has(info.keySpMau)) mapSpMau.set(info.keySpMau, { key: info.keySpMau, tenSp: info.tenSp, tenMau: info.tenMau, hex: info.hex, count: 0 });
+        mapSpMau.get(info.keySpMau).count++;
+    });
+
+    const dsMau = Array.from(mapMau.values()).sort((a, b) => a.tenMau.localeCompare(b.tenMau, 'vi'));
+    const dsSpMau = Array.from(mapSpMau.values()).sort((a, b) => a.tenSp.localeCompare(b.tenSp, 'vi') || a.tenMau.localeCompare(b.tenMau, 'vi'));
+
+    let optHtml = `<option value="__ALL__">Tất cả SPCT (${rows.length})</option>`;
+    if (tapSp.size > 1) {
+        optHtml += `<optgroup label="Theo sản phẩm &amp; màu">` + dsSpMau.map(g =>
+            `<option value="${escapeHtmlFs(g.key)}">${escapeHtmlFs(g.tenSp)} · ${escapeHtmlFs(g.tenMau)} (${g.count})</option>`).join('') + `</optgroup>`;
+        optHtml += `<optgroup label="Theo màu (tất cả SP)">` + dsMau.map(g =>
+            `<option value="${escapeHtmlFs(g.key)}">Màu ${escapeHtmlFs(g.tenMau)} (${g.count})</option>`).join('') + `</optgroup>`;
+    } else {
+        optHtml += dsMau.map(g =>
+            `<option value="${escapeHtmlFs(g.key)}">Màu ${escapeHtmlFs(g.tenMau)} (${g.count})</option>`).join('');
+    }
+    sel.innerHTML = optHtml;
+    const hopLe = Array.from(sel.options).some(o => o.value === giaTriCu);
+    sel.value = hopLe ? giaTriCu : '__ALL__';
+
+    const chipList = [{ key: '__ALL__', label: 'Tất cả', hex: null, count: rows.length }, ...dsMau.map(g => ({ key: g.key, label: g.tenMau, hex: g.hex, count: g.count }))];
+    chipBox.innerHTML = chipList.map(c => `<button type="button" data-fs-chip="${escapeHtmlFs(c.key)}" aria-pressed="${sel.value === c.key}"
+        class="h-7 px-2.5 rounded-full border border-neutral-300 bg-white text-neutral-700 text-xs inline-flex items-center gap-1.5 cursor-pointer hover:border-neutral-500 transition">
+        ${c.hex ? `<span class="w-2.5 h-2.5 rounded-full border border-black/20 shrink-0" style="background:${escapeHtmlFs(c.hex)}"></span>` : ''}
+        <span>${escapeHtmlFs(c.label)}</span>
+        <span class="tabular-nums opacity-70">(${c.count})</span>
+    </button>`).join('');
+    danhDauDongTheoNhomFs(sel.value);
+}
+
+function hienThongBaoApDungNhanhFs(msg, laLoi) {
+    const el = document.getElementById('fsThongBaoApDungNhanh');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = 'text-xs font-medium ' + (laLoi ? 'text-red-600' : 'text-emerald-700');
+}
+
+function apDungNhanhFlashSale() {
+    const sel = document.getElementById('fsChonNhomApDung');
+    const giaInp = document.getElementById('fsGiaChung');
+    const slInp = document.getElementById('fsSlChung');
+    const rows = layRowsTheoNhomFs(sel ? sel.value : '__ALL__');
+    if (!rows.length) {
+        hienThongBaoApDungNhanhFs('Không có SPCT nào thuộc nhóm đã chọn.', true);
+        return;
+    }
+
+    const rawGia = giaInp ? giaInp.value.trim() : '';
+    const rawSl = slInp ? slInp.value.trim() : '';
+    if (!rawGia && !rawSl) {
+        hienThongBaoApDungNhanhFs('Vui lòng nhập Giá FS chung hoặc SL mở bán chung cần áp dụng.', true);
+        if (giaInp) giaInp.focus();
+        return;
+    }
+
+    let giaChung = null;
+    if (rawGia) {
+        giaChung = parseFloat(rawGia);
+        if (isNaN(giaChung) || giaChung <= 0) {
+            hienThongBaoApDungNhanhFs('Giá flash sale chung phải lớn hơn 0 đ.', true);
+            giaInp.focus();
+            return;
+        }
+    }
+
+    let slChung = null;
+    if (rawSl) {
+        slChung = parseInt(rawSl, 10);
+        if (isNaN(slChung) || slChung <= 0) {
+            hienThongBaoApDungNhanhFs('Số lượng mở bán chung phải lớn hơn 0.', true);
+            slInp.focus();
+            return;
+        }
+    }
+
+    let daCapNhatGia = 0, boQuaGia = 0, daCapNhatSl = 0, gioiHanTon = 0;
+    rows.forEach(row => {
+        if (giaChung !== null) {
+            const giaGoc = parseFloat((row.querySelector('.input-gia-ban-goc') || {}).value) || 0;
+            const inpGia = row.querySelector('input[name$=".giaFlashSale"]');
+            if (inpGia) {
+                if (giaGoc > 0 && giaChung >= giaGoc) {
+                    boQuaGia++;
+                } else {
+                    inpGia.value = giaChung;
+                    tinhPhanTramGiamGiaRow(inpGia);
+                    daCapNhatGia++;
+                }
+            }
+        }
+        if (slChung !== null) {
+            const tonKho = Math.max(0, parseInt((row.querySelector('.input-ton-kho') || {}).value, 10) || 0);
+            const inpSl = row.querySelector('input[name$=".soLuongMoBan"]');
+            if (inpSl && tonKho > 0) {
+                if (slChung > tonKho) {
+                    inpSl.value = tonKho;
+                    gioiHanTon++;
+                } else {
+                    inpSl.value = slChung;
+                }
+                inpSl.classList.remove('loi');
+                daCapNhatSl++;
+            }
+        }
+    });
+
+    capNhatTomTat();
+    const parts = [];
+    if (giaChung !== null) parts.push(`giá ${dinhDangSoFs(giaChung)} đ cho ${daCapNhatGia} SPCT` + (boQuaGia ? ` (bỏ qua ${boQuaGia} SPCT có giá gốc ≤ giá chung)` : ''));
+    if (slChung !== null) parts.push(`SL ${dinhDangSoFs(slChung)} cho ${daCapNhatSl} SPCT` + (gioiHanTon ? ` (${gioiHanTon} SPCT giới hạn theo tồn kho)` : ''));
+    const msg = 'Đã áp dụng ' + parts.join(' và ') + '.';
+    hienThongBaoApDungNhanhFs(msg, giaChung !== null && daCapNhatGia === 0 && slChung === null);
+    if (window.showToast) window.showToast(msg, giaChung !== null && daCapNhatGia === 0 && slChung === null ? 'warning' : 'success');
+}
+
+function dienMaxTonKhoTheoNhom() {
+    const sel = document.getElementById('fsChonNhomApDung');
+    const rows = layRowsTheoNhomFs(sel ? sel.value : '__ALL__');
+    if (!rows.length) return;
+    let dem = 0;
+    rows.forEach(row => {
+        const ton = row.querySelector('.input-ton-kho');
+        const inpSl = row.querySelector('input[name$=".soLuongMoBan"]');
+        if (ton && inpSl) {
+            inpSl.value = ton.value;
+            inpSl.classList.remove('loi');
+            dem++;
+        }
+    });
+    capNhatTomTat();
+    const msg = `Đã điền SL mở bán tối đa theo tồn kho cho ${dem} SPCT.`;
+    hienThongBaoApDungNhanhFs(msg, false);
+    if (window.showToast) window.showToast(msg, 'success');
 }
 
 function layTapBienTheIdDaChonFs() {
@@ -842,16 +1069,22 @@ const BoChonFs = (function () {
         </div>` : '';
 
         const mauHtml = dsMau.length > 1 || (dsMau[0] && dsMau[0].ten !== 'Mặc định') ? `<div class="space-y-1.5">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Màu sắc: <span class="text-[var(--ops-ink,#161615)]">${esc(mauDangChon)}</span></div>
-                <button type="button" data-toggle-mau="${esc(mauDangChon)}" class="text-xs font-semibold cursor-pointer hover:underline ${chonHetMau ? 'text-red-600' : 'text-[#C2410C]'}">${chonHetMau ? 'Bỏ màu này' : 'Chọn cả màu này'}</button>
+                <button type="button" data-toggle-mau="${esc(mauDangChon)}" class="h-7 px-2.5 rounded-md border text-xs font-semibold cursor-pointer inline-flex items-center gap-1 transition ${chonHetMau ? 'border-red-300 text-red-600 bg-white hover:bg-red-50' : 'border-[#C2410C] text-[#C2410C] bg-white hover:bg-[#FFF7ED]'}">
+                    <i class="fa-solid ${chonHetMau ? 'fa-xmark' : 'fa-check-double'} text-[11px]"></i>
+                    <span>${chonHetMau ? `Bỏ cả màu ${esc(mauDangChon)} (${mauHienTai.daChon}/${mauHienTai.tong})` : `Chọn tất cả màu ${esc(mauDangChon)} (${mauHienTai.tong})`}</span>
+                </button>
             </div>
             <div class="flex flex-wrap gap-1.5">
-                ${dsMau.map(m => `<button type="button" class="bc-mau-btn" data-chon-mau="${esc(m.ten)}" aria-pressed="${m.ten === mauDangChon}">
-                    <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:${esc(m.hex)}"></span>
-                    <span>${esc(m.ten)}</span>
-                    ${m.daChon > 0 ? `<span class="text-xs font-mono text-[#C2410C]">(${m.daChon}/${m.tong})</span>` : ''}
-                </button>`).join('')}
+                ${dsMau.map(m => {
+                    const hetMauNay = m.tong > 0 && m.daChon === m.tong;
+                    return `<button type="button" class="bc-mau-btn" data-chon-mau="${esc(m.ten)}" aria-pressed="${m.ten === mauDangChon}">
+                        <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:${esc(m.hex)}"></span>
+                        <span>${esc(m.ten)}</span>
+                        ${m.daChon > 0 ? `<span class="text-xs font-mono ${hetMauNay ? 'text-emerald-700 font-semibold' : 'text-[#C2410C]'}">${hetMauNay ? '✓ ' : ''}(${m.daChon}/${m.tong})</span>` : `<span class="text-[11px] opacity-60 tabular-nums">(${m.tong})</span>`}
+                    </button>`;
+                }).join('')}
             </div>
         </div>` : '';
 
@@ -1227,6 +1460,24 @@ function dongModalChonBienThe() { BoChonFs.dong(); }
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#bangBienTheBody input[name$=".giaFlashSale"]').forEach(inp => tinhPhanTramGiamGiaRow(inp));
     capNhatTomTat();
+
+    const selNhom = document.getElementById('fsChonNhomApDung');
+    if (selNhom) {
+        selNhom.addEventListener('change', () => danhDauDongTheoNhomFs(selNhom.value));
+    }
+    const chipBox = document.getElementById('fsChipNhomMau');
+    if (chipBox && selNhom) {
+        chipBox.addEventListener('click', e => {
+            const btn = e.target.closest('[data-fs-chip]');
+            if (!btn) return;
+            selNhom.value = btn.dataset.fsChip;
+            danhDauDongTheoNhomFs(selNhom.value);
+        });
+    }
+    ['fsGiaChung', 'fsSlChung'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); apDungNhanhFlashSale(); } });
+    });
 
     const form = document.getElementById('formFlashSale');
     form.addEventListener('submit', function (e) {

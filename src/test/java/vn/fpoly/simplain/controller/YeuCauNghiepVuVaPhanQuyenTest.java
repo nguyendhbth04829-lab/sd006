@@ -39,7 +39,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class YeuCauNghiepVuVaPhanQuyenTest {
 
     @Autowired private MockMvc mockMvc;
-    @Autowired private vn.fpoly.simplain.service.GiaoCaService giaoCaService;
     @Autowired private SanPhamRepository sanPhamRepository;
     @Autowired private DanhMucRepository danhMucRepository;
     @Autowired private GoiComboRepository goiComboRepository;
@@ -268,8 +267,6 @@ class YeuCauNghiepVuVaPhanQuyenTest {
     @Test
     @DisplayName("3. Sau khi đăng nhập Admin/CMS, hóa đơn chờ POS cũ bị xóa trống hoàn toàn")
     void yeuCau3_DangNhapXoaHetHoaDonChoCu() throws Exception {
-        org.junit.jupiter.api.Assumptions.assumeFalse(giaoCaService.coCaDangMo(),
-                "Simpl6 đang có ca DANG_MO thật: đăng nhập không xóa hóa đơn chờ (luật giao ca), bỏ qua test này.");
         HoaDonCho hdcCu = hoaDonChoRepository.saveAndFlush(HoaDonCho.builder()
                 .maHoaDon("HDC-CU-" + suffix)
                 .tenKhachHang("Khách cũ còn tồn đọng")

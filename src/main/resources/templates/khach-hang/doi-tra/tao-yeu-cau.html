@@ -523,7 +523,7 @@
                                   th:data-tong-tien-hang="${donHangInfo.donHang.tongTienHang != null ? donHangInfo.donHang.tongTienHang : 0}"
                                   th:data-tien-giam-voucher="${donHangInfo.donHang.tienGiamGia != null ? donHangInfo.donHang.tienGiamGia : 0}"
                                   th:data-tien-giam-coolcash="${donHangInfo.donHang.tienCoolcashDung != null ? donHangInfo.donHang.tienCoolcashDung : 0}"
-                                  th:data-tong-thanh-toan="${donHangInfo.donHang.tongThanhToan != null ? donHangInfo.donHang.tongThanhToan : -1}"
+                                  th:data-tong-thanh-toan="${donHangInfo.soTienConLaiCoTheHoan != null ? donHangInfo.soTienConLaiCoTheHoan : (donHangInfo.donHang.tongThanhToan != null ? donHangInfo.donHang.tongThanhToan : -1)}"
                                   class="font-semibold text-neutral-900 font-mono tabular-nums ml-1">0 đ</span>
                         </div>
                     </div>
