@@ -195,44 +195,52 @@
             </div>
         </div>
 
-        <!-- KHỐI BIÊN LAI / BILL CHUYỂN KHOẢN HOÀN TIỀN TỪ CỬA HÀNG (NẾU ĐÃ CÓ ẢNH BILL) -->
-        <div th:if="${rmaDetail.yeuCauDoiTra.hinhAnhBill != null && !rmaDetail.yeuCauDoiTra.hinhAnhBill.isBlank()}"
+        <!-- KHỐI BIÊN LAI / BILL CHUYỂN KHOẢN HOÀN TIỀN TỪ CỬA HÀNG (HIỂN THỊ TẤT CẢ ẢNH BILL ĐÃ GỬI) -->
+        <div th:if="${!#lists.isEmpty(rmaDetail.danhSachHinhAnhBill)}"
              class="border-t border-neutral-200 pt-6 space-y-4">
             <div class="flex items-center justify-between flex-wrap gap-2">
                 <div class="flex items-center gap-2 font-semibold text-base text-neutral-900">
                     <span>Biên lai chuyển khoản hoàn tiền từ Simplain</span>
                 </div>
-                <span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800">
+                <span class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-emerald-50 text-emerald-800"
+                      th:text="${#lists.size(rmaDetail.danhSachHinhAnhBill) > 1 ? 'Đã gửi ' + #lists.size(rmaDetail.danhSachHinhAnhBill) + ' biên lai' : 'Đã hoàn tiền'}">
                     Đã hoàn tiền
                 </span>
             </div>
 
-            <div class="text-sm flex flex-col sm:flex-row items-start sm:items-center gap-4">
-                <div class="relative group shrink-0">
-                    <img loading="lazy" decoding="async" th:src="${rmaDetail.yeuCauDoiTra.hinhAnhBill}" alt="Ảnh biên lai chuyển tiền"
-                         th:onclick="moModalXemAnh([[${rmaDetail.yeuCauDoiTra.hinhAnhBill}]])"
-                         class="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded border border-neutral-300 group-hover:border-neutral-900 cursor-pointer transition" />
-                    <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded transition flex items-center justify-center text-white pointer-events-none">
-                        <i class="fa-solid fa-magnifying-glass-plus text-base"></i>
+            <div class="space-y-4">
+                <div th:each="billUrl, bStat : ${rmaDetail.danhSachHinhAnhBill}"
+                     th:classappend="${!bStat.first} ? 'pt-4 border-t border-neutral-100'"
+                     class="text-sm flex flex-col sm:flex-row items-start sm:items-center gap-4">
+                    <div class="relative group shrink-0">
+                        <img loading="lazy" decoding="async" th:src="${billUrl}"
+                             th:alt="${'Ảnh biên lai chuyển tiền lần ' + (bStat.index + 1)}"
+                             th:onclick="moModalXemAnh([[${billUrl}]])"
+                             class="w-28 h-28 sm:w-32 sm:h-32 object-cover rounded border border-neutral-300 group-hover:border-neutral-900 cursor-pointer transition" />
+                        <div class="absolute inset-0 bg-black/20 opacity-0 group-hover:opacity-100 rounded transition flex items-center justify-center text-white pointer-events-none">
+                            <i class="fa-solid fa-magnifying-glass-plus text-base"></i>
+                        </div>
                     </div>
-                </div>
 
-                <div class="space-y-2 flex-1 min-w-0">
-                    <div class="font-semibold text-sm text-neutral-900">
-                        Ảnh chụp ủy nhiệm chi ngân hàng
-                    </div>
-                    <p class="text-neutral-700 text-sm leading-relaxed">
-                        Simplain đã chuyển khoản số tiền hoàn trả vào tài khoản ngân hàng của bạn. Vui lòng kiểm tra tài khoản hoặc đối chiếu với ảnh biên lai.
-                    </p>
-                    <div class="flex items-center gap-2 flex-wrap pt-1">
-                        <button type="button" th:onclick="moModalXemAnh([[${rmaDetail.yeuCauDoiTra.hinhAnhBill}]])"
-                                class="px-4 h-9 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition inline-flex items-center gap-1.5">
-                            Phóng to biên lai
-                        </button>
-                        <a th:href="${rmaDetail.yeuCauDoiTra.hinhAnhBill}" target="_blank" download="bien-lai-hoan-tien-simplain.jpg"
-                           class="px-4 h-9 rounded border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition inline-flex items-center gap-1.5">
-                            Tải ảnh về máy
-                        </a>
+                    <div class="space-y-2 flex-1 min-w-0">
+                        <div class="font-semibold text-sm text-neutral-900"
+                             th:text="${#lists.size(rmaDetail.danhSachHinhAnhBill) > 1 ? 'Biên lai #' + (bStat.index + 1) + ' — Ảnh chụp ủy nhiệm chi ngân hàng' : 'Ảnh chụp ủy nhiệm chi ngân hàng'}">
+                            Ảnh chụp ủy nhiệm chi ngân hàng
+                        </div>
+                        <p class="text-neutral-700 text-sm leading-relaxed">
+                            Simplain đã chuyển khoản số tiền hoàn trả vào tài khoản ngân hàng của bạn. Vui lòng kiểm tra tài khoản hoặc đối chiếu với ảnh biên lai.
+                        </p>
+                        <div class="flex items-center gap-2 flex-wrap pt-1">
+                            <button type="button" th:onclick="moModalXemAnh([[${billUrl}]])"
+                                    class="px-4 h-9 rounded bg-neutral-900 hover:bg-neutral-800 text-white font-semibold text-sm transition inline-flex items-center gap-1.5">
+                                Phóng to biên lai
+                            </button>
+                            <a th:href="${billUrl}" target="_blank"
+                               th:download="${'bien-lai-hoan-tien-simplain-' + (bStat.index + 1) + '.jpg'}"
+                               class="px-4 h-9 rounded border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition inline-flex items-center gap-1.5">
+                                Tải ảnh về máy
+                            </a>
+                        </div>
                     </div>
                 </div>
             </div>

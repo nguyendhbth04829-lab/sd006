@@ -72,6 +72,9 @@ public class DonHangService {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private GoiComboRepository goiComboRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ChiTietSanPhamDoiTraRepository chiTietSanPhamDoiTraRepository;
+
     /**
      * Tính toán chi phí đơn hàng động: Tổng = Hàng - Voucher - Điểm + Ship (US19 - Tiêu chí 1 & US27).
      */
@@ -757,7 +760,9 @@ public class DonHangService {
         if (lichSu != null) {
             for (LichSuTrangThaiDonHangResponse ls : lichSu) {
                 if (ls.getMaTrangThai() != null && "HOAN_THANH".equalsIgnoreCase(ls.getMaTrangThai()) && ls.getNgayChuyen() != null) {
+                    // Lấy lần đầu đơn chuyển "Đã nhận hàng" (đồng bộ với DoiTraService.layNgayHoanThanhDonHang)
                     mocHoanThanh = ls.getNgayChuyen();
+                    break;
                 }
             }
         }
@@ -767,25 +772,44 @@ public class DonHangService {
         long soNgayConLaiDoiHang = Math.max(0L, DoiTraService.SO_NGAY_DOI_HANG - soNgayDaQua);
         long soNgayConLaiHoanTien = Math.max(0L, DoiTraService.SO_NGAY_HOAN_TIEN - soNgayDaQua);
 
+        Map<Long, Integer> daDoiTraMap = new HashMap<>();
+        if (chiTietSanPhamDoiTraRepository != null && dh.getId() != null) {
+            try {
+                List<ChiTietSanPhamDoiTra> dsDoiTra = chiTietSanPhamDoiTraRepository.findDangXuLyHoacHoanThanhByMaDonHangId(dh.getId());
+                if (dsDoiTra != null) {
+                    for (ChiTietSanPhamDoiTra rmaItem : dsDoiTra) {
+                        if (rmaItem.getMaChiTietDonHangId() != null && rmaItem.getSoLuongTra() != null) {
+                            daDoiTraMap.merge(rmaItem.getMaChiTietDonHangId(), rmaItem.getSoLuongTra(), Integer::sum);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
         boolean laDonTaiQuay = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang());
+        boolean laTrangThaiCoTheDoiTra = laDonHoanThanh
+                || "DANG_DOI_TRA".equalsIgnoreCase(maTt)
+                || "DA_DOI_HANG".equalsIgnoreCase(maTt)
+                || "DA_TRA_HANG".equalsIgnoreCase(maTt);
         boolean daDanhGiaHet = !monKhongThatLac.isEmpty() && monKhongThatLac.stream().allMatch(DonHangItemDto::isDaDanhGia);
-        boolean coMonHopLeDoiTra = !monKhongThatLac.isEmpty();
+        boolean coMonHopLeDoiTra = monKhongThatLac.stream()
+                .anyMatch(it -> ((it.getSoLuong() != null ? it.getSoLuong() : 1) - daDoiTraMap.getOrDefault(it.getId(), 0)) > 0);
         boolean conHanDoiTra = soNgayDaQua <= DoiTraService.SO_NGAY_DOI_HANG;
-        boolean coTheDoiTra = laDonHoanThanh && !laDonTaiQuay && coMonHopLeDoiTra && conHanDoiTra;
+        boolean coTheDoiTra = laTrangThaiCoTheDoiTra && !laDonTaiQuay && coMonHopLeDoiTra && conHanDoiTra;
 
         String lyDoKhongTheDoiTra = null;
-        if (laDonHoanThanh) {
+        if (laTrangThaiCoTheDoiTra && !coTheDoiTra) {
             if (laDonTaiQuay) {
-                coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng mua tại quầy không hỗ trợ đổi/trả online. Quý khách vui lòng mang sản phẩm và hóa đơn trực tiếp ra quầy SIMPLAIN STORE trong vòng "
                         + DoiTraService.SO_NGAY_DOI_HANG + " ngày để được hỗ trợ đổi/trả.";
             } else if (!conHanDoiTra) {
-                coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã quá thời hạn Đổi/Trả (" + DoiTraService.SO_NGAY_DOI_HANG + " ngày kể từ ngày nhận hàng).";
             } else if (monKhongThatLac.isEmpty()) {
-                coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã bị thất lạc toàn bộ hàng trên đường giao và đã được hoàn tất tiền/khấu trừ hóa đơn. Không còn sản phẩm để áp dụng chính sách Đổi/Trả!";
-            } else if (!coTheDoiTra) {
+            } else if (!coMonHopLeDoiTra) {
+                lyDoKhongTheDoiTra = "Tất cả sản phẩm trong đơn hàng này đã được gửi yêu cầu hoặc hoàn tất Đổi/Trả.";
+            } else {
                 lyDoKhongTheDoiTra = "Đơn hàng không có sản phẩm nào đủ điều kiện để áp dụng chính sách Đổi/Trả!";
             }
         }

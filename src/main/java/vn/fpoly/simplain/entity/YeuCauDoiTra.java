@@ -182,4 +182,47 @@ public class YeuCauDoiTra {
         }
         return list;
     }
+
+    /**
+     * Tách chuỗi URL ảnh biên lai (có thể gồm nhiều bill cách nhau bởi dấu phẩy) thành danh sách không trùng lặp.
+     */
+    public List<String> getDanhSachHinhAnhBill() {
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        if (this.hinhAnhBill != null && !this.hinhAnhBill.isBlank()) {
+            String[] parts = this.hinhAnhBill.split(",");
+            for (String p : parts) {
+                String trimmed = p.trim();
+                if (!trimmed.isEmpty()) {
+                    set.add(trimmed);
+                }
+            }
+        }
+        return new ArrayList<>(set);
+    }
+
+    /**
+     * Bổ sung ảnh biên lai mới mà không làm mất các ảnh biên lai đã gửi khách trước đó.
+     */
+    public void themHinhAnhBill(String urlMoi) {
+        if (urlMoi == null || urlMoi.isBlank()) {
+            return;
+        }
+        String cleanUrl = urlMoi.trim();
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>(getDanhSachHinhAnhBill());
+        if (!set.add(cleanUrl)) {
+            return;
+        }
+        String ketQua = String.join(",", set);
+        if (ketQua.length() <= 1000) {
+            this.hinhAnhBill = ketQua;
+        } else {
+            // Phòng trường hợp vượt quá cột NVARCHAR(1000): giữ URL mới nhất kèm các URL còn vừa
+            List<String> list = new ArrayList<>(set);
+            while (list.size() > 1 && String.join(",", list).length() > 1000) {
+                list.remove(0);
+            }
+            String rutGon = String.join(",", list);
+            this.hinhAnhBill = rutGon.length() > 1000 ? cleanUrl.substring(0, 1000) : rutGon;
+        }
+    }
 }

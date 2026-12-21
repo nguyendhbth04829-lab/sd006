@@ -363,8 +363,8 @@
                                 <span>Xem chi tiết</span>
                             </a>
 
-                            <!-- Nút Yêu cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
-                            <a th:if="${dhDto.donHang.trangThaiDonHang != null && (dhDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || dhDto.donHang.trangThaiDonHang.id == 4) && dhDto.coTheDoiTra}"
+                            <!-- Nút Yêu cầu Đổi/Trả (Hiển thị cả khi đơn đã HOAN_THANH, DANG_DOI_TRA, DA_DOI_HANG hoặc DA_TRA_HANG nhưng vẫn còn sản phẩm chưa đổi/trả) -->
+                            <a th:if="${dhDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${dhDto.donHang.maDonHang} + '/doi-tra'}"
                                class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-medium text-sm transition flex items-center">
                                 <span>Đổi trả</span>

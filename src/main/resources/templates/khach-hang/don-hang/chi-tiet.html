@@ -744,8 +744,8 @@
                                 Hủy đơn hàng
                             </button>
 
-                            <!-- Nút Yêu Cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
-                            <a th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && donHangDto.coTheDoiTra}"
+                            <!-- Nút Yêu Cầu Đổi/Trả (Hiển thị khi đơn còn sản phẩm khả dụng để đổi/trả trong hạn 7 ngày) -->
+                            <a th:if="${donHangDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${donHangDto.donHang.maDonHang} + '/doi-tra'}"
                                class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center inline-flex items-center justify-center gap-2">
                                 <span>Yêu cầu đổi trả</span>

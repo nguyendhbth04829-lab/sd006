@@ -65,6 +65,16 @@ public class YeuCauDoiTraDetailDto {
     }
 
     /**
+     * Danh sách tất cả URL ảnh biên lai chuyển tiền hoàn đã gửi khách (không bị ghi đè khi hoàn bổ sung).
+     */
+    public List<String> getDanhSachHinhAnhBill() {
+        if (yeuCauDoiTra != null) {
+            return yeuCauDoiTra.getDanhSachHinhAnhBill();
+        }
+        return new ArrayList<>();
+    }
+
+    /**
      * Kiểm tra xem phiếu RMA có chứa sản phẩm mua từ Flash Sale hay không
      */
     public boolean isCoSanPhamFlashSale() {

@@ -910,4 +910,64 @@ class ChuyenDoiTrangThaiDoiTraTest {
         assertEquals(0, new BigDecimal("240000").compareTo(dhSau.getTongThanhToan()),
                 "Sau khi hoàn 360k cho SP A, phần khách thực trả còn lại ở SP B phải là 240.000đ");
     }
+
+    @Test
+    @DisplayName("16. Phiếu HON_HOP giao đổi thất bại upload bill lần 2 phải GIỮ NGUYÊN cả bill lần 1 và bill lần 2")
+    void testRmaHonHop_GiaoDoiThatBai_GiuNguyenCaHaiBienLai() {
+        ChiTietDonHang ctSp2 = chiTietDonHangRepository.save(ChiTietDonHang.builder()
+                .maDonHangId(donHangHoanThanh.getId())
+                .maBienTheId(btGoc.getId())
+                .tenSanPham("Áo Thun Lỗi Cần Hoàn Tiền")
+                .maSku(btGoc.getMaSku())
+                .donGia(new BigDecimal("200000"))
+                .soLuong(1)
+                .thanhTien(new BigDecimal("200000"))
+                .build());
+        donHangHoanThanh.setTongTienHang(new BigDecimal("600000"));
+        donHangHoanThanh.setTongThanhToan(new BigDecimal("600000"));
+        donHangRepository.saveAndFlush(donHangHoanThanh);
+
+        YeuCauDoiTra rma = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(donHangHoanThanh.getMaDonHang())
+                .loaiDoiTra("HON_HOP")
+                .lyDo("1 món đổi size, 1 món hoàn tiền")
+                .tenNganHang("VCB").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                .hinhAnhMinhChung("/uploads/rma/test-loi.jpg")
+                .items(List.of(
+                        ChiTietDoiTraItemRequest.builder()
+                                .chiTietDonHangId(chiTietDonHang.getId()).selected(true).soLuongTra(1)
+                                .loaiYeuCauItem("DOI_HANG").maBienTheMoiId(btDoi.getId())
+                                .tinhTrangSanPham("Đổi size").build(),
+                        ChiTietDoiTraItemRequest.builder()
+                                .chiTietDonHangId(ctSp2.getId()).selected(true).soLuongTra(1)
+                                .loaiYeuCauItem("TRA_HANG_HOAN_TIEN")
+                                .tinhTrangSanPham("Hoàn tiền").build()))
+                .build(), khachHang.getId(), null);
+
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DA_TIEP_NHAN").ghiChuAdmin("Tiếp nhận").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_XU_LY").ghiChuAdmin("Kiểm định").build(), cskhActor);
+        doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("DANG_GIAO_MOI").ghiChuAdmin("Hoàn lần 1 và xuất đổi")
+                .ketQuaKiemDinh("CON_DUNG_DUOC").maGiaoDichNganHang("TXN-BILL-1")
+                .hinhAnhBill("/uploads/bills/bill-lan-1.jpg").build(), cskhActor);
+
+        // Bước 4: Giao đổi thất bại -> chuyển hoàn tiền bổ sung kèm bill lần 2
+        YeuCauDoiTra ketQua = doiTraService.xetDuyetYeuCauRma(rma.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").chuyenSangHoanTien(true)
+                .ghiChuAdmin("Giao đổi thất bại, hoàn bổ sung")
+                .maGiaoDichNganHang("TXN-BILL-2")
+                .thongTinNganHang("VCB - 0123456789 - NGUYEN TEST")
+                .hinhAnhBill("/uploads/bills/bill-lan-2.jpg").build(), cskhActor);
+
+        entityManager.flush();
+        entityManager.clear();
+
+        YeuCauDoiTra reloaded = yeuCauDoiTraRepository.findById(ketQua.getId()).orElseThrow();
+        List<String> bills = reloaded.getDanhSachHinhAnhBill();
+        assertEquals(2, bills.size(), "Phải giữ lại cả 2 ảnh biên lai đã gửi khách");
+        assertTrue(bills.contains("/uploads/bills/bill-lan-1.jpg"), "Không được làm mất bill lần 1");
+        assertTrue(bills.contains("/uploads/bills/bill-lan-2.jpg"), "Phải lưu thêm bill lần 2");
+    }
 }
