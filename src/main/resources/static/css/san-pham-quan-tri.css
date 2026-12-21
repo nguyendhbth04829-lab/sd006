@@ -26,6 +26,10 @@ select.sp-o { appearance: none; padding-right: 30px; background-image: url("data
 
 .sp-bang { width: 100%; border-collapse: collapse; font-size: 13px; }
 .sp-bang > thead th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 10px 10px; border-bottom: 1px solid #E2E2DE; background: #FAFAF9; white-space: nowrap; }
+.sp-bang > thead th.text-right { text-align: right; }
+.sp-bang > thead th.text-center { text-align: center; }
+/* sr-only trong th không được tràn ra ngoài khung cuộn (gây thanh cuộn ngang cả trang) */
+.ops-table-wrap { position: relative; }
 .sp-bang > tbody > tr.sp-dong > td { padding: 10px 10px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
 .sp-bang > tbody > tr.sp-dong:hover > td { background: #FAFAF9; }
 .sp-bang > tbody > tr.sp-dong.dang-mo > td { background: #FAFAF9; border-bottom-color: transparent; }
@@ -166,6 +170,8 @@ textarea.sp-o { height: auto; padding-top: 8px; padding-bottom: 8px; line-height
 
 .km-bang { width: 100%; border-collapse: collapse; font-size: 13px; }
 .km-bang th { text-align: left; font-size: 12px; font-weight: 500; color: #6E6E68; padding: 8px 12px; border-bottom: 1px solid #E2E2DE; background: #FAFAF9; white-space: nowrap; }
+.km-bang th.text-right { text-align: right; }
+.km-bang th.text-center { text-align: center; }
 .km-bang td { padding: 8px 12px; border-bottom: 1px solid #EFEFEC; vertical-align: middle; }
 .km-bang tbody tr:last-child td { border-bottom: 0; }
 .km-bang tbody tr:hover > td { background: #FAFAF9; }

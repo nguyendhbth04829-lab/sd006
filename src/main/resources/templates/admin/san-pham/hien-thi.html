@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261216a">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261221a">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -153,10 +153,10 @@
                                              class="w-11 h-11 rounded-md object-cover bg-neutral-100 border border-neutral-200 flex-shrink-0">
                                         <span class="min-w-0">
                                             <span class="sp-ten flex items-center gap-1.5">
-                                                <span class="font-medium text-neutral-900 group-hover:text-[#C2410C] truncate max-w-[240px] 2xl:max-w-[360px]" th:text="${sp.tenSanPham}" th:title="${sp.tenSanPham}">Tên</span>
+                                                <span class="font-medium text-neutral-900 group-hover:text-[#C2410C] truncate max-w-[240px] 2xl:max-w-[320px]" th:text="${sp.tenSanPham}" th:title="${sp.tenSanPham}">Tên</span>
                                                 <i class="sao-noi-bat fa-solid fa-star text-amber-500 text-[11px]" th:classappend="${sp.noiBat != true} ? 'hidden'" title="Nổi bật"></i>
                                             </span>
-                                            <span class="block text-xs text-neutral-500 mt-0.5 truncate max-w-[240px] 2xl:max-w-[360px]">
+                                            <span class="block text-xs text-neutral-500 mt-0.5 truncate max-w-[240px] 2xl:max-w-[320px]">
                                                 <span class="sp-mono" th:text="${sp.maSanPham}">SP001</span><span class="2xl:hidden" th:if="${sp.tenDanhMuc != null}" th:text="' · ' + ${sp.tenDanhMuc}"></span><th:block th:if="${sp.tenBoSuuTap != null}"> · <span th:text="${sp.tenBoSuuTap}"></span></th:block>
                                             </span>
                                         </span>

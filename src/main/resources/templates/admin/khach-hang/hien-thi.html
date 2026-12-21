@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261221a">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -106,7 +106,7 @@
                             </div>
                         </td>
                         <td class="whitespace-nowrap sp-mono text-neutral-800" th:text="${kh.soDienThoai != null ? kh.soDienThoai : '—'}">0912345678</td>
-                        <td class="text-neutral-600"><span class="block truncate max-w-[260px]" th:text="${kh.email != null ? kh.email : '—'}">email@example.com</span></td>
+                        <td class="text-neutral-600"><span class="block truncate max-w-[200px]" th:title="${kh.email}" th:text="${kh.email != null ? kh.email : '—'}">email@example.com</span></td>
                         <td class="whitespace-nowrap">
                             <span th:if="${kh.taiQuay}" class="km-tt cam">Tại quầy</span>
                             <span th:unless="${kh.taiQuay}" class="km-tt">Online</span>

@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b-nh">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261221a-nh">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -88,9 +88,9 @@
                             <a th:href="@{/admin/nhap-hang/chi-tiet(id=${p.id})}" class="sp-mono font-medium text-neutral-900 hover:text-[#C2410C]" th:text="${p.maPhieuNhap}">PN-123</a>
                             <div th:if="${p.ghiChu != null and !p.ghiChu.isBlank()}" class="text-xs text-neutral-500 mt-0.5 truncate max-w-[280px]" th:text="${p.ghiChu}" th:title="${p.ghiChu}">Ghi chú</div>
                         </td>
-                        <td class="whitespace-nowrap">
+                        <td class="min-w-[200px]">
                             <span th:text="${p.tenNhaCungCap != null ? p.tenNhaCungCap : 'Chưa xác định'}">Vinatex</span>
-                            <span th:if="${p.nhaCungCapChinhHang != null and p.nhaCungCapChinhHang}" class="text-xs text-neutral-500 ml-1.5">Chính hãng</span>
+                            <span th:if="${p.nhaCungCapChinhHang != null and p.nhaCungCapChinhHang}" class="text-xs text-neutral-500 ml-1.5 whitespace-nowrap">Chính hãng</span>
                         </td>
                         <td class="whitespace-nowrap text-neutral-600 tabular-nums" th:text="${#temporals.format(p.ngayNhap, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
                         <td class="text-right whitespace-nowrap tabular-nums" th:text="${p.tongSoLuong}">0</td>
@@ -115,7 +115,7 @@
                         </td>
                     </tr>
                     <tr th:if="${#lists.isEmpty(listPhieuNhap)}">
-                        <td colspan="7" class="py-16 text-center text-neutral-500"
+                        <td colspan="6" class="py-16 text-center text-neutral-500"
                             th:text="${tuKhoa != '' or maNhaCungCapLoc != null or trangThaiLoc != ''} ? 'Không tìm thấy phiếu nhập nào' : 'Chưa có phiếu nhập'">Chưa có phiếu nhập</td>
                     </tr>
                     </tbody>

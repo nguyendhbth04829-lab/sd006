@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261221a">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -82,8 +82,7 @@
                         <th>Voucher</th>
                         <th>Mức giảm</th>
                         <th>Đơn tối thiểu</th>
-                        <th>Lượt dùng</th>
-                        <th>Ngân sách</th>
+                        <th>Lượt dùng · Ngân sách</th>
                         <th>Hiệu lực</th>
                         <th>Trạng thái</th>
                         <th class="text-center">Kích hoạt</th>
@@ -92,7 +91,7 @@
                     </thead>
                     <tbody>
                     <tr th:each="m : ${trangVoucher.content}" class="sp-dong" th:classappend="${m.kichHoat != true} ? 'ngung'" th:data-id="${m.id}">
-                        <td class="min-w-[200px]">
+                        <td class="min-w-[170px]">
                             <div class="sp-ten">
                                 <div class="flex items-center gap-1.5">
                                     <span class="km-chu-nhat font-semibold" th:text="${m.maCode}">CODE20</span>
@@ -100,7 +99,7 @@
                                         <i class="fa-regular fa-copy"></i>
                                     </button>
                                 </div>
-                                <div class="mt-1 font-medium text-neutral-900 truncate max-w-[260px]" th:text="${m.tenVoucher}" th:title="${m.tenVoucher}">Tên voucher</div>
+                                <div class="mt-1 font-medium text-neutral-900 truncate max-w-[180px]" th:text="${m.tenVoucher}" th:title="${m.tenVoucher}">Tên voucher</div>
                             </div>
                         </td>
 
@@ -121,17 +120,14 @@
                         </td>
 
                         <td>
-                            <div class="w-24">
+                            <div class="w-[130px]">
                                 <div class="flex items-center justify-between text-xs tabular-nums">
                                     <strong class="font-semibold text-neutral-900" th:text="${m.soLuongDaDung}">0</strong>
                                     <span class="text-neutral-500" th:text="${m.tongSoLuong != null ? '/ ' + m.tongSoLuong : '/ ∞'}">/ 500</span>
                                 </div>
                                 <div class="km-tien-do mt-1" th:if="${m.tongSoLuong != null}"><span th:style="${'width: ' + m.getPhanTramSuDung() + '%'}"></span></div>
                             </div>
-                        </td>
-
-                        <td>
-                            <div class="min-w-[120px] whitespace-nowrap">
+                            <div class="w-[130px] mt-2" title="Ngân sách đã dùng / tổng ngân sách">
                                 <div class="text-xs tabular-nums">
                                     <strong class="font-semibold text-neutral-900" th:text="${m.nganSachDaDung != null ? #numbers.formatDecimal(m.nganSachDaDung, 0, 'POINT', 0, 'COMMA') + ' đ' : '0 đ'}">0 đ</strong>
                                     <span class="text-neutral-500" th:text="${m.nganSach != null ? ' / ' + #numbers.formatDecimal(m.nganSach, 0, 'POINT', 0, 'COMMA') + ' đ' : ' / ∞'}"> / 10.000.000 đ</span>
@@ -141,8 +137,8 @@
                         </td>
 
                         <td class="whitespace-nowrap text-xs text-neutral-600 tabular-nums">
-                            <div th:text="${#temporals.format(m.ngayBatDau, 'dd/MM/yyyy HH:mm')}">01/10/2026</div>
-                            <div th:text="${#temporals.format(m.ngayKetThuc, 'dd/MM/yyyy HH:mm')}">31/10/2026</div>
+                            <div th:text="${#temporals.format(m.ngayBatDau, 'dd/MM/yy HH:mm')}">01/10/2026</div>
+                            <div th:text="${#temporals.format(m.ngayKetThuc, 'dd/MM/yy HH:mm')}">31/10/2026</div>
                         </td>
 
                         <td class="whitespace-nowrap o-tt" th:with="tt=${m.getTrangThaiLabel()}">
@@ -162,7 +158,7 @@
                         </td>
                     </tr>
                     <tr th:if="${trangVoucher.empty}">
-                        <td colspan="9" class="py-16 text-center text-neutral-500">Không tìm thấy voucher nào</td>
+                        <td colspan="8" class="py-16 text-center text-neutral-500">Không tìm thấy voucher nào</td>
                     </tr>
                     </tbody>
                 </table>

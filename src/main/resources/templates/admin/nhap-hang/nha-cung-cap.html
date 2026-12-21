@@ -9,7 +9,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/css/simplain.css?v=20261214a">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet">
-    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261214b-nh">
+    <link rel="stylesheet" href="/css/san-pham-quan-tri.css?v=20261221a-nh">
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
 
@@ -75,17 +75,17 @@
                     <tbody>
                     <tr th:each="ncc : ${listNhaCungCap}" class="sp-dong" th:classappend="${ncc.kichHoat != true} ? 'ngung'">
                         <td class="whitespace-nowrap sp-mono sp-ten text-neutral-900" th:text="${ncc.maNhaCungCap}">NCC-VINATEX</td>
-                        <td class="min-w-[220px]">
-                            <div class="sp-ten font-medium text-neutral-900" th:text="${ncc.tenNhaCungCap}">Tập đoàn Dệt may Việt Nam</div>
-                            <div th:if="${ncc.ghiChu != null and !ncc.ghiChu.isBlank()}" class="text-xs text-neutral-500 mt-0.5 truncate max-w-[320px]" th:text="${ncc.ghiChu}" th:title="${ncc.ghiChu}">Ghi chú</div>
+                        <td class="min-w-[180px]">
+                            <div class="sp-ten font-medium text-neutral-900 max-w-[200px]" th:text="${ncc.tenNhaCungCap}">Tập đoàn Dệt may Việt Nam</div>
+                            <div th:if="${ncc.ghiChu != null and !ncc.ghiChu.isBlank()}" class="text-xs text-neutral-500 mt-0.5 truncate max-w-[200px]" th:text="${ncc.ghiChu}" th:title="${ncc.ghiChu}">Ghi chú</div>
                         </td>
                         <td class="whitespace-nowrap text-neutral-600" th:text="${ncc.chinhHang == true ? 'Chính hãng' : 'Phổ thông'}">Chính hãng</td>
                         <td class="whitespace-nowrap">
                             <div class="tabular-nums" th:text="${ncc.soDienThoai != null ? ncc.soDienThoai : '—'}">0987654321</div>
                             <div th:if="${ncc.email != null and !ncc.email.isBlank()}" class="text-xs text-neutral-500" th:text="${ncc.email}">email@example.com</div>
                         </td>
-                        <td class="max-w-[300px]">
-                            <div class="truncate" th:text="${ncc.diaChi != null and !ncc.diaChi.isBlank() ? ncc.diaChi : '—'}" th:title="${ncc.diaChi}">Hà Nội</div>
+                        <td>
+                            <div class="truncate max-w-[170px]" th:text="${ncc.diaChi != null and !ncc.diaChi.isBlank() ? ncc.diaChi : '—'}" th:title="${ncc.diaChi}">Hà Nội</div>
                             <div th:if="${ncc.maSoThue != null and !ncc.maSoThue.isBlank()}" class="text-xs text-neutral-500 tabular-nums" th:text="'MST ' + ${ncc.maSoThue}">MST</div>
                         </td>
                         <td class="text-center">
