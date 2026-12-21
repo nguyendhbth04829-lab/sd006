@@ -18,9 +18,7 @@
     <th:block th:replace="~{fragments/header-khach :: header('')}"></th:block>
 
     <!-- Main Container -->
-    <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6"
-          th:with="laPosNhanTaiQuay=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and (donHangDto.donHang.diaChiGiaoHang == null or #strings.isEmpty(donHangDto.donHang.diaChiGiaoHang) or #strings.startsWith(donHangDto.donHang.diaChiGiaoHang, 'Mua và nhận hàng trực tiếp'))},
-                   laPosGiaoHang=${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and !laPosNhanTaiQuay}">
+    <main class="flex-1 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-10 py-8 space-y-6">
 
         <!-- Tiêu đề trang -->
         <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-neutral-200">
@@ -107,13 +105,9 @@
                 </div>
 
                 <div class="flex items-center gap-2 flex-wrap">
-                    <span th:if="${laPosNhanTaiQuay}"
+                    <span th:if="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY'}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
                         Mua tại quầy
-                    </span>
-                    <span th:if="${laPosGiaoHang}"
-                          class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
-                        Tại quầy · Giao hàng
                     </span>
                     <span th:unless="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY'}"
                           class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center">
@@ -125,7 +119,7 @@
                           th:style="${donHangDto.donHang.trangThaiDonHang.maMauHex != null ? 'background-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '15; color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '; border-color: ' + donHangDto.donHang.trangThaiDonHang.maMauHex + '30' : ''}"
                           class="h-[22px] px-2 rounded font-semibold text-xs border flex items-center gap-1.5">
                         <span class="w-2 h-2 rounded-full" th:style="${'background-color: ' + (donHangDto.donHang.trangThaiDonHang.maMauHex != null ? donHangDto.donHang.trangThaiDonHang.maMauHex : '#4A6655')}"></span>
-                        <span th:text="${(laPosNhanTaiQuay and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
+                        <span th:text="${(donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH') ? 'Đã hoàn thành' : donHangDto.donHang.trangThaiDonHang.tenTrangThai}">Chờ xác nhận</span>
                     </span>
 
                     <!-- Payment Status Badge -->
@@ -141,7 +135,7 @@
             </div>
 
             <!-- Trạng thái gọn cho đơn Mua tại quầy (không hiển thị các bước giao hàng) -->
-            <div th:if="${laPosNhanTaiQuay and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-6">
+            <div th:if="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-6">
                 <div class="p-4 sm:p-5 bg-emerald-50/60 border border-emerald-200 flex items-center gap-3.5">
                     <div class="w-10 h-10 rounded-full bg-[#2F4A3A] text-white flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-circle-check text-base"></i>
@@ -154,12 +148,15 @@
                         <div class="text-xs text-neutral-600">
                             Đơn hàng mua và thanh toán trực tiếp tại cửa hàng SIMPLAIN STORE.
                         </div>
+                        <div class="text-xs text-amber-800 mt-1">
+                            Đơn mua tại quầy không hỗ trợ đổi/trả online — để đổi/trả sản phẩm lỗi trong vòng 7 ngày, quý khách vui lòng mang sản phẩm (còn nguyên tem mác) và hóa đơn trực tiếp ra quầy SIMPLAIN STORE.
+                        </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Stepper Progress UI (Áp dụng cho đơn giao hàng trực tuyến và đơn giao hàng tại quầy) -->
-            <div th:if="${!laPosNhanTaiQuay and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
+            <!-- Stepper Progress UI (Chỉ áp dụng cho đơn giao hàng trực tuyến) -->
+            <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY' and donHangDto.stepperIndex != -1 and donHangDto.stepperIndex != -2}" class="pt-8 pb-2">
                 <div class="relative flex items-center justify-between w-full max-w-4xl mx-auto px-4 sm:px-12">
                     <!-- Progress Line Background & Clamped Active Fill (0%..100%) -->
                     <div class="absolute left-10 right-10 top-5 h-1 bg-neutral-200 -z-0 overflow-hidden">
@@ -274,7 +271,7 @@
                 <div class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900"
-                            th:text="${laPosNhanTaiQuay ? 'Thông tin mua tại quầy' : 'Thông tin giao nhận'}">Thông tin giao nhận
+                            th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Thông tin mua tại quầy' : 'Thông tin giao nhận'}">Thông tin giao nhận
                         </h2>
                     </div>
 
@@ -297,8 +294,8 @@
                     </div>
                 </div>
 
-                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Hiển thị cho mọi đơn giao hàng) -->
-                <div th:if="${!laPosNhanTaiQuay}" class="bg-white border border-neutral-200 p-5 space-y-4">
+                <!-- Timeline Lịch Sử Trạng Thái Đơn Hàng (Chỉ hiển thị cho đơn giao hàng) -->
+                <div th:if="${donHangDto.donHang.loaiDonHang != 'TAI_QUAY'}" class="bg-white border border-neutral-200 p-5 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
                         <h2 class="text-base font-semibold text-neutral-900">Lịch sử trạng thái đơn hàng
                         </h2>
@@ -394,13 +391,13 @@
                                         </span>
 
                                         <!-- Trạng thái 2: Đơn chưa thanh toán (COD / Online chưa trả tiền): Đã trừ trực tiếp tiền món này vào hóa đơn -->
-                                        <span th:if="${it.trangThaiItem == 'MAT_HANG' and donHangDto.donHang.trangThaiHoanTien != 'DA_HOAN_TIEN' and !donHangDto.donHang.daThanhToan}"
+                                        <span th:if="${it.trangThaiItem == 'MAT_HANG' and donHangDto.donHang.trangThaiHoanTien != 'DA_HOAN_TIEN' and donHangDto.tienChoHoanVanDon == 0}"
                                               class="h-[22px] px-2 text-xs font-semibold rounded bg-neutral-100 text-neutral-700 inline-flex items-center gap-1">
                                             Thất lạc khi giao (đã trừ vào hóa đơn)
                                         </span>
 
                                         <!-- Trạng thái 3: Đơn đã thanh toán trước đang chờ Shop hoàn tiền -->
-                                        <span th:if="${it.trangThaiItem == 'MAT_HANG' and donHangDto.donHang.trangThaiHoanTien != 'DA_HOAN_TIEN' and donHangDto.donHang.daThanhToan}"
+                                        <span th:if="${it.trangThaiItem == 'MAT_HANG' and donHangDto.tienChoHoanVanDon > 0}"
                                               class="h-[22px] px-2 text-xs font-semibold rounded bg-red-50 text-red-700 inline-flex items-center gap-1">
                                             Thất lạc khi giao (đang hoàn tiền)
                                         </span>
@@ -459,7 +456,7 @@
 
                                 <!-- Nút Đánh giá sản phẩm khi đơn đã HOÀN THÀNH (chỉ cho sản phẩm không bị mất) -->
                                 <div th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && it.trangThaiItem != 'MAT_HANG'}">
-                                    <div th:if="${it.daDanhGia}" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold" title="Sản phẩm đã được đánh giá chất lượng (Không thể đổi/trả)">
+                                    <div th:if="${it.daDanhGia}" class="inline-flex items-center gap-1.5 h-[22px] px-2 rounded bg-neutral-100 text-neutral-700 text-xs font-semibold" title="Sản phẩm đã được đánh giá chất lượng">
                                         <div class="text-amber-500 flex items-center">
                                             <i th:each="s : ${#numbers.sequence(1, it.soSaoDanhGia != null ? it.soSaoDanhGia : 5)}" class="fa-solid fa-star text-xs"></i>
                                         </div>
@@ -547,7 +544,7 @@
                         <div class="py-3 flex justify-between items-center">
                             <span class="text-neutral-700">Phí vận chuyển:</span>
                             <span class="font-semibold text-neutral-900 font-mono"
-                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ' : (laPosNhanTaiQuay ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
+                                  th:text="${(donHangDto.donHang.phiVanChuyen != null and donHangDto.donHang.phiVanChuyen > 0) ? #numbers.formatDecimal(donHangDto.donHang.phiVanChuyen, 0, 'POINT', 0, 'COMMA') + ' đ' : (donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Nhận tại quầy' : 'Miễn phí (0 đ)')}">
                                 Miễn phí (0 đ)
                             </span>
                         </div>
@@ -555,26 +552,35 @@
                              class="-mt-2 pb-2 text-right text-xs text-neutral-500"
                              th:text="${'Gồm phí thu hộ COD ' + #numbers.formatDecimal(donHangDto.donHang.phiThuHoCod, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                         </div>
-                        <div class="py-3 flex justify-between items-center">
-                            <span class="text-neutral-700">Thanh toán:</span>
-                            <span class="h-[22px] inline-flex items-center text-xs font-semibold px-2 rounded"
-                                  th:classappend="${donHangDto.donHang.daThanhToan} ? 'bg-emerald-50 text-emerald-800' : 'bg-neutral-100 text-neutral-700'"
-                                  th:text="${donHangDto.donHang.daThanhToan} ? 'Đã thanh toán' : 'Chưa thanh toán'">Chưa thanh toán</span>
-                        </div>
-
                         <div class="pt-3 pb-1 flex justify-between items-center">
                             <div>
-                                <span class="text-sm font-semibold text-neutral-900">Tổng thanh toán:</span>
+                                <span class="text-sm font-semibold text-neutral-900"
+                                      th:text="${donHangDto.doiSoat.refunded > 0 ? 'Tổng hóa đơn ban đầu' : 'Tổng thanh toán:'}"></span>
                                 <span th:if="${donHangDto.tienHangThatLac != null and donHangDto.tienHangThatLac > 0}"
                                       class="block text-xs text-emerald-700 font-medium">
                                     Đã trừ tiền sản phẩm bị mất
                                 </span>
                             </div>
                             <span class="text-xl font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(donHangDto.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(donHangDto.doiSoat.original, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
                         </div>
+
+                        <th:block th:if="${donHangDto.doiSoat.refunded > 0}">
+                            <div th:each="refund : ${donHangDto.doiSoat.refunds}"
+                                 class="py-2 flex flex-wrap justify-between items-center gap-2 text-emerald-800">
+                                <span>Đã hoàn qua phiếu
+                                    <a class="underline underline-offset-2" th:href="@{/khach-hang/doi-tra/{ma}(ma=${refund.code})}"
+                                       th:text="${refund.code}"></a>
+                                </span>
+                                <strong class="font-mono" th:text="${'− ' + #numbers.formatDecimal(refund.amount, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            </div>
+                            <div class="py-3 flex justify-between items-center text-neutral-900">
+                                <span class="font-semibold">Thực trả sau hoàn tiền</span>
+                                <strong class="font-mono" th:text="${#numbers.formatDecimal(donHangDto.doiSoat.net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></strong>
+                            </div>
+                        </th:block>
 
                         <div class="pt-3 flex justify-between items-center text-neutral-700">
                             <span>Hình thức thanh toán:</span>
@@ -596,21 +602,14 @@
                         </div>
                     </div>
 
-                    <!-- KHU VỰC HOÀN TIỀN DÀNH CHO ĐƠN THANH TOÁN TRƯỚC BỊ HỦY / THẤT LẠC / ĐỔI TRẢ (CHỈ HIỂN THỊ KHI ĐƠN ĐÃ HỦY HOẶC CÓ HOÀN TIỀN) -->
-                    <th:block th:with="
-                        daThanhToan=${donHangDto.donHang.daThanhToan},
-                        maTrangThai=${donHangDto.donHang.trangThaiDonHang != null ? donHangDto.donHang.trangThaiDonHang.maTrangThai : ''},
-                        isDonDaHuy=${maTrangThai == 'DA_HUY' or donHangDto.stepperIndex == -1},
-                        isGiaoThatBai=${maTrangThai == 'GIAO_THAT_BAI'},
-                        isThatLac=${maTrangThai == 'THAT_LAC_MOT_PHAN' or maTrangThai == 'HANG_THAT_LAC' or (donHangDto.tienHangThatLac != null and donHangDto.tienHangThatLac > 0)},
-                        isDoiTraHoanTien=${maTrangThai == 'DA_TRA_HANG' or maTrangThai == 'DANG_DOI_TRA'},
-                        isDaHoanTienXong=${donHangDto.donHang.trangThaiHoanTien == 'DA_HOAN_TIEN'},
-                        canShowRefundSection=${isDaHoanTienXong or (daThanhToan and (isDonDaHuy or isGiaoThatBai or isThatLac)) or (daThanhToan and isDoiTraHoanTien)}
-                    ">
+                    <!-- Hoàn theo vận đơn là khoản riêng, không dùng số tiền hay tài khoản của phiếu đổi trả. -->
+                    <th:block th:with="canShowRefundSection=${donHangDto.tienChoHoanVanDon > 0 or donHangDto.donHang.trangThaiHoanTien == 'DA_HOAN_TIEN'}">
                     <div th:if="${canShowRefundSection}"
                          class="mt-4 p-5 border transition"
                          th:classappend="${donHangDto.donHang.trangThaiHoanTien == 'DA_HOAN_TIEN' ? 'bg-emerald-50/70 border-emerald-200' : ((donHangDto.donHang.soTaiKhoanHoanTien != null and !donHangDto.donHang.soTaiKhoanHoanTien.empty) ? 'bg-amber-50/70 border-amber-200' : 'bg-blue-50/70 border-blue-200')}">
 
+                        <p th:if="${donHangDto.tienChoHoanVanDon > 0}" class="mb-3 font-semibold"
+                           th:text="${'Chờ hoàn theo vận đơn ' + #numbers.formatDecimal(donHangDto.tienChoHoanVanDon, 0, 'POINT', 0, 'COMMA') + ' đ'}"></p>
                         <!-- Trường hợp 1: Shop đã gửi bill hoàn tiền thành công -->
                         <div th:if="${donHangDto.donHang.trangThaiHoanTien == 'DA_HOAN_TIEN'}" class="space-y-3">
                             <div class="flex items-center gap-2 text-emerald-800 font-semibold text-sm">
@@ -671,7 +670,7 @@
                                     <span th:text="${donHangDto.donHang.ghiChuHoanTien}"></span>
                                 </div>
                                 <div th:unless="${donHangDto.donHang.ghiChuHoanTien != null and !donHangDto.donHang.ghiChuHoanTien.empty}">
-                                    Đơn hàng này của bạn đã thanh toán trước qua <strong th:text="${donHangDto.donHang.phuongThucThanhToan != null ? donHangDto.donHang.phuongThucThanhToan.tenPhuongThuc : 'Cổng trực tuyến'}"></strong>.
+                                    Đơn hàng đã thanh toán qua <strong th:text="${donHangDto.donHang.phuongThucThanhToan != null ? donHangDto.donHang.phuongThucThanhToan.tenPhuongThuc : 'Cổng trực tuyến'}"></strong>.
                                 </div>
                                 <div class="text-xs text-slate-600">
                                     Vui lòng cung cấp số tài khoản chính chủ bên dưới để SIMPLAIN STORE chuyển khoản hoàn tiền trực tiếp cho bạn trong vòng 24h.
@@ -704,7 +703,7 @@
                                     </div>
                                     <div>
                                         <label class="block text-sm font-medium text-neutral-900 mb-1">Số tài khoản hoặc số điện thoại ví <span class="text-rose-500">*</span></label>
-                                        <input type="text" name="soTaiKhoan" required placeholder="Nhập chính xác số tài khoản..."
+                                        <input type="text" name="soTaiKhoan" required pattern="[0-9]{6,20}" inputmode="numeric" placeholder="Nhập chính xác số tài khoản..."
                                                th:value="${donHangDto.donHang.soTaiKhoanHoanTien}"
                                                class="w-full h-11 px-3 bg-white border border-neutral-400 focus:outline-none focus:border-neutral-900 text-sm" />
                                     </div>
@@ -747,8 +746,8 @@
                                 Hủy đơn hàng
                             </button>
 
-                            <!-- Nút Yêu Cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
-                            <a th:if="${donHangDto.donHang.trangThaiDonHang != null && (donHangDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || donHangDto.donHang.trangThaiDonHang.id == 4) && donHangDto.coTheDoiTra}"
+                            <!-- Nút Yêu Cầu Đổi/Trả (Hiển thị khi đơn còn sản phẩm khả dụng để đổi/trả trong hạn 7 ngày) -->
+                            <a th:if="${donHangDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${donHangDto.donHang.maDonHang} + '/doi-tra'}"
                                class="flex-1 sm:flex-none h-12 px-6 border border-neutral-900 hover:bg-neutral-100 text-neutral-900 font-semibold text-sm transition text-center inline-flex items-center justify-center gap-2">
                                 <span>Yêu cầu đổi trả</span>
@@ -761,7 +760,7 @@
                                     th:onclick="alert([[${donHangDto.lyDoKhongTheDoiTra != null ? donHangDto.lyDoKhongTheDoiTra : 'Đơn hàng không đủ điều kiện đổi/trả!'}]])"
                                     class="flex-1 sm:flex-none h-12 px-6 border border-neutral-300 bg-neutral-50 text-neutral-500 text-sm cursor-not-allowed text-center flex items-center justify-center"
                                     th:title="${donHangDto.lyDoKhongTheDoiTra != null ? donHangDto.lyDoKhongTheDoiTra : 'Không đủ điều kiện đổi/trả'}">
-                                <span th:text="${donHangDto.soLuongMonConLai == 0 ? 'Đổi / Trả (Hàng đã thất lạc)' : (donHangDto.daDanhGiaHet ? 'Đổi / Trả (Đã đánh giá)' : 'Đổi / Trả (Không khả dụng)')}">Đổi / Trả</span>
+                                <span th:text="${donHangDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Đổi / Trả tại quầy' : (donHangDto.soLuongMonConLai == 0 ? 'Đổi / Trả (Hàng đã thất lạc)' : 'Đổi / Trả (Không khả dụng)')}">Đổi / Trả</span>
                             </button>
 
                             <a href="/cua-hang"
@@ -781,7 +780,7 @@
     <!-- =========================================================================
          MODAL HỦY ĐƠN HÀNG (US23 - FORM VALIDATION CHUYÊN NGHIỆP)
          ========================================================================= -->
-    <div id="modalHuyDon" class="fixed inset-0 bg-neutral-900/60 z-50 hidden items-center justify-center p-4">
+    <div th:if="${donHangDto.coTheHuy}" id="modalHuyDon" class="fixed inset-0 bg-neutral-900/60 z-50 hidden items-center justify-center p-4">
         <div class="bg-white rounded-lg w-full max-w-lg overflow-hidden">
             <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between bg-white">
                 <div class="flex items-center gap-2 font-semibold text-base text-neutral-900">
@@ -863,7 +862,7 @@
                 </div>
 
                 <!-- THÔNG TIN HOÀN TIỀN: CHỈ HIỆN KHI ĐƠN ĐÃ THỰC SỰ THANH TOÁN (trạng thái thanh toán = DA_THANH_TOAN) -->
-                <div th:if="${donHangDto.donHang.daThanhToan and donHangDto.donHang.phuongThucThanhToan != null}"
+                <div th:if="${donHangDto.donHang.daThanhToan and donHangDto.donHang.tongThanhToan > 0 and donHangDto.donHang.phuongThucThanhToan != null}"
                      class="p-4 bg-neutral-50 border border-neutral-200 text-neutral-900 space-y-3">
                     <div class="flex items-center gap-2 font-semibold text-sm text-neutral-900">
                         <span>Thông tin nhận hoàn tiền (đơn đã thanh toán trước)</span>
@@ -980,11 +979,6 @@
                     <input type="file" name="anhFiles" multiple accept="image/*"
                            class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:border-0 file:text-sm file:font-medium file:bg-neutral-100 file:text-neutral-900 hover:file:bg-neutral-200 cursor-pointer border border-slate-200 rounded-xl p-1 bg-white" />
                     <p class="text-xs text-slate-400">Có thể chọn nhiều hình ảnh (JPG, PNG)</p>
-                </div>
-
-                <!-- Cảnh báo chính sách đổi trả -->
-                <div class="p-3 bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-start gap-2">
-                    <span><strong>Lưu ý:</strong> Theo chính sách của SIMPLAIN, sản phẩm sau khi đã gửi đánh giá chất lượng sẽ hoàn tất quy trình và không thể tạo yêu cầu Đổi/Trả hàng.</span>
                 </div>
 
                 <div class="flex items-center justify-end gap-2 pt-4 border-t border-neutral-200">

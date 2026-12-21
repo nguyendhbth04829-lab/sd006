@@ -98,6 +98,7 @@ class KhoaKhachHangHauMaiIntegrationTest {
                 .maDonHang(maDon)
                 .khachHang(khachHang)
                 .trangThaiDonHang(trangThai)
+                .trangThaiThanhToan(trangThai == ttHoanThanh ? DonHang.TT_DA_THANH_TOAN : DonHang.TT_CHUA_THANH_TOAN)
                 .loaiDonHang("ONLINE")
                 .tongTienHang(new BigDecimal("300000"))
                 .phiVanChuyen(BigDecimal.ZERO)

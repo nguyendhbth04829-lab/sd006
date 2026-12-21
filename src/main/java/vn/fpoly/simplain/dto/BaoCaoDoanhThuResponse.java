@@ -35,6 +35,26 @@ public class BaoCaoDoanhThuResponse {
     @Builder.Default
     private Double tyLeTangTruongDoanhThu = 0.0;
 
+    /** Chỉ hiện % tăng trưởng khi kỳ trước đủ dữ liệu để so sánh (xem ThongKeDoanhThuService.SO_DON_TOI_THIEU_SO_SANH). */
+    @Builder.Default
+    private boolean coSoSanhKyTruoc = false;
+
+    /** Số đơn hoàn thành của kỳ trước liền kề (cùng kênh). */
+    @Builder.Default
+    private long soDonHoanThanhKyTruoc = 0;
+
+    /** Dòng giải thích khi không hiện %: "Kỳ trước không có dữ liệu" / "Kỳ trước quá ít đơn để so sánh". */
+    @Builder.Default
+    private String ghiChuSoSanh = "";
+
+    /** Số ngày trong kỳ có ít nhất 1 đơn (bảng kê mặc định chỉ hiện các ngày này). */
+    @Builder.Default
+    private long soNgayCoDon = 0;
+
+    /** Doanh thu ngày cao nhất trong kỳ (độ dài thanh ngang trong ô Doanh thu của bảng kê). */
+    @Builder.Default
+    private BigDecimal doanhThuNgayCaoNhat = BigDecimal.ZERO;
+
     @Builder.Default
     private long tongDonHang = 0;
 
@@ -68,15 +88,6 @@ public class BaoCaoDoanhThuResponse {
     @Builder.Default
     private BigDecimal tongPhiVanChuyen = BigDecimal.ZERO;
 
-    @Builder.Default
-    private BigDecimal tongGiaVon = BigDecimal.ZERO;
-
-    @Builder.Default
-    private BigDecimal loiNhuanGop = BigDecimal.ZERO;
-
-    @Builder.Default
-    private Double tyLeLoiNhuanGop = 0.0;
-
     // --- Dữ liệu Biểu đồ (Chart.js) ---
     @Builder.Default
     private List<String> nhanThoiGian = new ArrayList<>();
@@ -98,6 +109,15 @@ public class BaoCaoDoanhThuResponse {
 
     @Builder.Default
     private List<BigDecimal> duLieuPhuongThuc = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> nhanTrangThai = new ArrayList<>();
+
+    @Builder.Default
+    private List<Long> duLieuTrangThai = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> mauTrangThai = new ArrayList<>();
 
     // --- Danh sách phân tích ---
     @Builder.Default

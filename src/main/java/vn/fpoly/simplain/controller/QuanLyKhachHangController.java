@@ -312,7 +312,7 @@ public class QuanLyKhachHangController {
             item.put("id", dh.getId());
             item.put("maDonHang", dh.getMaDonHang());
             item.put("ngayTao", dh.getNgayTao() != null ? dh.getNgayTao().toString() : "");
-            item.put("tongTien", dh.getTongThanhToan());
+            item.put("tongTien", dh.getTongHoaDonBanDau());
             item.put("loaiDonHang", dh.getLoaiDonHang() != null ? dh.getLoaiDonHang() : "ONLINE");
             item.put("tenTrangThai", dh.getTrangThaiDonHang() != null ? dh.getTrangThaiDonHang().getTenTrangThai() : "Đang xử lý");
             item.put("tenPhuongThuc", dh.getPhuongThucThanhToan() != null ? dh.getPhuongThucThanhToan().getTenPhuongThuc() : "--");

@@ -110,7 +110,7 @@
                     <div>
                         <span class="text-neutral-400 block text-xs">Tổng giá trị đơn hàng:</span>
                         <strong class="font-semibold text-neutral-900 font-mono tabular-nums"
-                                th:text="${#numbers.formatDecimal(donHangInfo.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                th:text="${#numbers.formatDecimal(donHangInfo.donHang.tongHoaDonBanDau, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                             500,000 đ
                         </strong>
                         <div class="text-xs text-neutral-400" th:text="${'Ngày đặt: ' + #temporals.format(donHangInfo.donHang.ngayTao, 'dd/MM/yyyy HH:mm')}">20/10/2026</div>
@@ -178,7 +178,7 @@
                                        th:data-combo-ly-do-khoa-hoan="${item.lyDoComboKhongTheHoanTien}"
                                        th:data-loai-hang="${item.loaiHang}"
                                        th:data-has-fs-variant="${item.coBienTheFlashSaleKhaDung}"
-                                       th:disabled="${item.daDanhGia || item.matHang || item.daDoiTraHet}"
+                                       th:disabled="${item.matHang || item.daDoiTraHet}"
                                        th:data-da-danh-gia="${item.daDanhGia}"
                                        th:data-mat-hang="${item.matHang}"
                                        th:data-da-doi-tra-het="${item.daDoiTraHet}"
@@ -205,15 +205,10 @@
                                                   class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
                                                   title="Sản phẩm đã bị thất lạc trong quá trình vận chuyển"> Thất lạc khi giao, đã hoàn tiền
                                             </span>
-                                            <!-- Badge cảnh báo Đã Đánh Giá (US15 & US24) -->
-                                            <span th:if="${item.daDanhGia}"
-                                                  class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-red-50 text-red-700"
-                                                  title="Sản phẩm đã được đánh giá chất lượng sản phẩm"> Đã đánh giá, không thể đổi trả
-                                            </span>
                                             <!-- Badge đổi trả một phần / đã đổi trả hết -->
                                             <span th:if="${item.daDoiTraHet}"
                                                   class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-neutral-200 text-neutral-700"
-                                                  title="Sản phẩm này đã được đổi/trả hết số lượng đã mua"> Đã đổi/trả hết số lượng
+                                                  title="Sản phẩm này đã được gửi yêu cầu hoặc đã hoàn tất đổi/trả đủ số lượng"> Đã gửi / hoàn tất đổi trả
                                             </span>
                                             <span th:if="${!item.daDoiTraHet && item.soLuongDaDoiTra > 0}"
                                                   class="inline-flex items-center h-[22px] px-2 rounded text-xs font-semibold bg-blue-50 text-blue-700"
@@ -263,12 +258,6 @@
                                 <div th:if="${item.matHang}" class="mt-2 p-3 rounded bg-red-50 border border-red-200 text-red-700 text-xs flex items-center gap-2">
                                     <i class="fa-solid fa-box-open text-neutral-500 shrink-0 text-xs"></i>
                                     <span>Sản phẩm này đã bị thất lạc trong quá trình vận chuyển và đã được hoàn tiền hoặc khấu trừ trực tiếp vào đơn hàng. Do không còn trong kiện hàng thực tế nhận được nên không thể áp dụng đổi hoặc trả hàng.</span>
-                                </div>
-
-                                <!-- Cảnh báo sản phẩm đã đánh giá không thể đổi trả (US15 & US24) -->
-                                <div th:if="${item.daDanhGia}" class="mt-2 p-3 rounded bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-2">
-                                    <i class="fa-solid fa-circle-exclamation text-neutral-500 shrink-0 text-xs"></i>
-                                    <span>Sản phẩm này đã được bạn gửi đánh giá chất lượng sản phẩm. Theo chính sách của Simplain, các sản phẩm sau khi đã hoàn tất đánh giá nhận xét sẽ không còn đủ điều kiện áp dụng đổi hàng hoặc trả hàng hoàn tiền.</span>
                                 </div>
 
                                 <!-- KHU VỰC CẤU HÌNH ĐỔI TRẢ (HIỆN KHI ĐƯỢC TICK) -->
@@ -532,8 +521,9 @@
                             <span class="text-neutral-600">Số tiền hoàn dự kiến:</span>
                             <span id="soTienHoanHienThi"
                                   th:data-tong-tien-hang="${donHangInfo.donHang.tongTienHang != null ? donHangInfo.donHang.tongTienHang : 0}"
-                                  th:data-tien-giam-voucher="${donHangInfo.donHang.tienGiamGia != null ? donHangInfo.donHang.tienGiamGia : 0}"
-                                  th:data-tien-giam-coolcash="${donHangInfo.donHang.tienCoolcashDung != null ? donHangInfo.donHang.tienCoolcashDung : 0}"
+                                  th:data-giam-tren-hang="${donHangInfo.giamTrenHang}"
+                                  th:data-hang-tra-truoc="${donHangInfo.hangTraTruoc}"
+                                  th:data-tien-hoan-truoc="${donHangInfo.tienHoanTruoc}"
                                   th:data-tong-thanh-toan="${donHangInfo.donHang.tongThanhToan != null ? donHangInfo.donHang.tongThanhToan : -1}"
                                   class="font-semibold text-neutral-900 font-mono tabular-nums ml-1">0 đ</span>
                         </div>
@@ -1168,18 +1158,13 @@
 
             if (txtHoan && tongGiaTriMonHoan > 0) {
                 const tongTienHangDon = parseFloat(txtHoan.getAttribute('data-tong-tien-hang')) || 0;
-                const tienGiamVoucher = parseFloat(txtHoan.getAttribute('data-tien-giam-voucher')) || 0;
-                const tienGiamCoolcash = parseFloat(txtHoan.getAttribute('data-tien-giam-coolcash')) || 0;
-                const tongThanhToanDon = parseFloat(txtHoan.getAttribute('data-tong-thanh-toan'));
-                const tongGiamGiaDon = tienGiamVoucher + tienGiamCoolcash;
-
-                if (tongTienHangDon > 0 && tongGiamGiaDon > 0) {
-                    giamPhanBo = Math.round((tongGiamGiaDon * tongGiaTriMonHoan) / tongTienHangDon);
-                    thucHoan = Math.max(0, tongGiaTriMonHoan - giamPhanBo);
-                }
-                if (!isNaN(tongThanhToanDon) && tongThanhToanDon >= 0 && thucHoan > tongThanhToanDon) {
-                    thucHoan = tongThanhToanDon;
-                }
+                const tongThanhToanDon = Number(txtHoan.dataset.tongThanhToan);
+                const tongGiam = Number(txtHoan.dataset.giamTrenHang);
+                const luyKe = Math.min(tongTienHangDon, tongGiaTriMonHoan + Number(txtHoan.dataset.hangTraTruoc));
+                const giamLuyKe = tongTienHangDon > 0 ? Math.ceil(tongGiam * luyKe / tongTienHangDon) : 0;
+                thucHoan = Math.max(0, Math.min(tongGiaTriMonHoan, tongThanhToanDon,
+                    luyKe - giamLuyKe - Number(txtHoan.dataset.tienHoanTruoc)));
+                giamPhanBo = tongGiaTriMonHoan - thucHoan;
             }
 
             const fmt = n => new Intl.NumberFormat('vi-VN').format(n);
@@ -1852,15 +1837,6 @@
                         const firstChk = checkboxes[0];
                         if (firstChk) firstChk.scrollIntoView({ behavior: 'smooth', block: 'center' });
                         return false;
-                    }
-
-                    // 1.0. Kiểm tra sản phẩm đã đánh giá không được chọn đổi/trả
-                    for (const chk of checkboxes) {
-                        if (chk.checked && chk.getAttribute('data-da-danh-gia') === 'true') {
-                            e.preventDefault();
-                            alert('Sản phẩm đã gửi đánh giá chất lượng sản phẩm không đủ điều kiện đổi/trả theo chính sách của SIMPLAIN!');
-                            return false;
-                        }
                     }
 
                     // 1.1. Kiểm tra quy tắc gói Combo (Phương án A): Đổi hàng lỗi được chọn lẻ từng món; Hoàn tiền bắt buộc trọn bộ cả gói và không được trộn

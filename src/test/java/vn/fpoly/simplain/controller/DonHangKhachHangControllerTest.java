@@ -10,6 +10,10 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import vn.fpoly.simplain.dto.CapNhatTrangThaiVanDonRequest;
+import vn.fpoly.simplain.dto.ChiTietDoiTraItemRequest;
+import vn.fpoly.simplain.dto.TaoYeuCauDoiTraRequest;
+import vn.fpoly.simplain.dto.XetDuyetRmaRequest;
+import vn.fpoly.simplain.service.DoiTraService;
 import vn.fpoly.simplain.entity.*;
 import vn.fpoly.simplain.repository.*;
 import vn.fpoly.simplain.service.LoyaltyHoiVienService;
@@ -917,5 +921,153 @@ class DonHangKhachHangControllerTest {
                 .andExpect(content().string(containsString("Chuẩn bị hàng")))
                 .andExpect(content().string(containsString("Đang giao hàng")))
                 .andExpect(content().string(containsString("Lịch sử trạng thái đơn hàng")));
+    }
+
+    @Autowired
+    private YeuCauDoiTraRepository phieuRepository;
+
+    @Autowired
+    private DoiTraService doiTraService;
+
+    private DonHang taoDonHaiMon(TrangThaiDonHang tt) {
+        var dh = taoDonHangTest(khachHangA, tt, null, BigDecimal.ZERO);
+        dh.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+        dh.setTongTienHang(BigDecimal.valueOf(848000));
+        dh.setPhiVanChuyen(BigDecimal.valueOf(10000));
+        dh.setPhiThuHoCod(BigDecimal.valueOf(10000));
+        dh.setTongThanhToan(BigDecimal.valueOf(858000));
+        dh.setPhuongThucThanhToan(phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("COD").orElseThrow());
+        // Lấy đúng hai SKU nếu chạy trên bộ reset demo. Giá chốt tại thời điểm mua.
+        var aoMu = bienTheSanPhamRepository.findByMaSkuIgnoreCase("SP-TL-055-TRG-S").orElse(bienTheTest);
+        var aoKhoac = bienTheSanPhamRepository.findByMaSkuIgnoreCase("SP-TL-022-REU-S").orElse(bienTheTest);
+        var hoodie = chiTietDonHangRepository.findByMaDonHangId(dh.getId()).get(0);
+        hoodie.setMaBienTheId(aoMu.getId());
+        hoodie.setMaSku(aoMu.getMaSku());
+        hoodie.setTenSanPham("Áo hoodie");
+        hoodie.setDonGia(BigDecimal.valueOf(399000));
+        hoodie.setThanhTien(BigDecimal.valueOf(399000));
+        chiTietDonHangRepository.save(ChiTietDonHang.builder().maDonHangId(dh.getId())
+                .maBienTheId(aoKhoac.getId()).tenSanPham("Áo khoác").maSku(aoKhoac.getMaSku())
+                .soLuong(1).donGia(BigDecimal.valueOf(449000)).thanhTien(BigDecimal.valueOf(449000)).build());
+        return dh;
+    }
+
+    @Test
+    @DisplayName("Đơn COD hai món, chỉ trả áo khoác. Chi tiết khách và hóa đơn quản trị vẫn có cả hai món")
+    void donHaiMonChiHoanAoKhoac() throws Exception {
+        var dh = taoDonHaiMon(ttHoanThanh);
+        var tra = chiTietDonHangRepository.findByMaDonHangId(dh.getId()).stream()
+                .filter(ct -> "Áo khoác".equals(ct.getTenSanPham())).findFirst().orElseThrow();
+        var phieu = doiTraService.taoYeuCauDoiTra(TaoYeuCauDoiTraRequest.builder()
+                .maDonHang(dh.getMaDonHang()).loaiDoiTra("TRA_HANG_HOAN_TIEN").lyDo("Sản phẩm lỗi đường may")
+                .tenNganHang("Vietcombank").soTaiKhoan("0123456789").tenChuTaiKhoan("NGUYEN TEST")
+                .hinhAnhMinhChung("/uploads/rma/test.jpg")
+                .items(List.of(ChiTietDoiTraItemRequest.builder().chiTietDonHangId(tra.getId())
+                        .selected(true).soLuongTra(1).loaiYeuCauItem("TRA_HANG_HOAN_TIEN").build()))
+                .build(), khachHangA.getId(), null);
+        for (String ma : List.of("DA_TIEP_NHAN", "DANG_XU_LY")) {
+            doiTraService.xetDuyetYeuCauRma(phieu.getId(), XetDuyetRmaRequest.builder()
+                    .trangThaiMoi(ma).ghiChuAdmin("Kiểm định").build(), null);
+        }
+        doiTraService.xetDuyetYeuCauRma(phieu.getId(), XetDuyetRmaRequest.builder()
+                .trangThaiMoi("HOAN_THANH").ketQuaKiemDinh("CON_DUNG_DUOC")
+                .maGiaoDichNganHang("TX-TEST-" + phieu.getId()).hinhAnhBill("/uploads/bills/test.jpg").build(), null);
+        entityManager.flush();
+        entityManager.clear();
+        var don = donHangRepository.findById(dh.getId()).orElseThrow();
+        assertEquals("HOAN_THANH", don.getTrangThaiDonHang().getMaTrangThai());
+        assertEquals(2, chiTietDonHangRepository.findByMaDonHangId(dh.getId()).size());
+        assertEquals(0, BigDecimal.valueOf(858000).compareTo(don.getTongHoaDonBanDau()));
+        assertEquals(0, BigDecimal.valueOf(409000).compareTo(don.getTongThanhToan()));
+        mockMvc.perform(get("/khach-hang/don-hang/" + dh.getMaDonHang()).cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Áo hoodie")))
+                .andExpect(content().string(containsString("Áo khoác")))
+                .andExpect(content().string(containsString(">848.000 đ<")))
+                .andExpect(content().string(containsString(">858.000 đ<")))
+                .andExpect(content().string(containsString("− 449.000 đ")))
+                .andExpect(content().string(containsString(">409.000 đ<")))
+                .andExpect(content().string(not(containsString("Cung cấp tài khoản ngân hàng"))));
+        mockMvc.perform(get("/admin/don-hang/hien-thi").param("tuKhoa", dh.getMaDonHang()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-total=\"858.000 đ\"")))
+                .andExpect(content().string(containsString("data-rma-refund=\"449000")))
+                .andExpect(content().string(containsString("data-rma-net=\"409000")));
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    @DisplayName("Hóa đơn hai món giữ nguyên 858.000 khi hoàn một món hoặc cả hai, kể cả dữ liệu cũ")
+    void hienThiDoiSoatVaChanHoanTrung(boolean traHet) throws Exception {
+        var tt = trangThaiDonHangRepository.findByMaTrangThai("DA_TRA_HANG").orElseThrow();
+        var dh = taoDonHaiMon(tt);
+        dh.setTongThanhToan(BigDecimal.valueOf(409000));
+        // Dữ liệu cũ có thể đã gửi nhầm tài khoản từ form hoàn theo vận đơn.
+        dh.setTrangThaiHoanTien("CHO_HOAN_TIEN");
+        dh.setNganHangHoanTien("Vietcombank");
+        dh.setSoTaiKhoanHoanTien("0123456789");
+        dh.setChuTaiKhoanHoanTien("KHACH TEST");
+        for (int amount : traHet ? List.of(449000, 399000) : List.of(449000)) {
+            phieuRepository.save(YeuCauDoiTra.builder().maYeuCauRma("RMA-" + dh.getId() + "-" + amount)
+                    .maDonHangId(dh.getId()).maKhachHangId(khachHangA.getId()).lyDo("Lỗi đường may")
+                    .loaiDoiTra("TRA_HANG_HOAN_TIEN").soTienHoan(BigDecimal.valueOf(amount))
+                    .trangThai("HOAN_THANH").build());
+        }
+        entityManager.flush();
+        entityManager.clear();
+        String path = "/khach-hang/don-hang/" + dh.getMaDonHang();
+        mockMvc.perform(get(path).cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("858.000 đ")))
+                .andExpect(content().string(containsString("− 449.000 đ")))
+                .andExpect(content().string(containsString("Tổng hóa đơn ban đầu")))
+                .andExpect(content().string(traHet ? containsString("− 399.000 đ") : not(containsString("− 399.000 đ"))))
+                .andExpect(content().string(containsString("Thực trả sau hoàn tiền")))
+                .andExpect(content().string(containsString(traHet ? ">10.000 đ<" : ">409.000 đ<")))
+                .andExpect(content().string(traHet ? not(containsString("409.000 đ")) : containsString("409.000 đ")))
+                .andExpect(content().string(not(containsString("Cung cấp tài khoản ngân hàng"))))
+                .andExpect(content().string(not(containsString("name=\"nganHangHoanTien\""))));
+        mockMvc.perform(get("/khach-hang/don-hang").cookie(cookieKhachA)
+                        .param("minGia", "858000").param("maxGia", "858000"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(dh.getMaDonHang())))
+                .andExpect(content().string(containsString("858.000 đ")))
+                .andExpect(content().string(containsString(traHet ? "Thực trả 10.000 đ" : "Thực trả 409.000 đ")));
+        mockMvc.perform(get("/admin/don-hang/hien-thi").param("tuKhoa", dh.getMaDonHang()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("soTienHoanMap", anEmptyMap()))
+                .andExpect(model().attribute("vietQrHoanTienMap", anEmptyMap()))
+                .andExpect(content().string(containsString(traHet ? "data-rma-net=\"10000" : "data-rma-net=\"409000")))
+                .andExpect(content().string(containsString("data-total=\"858.000 đ\"")));
+        mockMvc.perform(post(path + "/gui-thong-tin-hoan-tien").cookie(cookieKhachA)
+                        .param("nganHang", "MB").param("soTaiKhoan", "987654321").param("chuTaiKhoan", "TEST"))
+                .andExpect(flash().attributeExists("loiTruyCap"));
+        mockMvc.perform(post("/admin/don-hang/xac-nhan-hoan-tien/" + dh.getId())
+                        .param("maGiaoDichHoanTien", "TX-TRUNG").param("anhBillUrl", "/uploads/test.jpg"))
+                .andExpect(flash().attributeExists("thongBaoLoi"));
+        var sau = donHangRepository.findById(dh.getId()).orElseThrow();
+        assertEquals("0123456789", sau.getSoTaiKhoanHoanTien());
+        assertNull(sau.getNgayHoanTien());
+    }
+
+    @Test
+    void codDaTruMonMatKhiGiaoKhongDuocHoanLaiSauKhiThuTien() throws Exception {
+        var dh = taoDonHangTest(khachHangA, ttDangGiao, "VD-COD", BigDecimal.ZERO);
+        dh.setTongTienHang(BigDecimal.valueOf(400000));
+        dh.setTongThanhToan(BigDecimal.valueOf(400000));
+        var lost = chiTietDonHangRepository.save(ChiTietDonHang.builder().maDonHangId(dh.getId())
+                .maBienTheId(bienTheTest.getId()).tenSanPham("Hàng thất lạc").maSku(bienTheTest.getMaSku())
+                .soLuong(1).donGia(BigDecimal.valueOf(100000)).thanhTien(BigDecimal.valueOf(100000)).build());
+        quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("THAT_LAC_MOT_PHAN").chiTietBiMatIds(List.of(lost.getId())).build(), null);
+        var sau = quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("HOAN_THANH").build(), null);
+        assertTrue(sau.isDaThanhToan());
+        assertEquals(0, BigDecimal.valueOf(300000).compareTo(sau.getTongThanhToan()));
+        assertNull(sau.getTrangThaiHoanTien());
+        mockMvc.perform(get("/khach-hang/don-hang/" + dh.getMaDonHang()).cookie(cookieKhachA))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("Cung cấp tài khoản ngân hàng"))))
+                .andExpect(content().string(not(containsString("Thất lạc khi giao (đang hoàn tiền)"))));
     }
 }

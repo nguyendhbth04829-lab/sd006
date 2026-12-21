@@ -412,4 +412,133 @@ class QuanLyNoiDungControllerTest {
 
         assertFalse(bannerQuangCaoRepository.findById(saved.getId()).isPresent());
     }
+
+    @Test
+    @DisplayName("17. Banner thêm/sửa hiển thị đúng theo từng vị trí trên Trang chủ và Cửa hàng")
+    void testBannerHienThiDungViTriTrenStorefront() throws Exception {
+        // Tạo 5 banner cho 5 vị trí khác nhau (kèm 1 mã bí danh cũ HOME_HERO để kiểm tra tương thích ngược)
+        BannerQuangCao hero = bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Hero Kiểm Thử 2026")
+                .hinhAnhUrl("/uploads/banner/test-hero.png")
+                .duongDanDich("/cua-hang?tab=hero")
+                .viTriHienThi("HERO_SLIDER")
+                .kichHoat(true)
+                .build());
+        bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Giữa Trang Kiểm Thử")
+                .hinhAnhUrl("/uploads/banner/test-middle.png")
+                .duongDanDich("/cua-hang?tab=middle")
+                .viTriHienThi("HOME_MIDDLE")
+                .kichHoat(true)
+                .build());
+        bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Đầu Cửa Hàng Kiểm Thử")
+                .hinhAnhUrl("/uploads/banner/test-store-top.png")
+                .duongDanDich("/cua-hang?tab=top")
+                .viTriHienThi("STORE_TOP")
+                .kichHoat(true)
+                .build());
+        bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Popup Kiểm Thử")
+                .hinhAnhUrl("/uploads/banner/test-popup.png")
+                .duongDanDich("/cua-hang?tab=popup")
+                .viTriHienThi("POPUP")
+                .kichHoat(true)
+                .build());
+        bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Chân Trang Kiểm Thử")
+                .hinhAnhUrl("/uploads/banner/test-footer.png")
+                .duongDanDich("/cua-hang?tab=footer")
+                .viTriHienThi("FOOTER")
+                .kichHoat(true)
+                .build());
+
+        // Kiểm tra Trang chủ (/): hiển thị HERO_SLIDER, HOME_MIDDLE, POPUP, FOOTER
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Banner Hero Kiểm Thử 2026")))
+                .andExpect(content().string(containsString("/uploads/banner/test-hero.png")))
+                .andExpect(content().string(containsString("Banner Giữa Trang Kiểm Thử")))
+                .andExpect(content().string(containsString("/uploads/banner/test-middle.png")))
+                .andExpect(content().string(containsString("Banner Popup Kiểm Thử")))
+                .andExpect(content().string(containsString("/uploads/banner/test-popup.png")))
+                .andExpect(content().string(containsString("Banner Chân Trang Kiểm Thử")))
+                .andExpect(content().string(containsString("/uploads/banner/test-footer.png")));
+
+        // Kiểm tra Cửa hàng (/cua-hang): hiển thị STORE_TOP, POPUP, FOOTER
+        mockMvc.perform(get("/cua-hang"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Banner Đầu Cửa Hàng Kiểm Thử")))
+                .andExpect(content().string(containsString("/uploads/banner/test-store-top.png")))
+                .andExpect(content().string(containsString("Banner Popup Kiểm Thử")))
+                .andExpect(content().string(containsString("Banner Chân Trang Kiểm Thử")));
+
+        // Sửa banner Hero: đổi ảnh mới và chuyển sang vị trí STORE_TOP
+        mockMvc.perform(post("/admin/noi-dung/banner/chinh-sua/" + hero.getId())
+                        .param("tieuDe", "Banner Đã Chuyển Sang Cửa Hàng")
+                        .param("viTriHienThi", "STORE_TOP")
+                        .param("hinhAnhUrl", "/uploads/banner/test-moved-store-top.png")
+                        .param("duongDanDich", "/cua-hang?moved=1")
+                        .param("kichHoat", "true"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/admin/noi-dung/banner"));
+
+        // Trang chủ không còn chứa banner đã chuyển khỏi HERO_SLIDER
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("danhSachBannerHero", not(hasItem(hasProperty("id", is(hero.getId()))))))
+                .andExpect(content().string(not(containsString("/uploads/banner/test-moved-store-top.png"))));
+
+        // Trang Cửa hàng hiển thị banner mới ở vị trí STORE_TOP
+        mockMvc.perform(get("/cua-hang"))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("danhSachBannerStoreTop", hasItem(hasProperty("id", is(hero.getId())))))
+                .andExpect(content().string(containsString("Banner Đã Chuyển Sang Cửa Hàng")))
+                .andExpect(content().string(containsString("/uploads/banner/test-moved-store-top.png")));
+    }
+
+    @Test
+    @DisplayName("18. Tương thích ngược mã vị trí cũ (HOME_HERO) khi lọc và sửa banner")
+    void testTuongThichNguocMaViTriCu() throws Exception {
+        BannerQuangCao legacy = bannerQuangCaoRepository.save(BannerQuangCao.builder()
+                .tieuDe("Banner Mã Cũ HOME_HERO")
+                .hinhAnhUrl("/uploads/banner/legacy-hero.png")
+                .viTriHienThi("HOME_HERO")
+                .kichHoat(true)
+                .build());
+
+        assertTrue(bannerQuangCaoService.layBannerTheoViTri("HERO_SLIDER")
+                .stream().anyMatch(b -> b.getId().equals(legacy.getId())));
+
+        mockMvc.perform(get("/admin/noi-dung/banner").param("viTri", "HERO_SLIDER"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Banner Mã Cũ HOME_HERO")));
+
+        mockMvc.perform(get("/admin/noi-dung/banner/chinh-sua/" + legacy.getId()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("request", hasProperty("viTriHienThi", is("HERO_SLIDER"))));
+    }
+
+    @Test
+    @DisplayName("19. Chặn đường dẫn đích banner nguy hiểm (javascript:, data:, //) và giữ an toàn URL hợp lệ")
+    void testChanDuongDanDichBannerNguyHiem() {
+        assertEquals("/cua-hang", bannerQuangCaoService.chuanHoaDuongDanDich(" /cua-hang "));
+        assertEquals("https://simplain.vn/khuyen-mai", bannerQuangCaoService.chuanHoaDuongDanDich("https://simplain.vn/khuyen-mai"));
+        assertNull(bannerQuangCaoService.chuanHoaDuongDanDich("   "));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("javascript:alert(1)"));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("data:text/html,<script>alert(1)</script>"));
+        assertThrows(IllegalArgumentException.class, () -> bannerQuangCaoService.chuanHoaDuongDanDich("//evil.example/x"));
+    }
+
+    @Test
+    @DisplayName("20. YeuCauDoiTra.themHinhAnhBill không âm thầm xóa biên lai cũ khi vượt giới hạn 1.000 ký tự")
+    void testKhongXoaBienLaiCuKhiVuot1000KyTu() {
+        vn.fpoly.simplain.entity.YeuCauDoiTra rma = new vn.fpoly.simplain.entity.YeuCauDoiTra();
+        String bill1 = "/uploads/doi-tra/" + "a".repeat(950) + ".png";
+        rma.themHinhAnhBill(bill1);
+        assertEquals(bill1, rma.getHinhAnhBill());
+        String bill2 = "/uploads/doi-tra/" + "b".repeat(80) + ".png";
+        assertThrows(IllegalArgumentException.class, () -> rma.themHinhAnhBill(bill2));
+        assertEquals(bill1, rma.getHinhAnhBill());
+    }
 }

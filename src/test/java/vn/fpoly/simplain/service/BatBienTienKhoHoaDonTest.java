@@ -446,4 +446,32 @@ class BatBienTienKhoHoaDonTest {
         assertDoesNotThrow(() -> TaoDonHangService.kiemTraTienHoaDon(
                 yeuCau(List.of(dong(btA, 1), dong(btB, 1)), "0", "0", "10000", "10000")));
     }
+
+    @Test
+    @DisplayName("Đã hoàn 301.000 hàng mất, hủy phần còn lại chỉ hoàn thêm 378.000")
+    void huySauKhiDaHoanMotPhan() {
+        DonHang dh = taoDon(yeuCau(List.of(dong(btA, 2), dong(btB, 1)), "50000", "0", "30000", "0"));
+        dh.setTrangThaiThanhToan(DonHang.TT_DA_THANH_TOAN);
+        dh.setNganHangHoanTien("VCB");
+        dh.setSoTaiKhoanHoanTien("123456789");
+        dh.setChuTaiKhoanHoanTien("KHACH TEST");
+        donHangRepository.saveAndFlush(dh);
+        chuyen(dh, "DANG_XU_LY");
+        chuyen(dh, "DANG_GIAO");
+        var items = chiTietDonHangRepository.findByMaDonHangId(dh.getId());
+        Long matId = items.stream().filter(c -> c.getMaBienTheId().equals(btB.getId()))
+                .findFirst().orElseThrow().getId();
+        quanLyVanDonService.capNhatTrangThaiVanDon(dh.getId(), CapNhatTrangThaiVanDonRequest.builder()
+                .maTrangThai("THAT_LAC_MOT_PHAN").chiTietBiMatIds(List.of(matId)).build(), null);
+        var lanMot = donHangService.xacNhanHoanVanDon(dh.getId(), "GD-01", "/uploads/01.jpg", null);
+        assertEquals(0, BigDecimal.valueOf(301000).compareTo(lanMot.getTienDaHoanVanDon()));
+        chuyen(lanMot, "DA_HUY");
+        var choHoan = donHangRepository.findById(dh.getId()).orElseThrow();
+        assertNull(choHoan.getAnhBillHoanTien());
+        assertEquals(0, BigDecimal.valueOf(378000).compareTo(QuanLyVanDonService.tienChoHoanVanDon(choHoan, items)));
+        var lanHai = donHangService.xacNhanHoanVanDon(dh.getId(), "GD-02", "/uploads/02.jpg", null);
+        assertEquals(0, BigDecimal.valueOf(679000).compareTo(lanHai.getTienDaHoanVanDon()));
+        assertThrows(IllegalStateException.class, () ->
+                donHangService.xacNhanHoanVanDon(dh.getId(), "GD-03", "/uploads/03.jpg", null));
+    }
 }

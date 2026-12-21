@@ -106,11 +106,11 @@ public class DashboardService {
         }
 
         LocalDateTime batDauNgay = ngayChon.atStartOfDay();
-        LocalDateTime ketThucNgay = ngayChon.atTime(23, 59, 59);
+        LocalDateTime ketThucNgay = ngayChon.atTime(23, 59, 59, 999_999_900);
 
         LocalDate homQua = ngayChon.minusDays(1);
         LocalDateTime batDauHomQua = homQua.atStartOfDay();
-        LocalDateTime ketThucHomQua = homQua.atTime(23, 59, 59);
+        LocalDateTime ketThucHomQua = homQua.atTime(23, 59, 59, 999_999_900);
 
         // =========================================================================
         // 1. THỐNG KÊ TỔNG SỐ LƯỢNG NGƯỜI DÙNG (KHÁCH HÀNG + NHÂN VIÊN)
@@ -146,7 +146,7 @@ public class DashboardService {
 
         double tyLeTangTruongDoanhThu = tinhTyLeTangTruong(doanhThuTrongNgay, doanhThuHomQua);
 
-        // AOV chính xác: chia doanh thu cho đúng số đơn được tính doanh thu (HOAN_THANH, DA_DOI_HANG), không chia cho đơn chờ/trả hàng/thất lạc
+        // AOV chính xác: chia doanh thu cho đúng số đơn được tính doanh thu, không chia cho đơn chờ/trả hàng/thất lạc
         long soDonTinhDoanhThuHomNay = donHangRepository.demDonTinhDoanhThuTrongKhoang(batDauNgay, ketThucNgay);
         BigDecimal giaTriDonTrungBinhHomNay = (soDonTinhDoanhThuHomNay > 0)
                 ? doanhThuTrongNgay.divide(BigDecimal.valueOf(soDonTinhDoanhThuHomNay), 0, RoundingMode.HALF_UP)
@@ -174,12 +174,11 @@ public class DashboardService {
         java.util.Map<LocalDate, BigDecimal> doanhThuTheoNgay = new java.util.HashMap<>();
         java.util.Map<LocalDate, Long> soDonTheoNgay = new java.util.HashMap<>();
         for (DonHang d : donHangRepository.findByNgayTaoBetweenOrderByNgayTaoAsc(
-                ngayBatDauBieuDo.atStartOfDay(), ngayChon.atTime(23, 59, 59))) {
+                ngayBatDauBieuDo.atStartOfDay(), ngayChon.atTime(23, 59, 59, 999_999_900))) {
             if (d.getNgayTao() == null) continue;
             LocalDate ngay = d.getNgayTao().toLocalDate();
             soDonTheoNgay.merge(ngay, 1L, Long::sum);
-            String maTt = d.getTrangThaiDonHang() != null ? d.getTrangThaiDonHang().getMaTrangThai() : null;
-            if ("HOAN_THANH".equalsIgnoreCase(maTt) || "DA_DOI_HANG".equalsIgnoreCase(maTt)) {
+            if (d.tinhDoanhThu()) {
                 doanhThuTheoNgay.merge(ngay, d.getTongThanhToan() != null ? d.getTongThanhToan() : BigDecimal.ZERO, BigDecimal::add);
             }
         }

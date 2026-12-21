@@ -477,6 +477,19 @@
         }
     });
 
+    function capNhatViTriNutChat() {
+        var nutLen = document.getElementById('nutLenDauTrang');
+        var footer = document.querySelector('footer');
+        var ganFooter = footer ? footer.getBoundingClientRect().top < window.innerHeight + 8 : false;
+        var hienNutLen = nutLen ? !nutLen.classList.contains('opacity-0') : false;
+        var nangLen = hienNutLen || ganFooter;
+        root.classList.toggle('bottom-20', nangLen);
+        root.classList.toggle('bottom-4', !nangLen);
+    }
+    window.addEventListener('scroll', capNhatViTriNutChat, { passive: true });
+    window.addEventListener('resize', capNhatViTriNutChat, { passive: true });
+    capNhatViTriNutChat();
+
     if (state.open) {
         setOpen(true);
     }

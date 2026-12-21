@@ -186,11 +186,11 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maKichThuocId", String.valueOf(size1.getId()))
                         .param("giaBan", "290000")
                         .param("soLuongTon", "0")
-                        .param("maSku", "SKU-PR-01"))
+                        .param("maSku", "SPCT-PR-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt1 = bienTheRepository.findByMaSkuIgnoreCase("SKU-PR-01").orElseThrow();
+        BienTheSanPham bt1 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-PR-01").orElseThrow();
         assertEquals(0, BigDecimal.ZERO.compareTo(bt1.getGiaGoc()),
                 "Giá vốn khởi tạo khi bỏ trống phải là 0, tuyệt đối không lấy bằng giá bán");
         assertEquals(0, BigDecimal.ZERO.compareTo(
@@ -206,11 +206,11 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maMauSacId", String.valueOf(mau1.getId()))
                         .param("maKichThuocId", String.valueOf(size2.getId()))
                         .param("giaBan", "250000")
-                        .param("maSku", "SKU-PR-02"))
+                        .param("maSku", "SPCT-PR-02"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt2 = bienTheRepository.findByMaSkuIgnoreCase("SKU-PR-02").orElseThrow();
+        BienTheSanPham bt2 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-PR-02").orElseThrow();
         assertEquals(0, BigDecimal.ZERO.compareTo(bt2.getGiaGoc()));
         assertEquals(0, bt2.getSoLuong());
         assertEquals(0, new BigDecimal("250000").compareTo(
@@ -224,7 +224,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                     {
                       "maMauSacId": %d,
                       "maKichThuocId": %d,
-                      "maSku": "SKU-PR-03",
+                      "maSku": "SPCT-PR-03",
                       "giaBan": 220000,
                       "soLuong": 0
                     }
@@ -237,7 +237,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt3 = bienTheRepository.findByMaSkuIgnoreCase("SKU-PR-03").orElseThrow();
+        BienTheSanPham bt3 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-PR-03").orElseThrow();
         assertEquals(0, BigDecimal.ZERO.compareTo(bt3.getGiaGoc()));
         assertEquals(0, new BigDecimal("220000").compareTo(
                 sanPhamRepository.findById(spTest.getId()).orElseThrow().getGiaCoBan()));
@@ -250,8 +250,8 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                 .maSanPhamId(spTest.getId())
                 .maMauSacId(mau1.getId())
                 .maKichThuocId(size1.getId())
-                .maSku("SKU-PR-LOCK-01")
-                .maVachBarcode("BC-SKU-PR-LOCK-01")
+                .maSku("SPCT-PR-LOCK-01")
+                .maVachBarcode("BC-SPCT-PR-LOCK-01")
                 .giaBan(new BigDecimal("300000"))
                 .giaGoc(new BigDecimal("150000")) // Giá vốn AVCO đã tính từ phiếu nhập
                 .soLuong(25)
@@ -301,8 +301,8 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maSanPhamId", String.valueOf(spTest.getId()))
                         .param("maMauSacId", String.valueOf(mau1.getId()))
                         .param("maKichThuocId", String.valueOf(size1.getId()))
-                        .param("maSku", "SKU-PR-LOCK-01")
-                        .param("maVachBarcode", "BC-SKU-PR-LOCK-01")
+                        .param("maSku", "SPCT-PR-LOCK-01")
+                        .param("maVachBarcode", "BC-SPCT-PR-LOCK-01")
                         .param("soLuong", "18")
                         .param("giaBan", "305000")
                         .param("giaGoc", "777000")
@@ -349,12 +349,12 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
     void capNhatSanPhamCha_ApDungGiaChoTatCaBienThe_GiuNguyenGiaVon() throws Exception {
         BienTheSanPham bt1 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-SYNC-01").maVachBarcode("BC-SKU-SYNC-01")
+                .maSku("SPCT-SYNC-01").maVachBarcode("BC-SPCT-SYNC-01")
                 .giaBan(new BigDecimal("280000")).giaGoc(new BigDecimal("140000"))
                 .soLuong(10).kichHoat(true).build());
         BienTheSanPham bt2 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau2.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-SYNC-02").maVachBarcode("BC-SKU-SYNC-02")
+                .maSku("SPCT-SYNC-02").maVachBarcode("BC-SPCT-SYNC-02")
                 .giaBan(new BigDecimal("310000")).giaGoc(new BigDecimal("160000"))
                 .soLuong(12).kichHoat(true).build());
 
@@ -387,7 +387,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
     void phanQuyenXemVaDieuChinhGiaVon_HoatDongChinhXac() throws Exception {
         BienTheSanPham bt = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-RBAC-01").maVachBarcode("BC-SKU-RBAC-01")
+                .maSku("SPCT-RBAC-01").maVachBarcode("BC-SPCT-RBAC-01")
                 .giaBan(new BigDecimal("299000")).giaGoc(new BigDecimal("165000"))
                 .soLuong(30).kichHoat(true).build());
 
@@ -482,12 +482,12 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
     void trangThaiTonKho_PhanBietDaHetVaSapHet() throws Exception {
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-ZERO-01").maVachBarcode("BC-SKU-ZERO-01")
+                .maSku("SPCT-ZERO-01").maVachBarcode("BC-SPCT-ZERO-01")
                 .giaBan(new BigDecimal("250000")).giaGoc(new BigDecimal("140000"))
                 .soLuong(0).kichHoat(true).build());
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau2.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-LOW-01").maVachBarcode("BC-SKU-LOW-01")
+                .maSku("SPCT-LOW-01").maVachBarcode("BC-SPCT-LOW-01")
                 .giaBan(new BigDecimal("260000")).giaGoc(new BigDecimal("145000"))
                 .soLuong(5).kichHoat(true).build());
 
@@ -497,19 +497,19 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .cookie(cookieAdmin)
                         .param("sanPhamId", String.valueOf(spTest.getId())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-ZERO-01')].hetHang").value(hasItem(true)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-ZERO-01')].sapHetHang").value(hasItem(false)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-LOW-01')].hetHang").value(hasItem(false)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-LOW-01')].sapHetHang").value(hasItem(true)));
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-ZERO-01')].hetHang").value(hasItem(true)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-ZERO-01')].sapHetHang").value(hasItem(false)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-LOW-01')].hetHang").value(hasItem(false)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-LOW-01')].sapHetHang").value(hasItem(true)));
 
         mockMvc.perform(get("/admin/san-pham/api/chi-tiet-day-du")
                         .cookie(cookieAdmin)
                         .param("sanPhamId", String.valueOf(spTest.getId())))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-ZERO-01')].hetHang").value(hasItem(true)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-ZERO-01')].sapHetHang").value(hasItem(false)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-LOW-01')].hetHang").value(hasItem(false)))
-                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SKU-LOW-01')].sapHetHang").value(hasItem(true)));
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-ZERO-01')].hetHang").value(hasItem(true)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-ZERO-01')].sapHetHang").value(hasItem(false)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-LOW-01')].hetHang").value(hasItem(false)))
+                .andExpect(jsonPath("$.danhSachBienThe[?(@.maSku=='SPCT-LOW-01')].sapHetHang").value(hasItem(true)));
 
         mockMvc.perform(get("/admin/san-pham/hien-thi")
                         .cookie(cookieAdmin)
@@ -548,12 +548,12 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
     void daCoSku_SuaSanPhamChaKhongLamLechGiaCoBan() throws Exception {
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-SSOT-01").maVachBarcode("BC-SKU-SSOT-01")
+                .maSku("SPCT-SSOT-01").maVachBarcode("BC-SPCT-SSOT-01")
                 .giaBan(new BigDecimal("280000")).giaGoc(new BigDecimal("140000"))
                 .soLuong(8).kichHoat(true).build());
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau2.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-SSOT-02").maVachBarcode("BC-SKU-SSOT-02")
+                .maSku("SPCT-SSOT-02").maVachBarcode("BC-SPCT-SSOT-02")
                 .giaBan(new BigDecimal("310000")).giaGoc(new BigDecimal("160000"))
                 .soLuong(12).kichHoat(true).build());
 
@@ -591,12 +591,12 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
     void apiDatDongGiaTatCaBienThe_DongBoGiaBanVaGiuNguyenGiaVon() throws Exception {
         BienTheSanPham bt1 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-BULK-01").maVachBarcode("BC-SKU-BULK-01")
+                .maSku("SPCT-BULK-01").maVachBarcode("BC-SPCT-BULK-01")
                 .giaBan(new BigDecimal("280000")).giaGoc(new BigDecimal("140000"))
                 .soLuong(10).kichHoat(true).build());
         BienTheSanPham bt2 = bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau2.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-BULK-02").maVachBarcode("BC-SKU-BULK-02")
+                .maSku("SPCT-BULK-02").maVachBarcode("BC-SPCT-BULK-02")
                 .giaBan(new BigDecimal("310000")).giaGoc(new BigDecimal("160000"))
                 .soLuong(15).kichHoat(true).build());
 
@@ -629,12 +629,12 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
 
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau1.getId()).maKichThuocId(size1.getId())
-                .maSku("SKU-FILTER-01").maVachBarcode("BC-SKU-FILTER-01")
+                .maSku("SPCT-FILTER-01").maVachBarcode("BC-SPCT-FILTER-01")
                 .giaBan(new BigDecimal("280000")).giaGoc(new BigDecimal("140000"))
                 .soLuong(10).kichHoat(true).build());
         bienTheRepository.save(BienTheSanPham.builder()
                 .maSanPhamId(spTest.getId()).maMauSacId(mau2.getId()).maKichThuocId(size2.getId())
-                .maSku("SKU-FILTER-02").maVachBarcode("BC-SKU-FILTER-02")
+                .maSku("SPCT-FILTER-02").maVachBarcode("BC-SPCT-FILTER-02")
                 .giaBan(new BigDecimal("310000")).giaGoc(new BigDecimal("160000"))
                 .soLuong(15).kichHoat(true).build());
 
@@ -669,11 +669,11 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("giaBan", "290000")
                         .param("giaGoc", "120000")
                         .param("soLuongTon", "99")
-                        .param("maSku", "SKU-ZERO-01"))
+                        .param("maSku", "SPCT-ZERO-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt1 = bienTheRepository.findByMaSkuIgnoreCase("SKU-ZERO-01").orElseThrow();
+        BienTheSanPham bt1 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-ZERO-01").orElseThrow();
         assertEquals(0, bt1.getSoLuong(), "Thêm biến thể trực tiếp phải luôn khởi tạo tồn kho = 0");
         assertEquals(0, BigDecimal.ZERO.compareTo(bt1.getGiaGoc()), "Thêm biến thể trực tiếp phải luôn khởi tạo giá vốn = 0");
 
@@ -687,11 +687,11 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("giaGoc", "120000")
                         .param("soLuong", "88")
                         .param("soLuongTon", "88")
-                        .param("maSku", "SKU-ZERO-02"))
+                        .param("maSku", "SPCT-ZERO-02"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt2 = bienTheRepository.findByMaSkuIgnoreCase("SKU-ZERO-02").orElseThrow();
+        BienTheSanPham bt2 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-ZERO-02").orElseThrow();
         assertEquals(0, bt2.getSoLuong(), "Thêm biến thể nhanh phải luôn khởi tạo tồn kho = 0");
         assertEquals(0, BigDecimal.ZERO.compareTo(bt2.getGiaGoc()), "Thêm biến thể nhanh phải luôn khởi tạo giá vốn = 0");
 
@@ -703,7 +703,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                     {
                       "maMauSacId": %d,
                       "maKichThuocId": %d,
-                      "maSku": "SKU-ZERO-03",
+                      "maSku": "SPCT-ZERO-03",
                       "giaBan": 240000,
                       "giaGoc": 120000,
                       "soLuong": 77
@@ -718,7 +718,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.success").value(true));
 
-        BienTheSanPham bt3 = bienTheRepository.findByMaSkuIgnoreCase("SKU-ZERO-03").orElseThrow();
+        BienTheSanPham bt3 = bienTheRepository.findByMaSkuIgnoreCase("SPCT-ZERO-03").orElseThrow();
         assertEquals(0, bt3.getSoLuong(), "Thêm hàng loạt phải luôn khởi tạo tồn kho = 0");
         assertEquals(0, BigDecimal.ZERO.compareTo(bt3.getGiaGoc()), "Thêm hàng loạt phải luôn khởi tạo giá vốn = 0");
 
@@ -730,7 +730,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maKichThuocId", String.valueOf(size2.getId()))
                         .param("giaBan", "240000")
                         .param("soLuongTon", "-1")
-                        .param("maSku", "SKU-ZERO-NEG"))
+                        .param("maSku", "SPCT-ZERO-NEG"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false));
 
@@ -765,7 +765,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maSanPhamId", String.valueOf(spTest.getId()))
                         .param("maMauSacId", String.valueOf(mau1.getId()))
                         .param("maKichThuocId", String.valueOf(size1.getId()))
-                        .param("maSku", "SKU-ZERO-01")
+                        .param("maSku", "SPCT-ZERO-01")
                         .param("maVachBarcode", bt1.getMaVachBarcode())
                         .param("soLuong", "999")
                         .param("giaBan", "295000")
@@ -787,8 +787,8 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                 .maSanPhamId(spTest.getId())
                 .maMauSacId(mau1.getId())
                 .maKichThuocId(size1.getId())
-                .maSku("SKU-EXIST-01")
-                .maVachBarcode("BC-SKU-EXIST-01")
+                .maSku("SPCT-EXIST-01")
+                .maVachBarcode("BC-SPCT-EXIST-01")
                 .giaBan(new BigDecimal("290000"))
                 .giaGoc(BigDecimal.ZERO)
                 .soLuong(0)
@@ -814,10 +814,10 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .param("maMauSacId", String.valueOf(mau2.getId()))
                         .param("maKichThuocId", String.valueOf(size2.getId()))
                         .param("giaBan", "310000")
-                        .param("maSku", "SKU-EXIST-01"))
+                        .param("maSku", "SPCT-EXIST-01"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("SKU-EXIST-01")))
+                .andExpect(jsonPath("$.message").value(containsString("SPCT-EXIST-01")))
                 .andExpect(jsonPath("$.message").value(containsString("đã tồn tại")));
 
         // 11c. Luồng Thêm 1 SKU nhanh trùng màu + size -> 400 + báo lỗi rõ ràng (không có tiền tố lỗi thừa)
@@ -839,7 +839,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                     {
                       "maMauSacId": %d,
                       "maKichThuocId": %d,
-                      "maSku": "SKU-MIXED-NEW-02",
+                      "maSku": "SPCT-MIXED-NEW-02",
                       "giaBan": 250000
                     },
                     {
@@ -859,7 +859,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                 .andExpect(jsonPath("$.message").value(containsString("đã tồn tại")))
                 .andExpect(jsonPath("$.message").value(containsString("Xanh Đêm PR")));
 
-        assertTrue(bienTheRepository.findByMaSkuIgnoreCase("SKU-MIXED-NEW-02").isEmpty(),
+        assertTrue(bienTheRepository.findByMaSkuIgnoreCase("SPCT-MIXED-NEW-02").isEmpty(),
                 "Khi lô thêm hàng loạt có biến thể đã tồn tại phải chặn toàn bộ lô, không lưu biến thể mới nửa vời");
 
         // 11e. Ma trận hàng loạt nhập tay trùng mã SKU với SKU-EXIST-01 -> 400 + báo lỗi SKU
@@ -870,7 +870,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                     {
                       "maMauSacId": %d,
                       "maKichThuocId": %d,
-                      "maSku": "SKU-EXIST-01",
+                      "maSku": "SPCT-EXIST-01",
                       "giaBan": 250000
                     }
                   ]
@@ -882,7 +882,7 @@ class QuanLyGiaBanVaGiaVonIntegrationTest {
                         .content(jsonDupSku))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.message").value(containsString("SKU-EXIST-01")))
+                .andExpect(jsonPath("$.message").value(containsString("SPCT-EXIST-01")))
                 .andExpect(jsonPath("$.message").value(containsString("đã tồn tại")));
 
         // 11f. Giao diện hien-thi & view có đầy đủ khung thông báo lỗi & nút bỏ nhanh biến thể đã có

@@ -103,6 +103,7 @@ class VoucherFreeshipTaiQuayTest {
     void nhanBietMaFreeship() {
         assertTrue(VoucherKhachHangService.laVoucherVanChuyen("FREESHIP30K", "Miễn phí vận chuyển 30K"));
         assertTrue(VoucherKhachHangService.laVoucherVanChuyen("GIAO0D", "Miễn phí vận chuyển toàn quốc"));
+        assertTrue(VoucherKhachHangService.laVoucherVanChuyen("SMPL10-5SLX", "Giảm 40K ship"));
         assertFalse(VoucherKhachHangService.laVoucherVanChuyen("COOL20", "Giảm 20% tối đa 40K"));
         assertFalse(VoucherKhachHangService.laVoucherVanChuyen("SIMPLAIN15", "Giảm 15% cho đơn từ 250k mừng tuần lễ mua sắm"));
     }

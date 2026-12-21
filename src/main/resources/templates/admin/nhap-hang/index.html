@@ -64,7 +64,6 @@
             </nav>
             <div class="flex items-center gap-4 pb-2 text-xs text-neutral-500">
                 <span>Đã nhập kho <strong class="font-medium text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(thongKe['tongSoLuongNhap'], 0, 'POINT', 0, 'COMMA')}">0</strong> cái</span>
-                <span>Tổng giá trị <strong class="font-medium text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(thongKe['tongTienNhap'], 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</strong></span>
                 <a th:if="${tuKhoa != '' or maNhaCungCapLoc != null or trangThaiLoc != ''}" th:href="@{/admin/nhap-hang/hien-thi}" data-loc-nhanh
                    class="font-medium text-neutral-500 hover:text-neutral-900">Xóa lọc</a>
             </div>
@@ -79,7 +78,6 @@
                         <th>Nhà cung cấp</th>
                         <th>Thời gian</th>
                         <th class="text-right">Số lượng</th>
-                        <th class="text-right">Tổng tiền</th>
                         <th>Trạng thái</th>
                         <th class="w-px"></th>
                     </tr>
@@ -96,7 +94,6 @@
                         </td>
                         <td class="whitespace-nowrap text-neutral-600 tabular-nums" th:text="${#temporals.format(p.ngayNhap, 'dd/MM/yyyy HH:mm')}">01/01/2026 10:00</td>
                         <td class="text-right whitespace-nowrap tabular-nums" th:text="${p.tongSoLuong}">0</td>
-                        <td class="text-right whitespace-nowrap tabular-nums font-medium text-neutral-900" th:text="${#numbers.formatDecimal(p.tongTien, 0, 'POINT', 0, 'COMMA')} + ' đ'">0 đ</td>
                         <td class="whitespace-nowrap">
                             <span th:if="${p.trangThai == 'CHO_NHAP'}" class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Chờ nhập kho</span>
                             <span th:if="${p.trangThai == 'DA_NHAP'}" class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>Đã nhập kho</span>

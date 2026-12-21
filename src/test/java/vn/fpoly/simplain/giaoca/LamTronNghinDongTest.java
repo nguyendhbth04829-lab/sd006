@@ -55,6 +55,7 @@ class LamTronNghinDongTest {
     @Autowired private LoyaltyHoiVienService loyaltyHoiVienService;
     @Autowired private CaLamViecRepository caLamViecRepository;
     @Autowired private DonHangRepository donHangRepository;
+    @Autowired private ChiTietDonHangRepository chiTietDonHangRepository;
     @Autowired private SanPhamRepository sanPhamRepository;
     @Autowired private MauSacRepository mauSacRepository;
     @Autowired private KichThuocRepository kichThuocRepository;
@@ -181,6 +182,14 @@ class LamTronNghinDongTest {
         assertTien(30000, don.getTienGiamGia(), "Tiền giảm lưu vào hóa đơn");
         assertTien(169000, don.getTongThanhToan(), "Tổng thanh toán");
         assertTien(31000, don.getTienThuaTraKhach(), "Tiền thối");
+
+        // Hóa đơn POS chụp màu / size vào tên dòng giống đơn online: "Tên (Màu / Size)"
+        MauSac mau = mauSacRepository.findById(bt199k.getMaMauSacId()).orElseThrow();
+        KichThuoc size = kichThuocRepository.findById(bt199k.getMaKichThuocId()).orElseThrow();
+        var dong = chiTietDonHangRepository.findByMaDonHangId(don.getId());
+        assertEquals(1, dong.size());
+        assertTrue(dong.get(0).getTenSanPham().endsWith(" (" + mau.getTenMau().trim() + " / " + size.getTenKichThuoc().trim() + ")"),
+                dong.get(0).getTenSanPham());
     }
 
     @Test

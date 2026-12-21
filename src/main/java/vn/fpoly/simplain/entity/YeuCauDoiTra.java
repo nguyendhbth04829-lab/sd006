@@ -56,6 +56,14 @@ public class YeuCauDoiTra {
     @Builder.Default
     private BigDecimal soTienHoan = BigDecimal.ZERO;
 
+    /** Phiếu hỗn hợp đã chuyển tiền phần trả ngay khi xuất kho phần đổi. */
+    public boolean isDaChiTien() {
+        return soTienHoan != null && soTienHoan.signum() > 0
+                && (("TRA_HANG_HOAN_TIEN".equals(loaiDoiTra) && "HOAN_THANH".equals(trangThai))
+                || ("HON_HOP".equals(loaiDoiTra)
+                && ("DANG_GIAO_MOI".equals(trangThai) || "HOAN_THANH".equals(trangThai))));
+    }
+
     @Nationalized
     @Column(name = "thong_tin_ngan_hang", length = 255, columnDefinition = "nvarchar(255)")
     private String thongTinNganHang;
@@ -181,5 +189,42 @@ public class YeuCauDoiTra {
             }
         }
         return list;
+    }
+
+    /**
+     * Tách chuỗi URL ảnh biên lai (có thể gồm nhiều bill cách nhau bởi dấu phẩy) thành danh sách không trùng lặp.
+     */
+    public List<String> getDanhSachHinhAnhBill() {
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>();
+        if (this.hinhAnhBill != null && !this.hinhAnhBill.isBlank()) {
+            String[] parts = this.hinhAnhBill.split(",");
+            for (String p : parts) {
+                String trimmed = p.trim();
+                if (!trimmed.isEmpty()) {
+                    set.add(trimmed);
+                }
+            }
+        }
+        return new ArrayList<>(set);
+    }
+
+    /**
+     * Bổ sung ảnh biên lai mới mà không làm mất các ảnh biên lai đã gửi khách trước đó.
+     */
+    public void themHinhAnhBill(String urlMoi) {
+        if (urlMoi == null || urlMoi.isBlank()) {
+            return;
+        }
+        String cleanUrl = urlMoi.trim();
+        java.util.LinkedHashSet<String> set = new java.util.LinkedHashSet<>(getDanhSachHinhAnhBill());
+        if (!set.add(cleanUrl)) {
+            return;
+        }
+        String ketQua = String.join(",", set);
+        if (ketQua.length() > 1000) {
+            throw new IllegalArgumentException(
+                    "Không thể lưu thêm biên lai hoàn tiền vì tổng độ dài đường dẫn vượt giới hạn 1.000 ký tự. Biên lai cũ được giữ nguyên.");
+        }
+        this.hinhAnhBill = ketQua;
     }
 }

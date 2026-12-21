@@ -87,12 +87,12 @@ class DanhGiaBlogThongKePtttRegressionTest {
 
         bt1 = bienTheRepository.saveAndFlush(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau.getId()).maKichThuocId(dsSize.get(0).getId())
-                .maSku("SKUG8A-" + suffix).maVachBarcode("BCG8A-" + suffix)
+                .maSku("SPCTG8A-" + suffix).maVachBarcode("BCG8A-" + suffix)
                 .giaBan(new BigDecimal("250000")).giaGoc(new BigDecimal("300000")).soLuong(10).kichHoat(true).build());
 
         bt2 = bienTheRepository.saveAndFlush(BienTheSanPham.builder()
                 .maSanPhamId(sp.getId()).maMauSacId(mau.getId()).maKichThuocId(dsSize.get(1).getId())
-                .maSku("SKUG8B-" + suffix).maVachBarcode("BCG8B-" + suffix)
+                .maSku("SPCTG8B-" + suffix).maVachBarcode("BCG8B-" + suffix)
                 .giaBan(new BigDecimal("250000")).giaGoc(new BigDecimal("300000")).soLuong(10).kichHoat(true).build());
 
         khTest = khachHangRepository.saveAndFlush(KhachHang.builder()

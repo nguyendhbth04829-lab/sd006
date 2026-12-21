@@ -47,6 +47,7 @@ public class DonHangService {
     public static final int MAX_TONG_SO_LUONG_DON_HANG = 20;
 
     private final DonHangRepository donHangRepository;
+    private final YeuCauDoiTraRepository yeuCauDoiTraRepository;
     private final ChiTietDonHangRepository chiTietDonHangRepository;
     private final TrangThaiDonHangRepository trangThaiDonHangRepository;
     private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
@@ -71,6 +72,9 @@ public class DonHangService {
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private GoiComboRepository goiComboRepository;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private ChiTietSanPhamDoiTraRepository chiTietSanPhamDoiTraRepository;
 
     /**
      * Tính toán chi phí đơn hàng động: Tổng = Hàng - Voucher - Điểm + Ship (US19 - Tiêu chí 1 & US27).
@@ -537,6 +541,8 @@ public class DonHangService {
         DonHang donHangSaved = donHangRepository.findById(mod5Res.getDonHangId())
                 .orElseThrow(() -> new IllegalStateException("Không tìm thấy đơn hàng vừa tạo!"));
 
+        donHangSaved.setVoucherVanChuyen(chiPhi.isVoucherVanChuyen());
+
         // 8. Trừ điểm Coolcash của hội viên (nếu có sử dụng điểm)
         if (chiPhi.getTienCoolcashDung() != null && chiPhi.getTienCoolcashDung().compareTo(BigDecimal.ZERO) > 0 && khachHangId != null) {
             loyaltyHoiVienService.truDiemThanhToan(khachHangId, donHangSaved.getId(), donHangSaved.getMaDonHang(), chiPhi.getTienCoolcashDung());
@@ -610,6 +616,24 @@ public class DonHangService {
     public DonHangKhachHangDto chuyenDoiDonHangSangDto(DonHang dh) {
         if (dh == null) return null;
 
+        return chuyenDoiDonHangSangDto(dh, doiSoatDoiTra(List.of(dh)).get(dh.getId()));
+    }
+
+    /** Đọc một lần cho cả trang đơn hàng. Mỗi phiếu chỉ được tính một lần dù có nhiều sản phẩm. */
+    public Map<Long, RmaSettlement> doiSoatDoiTra(List<DonHang> orders) {
+        if (orders.isEmpty()) return Map.of();
+        List<Long> ids = orders.stream().map(DonHang::getId).toList();
+        var byOrder = yeuCauDoiTraRepository.findByMaDonHangIdInAndTrangThaiInOrderByIdDesc(
+                ids, List.of("HOAN_THANH", "DANG_GIAO_MOI")).stream()
+                .collect(java.util.stream.Collectors.groupingBy(YeuCauDoiTra::getMaDonHangId));
+        Map<Long, RmaSettlement> result = new HashMap<>();
+        for (DonHang order : orders) {
+            result.put(order.getId(), RmaSettlement.of(order, byOrder.getOrDefault(order.getId(), List.of())));
+        }
+        return result;
+    }
+
+    private DonHangKhachHangDto chuyenDoiDonHangSangDto(DonHang dh, RmaSettlement settlement) {
         List<ChiTietDonHang> items = chiTietDonHangRepository.findByMaDonHangId(dh.getId());
         List<DonHangItemDto> itemDtos = new ArrayList<>();
         int tongSoLuong = 0;
@@ -624,6 +648,7 @@ public class DonHangService {
             String tenMau = "";
             String tenKichThuoc = "";
             Long sanPhamId = null;
+            String maSanPham = null;
             String slug = null;
 
             if (it.getMaBienTheId() != null) {
@@ -646,7 +671,10 @@ public class DonHangService {
                     if (bt.getMaSanPhamId() != null) {
                         sanPhamId = bt.getMaSanPhamId();
                         SanPham sp = sanPhamRepository.findById(sanPhamId).orElse(null);
-                        if (sp != null) slug = sp.getDuongDanSlug();
+                        if (sp != null) {
+                            maSanPham = sp.getMaSanPham();
+                            slug = sp.getDuongDanSlug();
+                        }
                         if (imgUrl == null) {
                             List<HinhAnh> dsAnhSp = hinhAnhRepository.findByMaSanPhamIdOrderByLaAnhDaiDienDescThuTuAscIdAsc(sanPhamId);
                             if (!dsAnhSp.isEmpty()) {
@@ -704,6 +732,7 @@ public class DonHangService {
                     .maComboId(it.getMaComboId())
                     .nhomComboToken(it.getNhomComboToken())
                     .tenSanPham(tenSpSach)
+                    .maSanPham(maSanPham)
                     .maSku(it.getMaSku())
                     .donGia(it.getDonGia())
                     .soLuong(sl)
@@ -752,7 +781,9 @@ public class DonHangService {
         if (lichSu != null) {
             for (LichSuTrangThaiDonHangResponse ls : lichSu) {
                 if (ls.getMaTrangThai() != null && "HOAN_THANH".equalsIgnoreCase(ls.getMaTrangThai()) && ls.getNgayChuyen() != null) {
+                    // Lấy lần đầu đơn chuyển "Đã nhận hàng" (đồng bộ với DoiTraService.layNgayHoanThanhDonHang)
                     mocHoanThanh = ls.getNgayChuyen();
+                    break;
                 }
             }
         }
@@ -762,23 +793,47 @@ public class DonHangService {
         long soNgayConLaiDoiHang = Math.max(0L, DoiTraService.SO_NGAY_DOI_HANG - soNgayDaQua);
         long soNgayConLaiHoanTien = Math.max(0L, DoiTraService.SO_NGAY_HOAN_TIEN - soNgayDaQua);
 
+        Map<Long, Integer> daDoiTraMap = new HashMap<>();
+        if (chiTietSanPhamDoiTraRepository != null && dh.getId() != null) {
+            try {
+                List<ChiTietSanPhamDoiTra> dsDoiTra = chiTietSanPhamDoiTraRepository.findDangXuLyHoacHoanThanhByMaDonHangId(dh.getId());
+                if (dsDoiTra != null) {
+                    for (ChiTietSanPhamDoiTra rmaItem : dsDoiTra) {
+                        if (rmaItem.getMaChiTietDonHangId() != null && rmaItem.getSoLuongTra() != null) {
+                            daDoiTraMap.merge(rmaItem.getMaChiTietDonHangId(), rmaItem.getSoLuongTra(), Integer::sum);
+                        }
+                    }
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        boolean laDonTaiQuay = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang());
+        boolean laTrangThaiCoTheDoiTra = laDonHoanThanh
+                || "DANG_DOI_TRA".equalsIgnoreCase(maTt)
+                || "DA_DOI_HANG".equalsIgnoreCase(maTt)
+                || "DA_TRA_HANG".equalsIgnoreCase(maTt);
         boolean daDanhGiaHet = !monKhongThatLac.isEmpty() && monKhongThatLac.stream().allMatch(DonHangItemDto::isDaDanhGia);
-        boolean coMonHopLeDoiTra = monKhongThatLac.stream().anyMatch(it -> !it.isDaDanhGia());
+        boolean coMonHopLeDoiTra = monKhongThatLac.stream()
+                .anyMatch(it -> ((it.getSoLuong() != null ? it.getSoLuong() : 1) - daDoiTraMap.getOrDefault(it.getId(), 0)) > 0);
         boolean conHanDoiTra = soNgayDaQua <= DoiTraService.SO_NGAY_DOI_HANG;
-        boolean coTheDoiTra = laDonHoanThanh && coMonHopLeDoiTra && conHanDoiTra;
+        boolean thanhToanHopLe = dh.isDaThanhToan() || (dh.getTongThanhToan() != null && dh.getTongThanhToan().signum() == 0);
+        boolean coTheDoiTra = laTrangThaiCoTheDoiTra && !laDonTaiQuay && coMonHopLeDoiTra && conHanDoiTra && thanhToanHopLe;
 
         String lyDoKhongTheDoiTra = null;
-        if (laDonHoanThanh) {
-            if (!conHanDoiTra) {
-                coTheDoiTra = false;
+        if (laTrangThaiCoTheDoiTra && !coTheDoiTra) {
+            if (laDonTaiQuay) {
+                lyDoKhongTheDoiTra = "Đơn hàng mua tại quầy không hỗ trợ đổi/trả online. Quý khách vui lòng mang sản phẩm và hóa đơn trực tiếp ra quầy SIMPLAIN STORE trong vòng "
+                        + DoiTraService.SO_NGAY_DOI_HANG + " ngày để được hỗ trợ đổi/trả.";
+            } else if (!thanhToanHopLe) {
+                lyDoKhongTheDoiTra = "Đơn chưa xác nhận thanh toán, chưa thể tạo phiếu đổi trả.";
+            } else if (!conHanDoiTra) {
                 lyDoKhongTheDoiTra = "Đơn hàng đã quá thời hạn Đổi/Trả (" + DoiTraService.SO_NGAY_DOI_HANG + " ngày kể từ ngày nhận hàng).";
             } else if (monKhongThatLac.isEmpty()) {
-                coTheDoiTra = false;
                 lyDoKhongTheDoiTra = "Đơn hàng đã bị thất lạc toàn bộ hàng trên đường giao và đã được hoàn tất tiền/khấu trừ hóa đơn. Không còn sản phẩm để áp dụng chính sách Đổi/Trả!";
-            } else if (daDanhGiaHet) {
-                coTheDoiTra = false;
-                lyDoKhongTheDoiTra = "Tất cả sản phẩm đã nhận trong đơn hàng này đã được gửi đánh giá nhận xét. Theo chính sách của SIMPLAIN, sản phẩm đã đánh giá không áp dụng Đổi/Trả!";
-            } else if (!coTheDoiTra) {
+            } else if (!coMonHopLeDoiTra) {
+                lyDoKhongTheDoiTra = "Tất cả sản phẩm trong đơn hàng này đã được gửi yêu cầu hoặc hoàn tất Đổi/Trả.";
+            } else {
                 lyDoKhongTheDoiTra = "Đơn hàng không có sản phẩm nào đủ điều kiện để áp dụng chính sách Đổi/Trả!";
             }
         }
@@ -802,10 +857,7 @@ public class DonHangService {
             moTa = "Đơn hàng bị đơn vị vận chuyển làm thất lạc toàn bộ kiện hàng. Shop đang xử lý đền bù / hoàn tiền cho bạn!";
         } else if ("HOAN_THANH".equalsIgnoreCase(maTt)) {
             stepperIndex = 4;
-            boolean laPosNhanTaiQuay = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang())
-                    && (dh.getDiaChiGiaoHang() == null || dh.getDiaChiGiaoHang().isBlank()
-                        || dh.getDiaChiGiaoHang().startsWith("Mua và nhận hàng trực tiếp"));
-            moTa = laPosNhanTaiQuay ? "Đã hoàn thành" : "Đơn hàng đã được giao thành công";
+            moTa = "TAI_QUAY".equalsIgnoreCase(dh.getLoaiDonHang()) ? "Đã hoàn thành" : "Đơn hàng đã được giao thành công";
         } else if ("DA_HUY".equalsIgnoreCase(maTt)) {
             stepperIndex = -1;
             moTa = "Đơn hàng đã hủy";
@@ -828,7 +880,16 @@ public class DonHangService {
                 ? "Simplain Express & Giao Hàng Tiết Kiệm (GHTK)"
                 : "Simplain Express";
 
+        if (settlement.refunded().signum() > 0 && !"DANG_DOI_TRA".equals(maTt)) {
+            if (settlement.exchanged()) {
+                moTa = "Đã đổi hàng và hoàn tiền cho phần hàng trả";
+            } else if ("HOAN_THANH".equals(maTt)) {
+                moTa = "Đã nhận hàng và hoàn tiền một phần";
+            }
+        }
         return DonHangKhachHangDto.builder()
+                .doiSoat(settlement)
+                .tienChoHoanVanDon(QuanLyVanDonService.tienChoHoanVanDon(dh, items))
                 .donHang(dh)
                 .danhSachItem(itemDtos)
                 .tongSoLuong(soLuongConLai > 0 ? soLuongConLai : (tongSoLuong > 0 ? tongSoLuong : 1))
@@ -943,7 +1004,8 @@ public class DonHangService {
 
         Page<DonHang> page = donHangRepository.timKiemDonHangCuaKhachHangNangCao(
                 khachHangId, soDienThoai, tt, kw, minGia, maxGia, pttt, pageable);
-        return page.map(this::chuyenDoiDonHangSangDto);
+        var settlements = doiSoatDoiTra(page.getContent());
+        return page.map(dh -> chuyenDoiDonHangSangDto(dh, settlements.get(dh.getId())));
     }
 
     /**
@@ -977,6 +1039,69 @@ public class DonHangService {
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng [" + maDonHang + "] hoặc bạn không có quyền xem đơn hàng này!"));
 
         return chuyenDoiDonHangSangDto(dh);
+    }
+
+    /** Chỉ nhận tài khoản cho khoản đang chờ hoàn của vận đơn. RMA có tài khoản riêng. */
+    @Transactional
+    public void luuTaiKhoanHoanTien(String maDon, Long khachId, String dienThoai, String nganHang,
+                                     String soTaiKhoan, String chuTaiKhoan, String ghiChu) {
+        DonHang dh = donHangRepository.timTheoMaDonVaKhachHang(maDon, khachId, dienThoai)
+                .orElseThrow(() -> new IllegalArgumentException("Bạn không có quyền thực hiện trên đơn hàng này!"));
+        khoaDonHang(dh);
+        kiemTraTienChoHoan(dh);
+        if (nganHang == null || nganHang.isBlank() || nganHang.length() > 100
+                || soTaiKhoan == null || !soTaiKhoan.trim().matches("[0-9]{6,20}")
+                || chuTaiKhoan == null || chuTaiKhoan.trim().length() < 3 || chuTaiKhoan.length() > 150
+                || (ghiChu != null && ghiChu.length() > 500)) {
+            throw new IllegalArgumentException("Vui lòng kiểm tra ngân hàng, số tài khoản và tên chủ tài khoản.");
+        }
+        dh.setNganHangHoanTien(nganHang.trim());
+        dh.setSoTaiKhoanHoanTien(soTaiKhoan.trim());
+        dh.setChuTaiKhoanHoanTien(chuTaiKhoan.trim().toUpperCase(Locale.ROOT));
+        if (ghiChu != null && !ghiChu.isBlank()) dh.setGhiChuHoanTien(ghiChu.trim());
+        donHangRepository.save(dh);
+    }
+
+    private BigDecimal kiemTraTienChoHoan(DonHang dh) {
+        BigDecimal amount = QuanLyVanDonService.tienChoHoanVanDon(dh,
+                chiTietDonHangRepository.findByMaDonHangId(dh.getId()));
+        if (amount.signum() <= 0) {
+            throw new IllegalStateException("Đơn hàng không còn khoản chờ hoàn do hủy, giao thất bại hoặc thất lạc.");
+        }
+        return amount;
+    }
+
+    /** Khóa cùng dòng với khách cập nhật tài khoản và nhân viên xử lý vận đơn. */
+    @Transactional
+    public DonHang xacNhanHoanVanDon(Long id, String maGiaoDich, String bill, NhanVien actor) {
+        DonHang dh = donHangRepository.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại!"));
+        khoaDonHang(dh);
+        if (bill == null || bill.isBlank()) {
+            throw new IllegalArgumentException("Vui lòng tải lên ảnh biên lai chuyển tiền hoàn cho khách hàng!");
+        }
+        BigDecimal amount = kiemTraTienChoHoan(dh);
+        if (maGiaoDich == null || maGiaoDich.isBlank() || maGiaoDich.length() > 100) {
+            throw new IllegalArgumentException("Vui lòng cung cấp mã giao dịch hoàn tiền hợp lệ.");
+        }
+        if (dh.getSoTaiKhoanHoanTien() == null || dh.getSoTaiKhoanHoanTien().isBlank()
+                || dh.getNganHangHoanTien() == null || dh.getNganHangHoanTien().isBlank()
+                || dh.getChuTaiKhoanHoanTien() == null || dh.getChuTaiKhoanHoanTien().isBlank()) {
+            throw new IllegalStateException("Chưa đủ thông tin tài khoản nhận hoàn tiền.");
+        }
+        dh.setTienDaHoanVanDon(Objects.requireNonNullElse(dh.getTienDaHoanVanDon(), BigDecimal.ZERO).add(amount));
+        dh.setAnhBillHoanTien(bill.trim());
+        dh.setMaGiaoDichHoanTien(maGiaoDich.trim());
+        dh.setNgayHoanTien(LocalDateTime.now());
+        dh.setTrangThaiHoanTien("DA_HOAN_TIEN");
+        dh.setNgayCapNhat(dh.getNgayHoanTien());
+        dh.setGhiChuHoanTien("Tổng đã hoàn theo vận đơn " + dh.getTienDaHoanVanDon().toPlainString() + " đ.");
+        lichSuTrangThaiDonHangRepository.save(LichSuTrangThaiDonHang.builder()
+                .donHang(dh).trangThaiMoi(dh.getTrangThaiDonHang()).nguoiThucHien(actor)
+                .ghiChu("Shop đã hoàn tiền theo vận đơn " + amount.toPlainString() + " đ (Mã GD: "
+                        + maGiaoDich.trim() + "). Biên lai: " + bill.trim())
+                .ngayChuyen(dh.getNgayHoanTien()).build());
+        return donHangRepository.save(dh);
     }
 
     /**
@@ -1017,7 +1142,8 @@ public class DonHangService {
 
         // Lưu thông tin hoàn tiền chỉ khi khách THỰC SỰ đã trả tiền (cổng thanh toán báo thành công
         // hoặc nhân viên đã xác nhận đã nhận tiền). Đơn chọn VNPay/MoMo nhưng chưa trả thì không có gì để hoàn.
-        boolean laDonThanhToanTruoc = dh.isDaThanhToan();
+        boolean laDonThanhToanTruoc = dh.isDaThanhToan()
+                && (dh.getTongThanhToan() == null || dh.getTongThanhToan().signum() > 0);
 
         if (laDonThanhToanTruoc) {
             if (req.getNganHangHoanTien() != null && !req.getNganHangHoanTien().isBlank()

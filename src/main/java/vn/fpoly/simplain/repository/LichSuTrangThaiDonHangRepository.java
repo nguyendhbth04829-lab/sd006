@@ -14,7 +14,9 @@ import java.util.List;
 @Repository
 public interface LichSuTrangThaiDonHangRepository extends JpaRepository<LichSuTrangThaiDonHang, Long> {
 
-    List<LichSuTrangThaiDonHang> findByDonHangIdOrderByNgayChuyenDesc(Long donHangId);
+    @Query("SELECT ls FROM LichSuTrangThaiDonHang ls WHERE ls.donHang.id = :donHangId "
+            + "ORDER BY ls.ngayChuyen DESC, ls.id DESC")
+    List<LichSuTrangThaiDonHang> findByDonHangIdOrderByNgayChuyenDesc(@Param("donHangId") Long donHangId);
 
     List<LichSuTrangThaiDonHang> findByDonHangIdOrderByNgayChuyenAsc(Long donHangId);
 

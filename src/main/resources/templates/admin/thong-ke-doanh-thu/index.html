@@ -13,7 +13,12 @@
             .no-print, aside, header, nav, #sidebar, .sidebar { display: none !important; }
             main { padding: 0 !important; margin: 0 !important; width: 100% !important; }
             .lg\:pl-64 { padding-left: 0 !important; }
+            /* In luôn đủ mọi ngày, kể cả khi bảng kê đang thu gọn hoặc đang ẩn ngày không có đơn */
+            #khuBangKe > div { display: block !important; }
+            #khuBangKe tr[data-ngay-khong-don] { display: table-row !important; }
+            #khuBangKe .ops-table-wrap { overflow: visible !important; }
         }
+        #khuBangKe summary::-webkit-details-marker { display: none; }
         [data-vung-loc] > * { transition: opacity 150ms ease-out; }
         [data-vung-loc].dang-loc > * { opacity: .55; }
     </style>
@@ -85,29 +90,16 @@
                 <div class="px-4 py-4 min-w-0 border-b lg:border-b-0 border-r border-neutral-200">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                         <span class="text-xs font-medium text-neutral-500">Doanh thu</span>
-                        <span th:classappend="${baoCao.tyLeTangTruongDoanhThu >= 0} ? 'text-emerald-700' : 'text-red-700'"
+                        <span th:if="${baoCao.coSoSanhKyTruoc}"
+                              th:classappend="${baoCao.tyLeTangTruongDoanhThu >= 0} ? 'text-emerald-700' : 'text-red-700'"
                               class="text-xs font-semibold tabular-nums whitespace-nowrap"
-                              th:text="${(baoCao.tyLeTangTruongDoanhThu >= 0 ? '+' : '') + baoCao.tyLeTangTruongDoanhThu + '%'}">+0%</span>
+                              th:text="${(baoCao.tyLeTangTruongDoanhThu >= 0 ? '+' : '') + #numbers.formatDecimal(baoCao.tyLeTangTruongDoanhThu, 1, 'POINT', 1, 'COMMA') + '%'}">+0%</span>
                     </div>
                     <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
                          th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                    <div class="mt-0.5 text-[11px] text-neutral-400 truncate" th:text="${baoCao.ghiChuSoSanh}" th:title="${baoCao.ghiChuSoSanh}"></div>
                 </div>
                 <div class="px-4 py-4 min-w-0 border-b lg:border-b-0 lg:border-r border-neutral-200">
-                    <div class="text-xs font-medium text-neutral-500">Giá vốn</div>
-                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
-                         th:text="${#numbers.formatDecimal(baoCao.tongGiaVon != null ? baoCao.tongGiaVon : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
-                </div>
-                <div class="px-4 py-4 min-w-0 border-r border-neutral-200">
-                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
-                        <span class="text-xs font-medium text-neutral-500">Lợi nhuận gộp</span>
-                        <span class="text-xs font-medium text-neutral-500 tabular-nums whitespace-nowrap"
-                              th:text="'Biên ' + ${baoCao.tyLeLoiNhuanGop != null ? baoCao.tyLeLoiNhuanGop : 0} + '%'">Biên 0%</span>
-                    </div>
-                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold tabular-nums whitespace-nowrap"
-                         th:classappend="${baoCao.loiNhuanGop != null and baoCao.loiNhuanGop.signum() < 0} ? 'text-red-700' : 'text-neutral-900'"
-                         th:text="${#numbers.formatDecimal(baoCao.loiNhuanGop != null ? baoCao.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
-                </div>
-                <div class="px-4 py-4 min-w-0">
                     <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
                         <span class="text-xs font-medium text-neutral-500">Đơn hàng</span>
                         <span class="text-xs font-medium text-neutral-500 tabular-nums whitespace-nowrap"
@@ -115,14 +107,23 @@
                     </div>
                     <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums" th:text="${baoCao.tongDonHang}">0</div>
                 </div>
+                <div class="px-4 py-4 min-w-0 border-r border-neutral-200">
+                    <div class="text-xs font-medium text-neutral-500">Giá trị TB mỗi đơn</div>
+                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap"
+                         th:text="${#numbers.formatDecimal(baoCao.giaTriTrungBinhDon, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</div>
+                </div>
+                <div class="px-4 py-4 min-w-0">
+                    <div class="text-xs font-medium text-neutral-500">Đơn hoàn thành / hủy</div>
+                    <div class="mt-1.5 text-xl xl:text-2xl font-semibold text-neutral-900 tabular-nums whitespace-nowrap">
+                        <span th:text="${baoCao.soDonHoanThanh}">0</span><span class="text-neutral-300 mx-1">/</span><span th:classappend="${baoCao.soDonHuy > 0} ? 'text-red-700'" th:text="${baoCao.soDonHuy}">0</span>
+                    </div>
+                </div>
             </div>
-            <dl class="grid grid-cols-2 lg:grid-cols-5 gap-x-6 gap-y-3 px-4 py-3 bg-neutral-50 border-t border-neutral-200 text-xs">
+            <dl class="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-3 px-4 py-3 bg-neutral-50 border-t border-neutral-200 text-xs">
                 <div class="min-w-0"><dt class="text-neutral-500">Online</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Tại quầy</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
-                <div class="min-w-0"><dt class="text-neutral-500">Giá trị TB mỗi đơn</dt>
-                    <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.giaTriTrungBinhDon, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Giảm giá</dt>
                     <dd class="mt-0.5 font-semibold text-neutral-900 tabular-nums" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')} + ' ₫'">0 ₫</dd></div>
                 <div class="min-w-0"><dt class="text-neutral-500">Phí vận chuyển</dt>
@@ -141,66 +142,76 @@
             <section class="bg-white border border-neutral-200 rounded-lg p-5" aria-labelledby="tieuDeThanhToan">
                 <h2 id="tieuDeThanhToan" class="text-sm font-semibold text-neutral-900">Phương thức thanh toán</h2>
                 <div class="relative h-72 w-full mt-4">
-                    <canvas id="bieuDoPhuongThucThanhToan" role="img" aria-label="Biểu đồ doanh thu theo phương thức thanh toán"></canvas>
+                    <canvas id="bieuDoPhuongThucThanhToan" role="img" aria-label="Biểu đồ cột ngang doanh thu theo phương thức thanh toán"></canvas>
+                    <p data-rong-pt class="hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">Chưa có doanh thu trong kỳ</p>
                 </div>
             </section>
         </div>
 
-        <!-- Bảng kê -->
-        <section class="bg-white border border-neutral-200 rounded-lg p-5" aria-labelledby="tieuDeBangKe">
-            <h2 id="tieuDeBangKe" class="text-sm font-semibold text-neutral-900">Bảng kê theo ngày</h2>
-            <div class="overflow-x-auto ops-table-wrap mt-3" tabindex="0" role="region" aria-label="Bảng kê doanh thu theo ngày">
-                <table class="w-full text-left text-sm tabular-nums">
-                    <thead>
-                        <tr class="border-b border-neutral-200 text-xs font-medium text-neutral-500">
-                            <th class="py-2 pr-3 font-medium">Ngày</th>
-                            <th class="py-2 px-3 text-right font-medium">Đơn</th>
-                            <th class="py-2 px-3 text-right font-medium">Hoàn thành</th>
-                            <th class="py-2 px-3 text-right font-medium">Hủy</th>
-                            <th class="py-2 px-3 text-right font-medium">Online</th>
-                            <th class="py-2 px-3 text-right font-medium">Tại quầy</th>
-                            <th class="py-2 px-3 text-right font-medium">Giảm giá</th>
-                            <th class="py-2 px-3 text-right font-medium text-neutral-900">Doanh thu</th>
-                            <th class="py-2 px-3 text-right font-medium">Giá vốn</th>
-                            <th class="py-2 pl-3 text-right font-medium text-neutral-900">Lợi nhuận gộp</th>
-                        </tr>
-                    </thead>
-                    <tbody class="divide-y divide-neutral-100">
-                        <tr th:each="row : ${baoCao.chiTietCacNgay}" class="hover:bg-neutral-50">
-                            <td class="py-2 pr-3 text-neutral-900 whitespace-nowrap" th:text="${row.ngay}">01/12/2026</td>
-                            <td class="py-2 px-3 text-right text-neutral-700" th:text="${row.soDonHang}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700" th:text="${row.soDonHoanThanh}">0</td>
-                            <td class="py-2 px-3 text-right" th:classappend="${row.soDonHuy > 0} ? 'text-red-700' : 'text-neutral-400'" th:text="${row.soDonHuy}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongChietKhau, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right font-semibold text-neutral-900 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 px-3 text-right text-neutral-700 whitespace-nowrap" th:text="${#numbers.formatDecimal(row.giaVon != null ? row.giaVon : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2 pl-3 text-right font-semibold whitespace-nowrap"
-                                th:classappend="${row.loiNhuanGop != null and row.loiNhuanGop.signum() < 0} ? 'text-red-700' : 'text-neutral-900'"
-                                th:text="${#numbers.formatDecimal(row.loiNhuanGop != null ? row.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                        </tr>
-                    </tbody>
-                    <tfoot th:if="${!#lists.isEmpty(baoCao.chiTietCacNgay)}" class="border-t-2 border-neutral-300 font-semibold text-neutral-900">
-                        <tr>
-                            <td class="py-2.5 pr-3">Tổng</td>
-                            <td class="py-2.5 px-3 text-right" th:text="${baoCao.tongDonHang}">0</td>
-                            <td class="py-2.5 px-3 text-right" th:text="${baoCao.soDonHoanThanh}">0</td>
-                            <td class="py-2.5 px-3 text-right" th:text="${baoCao.soDonHuy}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongGiaVon != null ? baoCao.tongGiaVon : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                            <td class="py-2.5 pl-3 text-right whitespace-nowrap"
-                                th:classappend="${baoCao.loiNhuanGop != null and baoCao.loiNhuanGop.signum() < 0} ? 'text-red-700' : ''"
-                                th:text="${#numbers.formatDecimal(baoCao.loiNhuanGop != null ? baoCao.loiNhuanGop : 0, 0, 'POINT', 0, 'COMMA')}">0</td>
-                        </tr>
-                    </tfoot>
-                </table>
-                <p th:if="${#lists.isEmpty(baoCao.chiTietCacNgay)}" class="py-8 text-center text-sm text-neutral-400">Không có đơn hàng trong kỳ này</p>
+        <!-- Bảng kê: thu gọn mặc định, chỉ hiện ngày có đơn; In và Xuất Excel luôn đủ mọi ngày -->
+        <details id="khuBangKe" class="bg-white border border-neutral-200 rounded-lg group" aria-labelledby="tieuDeBangKe">
+            <summary class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 cursor-pointer select-none list-none">
+                <h2 id="tieuDeBangKe" class="text-sm font-semibold text-neutral-900">
+                    <i class="fa-solid fa-chevron-right text-[10px] text-neutral-400 mr-1.5 transition-transform group-open:rotate-90 no-print" aria-hidden="true"></i>Bảng kê theo ngày
+                    <span class="font-normal text-neutral-500 tabular-nums" th:text="'· ' + ${baoCao.soNgayCoDon} + ' / ' + ${#lists.size(baoCao.chiTietCacNgay)} + ' ngày có đơn'">· 5 / 30 ngày có đơn</span>
+                </h2>
+                <span class="no-print text-xs font-medium text-neutral-500 group-open:hidden">Xem bảng kê</span>
+            </summary>
+            <div class="px-5 pb-5">
+                <label th:if="${baoCao.soNgayCoDon < #lists.size(baoCao.chiTietCacNgay)}" class="no-print inline-flex items-center gap-2 text-xs text-neutral-600 cursor-pointer mb-2">
+                    <input type="checkbox" id="hienNgayKhongDon" class="rounded border-neutral-300">
+                    Hiện cả ngày không có đơn
+                </label>
+                <div class="overflow-x-auto ops-table-wrap" tabindex="0" role="region" aria-label="Bảng kê doanh thu theo ngày">
+                    <table class="w-full text-left text-sm tabular-nums">
+                        <thead>
+                            <tr class="border-b border-neutral-200 text-xs font-medium text-neutral-500">
+                                <th class="py-2 pr-3 font-medium">Ngày</th>
+                                <th class="py-2 px-3 text-right font-medium">Đơn</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap" title="Đơn hoàn thành / đơn hủy">HT / Hủy</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Online (₫)</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Tại quầy (₫)</th>
+                                <th class="py-2 px-3 text-right font-medium whitespace-nowrap">Giảm giá (₫)</th>
+                                <th class="py-2 pl-3 text-right font-medium text-neutral-900 whitespace-nowrap min-w-[150px]">Doanh thu (₫)</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-100">
+                            <tr th:each="row : ${baoCao.chiTietCacNgay}" class="hover:bg-neutral-50"
+                                th:attr="data-ngay-khong-don=${row.soDonHang == 0 ? 'true' : null}"
+                                th:classappend="${row.soDonHang == 0} ? 'hidden text-neutral-400'">
+                                <td class="py-2 pr-3 whitespace-nowrap" th:classappend="${row.soDonHang > 0} ? 'text-neutral-900'" th:text="${row.ngay}">01/12/2026</td>
+                                <td class="py-2 px-3 text-right" th:text="${row.soDonHang}">0</td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap">
+                                    <span th:text="${row.soDonHoanThanh}">0</span><span class="text-neutral-300"> / </span><span th:classappend="${row.soDonHuy > 0} ? 'text-red-700' : 'text-neutral-400'" th:text="${row.soDonHuy}">0</span>
+                                </td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(row.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(row.tongChietKhau, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2 pl-3 text-right whitespace-nowrap">
+                                    <div class="font-semibold" th:classappend="${row.soDonHang > 0} ? 'text-neutral-900'" th:text="${#numbers.formatDecimal(row.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</div>
+                                    <div class="mt-1 h-1 rounded-full bg-neutral-100 overflow-hidden" aria-hidden="true">
+                                        <div class="h-full rounded-full bg-[#C2410C] ml-auto"
+                                             th:style="${baoCao.doanhThuNgayCaoNhat != null and baoCao.doanhThuNgayCaoNhat.signum() > 0} ? 'width:' + ${row.tongDoanhThu.multiply(100).divide(baoCao.doanhThuNgayCaoNhat, 0, T(java.math.RoundingMode).HALF_UP)} + '%' : 'width:0'"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot th:if="${!#lists.isEmpty(baoCao.chiTietCacNgay)}" class="border-t-2 border-neutral-300 font-semibold text-neutral-900">
+                            <tr>
+                                <td class="py-2.5 pr-3">Tổng</td>
+                                <td class="py-2.5 px-3 text-right" th:text="${baoCao.tongDonHang}">0</td>
+                                <td class="py-2.5 px-3 text-right whitespace-nowrap"><span th:text="${baoCao.soDonHoanThanh}">0</span><span class="text-neutral-300"> / </span><span th:text="${baoCao.soDonHuy}">0</span></td>
+                                <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuOnline, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.doanhThuPos, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2.5 px-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongTienGiamVoucher + baoCao.tongTienGiamDiem, 0, 'POINT', 0, 'COMMA')}">0</td>
+                                <td class="py-2.5 pl-3 text-right whitespace-nowrap" th:text="${#numbers.formatDecimal(baoCao.tongDoanhThu, 0, 'POINT', 0, 'COMMA')}">0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <p th:if="${baoCao.soNgayCoDon == 0}" class="py-6 text-center text-sm text-neutral-400">Không có đơn hàng trong kỳ này</p>
+                </div>
             </div>
-        </section>
+        </details>
         <script type="application/json" id="duLieuBieuDo" th:inline="javascript">
             {"nhan": /*[[${baoCao.nhanThoiGian}]]*/ [],
              "online": /*[[${baoCao.duLieuDoanhThuOnline}]]*/ [],
@@ -264,33 +275,70 @@
                     }));
                 }
 
+                // Phương thức thanh toán: cột ngang, tên ngắn (máy chủ đã gộp các loại VietQR)
                 const ctxPT = document.getElementById('bieuDoPhuongThucThanhToan');
                 const coDuLieuPT = Array.isArray(d.duLieuPT) && d.duLieuPT.some(v => Number(v) > 0);
+                const rongPT = document.querySelector('[data-rong-pt]');
                 if (ctxPT) {
+                    ctxPT.classList.toggle('hidden', !coDuLieuPT);
+                    if (rongPT) rongPT.classList.toggle('hidden', coDuLieuPT);
+                }
+                if (ctxPT && coDuLieuPT) {
+                    const tongPT = d.duLieuPT.reduce((t, v) => t + (Number(v) || 0), 0);
                     cacBieuDo.push(new Chart(ctxPT, {
-                        type: 'doughnut',
+                        type: 'bar',
                         data: {
-                            labels: coDuLieuPT ? d.nhanPT : ['Chưa có dữ liệu'],
-                            datasets: [{
-                                data: coDuLieuPT ? d.duLieuPT : [1],
-                                backgroundColor: coDuLieuPT ? ['#3D3D39', '#B45309', '#6D28D9', '#0E7490', '#BE185D', '#8A8A84'] : [p.empty],
-                                borderWidth: 2, borderColor: p.surface
-                            }]
+                            labels: d.nhanPT,
+                            datasets: [{ label: 'Doanh thu', data: d.duLieuPT, backgroundColor: laNen() ? '#A1A19A' : '#3D3D39', borderRadius: 3, maxBarThickness: 22 }]
                         },
                         options: {
-                            responsive: true, maintainAspectRatio: false, cutout: '68%',
+                            indexAxis: 'y', responsive: true, maintainAspectRatio: false,
                             plugins: {
-                                legend: { position: 'bottom', labels: { color: p.legend, font: fontChuThich, boxWidth: 8, boxHeight: 8, usePointStyle: true } },
-                                tooltip: { enabled: coDuLieuPT, callbacks: { label: c => ' ' + c.label + ': ' + dinhDangTien(c.raw) } }
+                                legend: { display: false },
+                                tooltip: { callbacks: { label: c => ' ' + dinhDangTien(c.parsed.x) + ' (' + (c.parsed.x * 100 / tongPT).toFixed(1) + '%)' } }
+                            },
+                            scales: {
+                                x: { beginAtZero: true, grid: { color: p.grid }, border: { display: false },
+                                     ticks: { color: p.tick, font: fontChu, callback: v => new Intl.NumberFormat('vi-VN', { notation: 'compact' }).format(v) } },
+                                y: { grid: { display: false }, ticks: { color: p.legend, font: fontChuThich } }
                             }
                         }
                     }));
                 }
             }
 
+            // Bảng kê: bật/tắt các ngày không có đơn (In luôn in đủ nhờ @media print)
+            function ganBangKe() {
+                const o = document.getElementById('hienNgayKhongDon');
+                if (o && !o.dataset.daGan) {
+                    o.dataset.daGan = '1';
+                    o.addEventListener('change', () => document.querySelectorAll('#khuBangKe tr[data-ngay-khong-don]')
+                        .forEach(tr => tr.classList.toggle('hidden', !o.checked)));
+                }
+            }
+            ganBangKe();
+            window.addEventListener('simplain:loc-da-tai', ganBangKe);
+            // Bảng kê đang thu gọn: mở ra khi In để trình duyệt in đủ (một số trình duyệt bỏ qua CSS trong <details> đóng)
+            let bangKeDongTruocKhiIn = false;
+            window.addEventListener('beforeprint', () => {
+                const k = document.getElementById('khuBangKe');
+                if (k && !k.open) { bangKeDongTruocKhiIn = true; k.open = true; }
+            });
+            window.addEventListener('afterprint', () => {
+                const k = document.getElementById('khuBangKe');
+                if (k && bangKeDongTruocKhiIn) { k.open = false; bangKeDongTruocKhiIn = false; }
+            });
+
             veBieuDo();
+            // Vẽ lại khi font Be Vietnam Pro tải xong: nhãn trục được đo theo font thật, không bị cắt chữ
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(veBieuDo);
             window.addEventListener('simplain:loc-da-tai', veBieuDo);
             window.addEventListener('simplain:theme-changed', veBieuDo);
+            // Đổi Light/Dark chỉ bật/tắt class "dark" trên <html>: vẽ lại để đổi màu chữ, lưới
+            let laToiTruoc = laNen();
+            new MutationObserver(() => {
+                if (laNen() !== laToiTruoc) { laToiTruoc = laNen(); veBieuDo(); }
+            }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
         })();
     </script>
     <script src="/js/loc-khong-tai-lai.js"></script>

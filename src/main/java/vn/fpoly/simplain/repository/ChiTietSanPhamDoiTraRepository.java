@@ -32,4 +32,13 @@ public interface ChiTietSanPhamDoiTraRepository extends JpaRepository<ChiTietSan
     @Query("SELECT c FROM ChiTietSanPhamDoiTra c JOIN c.yeuCauDoiTra r " +
            "WHERE r.maDonHangId = :maDonHangId AND r.trangThai = 'HOAN_THANH'")
     List<ChiTietSanPhamDoiTra> findDaHoanThanhByMaDonHangId(@Param("maDonHangId") Long maDonHangId);
+
+    /**
+     * Lấy tất cả dòng đổi trả đang xử lý hoặc đã hoàn thành của một đơn hàng
+     * để tính chính xác số lượng còn lại có thể đổi/trả cho các món khác trong đơn.
+     */
+    @Query("SELECT c FROM ChiTietSanPhamDoiTra c JOIN c.yeuCauDoiTra r " +
+           "WHERE r.maDonHangId = :maDonHangId " +
+           "AND r.trangThai IN ('CHO_XU_LY', 'DA_TIEP_NHAN', 'DANG_XU_LY', 'DANG_GIAO_MOI', 'HOAN_THANH')")
+    List<ChiTietSanPhamDoiTra> findDangXuLyHoacHoanThanhByMaDonHangId(@Param("maDonHangId") Long maDonHangId);
 }

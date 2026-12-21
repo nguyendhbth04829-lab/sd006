@@ -99,7 +99,7 @@
                      id="secTaiKhoanHoanTien"
                      th:with="coTienMacDinh=${rma.soTienHoan != null and rma.soTienHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0},
                               coTienChuyenHoan=${rmaDetail.soTienHoanDuKienNeuChuyenHoan != null and rmaDetail.soTienHoanDuKienNeuChuyenHoan.compareTo(T(java.math.BigDecimal).ZERO) > 0},
-                              hienTienBanDau=${(ketThuc and coTienMacDinh) or (!ketThuc and tt != 'DANG_GIAO_MOI' and (loai == 'TRA_HANG_HOAN_TIEN' or loai == 'HON_HOP') and coTienMacDinh)}"
+                              hienTienBanDau=${(ketThuc and rma.daChiTien) or (!ketThuc and tt != 'DANG_GIAO_MOI' and (loai == 'TRA_HANG_HOAN_TIEN' or loai == 'HON_HOP') and coTienMacDinh)}"
                      th:data-tien-mac-dinh="${coTienMacDinh ? #numbers.formatDecimal(rma.soTienHoan, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"
                      th:data-qr-mac-dinh="${rmaDetail.vietQrHoanTienUrl != null ? rmaDetail.vietQrHoanTienUrl : ''}"
                      th:data-tien-chuyen-hoan="${coTienChuyenHoan ? #numbers.formatDecimal(rmaDetail.soTienHoanDuKienNeuChuyenHoan, 0, 'POINT', 0, 'COMMA') + ' đ' : ''}"
@@ -225,15 +225,23 @@
                            class="text-[13px] text-neutral-900 hover:text-[#C2410C] underline break-all" th:text="${rma.hinhAnhMinhChung}">Link ảnh</a>
                     </div>
 
-                    <div th:if="${rma.hinhAnhBill != null && !rma.hinhAnhBill.isBlank()}">
+                    <div th:if="${!#lists.isEmpty(rmaDetail.danhSachHinhAnhBill)}">
                         <div class="flex items-center gap-2 mb-1.5">
                             <span class="text-xs text-neutral-500">Biên lai đã gửi khách</span>
-                            <span class="dh-nhan tot">Đã có bill</span>
+                            <span class="dh-nhan tot"
+                                  th:text="${#lists.size(rmaDetail.danhSachHinhAnhBill) > 1 ? 'Đã có ' + #lists.size(rmaDetail.danhSachHinhAnhBill) + ' bill' : 'Đã có bill'}">Đã có bill</span>
                         </div>
-                        <button type="button" th:data-zoom="${rma.hinhAnhBill}" aria-label="Phóng to ảnh biên lai"
-                                class="rounded overflow-hidden border border-neutral-300 hover:border-[#C2410C] transition">
-                            <img th:src="${rma.hinhAnhBill}" alt="Ảnh bill giao dịch" loading="lazy" decoding="async" class="w-20 h-20 object-cover block">
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button th:each="billUrl, bStat : ${rmaDetail.danhSachHinhAnhBill}"
+                                    type="button" th:data-zoom="${billUrl}"
+                                    th:aria-label="${'Phóng to ảnh biên lai lần ' + (bStat.index + 1)}"
+                                    class="group relative rounded overflow-hidden border border-neutral-300 hover:border-[#C2410C] transition">
+                                <img th:src="${billUrl}" th:alt="${'Ảnh bill giao dịch lần ' + (bStat.index + 1)}" loading="lazy" decoding="async" class="w-20 h-20 object-cover block">
+                                <span th:if="${#lists.size(rmaDetail.danhSachHinhAnhBill) > 1}"
+                                      class="absolute bottom-0 inset-x-0 bg-neutral-900/75 text-white text-[10px] font-medium text-center py-0.5"
+                                      th:text="${'Lần ' + (bStat.index + 1)}">Lần 1</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -281,7 +289,10 @@
                 <form th:unless="${ketThuc}"
                       th:action="@{'/admin/doi-tra/xet-duyet/' + ${rma.id}}"
                       th:object="${xetDuyetRequest}" method="post" enctype="multipart/form-data"
-                      th:data-loai="${loai}" th:data-trang-thai="${tt}" th:data-co-bill="${rma.hinhAnhBill != null && !rma.hinhAnhBill.isBlank()}" class="space-y-4" id="formXetDuyetRma">
+                      th:data-loai="${loai}" th:data-trang-thai="${tt}"
+                      th:data-co-tien-hoan="${rma.soTienHoan != null and rma.soTienHoan > 0}"
+                      th:data-co-tien-chuyen="${rmaDetail.soTienHoanDuKienNeuChuyenHoan != null and rmaDetail.soTienHoanDuKienNeuChuyenHoan > 0}"
+                      th:data-co-bill="${!#lists.isEmpty(rmaDetail.danhSachHinhAnhBill)}" class="space-y-4" id="formXetDuyetRma">
 
                     <label class="block">
                         <span class="block text-xs font-medium text-neutral-600 mb-1">Trạng thái mới <span class="text-red-600">*</span></span>
@@ -499,6 +510,12 @@
 
     const loaiDoiTra = form.dataset.loai || '';
     const ttHienTai = form.dataset.trangThai || '';
+    function canChiTien(ma, chuyenHoan) {
+        if (chuyenHoan) return form.dataset.coTienChuyen === 'true';
+        return form.dataset.coTienHoan === 'true' && ttHienTai === 'DANG_XU_LY'
+            && ((ma === 'HOAN_THANH' && loaiDoiTra === 'TRA_HANG_HOAN_TIEN')
+                || (ma === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP'));
+    }
 
     // ---------- Ghi chú gợi ý ----------
     form.addEventListener('click', e => {
@@ -570,9 +587,7 @@
         }
 
         const laChuyenHoan = !!(chk && chk.checked) && (ma === 'HOAN_THANH');
-        const canHoanTien = (ttHienTai === 'DANG_XU_LY' && ma === 'HOAN_THANH' && (loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || laChuyenHoan))
-            || (ttHienTai === 'DANG_XU_LY' && ma === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP')
-            || (ttHienTai === 'DANG_GIAO_MOI' && laChuyenHoan);
+        const canHoanTien = canChiTien(ma, laChuyenHoan);
 
         if (boxMaGd) boxMaGd.classList.toggle('hidden', !canHoanTien);
         if (maGd) maGd.required = canHoanTien;
@@ -580,8 +595,8 @@
         const boxBill = $('boxGuiAnhBill');
         if (boxBill) boxBill.classList.toggle('hidden', !canHoanTien);
         if (saoBill) saoBill.classList.toggle('hidden', !canHoanTien);
-        if (boxStk) boxStk.classList.toggle('hidden', !laChuyenHoan);
-        if (txtStk) txtStk.required = laChuyenHoan;
+        if (boxStk) boxStk.classList.toggle('hidden', !laChuyenHoan || !canHoanTien);
+        if (txtStk) txtStk.required = laChuyenHoan && canHoanTien;
 
         // Cập nhật 1 khung trên cùng cho Số tiền cần hoàn + Nội dung CK + Mã QR
         const secTk = $('secTaiKhoanHoanTien');
@@ -710,9 +725,7 @@
         }
         const chk = $('chkChuyenSangHoanTien');
         const laChuyenHoan = !!(chk && chk.checked) && (ma === 'HOAN_THANH');
-        const canHoanTien = (ttHienTai === 'DANG_XU_LY' && ma === 'HOAN_THANH' && (loaiDoiTra === 'TRA_HANG_HOAN_TIEN' || laChuyenHoan))
-            || (ttHienTai === 'DANG_XU_LY' && ma === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP')
-            || (ttHienTai === 'DANG_GIAO_MOI' && laChuyenHoan);
+        const canHoanTien = canChiTien(ma, laChuyenHoan);
         const canBillMoi = (ttHienTai === 'DANG_GIAO_MOI' && loaiDoiTra === 'HON_HOP' && laChuyenHoan)
             || form.dataset.coBill !== 'true';
         if (canHoanTien && canBillMoi) {

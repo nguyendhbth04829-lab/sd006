@@ -102,14 +102,14 @@ public class BienTheSanPhamController {
                       RedirectAttributes redirectAttributes,
                       @RequestParam(defaultValue = "0") Integer page) {
         if (result.hasErrors()) {
-            redirectAttributes.addFlashAttribute("thongBaoLoi", "Dữ liệu biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Dữ liệu SPCT chưa hợp lệ, vui lòng kiểm tra lại các trường báo đỏ!");
             return "redirect:/admin/san-pham/hien-thi";
         }
 
         try {
             BienTheSanPham saved = bienTheService.them(bienThe, filesAnh, duongDanAnhUrl);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Tạo mới biến thể SKU [" + saved.getMaSku() + "] (" + saved.getTenMauSac() + " - " +
+                    "Tạo mới SPCT [" + saved.getMaSku() + "] (" + saved.getTenMauSac() + " - " +
                     saved.getMaKichThuoc() + ") kèm " + saved.getDanhSachHinhAnh().size() + " hình ảnh thành công!");
             return "redirect:/admin/san-pham/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -153,7 +153,7 @@ public class BienTheSanPhamController {
                          RedirectAttributes redirectAttributes,
                          HttpServletRequest request) {
         if (result.hasErrors()) {
-            model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật biến thể SKU chưa hợp lệ, vui lòng kiểm tra lại!");
+            model.addAttribute("thongBaoLoi", "Dữ liệu cập nhật SPCT chưa hợp lệ, vui lòng kiểm tra lại!");
             napDuLieuPhuChoTrangView(model, bienThe.getId(), request);
             return "admin/bien-the/view";
         }
@@ -161,7 +161,7 @@ public class BienTheSanPhamController {
         try {
             BienTheSanPham updated = bienTheService.sua(bienThe.getId(), bienThe, filesAnh, duongDanAnhUrl);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Cập nhật biến thể SKU [" + updated.getMaSku() + "] thành công!");
+                    "Cập nhật SPCT [" + updated.getMaSku() + "] thành công!");
             return "redirect:/admin/bien-the/hien-thi";
         } catch (IllegalArgumentException | IllegalStateException e) {
             model.addAttribute("thongBaoLoi", e.getMessage());
@@ -182,7 +182,7 @@ public class BienTheSanPhamController {
         try {
             BienTheSanPham bt = bienTheService.capNhatNhanhTonKhoVaGia(id, soLuong, giaBan, giaGoc);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã cập nhật tồn kho & giá bán cho SKU [" + bt.getMaSku() + "]: Tồn kho = " + bt.getSoLuong());
+                    "Đã cập nhật tồn kho & giá bán cho Mã SPCT [" + bt.getMaSku() + "]: Tồn kho = " + bt.getSoLuong());
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -200,7 +200,7 @@ public class BienTheSanPhamController {
         try {
             int soAnh = bienTheService.uploadThemNhieuHinhAnh(id, filesAnh, duongDanAnhUrl);
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã tải lên thành công " + soAnh + " hình ảnh mới cho biến thể SKU!");
+                    "Đã tải lên thành công " + soAnh + " hình ảnh mới cho SPCT!");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -216,7 +216,7 @@ public class BienTheSanPhamController {
                                  RedirectAttributes redirectAttributes) {
         try {
             bienTheService.chonAnhDaiDien(hinhAnhId);
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã đặt ảnh đại diện chính cho biến thể SKU!");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã đặt ảnh đại diện chính cho SPCT!");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -232,7 +232,7 @@ public class BienTheSanPhamController {
                          RedirectAttributes redirectAttributes) {
         try {
             bienTheService.xoaHinhAnh(hinhAnhId);
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã xóa hình ảnh khỏi biến thể SKU!");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Đã xóa hình ảnh khỏi SPCT!");
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -248,7 +248,7 @@ public class BienTheSanPhamController {
             BienTheSanPham bt = bienTheService.doiTrangThai(id);
             String trangThaiText = Boolean.TRUE.equals(bt.getKichHoat()) ? "ĐANG MỞ BÁN" : "TẠM NGỪNG";
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                    "Đã chuyển trạng thái biến thể SKU [" + bt.getMaSku() + "] sang: " + trangThaiText);
+                    "Đã chuyển trạng thái SPCT [" + bt.getMaSku() + "] sang: " + trangThaiText);
         } catch (Exception e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -262,7 +262,7 @@ public class BienTheSanPhamController {
     public String delete(@RequestParam Long id, RedirectAttributes redirectAttributes) {
         try {
             bienTheService.xoa(id);
-            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Xóa biến thể sản phẩm (SKU) thành công!");
+            redirectAttributes.addFlashAttribute("thongBaoThanhCong", "Xóa sản phẩm chi tiết (SPCT) thành công!");
         } catch (IllegalStateException | IllegalArgumentException e) {
             redirectAttributes.addFlashAttribute("thongBaoLoi", e.getMessage());
         }
@@ -300,7 +300,7 @@ public class BienTheSanPhamController {
                                   @RequestParam(name = "hanhDong") String hanhDong,
                                   RedirectAttributes redirectAttributes) {
         if (ids == null || ids.isEmpty()) {
-            redirectAttributes.addFlashAttribute("thongBaoLoi", "Vui lòng tích chọn ít nhất một biến thể SKU để thao tác hàng loạt!");
+            redirectAttributes.addFlashAttribute("thongBaoLoi", "Vui lòng tích chọn ít nhất một SPCT để thao tác hàng loạt!");
             return "redirect:/admin/bien-the/hien-thi";
         }
 
@@ -319,7 +319,7 @@ public class BienTheSanPhamController {
 
         String trangThaiMoi = batHoatDong ? "ĐANG MỞ BÁN" : "TẠM NGỪNG";
         redirectAttributes.addFlashAttribute("thongBaoThanhCong",
-                "Đã chuyển trạng thái " + soLuong + " biến thể SKU đã chọn sang: " + trangThaiMoi + " thành công!");
+                "Đã chuyển trạng thái " + soLuong + " SPCT đã chọn sang: " + trangThaiMoi + " thành công!");
         return "redirect:/admin/bien-the/hien-thi";
     }
 

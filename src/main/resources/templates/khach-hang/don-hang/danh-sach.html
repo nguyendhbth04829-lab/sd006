@@ -232,7 +232,7 @@
                         </span>
 
                         <!-- Refund Status Badge -->
-                        <span th:if="${dhDto.donHang.trangThaiHoanTien == 'CHO_HOAN_TIEN'}"
+                        <span th:if="${dhDto.tienChoHoanVanDon > 0}"
                               class="h-[22px] px-2 rounded font-semibold text-xs bg-amber-50 text-amber-800 flex items-center">
                             Chờ hoàn tiền
                         </span>
@@ -333,12 +333,16 @@
                     <div class="flex items-center justify-between sm:justify-end gap-4">
                         <div class="text-right">
                             <span class="text-xs text-neutral-500 block">
-                                Tổng thanh toán (<span th:text="${dhDto.tongSoLuong + ' món'}">1 món</span>):
+                                <span th:text="${dhDto.doiSoat.refunded > 0 ? 'Tổng hóa đơn ban đầu' : 'Tổng thanh toán'}"></span> (<span th:text="${dhDto.tongSoLuong + ' món'}">1 món</span>):
                             </span>
                             <span class="text-lg font-semibold text-neutral-900 font-mono"
-                                  th:text="${#numbers.formatDecimal(dhDto.donHang.tongThanhToan, 0, 'POINT', 0, 'COMMA') + ' đ'}">
+                                  th:text="${#numbers.formatDecimal(dhDto.doiSoat.original, 0, 'POINT', 0, 'COMMA') + ' đ'}">
                                 250.000 đ
                             </span>
+                            <div th:if="${dhDto.doiSoat.refunded > 0}" class="text-xs text-emerald-800">
+                                <span class="block" th:text="${'Đã hoàn ' + #numbers.formatDecimal(dhDto.doiSoat.refunded, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                                <span th:text="${'Thực trả ' + #numbers.formatDecimal(dhDto.doiSoat.net, 0, 'POINT', 0, 'COMMA') + ' đ'}"></span>
+                            </div>
                         </div>
 
                         <div class="flex items-center gap-2 flex-wrap justify-end">
@@ -363,8 +367,8 @@
                                 <span>Xem chi tiết</span>
                             </a>
 
-                            <!-- Nút Yêu cầu Đổi/Trả (Nếu đơn đã HOAN_THANH và đủ điều kiện - US24 & US35) -->
-                            <a th:if="${dhDto.donHang.trangThaiDonHang != null && (dhDto.donHang.trangThaiDonHang.maTrangThai == 'HOAN_THANH' || dhDto.donHang.trangThaiDonHang.id == 4) && dhDto.coTheDoiTra}"
+                            <!-- Nút Yêu cầu Đổi/Trả (Hiển thị cả khi đơn đã HOAN_THANH, DANG_DOI_TRA, DA_DOI_HANG hoặc DA_TRA_HANG nhưng vẫn còn sản phẩm chưa đổi/trả) -->
+                            <a th:if="${dhDto.coTheDoiTra}"
                                th:href="@{'/khach-hang/don-hang/' + ${dhDto.donHang.maDonHang} + '/doi-tra'}"
                                class="h-10 px-4 border border-neutral-900 text-neutral-900 hover:bg-neutral-100 font-medium text-sm transition flex items-center">
                                 <span>Đổi trả</span>
@@ -374,7 +378,7 @@
                                     th:onclick="alert([[${dhDto.lyDoKhongTheDoiTra != null ? dhDto.lyDoKhongTheDoiTra : 'Đơn hàng không đủ điều kiện áp dụng chính sách Đổi/Trả!'}]])"
                                     class="h-10 px-4 border border-neutral-300 bg-neutral-50 text-neutral-500 text-sm cursor-not-allowed flex items-center"
                                     th:title="${dhDto.lyDoKhongTheDoiTra != null ? dhDto.lyDoKhongTheDoiTra : 'Không đủ điều kiện đổi/trả'}">
-                                <span th:text="${dhDto.soLuongMonConLai == 0 ? 'Đổi/Trả (Hàng thất lạc)' : (dhDto.daDanhGiaHet ? 'Đổi/Trả (Đã đánh giá)' : 'Đổi/Trả (Không khả dụng)')}">Đổi trả</span>
+                                <span th:text="${dhDto.donHang.loaiDonHang == 'TAI_QUAY' ? 'Đổi/Trả tại quầy' : (dhDto.soLuongMonConLai == 0 ? 'Đổi/Trả (Hàng thất lạc)' : 'Đổi/Trả (Không khả dụng)')}">Đổi trả</span>
                             </button>
 
                             <!-- Nút Hủy đơn (chỉ khi Chờ xác nhận) -->

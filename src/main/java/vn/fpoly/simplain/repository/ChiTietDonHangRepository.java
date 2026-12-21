@@ -59,49 +59,32 @@ public interface ChiTietDonHangRepository extends JpaRepository<ChiTietDonHang, 
     /**
      * Thống kê danh sách Top sản phẩm mang lại doanh thu cao nhất trong khoảng thời gian.
      */
-    @Query("SELECT c.tenSanPham, SUM(c.soLuong), SUM(c.thanhTien) " +
-           "FROM ChiTietDonHang c JOIN c.donHang d " +
-           "WHERE d.ngayTao >= :batDau AND d.ngayTao <= :ketThuc " +
-           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
+    // Gom theo dòng hóa đơn trước khi JOIN để nhiều lần trả không nhân bản số lượng đã bán.
+    @Query("SELECT c.tenSanPham, SUM(c.soLuong - COALESCE(x.qty, 0L)), " +
+           "SUM(c.thanhTien - c.donGia * COALESCE(x.qty, 0L)) " +
+           "FROM ChiTietDonHang c JOIN c.donHang d LEFT JOIN (" +
+           "  SELECT ct.maChiTietDonHangId AS lineId, SUM(ct.soLuongTra) AS qty " +
+           "  FROM ChiTietSanPhamDoiTra ct JOIN ct.yeuCauDoiTra r " +
+           "  WHERE (r.trangThai = 'HOAN_THANH' AND r.loaiDoiTra = 'TRA_HANG_HOAN_TIEN') " +
+           "     OR (r.loaiDoiTra = 'HON_HOP' AND r.trangThai IN ('DANG_GIAO_MOI', 'HOAN_THANH') " +
+           "         AND ct.maBienTheMoiId IS NULL AND COALESCE(ct.loaiYeuCauItem, '') <> 'DOI_HANG') " +
+           "  GROUP BY ct.maChiTietDonHangId) x ON x.lineId = c.id " +
+           "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc AND " + DonHangRepository.TINH_DOANH_THU +
            "  AND (c.trangThaiItem IS NULL OR c.trangThaiItem <> 'MAT_HANG') " +
+           "  AND c.soLuong > COALESCE(x.qty, 0L) " +
            "  AND (:kenhBan = 'ALL' OR (:kenhBan = 'POS' AND d.loaiDonHang = 'TAI_QUAY') " +
            "       OR (:kenhBan = 'ONLINE' AND (d.loaiDonHang IS NULL OR d.loaiDonHang <> 'TAI_QUAY'))) " +
            "GROUP BY c.tenSanPham " +
-           "ORDER BY SUM(c.thanhTien) DESC")
+           "ORDER BY SUM(c.thanhTien - c.donGia * COALESCE(x.qty, 0L)) DESC")
     List<Object[]> findTopSanPhamTheoDoanhThu(@Param("batDau") java.time.LocalDateTime batDau,
                                               @Param("ketThuc") java.time.LocalDateTime ketThuc,
                                               @Param("kenhBan") String kenhBan,
                                               org.springframework.data.domain.Pageable pageable);
 
-    /**
-     * Tính tổng giá vốn (COGS) theo từng đơn hàng hoàn thành/đã đổi trong khoảng thời gian và kênh bán.
-     */
-    @Query("SELECT c.maDonHangId, COALESCE(SUM(COALESCE(c.giaGoc, 0) * c.soLuong), 0) " +
-           "FROM ChiTietDonHang c JOIN c.donHang d " +
-           "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
-           "  AND (c.trangThaiItem IS NULL OR c.trangThaiItem <> 'MAT_HANG') " +
-           "  AND (:kenhBan = 'ALL' " +
-           "       OR (:kenhBan = 'POS' AND UPPER(COALESCE(d.loaiDonHang, '')) = 'TAI_QUAY') " +
-           "       OR (:kenhBan = 'ONLINE' AND UPPER(COALESCE(d.loaiDonHang, '')) <> 'TAI_QUAY')) " +
-           "GROUP BY c.maDonHangId")
-    List<Object[]> tinhGiaVonTheoDonHangTrongKhoang(@Param("batDau") java.time.LocalDateTime batDau,
-                                                     @Param("ketThuc") java.time.LocalDateTime ketThuc,
-                                                     @Param("kenhBan") String kenhBan);
-
-    @Query("SELECT c.tenSanPham, SUM(c.soLuong), SUM(c.thanhTien) " +
-           "FROM ChiTietDonHang c JOIN c.donHang d " +
-           "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
-           "  AND (:kenhBan = 'ALL' " +
-           "       OR (:kenhBan = 'POS' AND UPPER(COALESCE(d.loaiDonHang, '')) = 'TAI_QUAY') " +
-           "       OR (:kenhBan = 'ONLINE' AND UPPER(COALESCE(d.loaiDonHang, '')) <> 'TAI_QUAY')) " +
-           "GROUP BY c.tenSanPham " +
-           "ORDER BY SUM(c.thanhTien) DESC")
-    List<Object[]> findTopSanPhamTheoDoanhThuTheoKenh(@Param("batDau") java.time.LocalDateTime batDau,
-                                                      @Param("ketThuc") java.time.LocalDateTime ketThuc,
-                                                      @Param("kenhBan") String kenhBan,
-                                                      org.springframework.data.domain.Pageable pageable);
+    default List<Object[]> findTopSanPhamTheoDoanhThuTheoKenh(java.time.LocalDateTime batDau,
+            java.time.LocalDateTime ketThuc, String kenhBan, org.springframework.data.domain.Pageable pageable) {
+        return findTopSanPhamTheoDoanhThu(batDau, ketThuc, kenhBan, pageable);
+    }
 
     /**
      * Sản phẩm bán chạy cho trang chủ storefront: tổng số lượng đã bán theo sản phẩm

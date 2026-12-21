@@ -17,7 +17,6 @@ import vn.fpoly.simplain.dto.HuyDonHangRequest;
 import vn.fpoly.simplain.dto.ThongTinKhachHangResponse;
 import vn.fpoly.simplain.entity.DonHang;
 import vn.fpoly.simplain.entity.PhuongThucThanhToan;
-import vn.fpoly.simplain.repository.DonHangRepository;
 import vn.fpoly.simplain.repository.PhuongThucThanhToanRepository;
 import vn.fpoly.simplain.service.DonHangService;
 import vn.fpoly.simplain.service.KhachHangService;
@@ -45,7 +44,6 @@ public class DonHangKhachHangController {
     private final KhachHangService khachHangService;
     private final LoyaltyHoiVienService loyaltyHoiVienService;
     private final SanPhamYeuThichService sanPhamYeuThichService;
-    private final DonHangRepository donHangRepository;
     private final PhuongThucThanhToanRepository phuongThucThanhToanRepository;
 
     /**
@@ -266,59 +264,8 @@ public class DonHangKhachHangController {
 
         try {
             ThongTinKhachHangResponse thongTin = khachHangService.layThongTinTuTokenChoHauMai(token);
-            DonHang donHang = donHangRepository.findByMaDonHang(maDonHang)
-                    .orElseThrow(() -> new IllegalArgumentException("Đơn hàng không tồn tại!"));
-
-            // Kiểm tra quyền sở hữu chặt chẽ (chỉ khớp SĐT người nhận khi đơn vãng lai chưa gắn khách hàng)
-            boolean laChuDon = (donHang.getKhachHang() != null && Objects.equals(donHang.getKhachHang().getId(), thongTin.getId()))
-                    || (donHang.getKhachHang() == null && donHang.getSoDienThoaiNhan() != null
-                        && donHang.getSoDienThoaiNhan().equals(thongTin.getSoDienThoai()));
-
-            if (!laChuDon) {
-                redirectAttributes.addFlashAttribute("loiTruyCap", "Bạn không có quyền thực hiện trên đơn hàng này!");
-                return "redirect:/khach-hang/don-hang";
-            }
-
-            // Chặn ghi đè đơn đã hoàn tiền xong
-            if ("DA_HOAN_TIEN".equalsIgnoreCase(donHang.getTrangThaiHoanTien())) {
-                redirectAttributes.addFlashAttribute("loiTruyCap", "Đơn hàng này đã được hoàn tiền thành công trước đó, không thể gửi lại yêu cầu!");
-                return "redirect:/khach-hang/don-hang/" + maDonHang;
-            }
-
-            // Chặn yêu cầu hoàn tiền cho đơn chưa thanh toán (COD chưa trả tiền, VNPay/MoMo bỏ ngang)
-            if (!donHang.isDaThanhToan()) {
-                redirectAttributes.addFlashAttribute("loiTruyCap", "Đơn hàng chưa được thanh toán nên không thuộc diện hoàn tiền!");
-                return "redirect:/khach-hang/don-hang/" + maDonHang;
-            }
-
-            // Chỉ cho phép gửi thông tin hoàn tiền đối với các trạng thái đủ điều kiện hoàn tiền
-            String maTt = (donHang.getTrangThaiDonHang() != null && donHang.getTrangThaiDonHang().getMaTrangThai() != null)
-                    ? donHang.getTrangThaiDonHang().getMaTrangThai().toUpperCase() : "";
-            boolean trangThaiDuocHoan = "DA_HUY".equals(maTt)
-                    || "GIAO_THAT_BAI".equals(maTt)
-                    || "HANG_THAT_LAC".equals(maTt)
-                    || "THAT_LAC_MOT_PHAN".equals(maTt)
-                    || "DA_TRA_HANG".equals(maTt)
-                    || "DANG_DOI_TRA".equals(maTt);
-            if (!trangThaiDuocHoan) {
-                redirectAttributes.addFlashAttribute("loiTruyCap", "Trạng thái hiện tại của đơn hàng không thuộc diện hoàn tiền!");
-                return "redirect:/khach-hang/don-hang/" + maDonHang;
-            }
-
-            if (nganHang == null || nganHang.isBlank() || soTaiKhoan == null || soTaiKhoan.isBlank()
-                    || chuTaiKhoan == null || chuTaiKhoan.isBlank()) {
-                redirectAttributes.addFlashAttribute("loiTruyCap", "Vui lòng nhập đầy đủ Tên ngân hàng, Số tài khoản và Tên chủ tài khoản nhận hoàn tiền!");
-                return "redirect:/khach-hang/don-hang/" + maDonHang;
-            }
-
-            donHang.setNganHangHoanTien(nganHang.trim());
-            donHang.setSoTaiKhoanHoanTien(soTaiKhoan.trim());
-            donHang.setChuTaiKhoanHoanTien(chuTaiKhoan.trim().toUpperCase());
-            if (ghiChu != null && !ghiChu.isBlank()) {
-                donHang.setGhiChuHoanTien(ghiChu.trim());
-            }
-            donHang.setTrangThaiHoanTien("CHO_HOAN_TIEN");
-            donHangRepository.save(donHang);
+            donHangService.luuTaiKhoanHoanTien(maDonHang, thongTin.getId(), thongTin.getSoDienThoai(),
+                    nganHang, soTaiKhoan, chuTaiKhoan, ghiChu);
 
             redirectAttributes.addFlashAttribute("thongBaoThanhCong",
                     "Đã lưu thông tin tài khoản ngân hàng nhận hoàn tiền! Quản trị viên SIMPLAIN STORE sẽ kiểm tra và gửi bill chuyển khoản hoàn tiền cho bạn.");

@@ -718,24 +718,13 @@ public class BanHangTaiQuayService {
             }
         }
 
-        // Hình thức nhận hàng: nhận luôn tại quầy (Đã nhận) hoặc cửa hàng giao đến địa chỉ (Giao hàng)
-        boolean laGiaoHang = GIAO_HANG.equalsIgnoreCase(req.getHinhThucNhanHang());
+        // Hình thức nhận hàng: POS chỉ hỗ trợ bán và nhận hàng trực tiếp tại quầy
+        if (GIAO_HANG.equalsIgnoreCase(req.getHinhThucNhanHang())) {
+            throw new IllegalArgumentException("Bán hàng tại quầy (POS) chỉ hỗ trợ nhận hàng trực tiếp tại quầy, không hỗ trợ giao hàng.");
+        }
+        boolean laGiaoHang = false;
         BigDecimal phiVanChuyen = BigDecimal.ZERO;
         String diaChiGiao = "Mua và nhận hàng trực tiếp tại quầy SIMPLAIN STORE";
-        if (laGiaoHang) {
-            if (khachHang == null) {
-                throw new IllegalArgumentException("Đơn giao hàng tại quầy cần chọn khách hàng hoặc tạo khách nhanh để có số điện thoại nhận hàng!");
-            }
-            if (req.getTinhThanh() == null || req.getTinhThanh().isBlank()
-                    || req.getDiaChiGiaoHang() == null || req.getDiaChiGiaoHang().isBlank()) {
-                throw new IllegalArgumentException("Đơn giao hàng cần nhập Tỉnh/Thành và địa chỉ giao để tính phí vận chuyển!");
-            }
-            // Khách đã trả tiền tại quầy nên không có phí thu hộ COD
-            phiVanChuyen = phiVanChuyenService.tinhPhi(req.getTinhThanh(), false, tongTienHang).getTongPhi();
-            String diaChi = req.getDiaChiGiaoHang().trim();
-            diaChiGiao = diaChi.toLowerCase().contains(req.getTinhThanh().trim().toLowerCase())
-                    ? diaChi : diaChi + ", " + req.getTinhThanh().trim();
-        }
 
         // Voucher tại quầy: máy chủ kiểm tra và tự tính tiền giảm (không tin số giảm gửi từ trình duyệt)
         Long maGiamGiaId = null;
@@ -807,8 +796,8 @@ public class BanHangTaiQuayService {
                 ? req.getSoDienThoaiKhach().trim()
                 : ((khachHang != null && khachHang.getSoDienThoai() != null) ? khachHang.getSoDienThoai() : "0000000000");
 
-        // 6. Đơn nhận tại quầy -> Đã nhận (HOAN_THANH); đơn giao hàng từ POS -> Đã xác nhận (DANG_XU_LY) để kho đóng gói và giao
-        String maTrangThaiPos = laGiaoHang ? "DANG_XU_LY" : "HOAN_THANH";
+        // 6. Đơn tại quầy chỉ có 2 trạng thái: Đã nhận (HOAN_THANH) hoặc Giao hàng (DANG_GIAO)
+        String maTrangThaiPos = laGiaoHang ? "DANG_GIAO" : "HOAN_THANH";
         TrangThaiDonHang ttHoanThanh = trangThaiDonHangRepository.findByMaTrangThai(maTrangThaiPos)
                 .orElseThrow(() -> new IllegalStateException("Hệ thống chưa thiết lập trạng thái " + maTrangThaiPos + "!"));
 
@@ -850,13 +839,21 @@ public class BanHangTaiQuayService {
                     bienTheSanPhamRepository.findById(item.getMaBienTheId()).orElseThrow());
             SanPham sp = mapSp.get(bt.getMaSanPhamId());
             String tenSp = (sp != null) ? sp.getTenSanPham() : "Sản phẩm " + bt.getMaSku();
+            // Chụp màu / size vào hóa đơn ("Tên (Màu / Size)") giống đơn online, để hóa đơn không đổi khi sửa biến thể sau này
+            String tenMauSnap = bt.getMaMauSacId() != null
+                    ? mauSacRepository.findById(bt.getMaMauSacId()).map(MauSac::getTenMau).orElse(null) : null;
+            String tenSizeSnap = bt.getMaKichThuocId() != null
+                    ? kichThuocRepository.findById(bt.getMaKichThuocId()).map(KichThuoc::getTenKichThuoc).orElse(null) : null;
+            String tenSpHoaDon = (tenMauSnap != null && !tenMauSnap.isBlank() && tenSizeSnap != null && !tenSizeSnap.isBlank())
+                    ? tenSp + " (" + tenMauSnap.trim() + " / " + tenSizeSnap.trim() + ")"
+                    : tenSp;
             BigDecimal donGiaThuc = (bt.getGiaBan() != null) ? bt.getGiaBan() : BigDecimal.ZERO;
             BigDecimal thanhTienThuc = donGiaThuc.multiply(BigDecimal.valueOf(item.getSoLuong()));
 
             ChiTietDonHang chiTiet = ChiTietDonHang.builder()
                     .maDonHangId(donHangSaved.getId())
                     .maBienTheId(bt.getId())
-                    .tenSanPham(tenSp)
+                    .tenSanPham(tenSpHoaDon)
                     .maSku(bt.getMaSku())
                     .donGia(donGiaThuc)
                     .giaGoc(bt.getGiaGoc() != null ? bt.getGiaGoc() : BigDecimal.ZERO)
@@ -884,7 +881,7 @@ public class BanHangTaiQuayService {
                     .trangThaiMoi(ttHoanThanh)
                     .nguoiThucHien(nhanVienThuNgan)
                     .ghiChu(laGiaoHang
-                            ? "Bán tại quầy, đã thanh toán (" + pttt.getTenPhuongThuc() + "), đã xác nhận và đang chuẩn bị giao đến: " + diaChiGiao
+                            ? "Bán tại quầy, đã thanh toán (" + pttt.getTenPhuongThuc() + "), cửa hàng giao đến: " + diaChiGiao
                             : "Bán hàng và thanh toán trực tiếp tại quầy thu ngân (" + pttt.getTenPhuongThuc() + "), khách đã nhận hàng")
                     .ngayChuyen(donHangSaved.getNgayTao())
                     .build();
@@ -990,7 +987,7 @@ public class BanHangTaiQuayService {
                 .maVoucher(maVoucherApDung)
                 .hinhThucNhanHang(laGiaoHang ? GIAO_HANG : NHAN_TAI_QUAY)
                 .diaChiGiaoHang(donHangSaved.getDiaChiGiaoHang())
-                .tenTrangThai(laGiaoHang ? "Đã xác nhận" : "Đã nhận")
+                .tenTrangThai(laGiaoHang ? "Giao hàng" : "Đã nhận")
                 .tongThanhToan(donHangSaved.getTongThanhToan())
                 .tienKhachDua(donHangSaved.getTienKhachDua())
                 .tienThuaTraKhach(donHangSaved.getTienThuaTraKhach())

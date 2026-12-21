@@ -673,7 +673,7 @@ class PaymentIntegrationTest {
     @DisplayName("TC12 - SePay Webhook (/api/payment/sepay-webhook) chặn sai API Key và tự xác nhận đơn khi đủ tiền")
     void testXuLyWebhookSePay() throws Exception {
         PhuongThucThanhToan ptttVietQr = phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("CHUYEN_KHOAN")
-                .orElse(ptttVnpay);
+                .orElseGet(() -> phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("QR_PAY").orElseThrow());
         donHangTest.setPhuongThucThanhToan(ptttVietQr);
         donHangRepository.save(donHangTest);
         giaoDichThanhToanService.khoiTaoGiaoDich(donHangTest, ptttVietQr);
@@ -696,6 +696,20 @@ class PaymentIntegrationTest {
                 .andExpect(jsonPath("$.success").value(false));
 
         assertFalse(donHangRepository.findById(donHangTest.getId()).orElseThrow().isDaThanhToan());
+
+        // Cùng nội dung nhưng thiếu tiền hoặc trỏ vào đơn COD thì không được ghi nhận.
+        String auth = "Apikey SIMPLAIN_SEPAY_2026";
+        Map<String, Object> thu = new java.util.HashMap<>(Map.of("transferType", "in", "transferAmount", 349999,
+                "content", donHangTest.getMaDonHang(), "referenceCode", "FT_SEPAY_TEST_01"));
+        giaoDichThanhToanService.xuLyWebhookSePay(auth, thu);
+        assertFalse(donHangTest.isDaThanhToan());
+        donHangTest.setPhuongThucThanhToan(phuongThucThanhToanRepository.findByMaPhuongThucIgnoreCase("COD").orElseThrow());
+        donHangRepository.saveAndFlush(donHangTest);
+        thu.put("transferAmount", 350000);
+        giaoDichThanhToanService.xuLyWebhookSePay(auth, thu);
+        assertFalse(donHangTest.isDaThanhToan());
+        donHangTest.setPhuongThucThanhToan(ptttVietQr);
+        donHangRepository.saveAndFlush(donHangTest);
 
         // 2. Đúng API Key & đủ tiền -> 200 và đơn tự chuyển sang DA_THANH_TOAN (DANG_XU_LY)
         mockMvc.perform(post("/api/payment/sepay-webhook")
@@ -729,6 +743,11 @@ class PaymentIntegrationTest {
                 .ngayTao(LocalDateTime.now())
                 .build());
         giaoDichThanhToanService.khoiTaoGiaoDich(donSo, ptttVietQr);
+
+        thu.put("content", maDonSo);
+        thu.put("transferAmount", 395000);
+        giaoDichThanhToanService.xuLyWebhookSePay(auth, thu);
+        assertFalse(donSo.isDaThanhToan(), "Không được dùng cùng một giao dịch để thu cho hai đơn");
 
         String mbPayload = new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(Map.of(
                 "id", 106446072,

@@ -87,7 +87,7 @@
                             <div th:if="${banner.duongDanDich != null and !banner.duongDanDich.isBlank()}" class="sp-mono text-xs text-neutral-500 mt-0.5 truncate max-w-xs" th:text="${banner.duongDanDich}">/cua-hang</div>
                         </td>
                         <td class="whitespace-nowrap">
-                            <span class="ql-nhan" th:text="${tenViTri[banner.viTriHienThi] ?: banner.viTriHienThi}">Vị trí</span>
+                            <span class="ql-nhan" th:text="${tenViTri[banner.viTriHienThi] ?: banner.tenViTriHienThi}">Vị trí</span>
                         </td>
                         <td class="text-center">
                             <button type="button" role="switch" class="sp-switch nut-bat-tat align-middle" th:data-id="${banner.id}"

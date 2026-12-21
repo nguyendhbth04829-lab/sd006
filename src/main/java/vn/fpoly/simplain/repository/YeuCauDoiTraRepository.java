@@ -38,6 +38,9 @@ public interface YeuCauDoiTraRepository extends JpaRepository<YeuCauDoiTra, Long
      */
     List<YeuCauDoiTra> findByMaDonHangIdOrderByIdDesc(Long maDonHangId);
 
+    List<YeuCauDoiTra> findByMaDonHangIdInAndTrangThaiInOrderByIdDesc(
+            Collection<Long> orderIds, Collection<String> statuses);
+
     /**
      * Kiểm tra xem đơn hàng đã có yêu cầu RMA nào đang trong trạng thái xử lý chưa (tránh tạo trùng lặp).
      */

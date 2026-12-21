@@ -19,6 +19,50 @@
 
     <th:block th:replace="~{fragments/header-khach :: header('danh-muc')}"></th:block>
 
+    <!-- Banner đầu trang cửa hàng (STORE_TOP - US30) -->
+    <section th:if="${danhSachBannerStoreTop != null and !danhSachBannerStoreTop.isEmpty()}"
+             class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-6"
+             aria-label="Banner đầu trang cửa hàng">
+        <div data-hero-bst class="relative w-full h-[160px] sm:h-[220px] lg:h-[280px] overflow-hidden bg-neutral-900 border border-neutral-200"
+             aria-roledescription="carousel" aria-label="Banner cửa hàng">
+            <a th:each="bn, it : ${danhSachBannerStoreTop}" data-slide th:data-id="'store-banner-' + ${bn.id}"
+               th:href="${bn.duongDanDich != null and !bn.duongDanDich.isBlank() ? bn.duongDanDich : '/cua-hang'}"
+               class="absolute inset-0 block transition-opacity duration-700 ease-out"
+               th:classappend="${it.first} ? 'opacity-100' : 'opacity-0 pointer-events-none'"
+               role="group" aria-roledescription="slide"
+               th:aria-label="${(it.index + 1) + ' / ' + it.size + ': ' + bn.tieuDe}"
+               th:aria-hidden="${!it.first}">
+                <img data-anh-hero th:src="${bn.hinhAnhUrl}" th:alt="${bn.tieuDe}"
+                     th:attr="loading=${it.first} ? 'eager' : 'lazy'"
+                     onerror="if (!this.dataset.loi) { this.dataset.loi = 1; this.src = '/images/tam/bo-suu-tap-1.jpg'; } else { this.onerror = null; }"
+                     class="w-full h-full object-cover">
+                <div class="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/45 to-transparent pointer-events-none"></div>
+                <span class="absolute left-5 bottom-4 right-24 text-white text-lg sm:text-2xl font-display truncate" th:text="${bn.tieuDe}">Banner cửa hàng</span>
+            </a>
+
+            <div th:if="${danhSachBannerStoreTop.size() > 1}"
+                 class="absolute right-4 bottom-4 flex items-center gap-3 z-10">
+                <div class="hidden sm:flex items-center gap-1.5">
+                    <button type="button" th:each="bn : ${danhSachBannerStoreTop}" data-thanh
+                            th:aria-label="'Xem banner ' + ${bn.tieuDe}"
+                            class="relative w-8 h-5 flex items-center cursor-pointer">
+                        <span class="absolute inset-x-0 top-1/2 -translate-y-1/2 h-[2px] bg-white/35"></span>
+                        <span class="absolute left-0 top-1/2 -translate-y-1/2 h-[2px] bg-white" style="width:0%"></span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <button type="button" data-hero-truoc aria-label="Banner trước"
+                            class="w-8 h-8 border border-white/60 hover:bg-white hover:text-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-left text-[10px]"></i>
+                    </button>
+                    <button type="button" data-hero-sau aria-label="Banner tiếp theo"
+                            class="w-8 h-8 border border-white/60 hover:bg-white hover:text-neutral-900 text-white flex items-center justify-center transition cursor-pointer">
+                        <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
 
     <!-- Ô danh mục: danh mục cha (hoặc danh mục con của nhánh đang chọn); bấm để lọc -->
     <section class="w-full px-4 sm:px-6 lg:px-8 xl:px-12 pt-8" aria-label="Danh mục sản phẩm">
@@ -532,27 +576,8 @@
         </div>
     </main>
 
-    <!-- BANNER FOOTER QUẢNG CÁO (FOOTER - US30) -->
-    <div th:if="${bannerFooter != null}" class="w-full px-4 sm:px-8 lg:px-12 my-6">
-        <div class="max-w-7xl mx-auto overflow-hidden border border-neutral-200">
-            <a th:href="${bannerFooter.duongDanDich != null && !bannerFooter.duongDanDich.isBlank() ? bannerFooter.duongDanDich : '/cua-hang'}">
-                <img loading="lazy" decoding="async" th:src="${bannerFooter.hinhAnhUrl}" th:alt="${bannerFooter.tieuDe}" class="w-full object-cover max-h-48">
-            </a>
-        </div>
-    </div>
-
     <!-- POPUP KHUYẾN MÃI (POPUP - US30) -->
-    <div th:if="${bannerPopup != null}" id="modalBannerPopup" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/70">
-        <div class="relative bg-white max-w-lg w-full overflow-hidden border border-neutral-200">
-            <button type="button" onclick="document.getElementById('modalBannerPopup').remove()"
-                    class="absolute top-3 right-3 w-10 h-10 bg-neutral-900 hover:bg-black text-white flex items-center justify-center text-sm transition z-20 cursor-pointer">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
-            <a th:href="${bannerPopup.duongDanDich != null && !bannerPopup.duongDanDich.isBlank() ? bannerPopup.duongDanDich : '/cua-hang'}" class="block">
-                <img loading="lazy" decoding="async" th:src="${bannerPopup.hinhAnhUrl}" th:alt="${bannerPopup.tieuDe}" class="w-full object-cover max-h-[500px]">
-            </a>
-        </div>
-    </div>
+    <th:block th:replace="~{fragments/banner-popup :: popup(${danhSachBannerPopup})}"></th:block>
 
     <footer th:replace="~{fragments/footer-khach :: footer}"></footer>
 

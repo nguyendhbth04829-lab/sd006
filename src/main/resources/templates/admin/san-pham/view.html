@@ -66,6 +66,87 @@
         details.ssp-panel > summary { list-style: none; cursor: pointer; }
         details.ssp-panel > summary::-webkit-details-marker { display: none; }
         details.ssp-panel[open] > summary .fa-chevron-down { transform: rotate(180deg); }
+        .ssp-attr-box { border: 1px solid #E5E5E0; border-radius: 8px; background: #fff; padding: 12px 14px; }
+        .ssp-link-btn { font-size: 12px; font-weight: 600; color: #C2410C; cursor: pointer; }
+        .ssp-link-btn:hover { text-decoration: underline; }
+
+        /* Multi-select Tag Combobox */
+        .ssp-ms { position: relative; }
+        .ssp-ms-box {
+            width: 100%; min-height: 40px; padding: 5px 34px 5px 8px;
+            border: 1px solid #CACAC4; border-radius: 6px; background: #fff;
+            display: flex; flex-wrap: wrap; align-items: center; gap: 5px;
+            cursor: pointer; text-align: left; position: relative;
+            transition: border-color .15s, box-shadow .15s;
+        }
+        .ssp-ms-box:hover { border-color: #8A8A84; }
+        .ssp-ms-box[aria-expanded="true"] { border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194,65,12,.12); outline: none; }
+        .ssp-ms-box:focus-visible { outline: none; border-color: #C2410C; box-shadow: 0 0 0 3px rgba(194,65,12,.16); }
+        .ssp-ms-ph { font-size: 13.5px; color: #8A8A84; padding: 2px 4px; user-select: none; }
+        .ssp-ms-chev { position: absolute; right: 11px; top: 50%; transform: translateY(-50%); font-size: 11px; color: #6E6E68; pointer-events: none; transition: transform .15s; }
+        .ssp-ms-box[aria-expanded="true"] .ssp-ms-chev { transform: translateY(-50%) rotate(180deg); }
+        .ssp-tag {
+            display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 4px 0 8px;
+            border-radius: 5px; border: 1px solid #DCDCD6; background: #F4F4F0;
+            font-size: 12.5px; font-weight: 500; color: #161615; max-width: 100%;
+        }
+        .ssp-tag-x {
+            width: 18px; height: 18px; border-radius: 4px; display: inline-flex; align-items: center; justify-content: center;
+            color: #6E6E68; font-size: 10px; cursor: pointer; flex-shrink: 0;
+        }
+        .ssp-tag-x:hover { background: #E5E5DF; color: #B91C1C; }
+        .ssp-ms-menu { position: fixed; z-index: 60; background: #fff; border: 1px solid #CACAC4; border-radius: 8px; box-shadow: 0 12px 30px rgba(0,0,0,.14); overflow: hidden; display: flex; flex-direction: column; }
+        .ssp-ms-search-wrap { position: relative; padding: 8px; border-bottom: 1px solid #EFEFEC; background: #FBFBFA; }
+        .ssp-ms-search-wrap > i { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); font-size: 12px; color: #8A8A84; pointer-events: none; }
+        .ssp-ms-search { width: 100%; height: 34px; padding: 0 10px 0 30px; border: 1px solid #CACAC4; border-radius: 6px; font-size: 13px; color: #161615; background: #fff; }
+        .ssp-ms-search:focus { outline: none; border-color: #C2410C; box-shadow: 0 0 0 2px rgba(194,65,12,.12); }
+        .ssp-ms-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-bottom: 1px solid #EFEFEC; font-size: 11.5px; color: #6E6E68; background: #fff; }
+        .ssp-ms-list { max-height: 220px; overflow-y: auto; padding: 4px; overscroll-behavior: contain; }
+        .ssp-ms-opt { width: 100%; display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 5px; font-size: 13px; color: #161615; text-align: left; cursor: pointer; }
+        .ssp-ms-opt:hover, .ssp-ms-opt.dang-chon { background: #F4F4F0; }
+        .ssp-ms-opt[aria-selected="true"] { background: #FFF7ED; color: #9A3412; font-weight: 500; }
+        .ssp-ms-opt[aria-selected="true"].dang-chon { background: #FFEDD5; }
+        .ssp-ms-chk { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid #B5B5AE; background: #fff; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 10px; color: transparent; }
+        .ssp-ms-opt[aria-selected="true"] .ssp-ms-chk { background: #C2410C; border-color: #C2410C; color: #fff; }
+        .ssp-ms-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 10px; border-top: 1px solid #EFEFEC; background: #FBFBFA; }
+        .ssp-ms-done { height: 28px; padding: 0 12px; border-radius: 5px; background: #161615; color: #fff; font-size: 12px; font-weight: 600; cursor: pointer; }
+        .ssp-ms-done:hover { background: #3D3D39; }
+
+        /* Dark Mode */
+        html.dark .ssp-panel { background: #222220; border-color: #2E2E2B; }
+        html.dark .ssp-panel > header h2 { color: #F3F3F0; }
+        html.dark .ssp-label { color: #D4D4CE; }
+        html.dark .ssp-label .tc { color: #A1A19A; }
+        html.dark .ssp-input { background: #181817; border-color: #3A3A36; color: #F3F3F0; }
+        html.dark .ssp-input:hover { border-color: #5A5A54; }
+        html.dark .ssp-tien-to > span { background: #2A2A27; border-color: #3A3A36; color: #A1A19A; }
+        html.dark .ssp-ms-box { background: #181817; border-color: #3A3A36; color: #F3F3F0; }
+        html.dark .ssp-ms-box:hover { border-color: #5A5A54; }
+        html.dark .ssp-tag { background: #2D2D29; border-color: #3E3E38; color: #F3F3F0; }
+        html.dark .ssp-tag-x { color: #A1A19A; }
+        html.dark .ssp-tag-x:hover { background: #3E3E38; color: #FCA5A5; }
+        html.dark .ssp-ms-menu { background: #222220; border-color: #3A3A36; box-shadow: 0 14px 32px rgba(0,0,0,.45); }
+        html.dark .ssp-ms-search-wrap, html.dark .ssp-ms-foot { background: #1D1D1B; border-color: #2E2E2B; }
+        html.dark .ssp-ms-search { background: #181817; border-color: #3A3A36; color: #F3F3F0; }
+        html.dark .ssp-ms-bar { background: #222220; border-color: #2E2E2B; color: #A1A19A; }
+        html.dark .ssp-ms-opt { color: #E5E5E0; }
+        html.dark .ssp-ms-opt:hover, html.dark .ssp-ms-opt.dang-chon { background: #2D2D29; }
+        html.dark .ssp-ms-opt[aria-selected="true"] { background: rgba(194,65,12,.22); color: #FDBA74; }
+        html.dark .ssp-ms-opt[aria-selected="true"].dang-chon { background: rgba(194,65,12,.34); }
+        html.dark .ssp-ms-chk { background: #181817; border-color: #5A5A54; }
+        html.dark .ssp-ms-done { background: #F3F3F0; color: #161615; }
+        html.dark .ssp-chip { background: #181817; border-color: #3A3A36; color: #E5E5E0; }
+        html.dark .ssp-chip:hover { border-color: #6E6E68; }
+        html.dark .ssp-chip[aria-pressed="true"] { background: #F3F3F0; border-color: #F3F3F0; color: #161615; }
+        html.dark .ssp-anh { background: #1A1A18; border-color: #3A3A36; }
+        html.dark .ssp-them-anh { background: #1A1A18; border-color: #3A3A36; color: #A1A19A; }
+        html.dark .ssp-them-anh:hover, html.dark .ssp-them-anh.keo-vao { border-color: #EA580C; color: #FDBA74; }
+        html.dark .ssp-btn-phu { background: #222220; border-color: #3A3A36; color: #E5E5E0; }
+        html.dark .ssp-btn-phu:hover { border-color: #6E6E68; }
+        html.dark .ssp-attr-box { background: #181817; border-color: #2E2E2B; }
+        html.dark #khuThem { background: #1C1C1A !important; border-color: #2E2E2B !important; }
+        html.dark #khoTon, html.dark #khoSapHet:not(.text-amber-700), html.dark #khoHet:not(.text-red-600) { color: #F3F3F0; }
+        html.dark .ssp-bottom-bar { background: rgba(34,34,32,.95) !important; border-color: #2E2E2B !important; }
     </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
@@ -184,9 +265,9 @@
                             <option th:each="dm : ${listDanhMuc}" th:if="${dm.id == sanPham.maDanhMucId and dm.kichHoat == false}"
                                     th:value="${dm.id}" th:text="${dm.tenDanhMuc + ' (đang ẩn)'}"></option>
                             <th:block th:each="nhom : ${nhomDanhMuc}">
-                                <option th:if="${#lists.isEmpty(nhom.con)}" th:value="${nhom.goc.id}" th:text="${nhom.goc.tenDanhMuc}"></option>
+                                <option th:if="${#lists.isEmpty(nhom.con)}" th:value="${nhom.goc.id}" th:attr="data-goc=${nhom.goc.duongDanSlug}" th:text="${nhom.goc.tenDanhMuc}"></option>
                                 <optgroup th:unless="${#lists.isEmpty(nhom.con)}" th:label="${nhom.goc.tenDanhMuc}">
-                                    <option th:each="c : ${nhom.con}" th:value="${c.id}" th:text="${c.tenDanhMuc}"></option>
+                                    <option th:each="c : ${nhom.con}" th:value="${c.id}" th:attr="data-goc=${nhom.goc.duongDanSlug}" th:text="${c.tenDanhMuc}"></option>
                                 </optgroup>
                             </th:block>
                         </select>
@@ -246,33 +327,50 @@
                 </div>
             </header>
             <div class="ssp-body space-y-4">
-                <div id="khuThem" class="hidden rounded-md border border-neutral-200 bg-[#FAFAF9] p-4 space-y-4">
-                    <div>
-                        <span class="ssp-label">Màu sắc</span>
-                        <div class="flex flex-wrap gap-2" id="chonMau">
-                            <button type="button" class="ssp-chip" aria-pressed="false" th:each="m : ${listMauSac}" th:attr="data-id=${m.id}">
-                                <span class="ssp-swatch" th:style="'background:' + ${m.maMau}"></span><span th:text="${m.tenMau}">Đen</span>
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <span class="ssp-label">Size</span>
-                        <div class="flex flex-wrap gap-2" id="chonSize">
-                            <button type="button" class="ssp-chip min-w-[48px] justify-center" aria-pressed="false" th:each="k : ${listKichThuoc}"
-                                    th:attr="data-id=${k.id}" th:text="${k.tenKichThuoc}">M</button>
-                        </div>
-                    </div>
-                    <div class="flex flex-wrap items-end gap-3">
-                        <div class="w-48">
-                            <label class="ssp-label" for="giaThem">Giá bán</label>
-                            <div class="relative">
-                                <input id="giaThem" class="ssp-input pr-8 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang autocomplete="off"
-                                       th:value="${sanPham.giaCoBan != null ? #numbers.formatDecimal(sanPham.giaCoBan, 0, 'POINT', 0, 'COMMA') : ''}">
-                                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-neutral-500">đ</span>
+                <div id="khuThem" class="hidden rounded-lg border border-neutral-200 bg-[#FAFAF9] p-4 space-y-3.5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 items-start">
+                        <!-- Màu sắc -->
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="ssp-label !mb-0">Màu sắc</span>
+                                <span id="demMauThemView" class="text-[11px] text-neutral-500 tabular-nums">0 đã chọn</span>
+                            </div>
+                            <div id="msMauViewWrap"></div>
+                            <div id="chonMau" class="hidden" aria-hidden="true">
+                                <span th:each="m : ${listMauSac}" th:attr="data-id=${m.id},data-ten=${m.tenMau},data-hex=${m.maMau}"></span>
                             </div>
                         </div>
-                        <button type="button" id="nutTao" class="ssp-btn ssp-btn-chinh" disabled>Tạo biến thể</button>
-                        <span id="ghiChuThem" class="text-xs text-neutral-500 pb-2.5"></span>
+
+                        <!-- Kích thước -->
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="ssp-label !mb-0">Size</span>
+                                <div class="flex items-center gap-2.5">
+                                    <button type="button" id="nutHienTatCaSizeView" class="text-[11.5px] font-medium text-[#C2410C] hover:underline cursor-pointer" aria-pressed="false">Hiện tất cả size</button>
+                                    <span id="demSizeThemView" class="text-[11px] text-neutral-500 tabular-nums">0 đã chọn</span>
+                                </div>
+                            </div>
+                            <div id="msSizeViewWrap"></div>
+                            <div id="chonSize" class="hidden" aria-hidden="true">
+                                <span th:each="k : ${listKichThuoc}" th:attr="data-id=${k.id},data-ten=${k.tenKichThuoc},data-ma=${k.maKichThuoc}"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-end justify-between gap-3 pt-1">
+                        <div class="flex flex-wrap items-end gap-2.5">
+                            <div class="w-44">
+                                <label class="ssp-label" for="giaThem">Giá bán chung</label>
+                                <div class="relative">
+                                    <input id="giaThem" class="ssp-input !h-9 pr-7 text-right tabular-nums" inputmode="numeric" data-khong-dinh-dang autocomplete="off"
+                                           th:value="${sanPham.giaCoBan != null ? #numbers.formatDecimal(sanPham.giaCoBan, 0, 'POINT', 0, 'COMMA') : ''}">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-neutral-500">đ</span>
+                                </div>
+                            </div>
+                            <button type="button" id="nutTao" class="ssp-btn ssp-btn-chinh ssp-btn-nho !h-9" disabled>Tạo biến thể</button>
+                            <button type="button" id="nutDongThem" class="ssp-btn ssp-btn-phu ssp-btn-nho !h-9">Đóng</button>
+                        </div>
+                        <span id="ghiChuThem" class="text-xs text-neutral-500 pb-1.5"></span>
                     </div>
                 </div>
                 <div id="bangBienThe"></div>
@@ -326,7 +424,7 @@
     </form>
   </div>
 
-  <div class="fixed bottom-0 right-0 left-0 lg:left-64 z-30 bg-white/95 backdrop-blur border-t border-neutral-200">
+  <div class="ssp-bottom-bar fixed bottom-0 right-0 left-0 lg:left-64 z-30 bg-white/95 backdrop-blur border-t border-neutral-200">
       <div class="px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
           <span id="trangThaiLuu" class="text-sm text-neutral-500"></span>
           <div class="flex items-center gap-2">
@@ -453,31 +551,280 @@
         this.setAttribute('aria-expanded', mo);
         $('khuThem').classList.toggle('hidden', !mo);
     });
-    ['chonMau', 'chonSize'].forEach(id => $(id).addEventListener('click', e => {
-        const chip = e.target.closest('.ssp-chip');
-        if (!chip) return;
-        chip.setAttribute('aria-pressed', chip.getAttribute('aria-pressed') !== 'true');
-        capNhatNutTao();
+    $('nutDongThem').addEventListener('click', function () {
+        $('nutMoThem').setAttribute('aria-expanded', 'false');
+        $('khuThem').classList.add('hidden');
+    });
+
+    const chuanHoaTim = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().trim();
+    function nhomCuaSize(ten, ma) {
+        const t = (ten || '').trim().toLowerCase(), m = (ma || '').trim().toUpperCase();
+        if (/^(XXS|XS|S|M|L|XL|XXL|2XL|3XL|4XL|5XL)$/.test(m)) return 'chu';
+        const so = /^(?:size\s*)?(\d{2})$/i.exec(m) || /^(?:size\s*)?(\d{2})$/i.exec(t);
+        if (so) return Number(so[1]) <= 34 ? 'so-quan' : 'giay';
+        if (/^(freesize|free size|tiêu chuẩn|mini|medium|large)$/.test(t) || /^dài\s*\d+/.test(t)) return 'phu-kien';
+        if (/^(ni|mặt)\s*\d+/.test(t)) return 'trang-suc';
+        return 'khac';
+    }
+    const SIZE_THEO_DANH_MUC = {
+        'ao': ['chu'], 'trang-phuc-nu': ['chu'], 'trang-phuc-khac': ['chu'],
+        'quan': ['so-quan', 'chu'],
+        'giay-dep': ['giay'],
+        'tui-va-vi': ['phu-kien'], 'phu-kien-ca-nhan': ['phu-kien', 'trang-suc'],
+        'trang-suc': ['trang-suc', 'phu-kien']
+    };
+
+    const dsMauViewItems = Array.from(document.querySelectorAll('#chonMau span[data-id]')).map(el => ({
+        id: el.dataset.id, ten: el.dataset.ten || '', hex: el.dataset.hex || '#CCCCCC', norm: chuanHoaTim(el.dataset.ten || '')
     }));
+    const dsSizeViewItems = Array.from(document.querySelectorAll('#chonSize span[data-id]')).map(el => {
+        const ma = el.dataset.ma || '', ten = el.dataset.ten || ma;
+        return { id: el.dataset.id, ten, ma, sub: (ma && ma.toLowerCase() !== ten.toLowerCase()) ? ma : '', norm: chuanHoaTim(ten + ' ' + ma) };
+    });
+
+    let mauThemIds = [], sizeThemIds = [], hienTatCaSize = false, multiViewDangMo = null;
+    function dongMenuMultiView(traFocus) {
+        if (!multiViewDangMo) return;
+        const st = multiViewDangMo;
+        multiViewDangMo = null;
+        st.trigger.setAttribute('aria-expanded', 'false');
+        if (st.menu && st.menu.parentNode) st.menu.parentNode.removeChild(st.menu);
+        if (traFocus) st.trigger.focus();
+    }
+    document.addEventListener('mousedown', e => {
+        if (multiViewDangMo && !multiViewDangMo.menu.contains(e.target) && !multiViewDangMo.trigger.contains(e.target)) dongMenuMultiView(false);
+    });
+    window.addEventListener('resize', () => dongMenuMultiView(false));
+    window.addEventListener('scroll', e => {
+        if (multiViewDangMo && e.target !== multiViewDangMo.list && (!multiViewDangMo.menu || !multiViewDangMo.menu.contains(e.target))) dongMenuMultiView(false);
+    }, true);
+
+    function khoiTaoMultiSelectView(opts) {
+        const wrap = document.createElement('div');
+        wrap.className = 'ssp-ms';
+        const box = document.createElement('div');
+        box.className = 'ssp-ms-box';
+        box.tabIndex = 0;
+        box.setAttribute('role', 'combobox');
+        box.setAttribute('aria-expanded', 'false');
+        box.setAttribute('aria-haspopup', 'listbox');
+        box.setAttribute('aria-label', opts.ariaLabel || opts.placeholder);
+        wrap.appendChild(box);
+        opts.mount.innerHTML = '';
+        opts.mount.appendChild(wrap);
+
+        const dsKhaDung = () => opts.items.filter(it => !opts.locKhaDung || opts.locKhaDung(it));
+
+        function veTags() {
+            const ids = opts.layChon();
+            box.innerHTML = '';
+            if (!ids.length) {
+                const ph = document.createElement('span');
+                ph.className = 'ssp-ms-ph';
+                ph.textContent = opts.placeholder;
+                box.appendChild(ph);
+            } else {
+                ids.forEach(id => {
+                    const it = opts.items.find(x => x.id === id);
+                    if (!it) return;
+                    const tag = document.createElement('span');
+                    tag.className = 'ssp-tag';
+                    tag.innerHTML = (it.hex ? '<span class="ssp-swatch !w-2.5 !h-2.5" style="background:' + esc(it.hex) + '"></span>' : '') +
+                        '<span class="truncate max-w-[140px]">' + esc(it.ten) + '</span>' +
+                        '<button type="button" class="ssp-tag-x" aria-label="Bỏ ' + esc(it.ten) + '"><i class="fa-solid fa-xmark"></i></button>';
+                    tag.querySelector('.ssp-tag-x').addEventListener('click', e => {
+                        e.stopPropagation();
+                        opts.khiToggle(id, false);
+                        veTags();
+                        if (multiViewDangMo && multiViewDangMo.mount === opts.mount) multiViewDangMo.capNhat();
+                    });
+                    box.appendChild(tag);
+                });
+            }
+            const chev = document.createElement('i');
+            chev.className = 'fa-solid fa-chevron-down ssp-ms-chev';
+            box.appendChild(chev);
+        }
+
+        function moMenu(tuKhoaBanDau) {
+            if (multiViewDangMo && multiViewDangMo.mount === opts.mount) { dongMenuMultiView(true); return; }
+            dongMenuMultiView(false);
+            const menu = document.createElement('div');
+            menu.className = 'ssp-ms-menu';
+            menu.innerHTML =
+                '<div class="ssp-ms-search-wrap"><i class="fa-solid fa-magnifying-glass"></i>' +
+                '<input type="search" class="ssp-ms-search" placeholder="' + esc(opts.searchPlaceholder) + '" autocomplete="off" spellcheck="false"></div>' +
+                '<div class="ssp-ms-bar"><span data-dem class="tabular-nums">0 / 0 đã chọn</span>' +
+                '<div class="flex items-center gap-3"><button type="button" class="ssp-link-btn text-[11.5px]" data-chon-het>Chọn tất cả</button>' +
+                '<button type="button" class="text-[11.5px] font-medium text-neutral-500 hover:text-neutral-900 dark:hover:text-white cursor-pointer" data-bo-het>Bỏ chọn</button></div></div>' +
+                '<div class="ssp-ms-list" role="listbox" aria-multiselectable="true"></div>' +
+                '<div class="ssp-ms-foot"><span class="text-[11px] text-neutral-400">Enter chọn · Esc đóng</span>' +
+                '<button type="button" class="ssp-ms-done" data-xong>Xong</button></div>';
+            document.body.appendChild(menu);
+
+            const search = menu.querySelector('.ssp-ms-search');
+            const list = menu.querySelector('.ssp-ms-list');
+            const demEl = menu.querySelector('[data-dem]');
+            const rect = box.getBoundingClientRect();
+            const rong = Math.max(rect.width, 260);
+            menu.style.width = rong + 'px';
+            menu.style.left = Math.max(8, Math.min(rect.left, window.innerWidth - rong - 8)) + 'px';
+            const duoi = window.innerHeight - rect.bottom - 12, tren = rect.top - 12;
+            const moLen = duoi < 320 && tren > duoi;
+            list.style.maxHeight = Math.max(120, Math.min(220, (moLen ? tren : duoi) - 124)) + 'px';
+            if (moLen) { menu.style.bottom = (window.innerHeight - rect.top + 4) + 'px'; menu.style.top = 'auto'; }
+            else { menu.style.top = (rect.bottom + 4) + 'px'; menu.style.bottom = 'auto'; }
+
+            let idxDangChon = -1, cacNut = [], cacHien = [];
+            const datDangChon = (idxMoi, cuon) => {
+                if (!cacNut.length) { idxDangChon = -1; return; }
+                idxDangChon = Math.max(0, Math.min(cacNut.length - 1, idxMoi));
+                cacNut.forEach((n, i) => n.classList.toggle('dang-chon', i === idxDangChon));
+                if (cuon && cacNut[idxDangChon]) cacNut[idxDangChon].scrollIntoView({ block: 'nearest' });
+            };
+            const capNhatBar = () => {
+                const kd = dsKhaDung(), tap = new Set(opts.layChon());
+                demEl.textContent = kd.filter(x => tap.has(x.id)).length + ' / ' + kd.length + ' đã chọn';
+            };
+            function veList(q) {
+                const qNorm = chuanHoaTim(q), cuon = list.scrollTop, tap = new Set(opts.layChon());
+                cacHien = dsKhaDung().filter(it => !qNorm || it.norm.indexOf(qNorm) >= 0);
+                list.innerHTML = ''; cacNut = [];
+                if (!cacHien.length) { list.innerHTML = '<div class="py-4 text-center text-xs text-neutral-400">Không tìm thấy kết quả phù hợp</div>'; idxDangChon = -1; capNhatBar(); return; }
+                cacHien.forEach(it => {
+                    const b = document.createElement('button');
+                    b.type = 'button'; b.className = 'ssp-ms-opt'; b.setAttribute('role', 'option');
+                    b.setAttribute('aria-selected', tap.has(it.id) ? 'true' : 'false');
+                    b.innerHTML = '<span class="ssp-ms-chk"><i class="fa-solid fa-check"></i></span>' +
+                        (it.hex ? '<span class="ssp-swatch" style="background:' + esc(it.hex) + '"></span>' : '') +
+                        '<span class="truncate flex-1">' + esc(it.ten) + '</span>' +
+                        (it.sub ? '<span class="text-[11px] font-mono text-neutral-400 shrink-0">' + esc(it.sub) + '</span>' : '');
+                    b.addEventListener('click', () => {
+                        const now = opts.layChon().indexOf(it.id) >= 0;
+                        opts.khiToggle(it.id, !now);
+                        veTags();
+                        b.setAttribute('aria-selected', !now ? 'true' : 'false');
+                        capNhatBar();
+                    });
+                    list.appendChild(b); cacNut.push(b);
+                });
+                list.scrollTop = cuon;
+                if (idxDangChon >= cacNut.length) idxDangChon = cacNut.length - 1;
+                if (idxDangChon >= 0) datDangChon(idxDangChon, false);
+                capNhatBar();
+            }
+
+            if (tuKhoaBanDau) search.value = tuKhoaBanDau;
+            veList(search.value);
+            box.setAttribute('aria-expanded', 'true');
+            multiViewDangMo = { mount: opts.mount, trigger: box, menu, list, capNhat: () => veList(search.value) };
+
+            menu.querySelector('[data-chon-het]').addEventListener('click', () => {
+                opts.khiChonNhieu(cacHien.map(x => x.id));
+                veTags(); veList(search.value);
+            });
+            menu.querySelector('[data-bo-het]').addEventListener('click', () => {
+                opts.khiBoHet();
+                veTags(); veList(search.value);
+            });
+            menu.querySelector('[data-xong]').addEventListener('click', () => dongMenuMultiView(true));
+            search.addEventListener('input', () => { idxDangChon = 0; veList(search.value); });
+            search.addEventListener('keydown', e => {
+                if (e.key === 'ArrowDown') { e.preventDefault(); datDangChon(idxDangChon + 1, true); }
+                else if (e.key === 'ArrowUp') { e.preventDefault(); datDangChon(idxDangChon - 1, true); }
+                else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.stopPropagation(); if (idxDangChon < 0 && cacNut.length) datDangChon(0, true); if (cacNut[idxDangChon]) cacNut[idxDangChon].click(); }
+                else if (e.key === 'Escape') { e.preventDefault(); dongMenuMultiView(true); }
+                else if (e.key === 'Tab') { dongMenuMultiView(false); }
+            });
+            search.focus();
+            if (tuKhoaBanDau) search.setSelectionRange(tuKhoaBanDau.length, tuKhoaBanDau.length);
+        }
+
+        box.addEventListener('click', () => moMenu(''));
+        box.addEventListener('keydown', e => {
+            if (e.key === 'ArrowDown' || e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moMenu(''); }
+            else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); moMenu(e.key); }
+        });
+        veTags();
+        return {
+            veLai: veTags,
+            capNhatMenu: () => { if (multiViewDangMo && multiViewDangMo.mount === opts.mount) multiViewDangMo.capNhat(); },
+            xoaHet: () => { opts.khiBoHet(); veTags(); }
+        };
+    }
+
+    const msMauView = khoiTaoMultiSelectView({
+        mount: $('msMauViewWrap'),
+        items: dsMauViewItems,
+        placeholder: 'Chọn một hoặc nhiều màu...',
+        searchPlaceholder: 'Tìm màu (VD: đen, trắng, navy)...',
+        ariaLabel: 'Chọn màu sắc',
+        layChon: () => mauThemIds,
+        khiToggle: (id, bat) => {
+            if (bat) { if (!mauThemIds.includes(id)) mauThemIds.push(id); }
+            else mauThemIds = mauThemIds.filter(x => x !== id);
+            capNhatNutTao();
+        },
+        khiChonNhieu: ids => { ids.forEach(id => { if (!mauThemIds.includes(id)) mauThemIds.push(id); }); capNhatNutTao(); },
+        khiBoHet: () => { mauThemIds = []; capNhatNutTao(); }
+    });
+
+    const layNhomSizeView = () => {
+        const sel = $('maDanhMucId');
+        const opt = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex] : null;
+        const goc = opt ? opt.getAttribute('data-goc') : '';
+        return (!hienTatCaSize && goc) ? SIZE_THEO_DANH_MUC[goc] : null;
+    };
+
+    const msSizeView = khoiTaoMultiSelectView({
+        mount: $('msSizeViewWrap'),
+        items: dsSizeViewItems,
+        placeholder: 'Chọn một hoặc nhiều size...',
+        searchPlaceholder: 'Tìm size (VD: S, M, L, XL, 30)...',
+        ariaLabel: 'Chọn kích thước',
+        locKhaDung: it => {
+            const nhom = layNhomSizeView();
+            return !nhom || nhom.includes(nhomCuaSize(it.ten, it.ma));
+        },
+        layChon: () => sizeThemIds,
+        khiToggle: (id, bat) => {
+            if (bat) { if (!sizeThemIds.includes(id)) sizeThemIds.push(id); }
+            else sizeThemIds = sizeThemIds.filter(x => x !== id);
+            capNhatNutTao();
+        },
+        khiChonNhieu: ids => { ids.forEach(id => { if (!sizeThemIds.includes(id)) sizeThemIds.push(id); }); capNhatNutTao(); },
+        khiBoHet: () => { sizeThemIds = []; capNhatNutTao(); }
+    });
+
+    if ($('maDanhMucId')) $('maDanhMucId').addEventListener('change', () => msSizeView.capNhatMenu());
+    $('nutHienTatCaSizeView').addEventListener('click', function () {
+        hienTatCaSize = !hienTatCaSize;
+        this.setAttribute('aria-pressed', String(hienTatCaSize));
+        this.textContent = hienTatCaSize ? 'Lọc theo danh mục' : 'Hiện tất cả size';
+        msSizeView.capNhatMenu();
+    });
+
     $('giaThem').addEventListener('input', function () {
         const so = this.value.replace(/\D/g, '').replace(/^0+(?=\d)/, '');
         this.value = so.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
         capNhatNutTao();
     });
-    const chon = id => Array.from($(id).querySelectorAll('[aria-pressed="true"]')).map(c => Number(c.dataset.id));
     function toHopMoi() {
         const daCo = new Set((BangBienThe.danhSach(SP_ID) || []).map(b => b.maMauSacId + '-' + b.maKichThuocId));
         const ds = [];
-        chon('chonMau').forEach(m => chon('chonSize').forEach(s => { if (!daCo.has(m + '-' + s)) ds.push([m, s]); }));
+        mauThemIds.forEach(m => sizeThemIds.forEach(s => { if (!daCo.has(m + '-' + s)) ds.push([Number(m), Number(s)]); }));
         return ds;
     }
     function capNhatNutTao() {
         const moi = toHopMoi();
-        const tong = chon('chonMau').length * chon('chonSize').length;
+        const soMau = mauThemIds.length, soSize = sizeThemIds.length;
+        $('demMauThemView').textContent = soMau + ' đã chọn';
+        $('demSizeThemView').textContent = soSize + ' đã chọn';
+        const tong = soMau * soSize;
         const gia = $('giaThem').value.replace(/\D/g, '');
         $('nutTao').disabled = !moi.length || !gia;
         $('nutTao').textContent = moi.length ? 'Tạo ' + moi.length + ' biến thể' : 'Tạo biến thể';
-        $('ghiChuThem').textContent = tong > moi.length ? (tong - moi.length) + ' tổ hợp đã có, bỏ qua' : '';
+        $('ghiChuThem').textContent = tong > moi.length ? (tong - moi.length) + ' tổ hợp đã có, sẽ bỏ qua' : '';
     }
     $('nutTao').addEventListener('click', async function () {
         const moi = toHopMoi();
@@ -495,7 +842,8 @@
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.success) throw new Error(data.message || 'Không tạo được biến thể');
             thongBao('Đã tạo ' + moi.length + ' biến thể (tồn kho 0, nhập kho để có hàng)', 'success');
-            document.querySelectorAll('#khuThem [aria-pressed="true"]').forEach(c => c.setAttribute('aria-pressed', 'false'));
+            msMauView.xoaHet();
+            msSizeView.xoaHet();
             await BangBienThe.taiLai(SP_ID);
         } catch (err) { thongBao(err.message, 'error'); }
         finally { capNhatNutTao(); }

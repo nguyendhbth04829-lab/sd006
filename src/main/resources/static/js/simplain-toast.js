@@ -35,7 +35,8 @@
             '#simplainThongBaoGiua .tbg-icon{width:52px;height:52px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:22px;color:#fff;}' +
             '#simplainThongBaoGiua .tbg-noi-dung{font-size:15px;line-height:22px;font-weight:500;overflow-wrap:anywhere;white-space:pre-line;}' +
             '#simplainThongBaoGiua .tbg-goi-y{font-size:11px;opacity:0.55;}' +
-            '@media (prefers-reduced-motion: reduce){#simplainThongBaoGiua .tbg-hop{transition:none;transform:none;}}';
+            '@media (prefers-reduced-motion: reduce){#simplainThongBaoGiua .tbg-hop{transition:none;transform:none;}}' +
+            '@media print{#simplainThongBaoGiua{display:none!important;}}';
         (document.head || document.documentElement).appendChild(style);
     }
 

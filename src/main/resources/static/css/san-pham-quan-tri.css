@@ -253,6 +253,7 @@ html.dark .sp-nut-icon { color: #A1A19A; }
 html.dark .sp-nut-icon:hover { background: #2E2E2A; color: #F5F5F2; }
 html.dark .sp-menu, html.dark .km-panel, html.dark .km-the, html.dark .km-chon, html.dark .dh-hd,
 html.dark .nh-modal-hop, html.dark .km-modal-hop, html.dark .ql-modal-hop, html.dark .ql-modal-dau, html.dark .ql-modal-chan { background: #1A1A18; border-color: #2E2E2A; color: #E5E5E0; }
+html.dark .km-panel > h2 { color: #F5F5F2; }
 html.dark .sp-menu a, html.dark .sp-menu button { color: #E5E5E0; }
 html.dark .sp-menu a:hover, html.dark .sp-menu button:hover { background: #2E2E2A; }
 html.dark .km-tt, html.dark .dh-nhan, html.dark .ql-nhan { background: #2E2E2A; color: #CACAC4; }

@@ -32,13 +32,49 @@ public class BannerQuangCaoService {
     private final BannerQuangCaoRepository bannerQuangCaoRepository;
 
     /**
+     * Chuẩn hóa mã vị trí hiển thị về 5 mã chuẩn của hệ thống.
+     */
+    public String chuanHoaViTri(String viTri) {
+        if (viTri == null || viTri.isBlank()) {
+            return "";
+        }
+        String chuan = viTri.trim().toUpperCase();
+        return switch (chuan) {
+            case "HERO_SLIDER", "HOME_HERO" -> "HERO_SLIDER";
+            case "HOME_MIDDLE", "HOME_SUB" -> "HOME_MIDDLE";
+            case "STORE_TOP", "STORE_SIDEBAR" -> "STORE_TOP";
+            case "POPUP", "POPUP_PROMO" -> "POPUP";
+            case "FOOTER", "FOOTER_BOTTOM" -> "FOOTER";
+            default -> chuan;
+        };
+    }
+
+    /**
+     * Trả về nhóm mã vị trí gồm mã chuẩn và các bí danh cũ tương ứng để truy vấn không bỏ sót dữ liệu.
+     */
+    public List<String> nhomMaViTri(String viTri) {
+        String maChuan = chuanHoaViTri(viTri);
+        return switch (maChuan) {
+            case "HERO_SLIDER" -> List.of("HERO_SLIDER", "HOME_HERO");
+            case "HOME_MIDDLE" -> List.of("HOME_MIDDLE", "HOME_SUB");
+            case "STORE_TOP" -> List.of("STORE_TOP", "STORE_SIDEBAR");
+            case "POPUP" -> List.of("POPUP", "POPUP_PROMO");
+            case "FOOTER" -> List.of("FOOTER", "FOOTER_BOTTOM");
+            default -> maChuan.isEmpty() ? List.of() : List.of(maChuan);
+        };
+    }
+
+    /**
      * Lấy danh sách banner quảng cáo có tìm kiếm, lọc vị trí, trạng thái kích hoạt và phân trang.
      */
     @Transactional(readOnly = true)
     public Page<BannerQuangCao> layDanhSachBanner(String tuKhoa, String viTri, Boolean kichHoat, Pageable pageable) {
         String tk = (tuKhoa != null && !tuKhoa.isBlank()) ? tuKhoa.trim() : null;
         String vt = (viTri != null && !viTri.isBlank() && !"TAT_CA".equalsIgnoreCase(viTri)) ? viTri.trim() : null;
-        return bannerQuangCaoRepository.timKiemBanner(tk, vt, kichHoat, pageable);
+        if (vt != null) {
+            return bannerQuangCaoRepository.timKiemBannerTheoNhomViTri(tk, nhomMaViTri(vt), kichHoat, pageable);
+        }
+        return bannerQuangCaoRepository.timKiemBanner(tk, null, kichHoat, pageable);
     }
 
     /**
@@ -49,7 +85,11 @@ public class BannerQuangCaoService {
         if (viTri == null || viTri.isBlank()) {
             return List.of();
         }
-        return bannerQuangCaoRepository.findByViTriHienThiAndKichHoatTrueOrderByIdDesc(viTri.trim().toUpperCase());
+        List<String> nhom = nhomMaViTri(viTri);
+        if (nhom.isEmpty()) {
+            return List.of();
+        }
+        return bannerQuangCaoRepository.findByViTriHienThiInAndKichHoatTrueOrderByIdDesc(nhom);
     }
 
     /**
@@ -82,8 +122,8 @@ public class BannerQuangCaoService {
         BannerQuangCao banner = BannerQuangCao.builder()
                 .tieuDe(request.getTieuDe().trim())
                 .hinhAnhUrl(urlAnh.trim())
-                .duongDanDich(request.getDuongDanDich() != null ? request.getDuongDanDich().trim() : null)
-                .viTriHienThi(request.getViTriHienThi().trim().toUpperCase())
+                .duongDanDich(chuanHoaDuongDanDich(request.getDuongDanDich()))
+                .viTriHienThi(chuanHoaViTri(request.getViTriHienThi()))
                 .kichHoat(request.getKichHoat() != null ? request.getKichHoat() : true)
                 .build();
 
@@ -107,8 +147,8 @@ public class BannerQuangCaoService {
 
         existing.setTieuDe(request.getTieuDe().trim());
         existing.setHinhAnhUrl(urlAnh);
-        existing.setDuongDanDich(request.getDuongDanDich() != null ? request.getDuongDanDich().trim() : null);
-        existing.setViTriHienThi(request.getViTriHienThi().trim().toUpperCase());
+        existing.setDuongDanDich(chuanHoaDuongDanDich(request.getDuongDanDich()));
+        existing.setViTriHienThi(chuanHoaViTri(request.getViTriHienThi()));
         if (request.getKichHoat() != null) {
             existing.setKichHoat(request.getKichHoat());
         }
@@ -137,6 +177,25 @@ public class BannerQuangCaoService {
         BannerQuangCao banner = layTheoId(id);
         bannerQuangCaoRepository.delete(banner);
         log.info("Đã xóa banner quảng cáo ID [{}] thành công", id);
+    }
+
+    /**
+     * Chỉ cho phép đường dẫn nội bộ (/...) hoặc URL http://, https:// — chặn javascript:/data: XSS.
+     */
+    public String chuanHoaDuongDanDich(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String url = raw.trim();
+        String lower = url.toLowerCase();
+        boolean hopLe = (url.startsWith("/") && !url.startsWith("//"))
+                || lower.startsWith("http://")
+                || lower.startsWith("https://");
+        if (!hopLe) {
+            throw new IllegalArgumentException(
+                    "Đường dẫn đích không hợp lệ! Chỉ chấp nhận đường dẫn nội bộ bắt đầu bằng '/' hoặc URL 'http://', 'https://'.");
+        }
+        return url;
     }
 
     /**

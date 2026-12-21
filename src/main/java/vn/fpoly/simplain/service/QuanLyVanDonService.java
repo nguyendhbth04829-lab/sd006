@@ -95,7 +95,7 @@ public class QuanLyVanDonService {
 
         // 1. Chặn thay đổi trạng thái khi đơn hàng đang trong tiến trình Đổi/Trả hoặc đã kết thúc Đổi/Trả
         boolean dangCoRma = yeuCauDoiTraRepository.existsByMaDonHangIdAndTrangThaiIn(
-                donHangId, List.of("CHO_XU_LY", "DA_TIEP_NHAN", "DANG_XU_LY"));
+                donHangId, List.of("CHO_XU_LY", "DA_TIEP_NHAN", "DANG_XU_LY", "DANG_GIAO_MOI"));
         if (dangCoRma || "DANG_DOI_TRA".equalsIgnoreCase(oldMaTrangThai)) {
             throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang()
                     + " đang trong tiến trình Đổi / Trả (RMA). Trạng thái đơn hàng được bảo vệ nghiêm ngặt và chỉ được cập nhật tự động thông qua màn hình Xét duyệt Đổi/Trả (US25)!");
@@ -138,18 +138,6 @@ public class QuanLyVanDonService {
             donHang.setNgayThanhToan(LocalDateTime.now());
         }
 
-        // 3.2. Hủy hoặc giao thất bại khi khách đã trả tiền trước: chuyển sang chờ hoàn tiền
-        if (("DA_HUY".equalsIgnoreCase(maTrangThaiMoi) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThaiMoi))
-                && donHang.isDaThanhToan()
-                && (donHang.getTrangThaiHoanTien() == null || donHang.getTrangThaiHoanTien().isBlank())) {
-            donHang.setTrangThaiHoanTien("CHO_HOAN_TIEN");
-            donHang.setGhiChuHoanTien(("GIAO_THAT_BAI".equalsIgnoreCase(maTrangThaiMoi) ? "Giao hàng thất bại" : "Đơn hàng bị hủy")
-                    + " sau khi khách đã thanh toán. Cần hoàn "
-                    + tinhSoTienCanHoan(donHang, chiTietDonHangRepository.findByMaDonHangId(donHang.getId()), maTrangThaiMoi)
-                            .stripTrailingZeros().toPlainString()
-                    + " đ cho khách.");
-        }
-
         // 4. Nghiệp vụ chuyển tiếp:
         // A. Chuyển sang HOÀN THÀNH -> Tích lũy điểm Loyalty Coolcash (US16)
         if ("HOAN_THANH".equalsIgnoreCase(maTrangThaiMoi) && !"HOAN_THANH".equalsIgnoreCase(oldMaTrangThai)) {
@@ -163,6 +151,10 @@ public class QuanLyVanDonService {
 
         // B. XỬ LÝ HÀNG THẤT LẠC / MẤT TRÊN ĐƯỜNG GIAO (CHỌN TỪNG SẢN PHẨM HOẶC TOÀN ĐƠN)
         List<ChiTietDonHang> allItems = chiTietDonHangRepository.findByMaDonHangId(donHang.getId());
+        // Đơn cũ chưa lưu số đã chuyển. Chốt phần đã hoàn trước khi báo mất thêm hay hủy nốt.
+        if ("DA_HOAN_TIEN".equals(donHang.getTrangThaiHoanTien()) && donHang.getTienDaHoanVanDon() == null) {
+            donHang.setTienDaHoanVanDon(tinhSoTienCanHoan(donHang, allItems, oldMaTrangThai));
+        }
         List<Long> matIdsRaw = req.getChiTietBiMatIds() != null ? req.getChiTietBiMatIds() : Collections.emptyList();
 
         // Nghiệp vụ Combo đóng gói chung: Nếu có bất kỳ sản phẩm nào trong combo bị mất,
@@ -215,6 +207,9 @@ public class QuanLyVanDonService {
                 || "DA_TRA_HANG".equalsIgnoreCase(oldMaTrangThai);
 
         if (laHangBiThatLac) {
+            if (!allItems.stream().map(ChiTietDonHang::getId).toList().containsAll(matIds)) {
+                throw new IllegalArgumentException("Dòng hàng báo mất không thuộc đơn hàng.");
+            }
             for (ChiTietDonHang item : allItems) {
                 if (!"MAT_HANG".equalsIgnoreCase(item.getTrangThaiItem())
                         && (!coChonMatTheoItem || matIds.contains(item.getId()))) {
@@ -263,7 +258,13 @@ public class QuanLyVanDonService {
             // Tổng khách phải trả ban đầu, tính lại từ toàn bộ dòng hóa đơn (idempotent, không phụ thuộc lần cập nhật trước)
             BigDecimal tongThanhToanGoc = tongTienTatCaItems.add(phiShip).subtract(giamGia).subtract(coolcash).max(BigDecimal.ZERO);
 
-            if (!allItems.isEmpty() && danhSachBiMat.size() >= allItems.size()) {
+            if (allItems.isEmpty()) {
+                // Hóa đơn cũ chỉ có tổng, thiếu chi tiết để phân bổ mất một phần.
+                if (!"HANG_THAT_LAC".equalsIgnoreCase(maTrangThaiMoi)) {
+                    throw new IllegalArgumentException("Không có dòng hàng để đối soát thất lạc một phần.");
+                }
+                soTienHoan = tinhSoTienCanHoan(donHang, allItems, maTrangThaiMoi);
+            } else if (danhSachBiMat.size() >= allItems.size()) {
                 // Toàn bộ sản phẩm đều mất -> Đơn hàng chuyển sang HANG_THAT_LAC
                 TrangThaiDonHang ttMat = trangThaiDonHangRepository.findByMaTrangThai("HANG_THAT_LAC").orElse(ttMoi);
                 donHang.setTrangThaiDonHang(ttMat);
@@ -312,16 +313,9 @@ public class QuanLyVanDonService {
             log.warn("US22: Đơn hàng #{} có {}/{} sản phẩm bị mất trên đường giao. TỒN KHO CÁC MÓN MẤT KHÔNG ĐƯỢC CỘNG LẠI! Tổng giá trị hàng mất: {} đ.",
                     donHang.getMaDonHang(), danhSachBiMat.size(), allItems.size(), tienMatHang);
 
-            // Chỉ tự động kích hoạt hoàn tiền khi khách ĐÃ THỰC SỰ THANH TOÁN (tránh hoàn tiền cho đơn online chưa thanh toán / COD)
-            if (donHang.isDaThanhToan() && !"DA_HOAN_TIEN".equalsIgnoreCase(donHang.getTrangThaiHoanTien())) {
-                donHang.setTrangThaiHoanTien("CHO_HOAN_TIEN");
-                if (danhSachBiMat.size() >= allItems.size()) {
-                    donHang.setGhiChuHoanTien("Kiện hàng bị mất toàn bộ trên đường giao. Hoàn tiền 100%: "
-                            + soTienHoan.stripTrailingZeros().toPlainString() + " đ");
-                } else {
-                    donHang.setGhiChuHoanTien("Thất lạc một phần (" + danhSachBiMat.size() + "/" + allItems.size()
-                            + " món). Đã trừ vào hóa đơn. Số tiền hoàn trả cho các sản phẩm bị mất: " + soTienHoan.stripTrailingZeros().toPlainString() + " đ.");
-                }
+            if (donHang.isDaThanhToan()) {
+                soTienHoan = capNhatKhoanChoHoan(donHang, soTienHoan,
+                        danhSachBiMat.size() == allItems.size() ? "Thất lạc toàn bộ" : "Thất lạc một phần");
             }
         } else if (("DA_HUY".equalsIgnoreCase(maTrangThaiMoi) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThaiMoi))
                 && !daKetThucTruocDo) {
@@ -346,16 +340,9 @@ public class QuanLyVanDonService {
                         donHang.getMaDonHang(), donHang.getTienCoolcashDung());
             }
 
-            // Nếu đơn đã thanh toán trước, đánh dấu chờ hoàn tiền
-            if (donHang.isDaThanhToan() && (donHang.getTrangThaiHoanTien() == null || donHang.getTrangThaiHoanTien().isBlank())) {
-                donHang.setTrangThaiHoanTien("CHO_HOAN_TIEN");
-            }
-            // Đơn đã báo thất lạc một phần rồi mới hủy: ghi chú hoàn tiền cũ chỉ nói phần món mất,
-            // nay phải hoàn toàn bộ số khách đã trả (tính lại từ hóa đơn gốc, không cộng dồn).
-            boolean coMonDaMat = allItems.stream().anyMatch(i -> "MAT_HANG".equalsIgnoreCase(i.getTrangThaiItem()));
-            if (donHang.isDaThanhToan() && coMonDaMat && "CHO_HOAN_TIEN".equalsIgnoreCase(donHang.getTrangThaiHoanTien())) {
-                donHang.setGhiChuHoanTien("Đơn bị hủy sau khi thất lạc một phần. Hoàn toàn bộ số đã thanh toán: "
-                        + tinhSoTienCanHoan(donHang, allItems, maTrangThaiMoi).stripTrailingZeros().toPlainString() + " đ.");
+            if (donHang.isDaThanhToan()) {
+                capNhatKhoanChoHoan(donHang, tinhSoTienCanHoan(donHang, allItems, maTrangThaiMoi),
+                        "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThaiMoi) ? "Giao hàng thất bại" : "Đơn hàng bị hủy");
             }
 
             // Đồng bộ hủy các giao dịch thanh toán đang chờ (CHO) khi hủy hoặc giao thất bại mà khách chưa thanh toán
@@ -462,11 +449,17 @@ public class QuanLyVanDonService {
     public DonHang xacNhanThanhToan(Long donHangId, NhanVien nguoiThucHien) {
         DonHang donHang = donHangRepository.findById(donHangId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng ID: " + donHangId));
+        if (entityManager != null && entityManager.contains(donHang)) {
+            entityManager.flush();
+            entityManager.refresh(donHang, jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        }
         if (donHang.isDaThanhToan()) {
             throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " đã được xác nhận thanh toán trước đó!");
         }
         String maTt = donHang.getTrangThaiDonHang() != null ? donHang.getTrangThaiDonHang().getMaTrangThai() : "";
-        if ("DA_HUY".equalsIgnoreCase(maTt) || "GIAO_THAT_BAI".equalsIgnoreCase(maTt) || "HANG_THAT_LAC".equalsIgnoreCase(maTt)) {
+        if ("DA_HUY".equalsIgnoreCase(maTt) || "GIAO_THAT_BAI".equalsIgnoreCase(maTt)
+                || "HANG_THAT_LAC".equalsIgnoreCase(maTt) || "DA_TRA_HANG".equalsIgnoreCase(maTt)
+                || "DA_DOI_HANG".equalsIgnoreCase(maTt) || "DANG_DOI_TRA".equalsIgnoreCase(maTt)) {
             throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " đã kết thúc ("
                     + donHang.getTrangThaiDonHang().getTenTrangThai() + "), không thể xác nhận thanh toán!");
         }
@@ -475,10 +468,13 @@ public class QuanLyVanDonService {
                     + " đã quá thời hạn 15 phút thanh toán trực tuyến và sẽ bị tự động hủy, không thể xác nhận thanh toán!");
         }
         String tenPt = donHang.getPhuongThucThanhToan() != null ? donHang.getPhuongThucThanhToan().getTenPhuongThuc() : "Chưa rõ";
-        if (laCongThanhToanTuDong(donHang) && giaoDichThanhToanRepository != null) {
+        if (laCongThanhToanTuDong(donHang)) {
             boolean coGiaoDichThanhCong = giaoDichThanhToanRepository.findByDonHangIdOrderByIdDesc(donHang.getId())
                     .stream()
-                    .anyMatch(gd -> GiaoDichThanhToanService.TRANG_THAI_THANH_CONG.equalsIgnoreCase(gd.getTrangThai()));
+                    .anyMatch(gd -> GiaoDichThanhToanService.TRANG_THAI_THANH_CONG.equalsIgnoreCase(gd.getTrangThai())
+                            && gd.getSoTien() != null && gd.getSoTien().compareTo(donHang.getTongThanhToan()) == 0
+                            && gd.getPhuongThucThanhToan() != null && gd.getPhuongThucThanhToan().getId()
+                                    .equals(donHang.getPhuongThucThanhToan().getId()));
             if (!coGiaoDichThanhCong) {
                 throw new IllegalStateException("Đơn hàng #" + donHang.getMaDonHang() + " sử dụng cổng thanh toán tự động ("
                         + tenPt + "). Hệ thống chỉ xác nhận đã thanh toán khi cổng thanh toán phản hồi giao dịch thành công!");
@@ -512,6 +508,43 @@ public class QuanLyVanDonService {
         return maTrangThai != null && ("DA_HUY".equalsIgnoreCase(maTrangThai.trim()) || "GIAO_THAT_BAI".equalsIgnoreCase(maTrangThai.trim()));
     }
 
+    private static BigDecimal capNhatKhoanChoHoan(DonHang dh, BigDecimal tongPhaiHoan, String lyDo) {
+        BigDecimal conLai = truTienDaHoan(dh, tongPhaiHoan);
+        if (conLai.signum() > 0) {
+            // Biên lai lần trước đã ghi vào lịch sử, không được dùng lại cho lần tiếp theo.
+            if ("DA_HOAN_TIEN".equals(dh.getTrangThaiHoanTien())) {
+                dh.setAnhBillHoanTien(null);
+                dh.setNgayHoanTien(null);
+                dh.setMaGiaoDichHoanTien(null);
+            }
+            dh.setTrangThaiHoanTien("CHO_HOAN_TIEN");
+            dh.setGhiChuHoanTien(lyDo + ". Cần hoàn " + conLai.stripTrailingZeros().toPlainString() + " đ.");
+        }
+        return conLai;
+    }
+
+    private static BigDecimal truTienDaHoan(DonHang dh, BigDecimal tongPhaiHoan) {
+        BigDecimal daHoan = dh.getTienDaHoanVanDon() == null ? BigDecimal.ZERO : dh.getTienDaHoanVanDon();
+        return tongPhaiHoan.subtract(daHoan.max(BigDecimal.ZERO)).max(BigDecimal.ZERO);
+    }
+
+    /** Dùng chung khi hiện biểu mẫu, nhận tài khoản, tạo QR và xác nhận chi tiền. */
+    public static BigDecimal tienChoHoanVanDon(DonHang dh, List<ChiTietDonHang> items) {
+        if (!dh.isDaThanhToan() || !"CHO_HOAN_TIEN".equals(dh.getTrangThaiHoanTien())
+                || dh.getNgayHoanTien() != null
+                || (dh.getAnhBillHoanTien() != null && !dh.getAnhBillHoanTien().isBlank())
+                || (dh.getMaGiaoDichHoanTien() != null && !dh.getMaGiaoDichHoanTien().isBlank())) {
+            return BigDecimal.ZERO;
+        }
+        String ma = dh.getTrangThaiDonHang() == null ? null : dh.getTrangThaiDonHang().getMaTrangThai();
+        // Sau khi giao các món còn lại, chỉ phần mất trước đó mới có thể còn chờ hoàn.
+        if (!laHuyHoacGiaoThatBai(ma) && !"HANG_THAT_LAC".equals(ma)
+                && items.stream().noneMatch(ct -> "MAT_HANG".equals(ct.getTrangThaiItem()))) {
+            return BigDecimal.ZERO;
+        }
+        return truTienDaHoan(dh, tinhSoTienCanHoan(dh, items, ma));
+    }
+
     public static BigDecimal tinhSoTienCanHoan(DonHang dh, List<ChiTietDonHang> items, String maTrangThai) {
         if (dh == null || items == null) return BigDecimal.ZERO;
         BigDecimal tongHang = BigDecimal.ZERO;
@@ -524,7 +557,14 @@ public class QuanLyVanDonService {
         BigDecimal coDinh = (dh.getPhiVanChuyen() != null ? dh.getPhiVanChuyen() : BigDecimal.ZERO)
                 .subtract(dh.getTienGiamGia() != null ? dh.getTienGiamGia() : BigDecimal.ZERO)
                 .subtract(dh.getTienCoolcashDung() != null ? dh.getTienCoolcashDung() : BigDecimal.ZERO);
+        if (items.isEmpty()) {
+            boolean hoanHet = laHuyHoacGiaoThatBai(maTrangThai) || "HANG_THAT_LAC".equals(maTrangThai);
+            return hoanHet && dh.getTongThanhToan() != null ? dh.getTongThanhToan().max(BigDecimal.ZERO) : BigDecimal.ZERO;
+        }
         BigDecimal daTra = tongHang.add(coDinh).max(BigDecimal.ZERO);
+        if (hangConLai.compareTo(tongHang) == 0 && dh.getTongThanhToan() != null) {
+            daTra = daTra.min(dh.getTongThanhToan().max(BigDecimal.ZERO));
+        }
         String ma = maTrangThai != null ? maTrangThai.trim().toUpperCase() : "";
         if ("DA_HUY".equals(ma) || "GIAO_THAT_BAI".equals(ma) || "HANG_THAT_LAC".equals(ma)) {
             return daTra;
@@ -698,13 +738,12 @@ public class QuanLyVanDonService {
      * @param newStatus Trạng thái mới muốn chuyển sang
      */
     public void kiemTraChuyenDoiTrangThaiHopLe(DonHang donHang, String oldStatus, String newStatus) {
-        // Đơn bán tại quầy (POS): nhận tại quầy khởi tạo HOAN_THANH (bị khóa ở switch bên dưới);
-        // đơn POS giao hàng khởi tạo DANG_XU_LY và đi theo quy trình giao nhận + xử lý sự cố như đơn online, không lùi về CHO_XAC_NHAN.
+        // Đơn bán tại quầy (POS) chỉ có 2 trạng thái: Giao hàng (DANG_GIAO) và Đã nhận (HOAN_THANH)
         if (donHang != null && "TAI_QUAY".equalsIgnoreCase(donHang.getLoaiDonHang())) {
-            if ("CHO_XAC_NHAN".equalsIgnoreCase(newStatus)) {
-                throw new IllegalStateException("Đơn bán tại quầy đã xác nhận thanh toán, không thể chuyển về [Chờ xác nhận]!");
+            if (!"DANG_GIAO".equalsIgnoreCase(oldStatus) || !"HOAN_THANH".equalsIgnoreCase(newStatus)) {
+                throw new IllegalStateException("Đơn bán tại quầy chỉ có 2 trạng thái [Giao hàng] và [Đã nhận]."
+                        + " Chỉ được chuyển đơn đang [Giao hàng] sang [Đã nhận]!");
             }
-            kiemTraChuyenDoiTrangThaiHopLe(oldStatus, newStatus);
             return;
         }
 

@@ -705,7 +705,8 @@ public class VoucherKhachHangService {
         String ten = tenVoucher == null ? "" : java.text.Normalizer.normalize(tenVoucher, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").replace('đ', 'd').replace('Đ', 'D').toLowerCase(java.util.Locale.ROOT);
         return ten.contains("van chuyen") || ten.contains("freeship") || ten.contains("free ship")
-                || ten.contains("phi ship") || ten.contains("mien phi giao");
+                || ten.contains("phi ship") || ten.contains("mien phi giao")
+                || java.util.regex.Pattern.compile("(?<![a-z0-9])ship(?![a-z0-9])").matcher(ten).find();
     }
 
     /**

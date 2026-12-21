@@ -17,6 +17,21 @@ import java.util.Optional;
 @Repository
 public interface DonHangRepository extends JpaRepository<DonHang, Long> {
 
+    // Gửi phiếu không làm mất doanh thu một đơn đã thu tiền. Khi thực chi, tổng đơn giảm tương ứng.
+    String TINH_DOANH_THU = "(d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') "
+            + "OR (d.trangThaiDonHang.maTrangThai = 'DANG_DOI_TRA' AND d.trangThaiThanhToan = 'DA_THANH_TOAN'))";
+    // Khoảng giá trong lịch sử mua hàng phải khớp tổng hóa đơn đang hiển thị.
+    String TONG_HOA_DON = "(CASE WHEN EXISTS (SELECT r.id FROM YeuCauDoiTra r WHERE r.maDonHangId = d.id "
+            + "AND r.soTienHoan > 0 AND ((r.loaiDoiTra = 'TRA_HANG_HOAN_TIEN' AND r.trangThai = 'HOAN_THANH') "
+            + "OR (r.loaiDoiTra = 'HON_HOP' AND r.trangThai IN ('DANG_GIAO_MOI', 'HOAN_THANH')))) "
+            + "THEN d.tongTienHang + COALESCE(d.phiVanChuyen, 0) - COALESCE(d.tienGiamGia, 0) "
+            + "- COALESCE(d.tienCoolcashDung, 0) ELSE d.tongThanhToan END)";
+    String CHO_HOAN_VAN_DON = "(d.trangThaiHoanTien = 'CHO_HOAN_TIEN' AND d.trangThaiThanhToan = 'DA_THANH_TOAN' "
+            + "AND d.ngayHoanTien IS NULL AND COALESCE(d.anhBillHoanTien, '') = '' "
+            + "AND COALESCE(d.maGiaoDichHoanTien, '') = '' AND (d.trangThaiDonHang.maTrangThai "
+            + "IN ('DA_HUY', 'GIAO_THAT_BAI', 'HANG_THAT_LAC') OR EXISTS "
+            + "(SELECT c.id FROM ChiTietDonHang c WHERE c.maDonHangId = d.id AND c.trangThaiItem = 'MAT_HANG')))";
+
     /**
      * Tìm đơn hàng theo mã đơn hàng.
      */
@@ -51,21 +66,21 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
                                        @Param("ketThuc") LocalDateTime ketThuc);
 
     /**
-     * Tính tổng doanh thu thực tế trong khoảng thời gian (Chỉ tính các đơn giao thành công HOAN_THANH hoặc DA_DOI_HANG).
+     * Tính tổng doanh thu thực tế trong khoảng thời gian sau khi trừ các khoản đã hoàn.
      * Loại trừ các đơn chưa hoàn thành (CHO_XAC_NHAN, DANG_XU_LY, DANG_GIAO), đơn hủy (DA_HUY) và đơn đã hoàn tiền (DA_TRA_HANG).
      */
     @Query("SELECT COALESCE(SUM(d.tongThanhToan), 0) FROM DonHang d " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG')")
+           "AND " + TINH_DOANH_THU)
     BigDecimal tinhDoanhThuTrongKhoang(@Param("batDau") LocalDateTime batDau,
                                        @Param("ketThuc") LocalDateTime ketThuc);
 
     /**
-     * Đếm đúng số đơn hàng tính vào doanh thu (HOAN_THANH, DA_DOI_HANG) trong khoảng thời gian (để tính AOV chính xác).
+     * Đếm đúng số đơn hàng tính vào doanh thu trong khoảng thời gian (để tính AOV chính xác).
      */
     @Query("SELECT COUNT(d) FROM DonHang d " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG')")
+           "AND " + TINH_DOANH_THU)
     long demDonTinhDoanhThuTrongKhoang(@Param("batDau") LocalDateTime batDau,
                                        @Param("ketThuc") LocalDateTime ketThuc);
 
@@ -74,7 +89,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
      */
     @Query("SELECT COALESCE(SUM(d.tongThanhToan), 0) FROM DonHang d " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
+           "AND " + TINH_DOANH_THU + " " +
            "AND (:kenhBan = 'ALL' " +
            "     OR (:kenhBan = 'POS' AND UPPER(COALESCE(d.loaiDonHang, '')) = 'TAI_QUAY') " +
            "     OR (:kenhBan = 'ONLINE' AND UPPER(COALESCE(d.loaiDonHang, '')) <> 'TAI_QUAY'))")
@@ -92,12 +107,12 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
                                                 @Param("ketThuc") LocalDateTime ketThuc);
 
     /**
-     * Tính tổng doanh thu toàn hệ thống của các đơn đã giao thành công (HOAN_THANH hoặc DA_DOI_HANG).
+     * Tính tổng doanh thu toàn hệ thống của các đơn đã giao thành công và chưa trả toàn bộ.
      * Khi đơn hàng giao thành công (HOAN_THANH) -> Doanh thu được cộng.
      * Khi khách trả hàng hoàn tiền xong (DA_TRA_HANG) -> Doanh thu tự động giảm tương ứng.
      */
     @Query("SELECT COALESCE(SUM(d.tongThanhToan), 0) FROM DonHang d " +
-           "WHERE d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG')")
+           "WHERE " + TINH_DOANH_THU)
     BigDecimal tinhTongDoanhThuToanHeThong();
 
     /**
@@ -122,7 +137,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            " LOWER(d.tenNguoiNhan) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
            " LOWER(d.soDienThoaiNhan) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))) AND " +
            "(:maTrangThai IS NULL OR :maTrangThai = '' OR " +
-           " (:maTrangThai = 'CHO_HOAN_TIEN' AND d.trangThaiHoanTien = 'CHO_HOAN_TIEN') OR " +
+           " (:maTrangThai = 'CHO_HOAN_TIEN' AND " + CHO_HOAN_VAN_DON + ") OR " +
            " (:maTrangThai = 'DA_HOAN_TIEN' AND d.trangThaiHoanTien = 'DA_HOAN_TIEN') OR " +
            " d.trangThaiDonHang.maTrangThai = :maTrangThai) AND " +
            "(:loaiDonHang IS NULL OR :loaiDonHang = '' OR d.loaiDonHang = :loaiDonHang) AND " +
@@ -199,8 +214,8 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
            "     LOWER(d.tenNguoiNhan) LIKE LOWER(CONCAT('%', :tuKhoa, '%')) OR " +
            "     d.soDienThoaiNhan LIKE CONCAT('%', :tuKhoa, '%') OR " +
            "     LOWER(d.maVanDon) LIKE LOWER(CONCAT('%', :tuKhoa, '%'))) " +
-           "AND (:minGia IS NULL OR d.tongThanhToan >= :minGia) " +
-           "AND (:maxGia IS NULL OR d.tongThanhToan <= :maxGia) " +
+           "AND (:minGia IS NULL OR " + TONG_HOA_DON + " >= :minGia) " +
+           "AND (:maxGia IS NULL OR " + TONG_HOA_DON + " <= :maxGia) " +
            "AND (:maPhuongThuc IS NULL OR :maPhuongThuc = '' OR pt.maPhuongThuc = :maPhuongThuc) " +
            "ORDER BY d.id DESC, d.ngayTao DESC")
     org.springframework.data.domain.Page<DonHang> timKiemDonHangCuaKhachHangNangCao(
@@ -257,7 +272,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
     @Query("SELECT COALESCE(p.tenPhuongThuc, 'Khác'), COUNT(d), COALESCE(SUM(d.tongThanhToan), 0) " +
            "FROM DonHang d LEFT JOIN d.phuongThucThanhToan p " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
+           "  AND " + TINH_DOANH_THU + " " +
            "GROUP BY p.tenPhuongThuc " +
            "ORDER BY SUM(d.tongThanhToan) DESC")
     java.util.List<Object[]> thongKeTheoPhuongThucThanhToan(@Param("batDau") java.time.LocalDateTime batDau,
@@ -266,7 +281,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
     @Query("SELECT COALESCE(p.tenPhuongThuc, 'Khác'), COUNT(d), COALESCE(SUM(d.tongThanhToan), 0) " +
            "FROM DonHang d LEFT JOIN d.phuongThucThanhToan p " +
            "WHERE d.ngayTao BETWEEN :batDau AND :ketThuc " +
-           "  AND d.trangThaiDonHang.maTrangThai IN ('HOAN_THANH', 'DA_DOI_HANG') " +
+           "  AND " + TINH_DOANH_THU + " " +
            "  AND (:kenhBan = 'ALL' " +
            "       OR (:kenhBan = 'POS' AND UPPER(COALESCE(d.loaiDonHang, '')) = 'TAI_QUAY') " +
            "       OR (:kenhBan = 'ONLINE' AND UPPER(COALESCE(d.loaiDonHang, '')) <> 'TAI_QUAY')) " +
@@ -354,7 +369,7 @@ public interface DonHangRepository extends JpaRepository<DonHang, Long> {
     @Query("SELECT COUNT(d) FROM DonHang d WHERE " +
            "((:khachHangId IS NOT NULL AND d.khachHang.id = :khachHangId) OR " +
            " (:soDienThoai IS NOT NULL AND :soDienThoai <> '' AND d.khachHang IS NULL AND d.soDienThoaiNhan = :soDienThoai)) " +
-           "AND d.trangThaiHoanTien = 'CHO_HOAN_TIEN'")
+           "AND " + CHO_HOAN_VAN_DON)
     long demDonHangChoHoanTienCuaKhachHang(@Param("khachHangId") Long khachHangId,
                                            @Param("soDienThoai") String soDienThoai);
 }

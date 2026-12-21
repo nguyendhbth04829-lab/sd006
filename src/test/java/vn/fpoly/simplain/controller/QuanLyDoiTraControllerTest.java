@@ -155,6 +155,7 @@ class QuanLyDoiTraControllerTest {
                 .maDonHang(maDh)
                 .khachHang(testKhachHang)
                 .trangThaiDonHang(ttHoanThanh)
+                .trangThaiThanhToan(DonHang.TT_DA_THANH_TOAN)
                 .loaiDonHang("ONLINE")
                 .tongTienHang(new BigDecimal("500000"))
                 .phiVanChuyen(BigDecimal.ZERO)

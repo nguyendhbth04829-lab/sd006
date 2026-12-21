@@ -22,6 +22,8 @@ public interface GiaoDichThanhToanRepository extends JpaRepository<GiaoDichThanh
 
     Optional<GiaoDichThanhToan> findByMaGiaoDichCong(String maGiaoDichCong);
 
+    boolean existsByMaGiaoDichCongAndTrangThai(String maGiaoDichCong, String trangThai);
+
     List<GiaoDichThanhToan> findByDonHangIdOrderByIdDesc(Long donHangId);
 
     List<GiaoDichThanhToan> findByDonHangMaDonHangOrderByIdDesc(String maDonHang);

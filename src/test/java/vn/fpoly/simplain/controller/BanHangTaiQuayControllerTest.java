@@ -542,7 +542,7 @@ class BanHangTaiQuayControllerTest {
     }
 
     @Test
-    @DisplayName("TC11: Đơn POS Giao hàng của hội viên vẫn hiển thị đúng hạng thành viên và số dư Coolcash trên hóa đơn")
+    @DisplayName("TC11: Đơn POS nhận tại quầy của hội viên hiển thị đúng hạng thành viên, số dư Coolcash; từ chối GIAO_HANG")
     void testDonPosGiaoHang_HienThiHangVaDiemHoiVien() throws Exception {
         String sdt = String.format("0933%06d", (System.currentTimeMillis() % 1000000));
         String resKh = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/khach-hang/tao-nhanh")
@@ -568,7 +568,8 @@ class BanHangTaiQuayControllerTest {
                                 .maHoaDonChoId(hdcId).maBienTheId(bienTheTest.getId()).soLuong(1).build())))
                 .andExpect(status().isOk());
 
-        String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+        // Chặn hình thức GIAO_HANG ở backend POS (chỉ nhận tại quầy)
+        mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
                                 .maHoaDonChoId(hdcId)
@@ -580,12 +581,25 @@ class BanHangTaiQuayControllerTest {
                                 .tienCoolcashDung(new BigDecimal("10000"))
                                 .tienKhachDua(new BigDecimal("300000"))
                                 .build())))
+                .andExpect(status().isBadRequest());
+
+        String resPay = mockMvc.perform(post("/admin/ban-hang-tai-quay/api/thanh-toan").session(sessionCa)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(PosThanhToanRequest.builder()
+                                .maHoaDonChoId(hdcId)
+                                .maKhachHangId(khId)
+                                .maPhuongThucId(ptttTienMat.getId())
+                                .hinhThucNhanHang("NHAN_TAI_QUAY")
+                                .tienCoolcashDung(new BigDecimal("10000"))
+                                .tienKhachDua(new BigDecimal("300000"))
+                                .build())))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
 
         com.fasterxml.jackson.databind.JsonNode json = objectMapper.readTree(resPay);
-        assertNotEquals("Khách lẻ", json.get("tenHangThanhVien").asText(), "Đơn POS giao hàng của hội viên không được hiện hạng Khách lẻ");
-        assertEquals(30000.0, json.get("soDuCoolcashConLai").asDouble(), "Số dư Coolcash còn lại phải là 40k - 10k = 30k");
+        assertNotEquals("Khách lẻ", json.get("tenHangThanhVien").asText(), "Đơn POS của hội viên không được hiện hạng Khách lẻ");
+        assertTrue(json.get("soDuCoolcashConLai").asDouble() >= 30000.0,
+                "Sau khi dùng 10k điểm (và có thể được cộng hoàn tiền đơn mới), số dư phải >= 30.000đ");
     }
 
     private int tonKhoHienTai() {

@@ -14,6 +14,86 @@
         #formFlashSale input[type=number]::-webkit-outer-spin-button,
         #formFlashSale input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
         #formFlashSale input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .bc-modal-shell {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border: 1px solid var(--ops-border, #E2E2DE);
+        }
+        #inputModalSearchFs {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        #inputModalSearchFs::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
+        .bc-select {
+            background: var(--ops-surface, #fff);
+            color: var(--ops-ink, #161615);
+            border-color: var(--ops-border, #D4D4D0);
+        }
+        .bc-chip {
+            height: 32px; padding: 0 12px; border-radius: 999px;
+            border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff);
+            font-size: 13px; font-weight: 500; color: var(--ops-ink, #3D3D39);
+            white-space: nowrap; cursor: pointer;
+            transition: background-color .12s, border-color .12s, color .12s;
+        }
+        .bc-chip:hover { border-color: var(--ops-muted, #8A8A84); }
+        .bc-chip[aria-pressed="true"] { background: #161615; border-color: #161615; color: #fff; }
+        html.dark .bc-chip[aria-pressed="true"] { background: var(--accent, #EA580C); border-color: var(--accent, #EA580C); color: #fff; }
+        .bc-chip-con { height: 28px; font-size: 12px; }
+        #bcLuoiFs, #bcChiTietBodyFs { overscroll-behavior: contain; }
+        .bc-detail-pane { background: var(--ops-subtle, #F7F7F5); border-color: var(--ops-border, #E2E2DE); }
+        .bc-card-box { background: var(--ops-surface, #fff); border: 1px solid var(--ops-border, #E2E2DE); border-radius: 8px; }
+        .bc-the {
+            display: flex; align-items: center; gap: 10px; padding: 10px 12px; min-height: 84px;
+            border: 1px solid var(--ops-border, #E5E5E2); border-radius: 8px;
+            background: var(--ops-surface, #fff); cursor: pointer; text-align: left;
+            transition: border-color .12s, background-color .12s, box-shadow .12s;
+        }
+        .bc-the:hover { border-color: var(--ops-muted, #A8A8A2); }
+        .bc-the.co-trong-gio { border-color: #FDBA74; }
+        .bc-the.dang-chon { border-color: var(--accent, #C2410C); box-shadow: var(--ops-ring, 0 0 0 3px rgba(194, 65, 12, 0.16)); background: #FFF7ED; }
+        html.dark .bc-the.co-trong-gio { border-color: #9A3412; }
+        html.dark .bc-the.dang-chon { background: rgba(234, 88, 12, 0.12); }
+        .bc-mau-btn {
+            display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 10px;
+            border-radius: 6px; border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff); color: var(--ops-ink, #161615);
+            font-size: 13px; font-weight: 500; cursor: pointer;
+            transition: border-color .12s, background-color .12s;
+        }
+        .bc-mau-btn:hover { border-color: var(--ops-muted, #8A8A84); }
+        .bc-mau-btn[aria-pressed="true"] { border-color: var(--accent, #C2410C); background: #FFF7ED; color: #9A3412; font-weight: 600; }
+        html.dark .bc-mau-btn[aria-pressed="true"] { background: rgba(234, 88, 12, 0.16); color: #FDBA74; }
+        .bc-size-btn {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 44px; padding: 4px 8px; border-radius: 6px;
+            border: 1px solid var(--ops-border, #D4D4D0);
+            background: var(--ops-surface, #fff); color: var(--ops-ink, #161615);
+            cursor: pointer; transition: border-color .12s, background-color .12s;
+        }
+        .bc-size-btn:hover:not(:disabled) { border-color: var(--ops-muted, #8A8A84); }
+        .bc-size-btn[aria-pressed="true"] { border-color: var(--accent, #C2410C); background: #FFF7ED; color: #9A3412; box-shadow: 0 0 0 1px var(--accent, #C2410C); }
+        html.dark .bc-size-btn[aria-pressed="true"] { background: rgba(234, 88, 12, 0.16); color: #FDBA74; }
+        .bc-so {
+            min-width: 22px; height: 22px; padding: 0 6px; border-radius: 999px;
+            background: #C2410C; color: #fff; font-size: 12px; font-weight: 600;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-variant-numeric: tabular-nums;
+        }
+        .bc-thumb {
+            position: relative; overflow: hidden; border-radius: 6px;
+            border: 1px solid var(--ops-border, #E2E2DE);
+            background: var(--ops-subtle, #F7F7F5);
+            color: var(--ops-muted, #8A8A84);
+            display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+        }
+        html.dark .bc-thumb { background: rgba(255, 255, 255, 0.06); color: #A1A19A; }
+        html.dark .bc-btn-done { background: #F5F5F2; color: #161615; }
+        html.dark .bc-btn-done:hover { background: #E2E2DE; }
     </style>
 </head>
 <body class="bg-[#F7F7F5] text-neutral-800 flex flex-col min-h-screen">
@@ -195,91 +275,79 @@
   </div>
 </main>
 
-<!-- Chọn SPCT (sản phẩm chi tiết) tham gia -->
-<div id="modalChonBienThe" class="fixed inset-0 z-[70] hidden bg-neutral-900/50 items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSku">
-    <div class="bg-white rounded-lg border border-neutral-200 shadow-xl w-full max-w-5xl max-h-[88vh] flex flex-col overflow-hidden">
-        <div class="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3 shrink-0">
-            <div class="flex items-center gap-2 flex-wrap">
-                <h3 id="tieuDeChonSku" class="text-base font-semibold text-neutral-900">Chọn SPCT (sản phẩm chi tiết) tham gia</h3>
-                <span id="badgeSoSkuFsModal" class="km-tt" th:text="${(danhSachBienTheKhaDung != null ? danhSachBienTheKhaDung.size() : 0) + ' SPCT'}">0 SPCT</span>
-                <span id="badgeDaChonFsModal" class="km-tt cam">Đã chọn 0</span>
+<!-- Chọn SPCT tham gia Flash Sale (Master–Detail 2 cột giống POS & Phiếu nhập kho) -->
+<div id="modalChonBienThe" class="fixed inset-0 bg-neutral-900/55 z-[70] hidden items-center justify-center p-2.5 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="tieuDeChonSku">
+    <div class="bc-modal-shell rounded-lg shadow-xl w-full max-w-6xl h-[min(88vh,780px)] flex flex-col overflow-hidden">
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
+                <h2 id="tieuDeChonSku" class="text-base font-semibold">Chọn SPCT tham gia Flash Sale</h2>
+                <span id="bcFsDemKetQua" class="text-xs text-[var(--ops-muted,#6E6E68)] tabular-nums"></span>
             </div>
-            <button type="button" onclick="dongModalChonBienThe()" class="w-8 h-8 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 flex items-center justify-center" aria-label="Đóng">
-                <i class="fa-solid fa-xmark"></i>
+            <button type="button" id="dongModalChonFs" aria-label="Đóng (Esc)" title="Đóng (Esc)"
+                    class="w-9 h-9 rounded-md inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer shrink-0">
+                <i class="fa-solid fa-xmark text-base"></i>
             </button>
         </div>
 
-        <div class="p-4 border-b border-neutral-200 shrink-0 space-y-3">
-            <div class="relative">
-                <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400 text-xs"></i>
-                <input type="text" id="inputModalSearchFs" autocomplete="off" oninput="timKiemSkuFsDebounce(this.value)"
-                       placeholder="Tìm theo tên, mã sản phẩm, Mã SPCT, mã vạch, màu sắc, kích thước"
-                       class="sp-o w-full pl-8 pr-9">
-                <button type="button" id="btnClearSearchModalFs" onclick="xoaTuKhoaModalFs()"
-                        class="hidden absolute inset-y-0 right-0 pr-3 items-center text-neutral-400 hover:text-neutral-800" aria-label="Xóa từ khóa">
-                    <i class="fa-solid fa-xmark text-sm"></i>
-                </button>
+        <div class="px-4 py-3 border-b border-[var(--ops-border,#E2E2DE)] space-y-2.5 shrink-0">
+            <div class="flex flex-wrap items-center gap-2">
+                <div class="relative flex-1 min-w-[220px]">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--ops-muted,#6E6E68)] text-sm pointer-events-none"></i>
+                    <input type="search" id="inputModalSearchFs" autocomplete="off" spellcheck="false"
+                           placeholder="Tìm tên sản phẩm, mã SP, Mã SPCT, mã vạch, màu hoặc size..."
+                           aria-label="Tìm sản phẩm hoặc SPCT"
+                           class="w-full pl-10 pr-9 h-10 rounded-lg border text-sm focus:outline-none focus:border-[#C2410C] focus:ring-2 focus:ring-orange-100" />
+                    <button type="button" id="bcFsXoaTim" aria-label="Xóa từ khóa" title="Xóa từ khóa"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-[var(--ops-subtle,#F7F7F5)] hover:text-[var(--ops-ink,#161615)] cursor-pointer">
+                        <i class="fa-solid fa-xmark text-xs"></i>
+                    </button>
+                </div>
+                <button type="button" id="bcFsLocTon10" class="bc-chip" aria-pressed="false">Tồn ≥ 10</button>
+                <button type="button" id="bcFsLocDaChon" class="bc-chip" aria-pressed="false">Đã chọn (<span id="bcFsDemDaChonChip" class="tabular-nums">0</span>)</button>
+                <select id="bcFsSapXep" aria-label="Sắp xếp sản phẩm" class="bc-select h-8 px-2.5 rounded-md border text-[13px] font-medium cursor-pointer focus:outline-none focus:border-[#C2410C]">
+                    <option value="mac-dinh">Mặc định</option>
+                    <option value="gia-tang">Giá thấp → cao</option>
+                    <option value="gia-giam">Giá cao → thấp</option>
+                    <option value="ton-giam">Tồn kho nhiều</option>
+                    <option value="ten-az">Tên A → Z</option>
+                </select>
+                <button type="button" id="bcFsXoaLoc" data-xoa-loc class="hidden h-8 px-2.5 text-xs font-semibold text-[#C2410C] hover:underline cursor-pointer">Xóa lọc</button>
             </div>
 
-            <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
-                <button type="button" onclick="chonDanhMucModalFs(null, this)" class="btn-chip-dm-fs km-chip" aria-pressed="true">Tất cả</button>
-                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}"
-                        th:data-dm-id="${dmCha.id}" th:data-dm-ten="${dmCha.tenDanhMuc}"
-                        onclick="chonDanhMucModalFs(this.getAttribute('data-dm-id'), this)"
-                        class="btn-chip-dm-fs km-chip" aria-pressed="false">
-                    <span th:text="${dmCha.tenDanhMuc}">Danh mục</span>
-                </button>
+            <div id="bcFsDanhMuc" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none">
+                <button type="button" class="bc-chip" data-dm="" aria-pressed="true">Tất cả</button>
+                <button type="button" th:each="dmCha : ${danhSachDanhMucCha}" class="bc-chip" th:data-dm="${dmCha.id}" aria-pressed="false" th:text="${dmCha.tenDanhMuc}">Áo</button>
             </div>
-
-            <div id="containerDanhMucConFs" class="hidden items-center gap-1.5 overflow-x-auto pt-2 border-t border-neutral-100"></div>
-
+            <div id="bcFsDanhMucCon" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar select-none"></div>
             <div id="dataDanhMucConFs" class="hidden">
                 <span th:each="dm : ${danhSachDanhMuc}" th:if="${dm.maDanhMucCha != null}"
                       th:data-id="${dm.id}" th:data-cha="${dm.maDanhMucCha}" th:data-ten="${dm.tenDanhMuc}"></span>
             </div>
-
-            <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 items-center">
-                <select id="filterMauSacFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Màu sắc">
-                    <option value="">Mọi màu</option>
-                    <option th:each="ms : ${danhSachMauSac}" th:value="${ms.id}" th:text="${ms.tenMau}">Đen</option>
-                </select>
-                <select id="filterKichThuocFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Kích thước">
-                    <option value="">Mọi kích thước</option>
-                    <option th:each="kt : ${danhSachKichThuoc}" th:value="${kt.id}" th:text="${kt.maKichThuoc + (kt.tenKichThuoc != null and kt.tenKichThuoc != kt.maKichThuoc ? ' - ' + kt.tenKichThuoc : '')}">M</option>
-                </select>
-                <select id="filterMucGiaFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Khoảng giá gốc">
-                    <option value="">Mọi mức giá</option>
-                    <option value="DUOI_200">Dưới 200.000 đ</option>
-                    <option value="200_500">200.000 - 500.000 đ</option>
-                    <option value="TREN_500">Trên 500.000 đ</option>
-                </select>
-                <select id="filterTonKhoFs" onchange="apDungBoLocModalFs()" class="sp-o w-full" aria-label="Tồn kho">
-                    <option value="TAT_CA">Mọi tồn kho (còn hàng)</option>
-                    <option value="SAP_HET">Sắp hết (1 - 10)</option>
-                    <option value="TU_10">Từ 10 trở lên</option>
-                    <option value="CON_NHIEU">Từ 20 trở lên</option>
-                </select>
-                <div class="flex items-center gap-1.5">
-                    <button type="button" onclick="chonTatCaDangLocFs()" class="sp-nut h-9 px-3 flex-1 whitespace-nowrap" title="Chọn tất cả SPCT đang lọc">Chọn hết</button>
-                    <button type="button" onclick="xoaBoLocModalFs()" class="sp-nut-icon" title="Đặt lại bộ lọc" aria-label="Đặt lại bộ lọc"><i class="fa-solid fa-rotate-left"></i></button>
-                </div>
-            </div>
         </div>
 
-        <div id="gridModalSkuFs" class="flex-1 overflow-y-auto p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 bg-[#F7F7F5]"></div>
+        <div class="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
+            <div id="bcLuoiFs" class="flex-1 min-w-0 min-h-0 overflow-y-auto p-3 sm:p-4 grid grid-cols-1 xl:grid-cols-2 gap-2.5 content-start items-start"></div>
+            <aside id="bcChiTietFs" aria-label="Chi tiết phân loại sản phẩm"
+                   class="bc-detail-pane w-full md:w-[370px] lg:w-[410px] shrink-0 border-t md:border-t-0 md:border-l flex flex-col min-h-0 max-h-[44vh] md:max-h-none overflow-hidden">
+                <div id="bcChiTietBodyFs" class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4"></div>
+            </aside>
+        </div>
 
-        <div class="px-5 py-3 border-t border-neutral-200 shrink-0">
-            <div id="txtModalTomTatFs" class="text-sm text-neutral-600">Đã chọn <b class="text-neutral-900 tabular-nums">0</b> SPCT</div>
+        <div class="px-4 py-3 border-t border-[var(--ops-border,#E2E2DE)] flex items-center justify-between gap-3 shrink-0">
+            <div id="bcFsTomTatChon" class="text-sm tabular-nums flex flex-wrap items-center gap-2"></div>
+            <div class="flex items-center gap-3 shrink-0">
+                <span class="hidden lg:inline text-xs text-[var(--ops-muted,#6E6E68)]">Lên/xuống chọn · Enter thêm · Esc đóng</span>
+                <button type="button" id="nutXongChonFs" aria-label="Xong (Esc)"
+                        class="bc-btn-done h-10 px-5 rounded-md bg-neutral-900 hover:bg-neutral-700 text-white text-sm font-semibold cursor-pointer">
+                    Xong <kbd class="ml-1 text-xs font-mono opacity-75">Esc</kbd>
+                </button>
+            </div>
         </div>
     </div>
 </div>
 
 <script>
-let modalFsDanhMucChaId = null;
-let modalFsDanhMucId = null;
-let modalFsSearchTimer = null;
 let modalFsSkuMap = {};
-let modalFsCurrentList = [];
 
 const dinhDangSoFs = n => new Intl.NumberFormat('vi-VN').format(n);
 
@@ -323,230 +391,15 @@ function capNhatTomTat() {
     g('tomTatTongSoLuong').textContent = dinhDangSoFs(tong);
 }
 
-// ---------- Chọn danh mục trong modal ----------
-function layDanhSachDanhMucConFsTuDom(chaId) {
-    if (!chaId) return [];
-    const res = [];
-    document.querySelectorAll('#dataDanhMucConFs span').forEach(el => {
-        if (String(el.getAttribute('data-cha')) === String(chaId)) res.push({ id: el.getAttribute('data-id'), ten: el.getAttribute('data-ten') });
-    });
-    return res;
-}
-
-function renderDanhMucConFs(chaId, chaTen) {
-    const box = document.getElementById('containerDanhMucConFs');
-    const dsCon = layDanhSachDanhMucConFsTuDom(chaId);
-    if (!chaId || dsCon.length === 0) {
-        box.innerHTML = '';
-        box.classList.add('hidden'); box.classList.remove('flex');
-        return;
-    }
-    let html = `<span class="text-xs text-neutral-500 mr-1 shrink-0">Nhóm con</span>`;
-    html += `<button type="button" onclick="chonDanhMucConFs(${chaId}, this)" class="btn-chip-dm-con-fs km-chip" aria-pressed="true">Tất cả ${escapeHtmlFs(chaTen || '')}</button>`;
-    dsCon.forEach(c => {
-        html += `<button type="button" onclick="chonDanhMucConFs(${c.id}, this)" class="btn-chip-dm-con-fs km-chip" aria-pressed="false">${escapeHtmlFs(c.ten)}</button>`;
-    });
-    box.innerHTML = html;
-    box.classList.remove('hidden'); box.classList.add('flex');
-}
-
-function moModalChonBienThe() {
-    const modal = document.getElementById('modalChonBienThe');
-    modal.classList.remove('hidden'); modal.classList.add('flex');
-    taiDanhSachSkuModalFs();
-    setTimeout(() => document.getElementById('inputModalSearchFs').focus(), 60);
-}
-
-function dongModalChonBienThe() {
-    const modal = document.getElementById('modalChonBienThe');
-    modal.classList.add('hidden'); modal.classList.remove('flex');
-}
-
-function timKiemSkuFsDebounce(val) {
-    const btnClear = document.getElementById('btnClearSearchModalFs');
-    const coChu = !!(val && val.trim().length > 0);
-    btnClear.classList.toggle('hidden', !coChu); btnClear.classList.toggle('flex', coChu);
-    if (modalFsSearchTimer) clearTimeout(modalFsSearchTimer);
-    modalFsSearchTimer = setTimeout(() => taiDanhSachSkuModalFs(), 200);
-}
-
-function xoaTuKhoaModalFs() {
-    const inp = document.getElementById('inputModalSearchFs');
-    inp.value = ''; inp.focus();
-    const btnClear = document.getElementById('btnClearSearchModalFs');
-    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
-    taiDanhSachSkuModalFs();
-}
-
-function datChipDuocChonFs(selector, btn) {
-    document.querySelectorAll(selector).forEach(b => b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'));
-}
-
-function chonDanhMucModalFs(dmId, btn) {
-    modalFsDanhMucChaId = dmId || null;
-    modalFsDanhMucId = dmId || null;
-    datChipDuocChonFs('.btn-chip-dm-fs', btn);
-    renderDanhMucConFs(modalFsDanhMucChaId, btn ? btn.getAttribute('data-dm-ten') : '');
-    taiDanhSachSkuModalFs();
-}
-
-function chonDanhMucConFs(dmId, btn) {
-    modalFsDanhMucId = dmId || null;
-    datChipDuocChonFs('.btn-chip-dm-con-fs', btn);
-    taiDanhSachSkuModalFs();
-}
-
-function apDungBoLocModalFs() { taiDanhSachSkuModalFs(); }
-
-function xoaBoLocModalFs() {
-    document.getElementById('inputModalSearchFs').value = '';
-    const btnClear = document.getElementById('btnClearSearchModalFs');
-    btnClear.classList.add('hidden'); btnClear.classList.remove('flex');
-    ['filterMauSacFs', 'filterKichThuocFs', 'filterMucGiaFs'].forEach(id => { document.getElementById(id).value = ''; });
-    document.getElementById('filterTonKhoFs').value = 'TAT_CA';
-    modalFsDanhMucChaId = null;
-    modalFsDanhMucId = null;
-    document.querySelectorAll('.btn-chip-dm-fs').forEach((b, idx) => b.setAttribute('aria-pressed', idx === 0 ? 'true' : 'false'));
-    renderDanhMucConFs(null, '');
-    taiDanhSachSkuModalFs();
-}
-
-function layGiaTuDenTuSelect(val) {
-    if (val === 'DUOI_200') return { giaTu: null, giaDen: 199999 };
-    if (val === '200_500') return { giaTu: 200000, giaDen: 500000 };
-    if (val === 'TREN_500') return { giaTu: 500001, giaDen: null };
-    return { giaTu: null, giaDen: null };
-}
-
 function layTapBienTheIdDaChonFs() {
     const set = new Set();
     document.querySelectorAll('#bangBienTheBody .input-ma-bien-the').forEach(inp => { if (inp.value) set.add(String(inp.value)); });
     return set;
 }
 
-function taiDanhSachSkuModalFs() {
-    const grid = document.getElementById('gridModalSkuFs');
-    const badgeSo = document.getElementById('badgeSoSkuFsModal');
-
-    const q = document.getElementById('inputModalSearchFs').value.trim();
-    const mauId = document.getElementById('filterMauSacFs').value;
-    const sizeId = document.getElementById('filterKichThuocFs').value;
-    const mucGia = document.getElementById('filterMucGiaFs').value;
-    const tonKho = document.getElementById('filterTonKhoFs').value || 'TAT_CA';
-    const khoangGia = layGiaTuDenTuSelect(mucGia);
-
-    const params = new URLSearchParams();
-    if (q) params.append('q', q);
-    if (modalFsDanhMucId) params.append('maDanhMucId', modalFsDanhMucId);
-    if (mauId) params.append('maMauSacId', mauId);
-    if (sizeId) params.append('maKichThuocId', sizeId);
-    if (khoangGia.giaTu !== null) params.append('giaTu', khoangGia.giaTu);
-    if (khoangGia.giaDen !== null) params.append('giaDen', khoangGia.giaDen);
-    if (tonKho) params.append('tonKho', tonKho);
-
-    grid.innerHTML = `<div class="col-span-full py-10 text-center text-neutral-500 text-sm"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>Đang tải SPCT...</div>`;
-
-    fetch('/admin/flash-sale/api/tim-kiem-bien-the?' + params.toString())
-        .then(res => res.json())
-        .then(items => {
-            modalFsSkuMap = {};
-            modalFsCurrentList = Array.isArray(items) ? items : [];
-            badgeSo.textContent = `${modalFsCurrentList.length} SPCT`;
-
-            if (modalFsCurrentList.length === 0) {
-                grid.innerHTML = `<div class="col-span-full py-12 text-center text-neutral-500 text-sm">Không tìm thấy SPCT nào</div>`;
-                capNhatTrangThaiNutTrongModal();
-                return;
-            }
-
-            const addedSet = layTapBienTheIdDaChonFs();
-            let html = '';
-            modalFsCurrentList.forEach(it => {
-                modalFsSkuMap[it.maBienTheId] = it;
-                const daChon = addedSet.has(String(it.maBienTheId));
-                const giaGocFmt = dinhDangSoFs(it.giaBanGoc || 0) + ' đ';
-                const giaFsFmt = dinhDangSoFs(it.giaFlashSale || 0) + ' đ';
-                const ton = it.tonKhoHienTai || 0;
-                const imgTag = it.anhDaiDienUrl
-                    ? `<img loading="lazy" decoding="async" src="${escapeHtmlFs(it.anhDaiDienUrl)}" alt="" class="w-14 h-14 object-cover rounded-md border border-neutral-200 shrink-0" onerror="this.onerror=null;this.src='/images/tam/san-pham.jpg'" />`
-                    : `<div class="w-14 h-14 rounded-md bg-neutral-100 flex items-center justify-center text-neutral-400 shrink-0"><i class="fa-solid fa-shirt"></i></div>`;
-
-                html += `
-                    <div id="card-fs-sku-${it.maBienTheId}" class="km-the ${daChon ? 'da-chon' : ''}">
-                        ${imgTag}
-                        <div class="flex-1 min-w-0">
-                            <div class="font-medium text-neutral-900 text-sm truncate" title="${escapeHtmlFs(it.tenSanPham)}">${escapeHtmlFs(it.tenSanPham)}</div>
-                            <div class="flex items-center flex-wrap gap-1.5 mt-0.5 text-xs text-neutral-500">
-                                <span class="sp-mono">${escapeHtmlFs(it.maSku)}</span>
-                                <span>${escapeHtmlFs(it.tenKichThuoc)}</span>
-                                <span class="inline-flex items-center gap-1">
-                                    <span class="w-2.5 h-2.5 rounded-full inline-block border border-neutral-300" style="background-color: ${escapeHtmlFs(it.maMauHex || '#000')}"></span>${escapeHtmlFs(it.tenMauSac)}
-                                </span>
-                            </div>
-                            <div class="flex items-end justify-between mt-2 text-xs">
-                                <div>
-                                    <div class="font-semibold text-[#C2410C] tabular-nums" title="Giá flash sale gợi ý">${giaFsFmt}</div>
-                                    <div class="text-[11px] text-neutral-400 tabular-nums line-through">${giaGocFmt}</div>
-                                </div>
-                                <div class="text-right">
-                                    <div class="tabular-nums ${ton <= 10 ? 'text-amber-700' : 'text-neutral-500'}">Kho: ${ton}</div>
-                                    ${it.tenDanhMuc ? `<div class="text-[11px] text-neutral-400 truncate max-w-[90px]">${escapeHtmlFs(it.tenDanhMuc)}</div>` : ''}
-                                </div>
-                            </div>
-                            <button type="button" id="btn-add-sku-${it.maBienTheId}" onclick="toggleBienTheModalFs(${it.maBienTheId})" class="km-them ${daChon ? 'da-chon' : ''}">
-                                ${daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào flash sale</span>'}
-                            </button>
-                        </div>
-                    </div>`;
-            });
-            grid.innerHTML = html;
-            capNhatTrangThaiNutTrongModal();
-        })
-        .catch(err => {
-            grid.innerHTML = `<div class="col-span-full py-8 text-center text-red-600 text-sm">Không tải được danh sách SPCT: ${escapeHtmlFs(err.message || err)}</div>`;
-        });
-}
-
 function hienDongTrongNeuHet() {
     const remainingRows = document.querySelectorAll('#bangBienTheBody tr:not(#emptyRowMessage)');
     document.getElementById('emptyRowMessage').classList.toggle('hidden', remainingRows.length > 0);
-}
-
-function toggleBienTheModalFs(bienTheId) {
-    const existingRow = document.getElementById(`row-sku-${bienTheId}`);
-    if (existingRow) {
-        existingRow.remove();
-        danhLaiIndexCacDong();
-        hienDongTrongNeuHet();
-        capNhatTrangThaiNutTrongModal();
-        return;
-    }
-    const cached = modalFsSkuMap[bienTheId];
-    if (cached) { chenDongBienTheVaoBang(cached); capNhatTrangThaiNutTrongModal(); }
-    else themBienTheVaoBang(bienTheId);
-}
-
-function chonTatCaDangLocFs() {
-    if (!modalFsCurrentList || modalFsCurrentList.length === 0) return;
-    modalFsCurrentList.forEach(item => { if (!document.getElementById(`row-sku-${item.maBienTheId}`)) chenDongBienTheVaoBang(item); });
-    capNhatTrangThaiNutTrongModal();
-}
-
-function capNhatTrangThaiNutTrongModal() {
-    const addedIds = layTapBienTheIdDaChonFs();
-    document.getElementById('badgeDaChonFsModal').textContent = `Đã chọn ${addedIds.size}`;
-    document.getElementById('txtModalTomTatFs').innerHTML = `Đã chọn <b class="text-neutral-900 tabular-nums">${addedIds.size}</b> SPCT`;
-
-    document.querySelectorAll('[id^="btn-add-sku-"]').forEach(btn => {
-        const id = btn.id.replace('btn-add-sku-', '');
-        const card = document.getElementById(`card-fs-sku-${id}`);
-        const daChon = addedIds.has(id);
-        btn.disabled = false;
-        btn.classList.toggle('da-chon', daChon);
-        btn.innerHTML = daChon ? '<i class="fa-solid fa-check"></i><span>Đã thêm, bấm để bỏ</span>' : '<i class="fa-solid fa-plus"></i><span>Thêm vào flash sale</span>';
-        if (card) card.classList.toggle('da-chon', daChon);
-    });
-    capNhatTomTat();
 }
 
 function chenDongBienTheVaoBang(item) {
@@ -615,10 +468,19 @@ function chenDongBienTheVaoBang(item) {
 function themBienTheVaoBang(bienTheId) {
     if (document.getElementById(`row-sku-${bienTheId}`)) return;
     const cached = modalFsSkuMap[bienTheId];
-    if (cached) { chenDongBienTheVaoBang(cached); capNhatTrangThaiNutTrongModal(); return; }
+    if (cached) {
+        chenDongBienTheVaoBang(cached);
+        capNhatTomTat();
+        if (window.BoChonFs) window.BoChonFs.capNhat();
+        return;
+    }
     fetch(`/admin/flash-sale/api/bien-the/${bienTheId}`)
         .then(res => res.json())
-        .then(item => { chenDongBienTheVaoBang(item); capNhatTrangThaiNutTrongModal(); })
+        .then(item => {
+            chenDongBienTheVaoBang(item);
+            capNhatTomTat();
+            if (window.BoChonFs) window.BoChonFs.capNhat();
+        })
         .catch(err => hienThiLoiInline('Không tải được thông tin SPCT: ' + (err.message || err)));
 }
 
@@ -628,7 +490,8 @@ function xoaDongBienThe(btn) {
     row.remove();
     danhLaiIndexCacDong();
     hienDongTrongNeuHet();
-    capNhatTrangThaiNutTrongModal();
+    capNhatTomTat();
+    if (window.BoChonFs) window.BoChonFs.capNhat();
 }
 
 function dienMaxTonKho(btn) {
@@ -683,6 +546,683 @@ function danhLaiIndexCacDong() {
         });
     });
 }
+
+// ---------- Hộp chọn SPCT Flash Sale (Master–Detail 2 cột giống POS & Phiếu nhập kho) ----------
+const BoChonFs = (function () {
+    const $ = id => document.getElementById(id);
+    const modal = $('modalChonBienThe');
+    const esc = escapeHtmlFs;
+    const thongBao = (msg, loai) => window.showToast ? window.showToast(msg, loai) : null;
+    const mauHopLe = c => /^#[0-9a-fA-F]{3,8}$/.test(c || '') ? c : '#CACAC4';
+    const boDau = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase();
+    const tien = n => dinhDangSoFs(Math.round(Number(n) || 0)) + ' đ';
+    const THU_TU = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', '2XL', '3XL', 'XXXL', '4XL', '5XL'];
+    const hangSize = x => { const i = THU_TU.indexOf(String(x || '').toUpperCase()); return i >= 0 ? i : (isNaN(parseFloat(x)) ? 100 : 50 + parseFloat(x) / 1000); };
+
+    let duLieu = [];
+    let nhom = [];
+    let spDangChonId = null;
+    let mauDangChon = null;
+    let btDangChonId = null;
+    let dmCha = null, dmCon = null;
+    let chiTon10 = false;
+    let chiDaChon = false;
+    let sapXep = 'mac-dinh';
+    let yeuCau = 0;
+    let soLucMo = 0;
+    let phanTuTruocKhiMo = null;
+    let dangCapNhatNoiBo = false;
+
+    function anh(url, sizeCls) {
+        const cls = sizeCls || 'w-12 h-12';
+        const img = url
+            ? `<img src="${esc(url)}" alt="" loading="lazy" decoding="async" onload="this.classList.remove('opacity-0')" onerror="this.remove()" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-150">`
+            : '';
+        return `<span class="bc-thumb ${cls}"><i class="fa-solid fa-shirt" aria-hidden="true"></i>${img}</span>`;
+    }
+
+    async function taiDuLieu(ngam) {
+        const ma = ++yeuCau;
+        const dm = dmCon || dmCha;
+        if (!ngam) {
+            $('bcLuoiFs').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải sản phẩm…</div>';
+            $('bcChiTietBodyFs').innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Đang tải…</div>';
+        }
+        try {
+            const url = '/admin/flash-sale/api/tim-kiem-bien-the' + (dm ? '?maDanhMucId=' + encodeURIComponent(dm) : '');
+            const res = await fetch(url, { credentials: 'same-origin' });
+            if (!res.ok) throw new Error('Mã lỗi ' + res.status);
+            const list = await res.json();
+            if (ma !== yeuCau || !Array.isArray(list)) return;
+            duLieu = list;
+            modalFsSkuMap = {};
+            duLieu.forEach(it => { if (it && it.maBienTheId != null) modalFsSkuMap[it.maBienTheId] = it; });
+            loc();
+        } catch (err) {
+            if (ma === yeuCau && !ngam) {
+                $('bcLuoiFs').innerHTML = '<div class="col-span-full py-12 text-center text-sm text-red-600">Không tải được danh sách: ' + esc(err.message) + '</div>';
+                $('bcChiTietBodyFs').innerHTML = '';
+            }
+        }
+    }
+
+    function capNhatTrangThaiBoLocUi() {
+        const coTu = Boolean($('inputModalSearchFs').value.trim());
+        $('bcFsXoaTim').classList.toggle('hidden', !coTu);
+        const coLoc = Boolean(coTu || dmCha || dmCon || chiTon10 || chiDaChon || sapXep !== 'mac-dinh');
+        $('bcFsXoaLoc').classList.toggle('hidden', !coLoc);
+        $('bcFsDemDaChonChip').textContent = String(layTapBienTheIdDaChonFs().size);
+    }
+
+    function chonMacDinhBienThe(sp) {
+        if (!sp || !sp.ds.length) { mauDangChon = null; btDangChonId = null; return; }
+        const added = layTapBienTheIdDaChonFs();
+        let chon = null;
+        if (sp.coKhopThuocTinh && sp.khopBtIds.length) {
+            const tapKhop = new Set(sp.khopBtIds);
+            chon = sp.ds.find(b => tapKhop.has(b.maBienTheId) && !added.has(String(b.maBienTheId)))
+                || sp.ds.find(b => tapKhop.has(b.maBienTheId));
+        }
+        if (!chon) chon = sp.ds.find(b => added.has(String(b.maBienTheId))) || sp.ds[0];
+        mauDangChon = chon ? (chon.tenMauSac || 'Mặc định') : null;
+        btDangChonId = chon ? chon.maBienTheId : null;
+    }
+
+    function dongBoBienTheChoSanPham(sp) {
+        if (!sp || !sp.ds.length) { mauDangChon = null; btDangChonId = null; return; }
+        const hienTai = sp.ds.find(b => b.maBienTheId === btDangChonId);
+        if (hienTai && !sp.coKhopThuocTinh) {
+            mauDangChon = hienTai.tenMauSac || 'Mặc định';
+            return;
+        }
+        chonMacDinhBienThe(sp);
+    }
+
+    function loc() {
+        const rawTu = $('inputModalSearchFs').value.trim();
+        const tu = boDau(rawTu).split(/\s+/).filter(Boolean);
+        const added = layTapBienTheIdDaChonFs();
+        const map = new Map();
+
+        duLieu.forEach(b => {
+            const k = String(b.maSanPhamId || b.tenSanPham);
+            if (!map.has(k)) {
+                map.set(k, {
+                    id: k,
+                    ten: b.tenSanPham || ('Sản phẩm #' + k),
+                    maSp: b.maSanPham || '',
+                    anh: b.anhDaiDienUrl,
+                    tenDm: b.tenDanhMuc || '',
+                    ds: [],
+                    khop: !tu.length,
+                    khopBtIds: [],
+                    coKhopThuocTinh: false
+                });
+            }
+            const sp = map.get(k);
+            if (!sp.anh && b.anhDaiDienUrl) sp.anh = b.anhDaiDienUrl;
+            sp.ds.push(b);
+            if (tu.length) {
+                const hayDayDu = boDau([b.tenSanPham, b.maSanPham, b.maSku, b.maVach, b.tenMauSac, b.tenKichThuoc, b.tenDanhMuc].join(' '));
+                if (tu.every(t => hayDayDu.includes(t))) {
+                    sp.khop = true;
+                    sp.khopBtIds.push(b.maBienTheId);
+                    const hayThuocTinh = boDau([b.maSku, b.maVach, b.tenMauSac, b.tenKichThuoc].join(' '));
+                    if (tu.some(t => hayThuocTinh.includes(t))) sp.coKhopThuocTinh = true;
+                }
+            }
+        });
+
+        nhom = Array.from(map.values()).filter(sp => sp.khop);
+        nhom.forEach(sp => {
+            sp.ds.sort((a, b) => String(a.tenMauSac || '').localeCompare(String(b.tenMauSac || ''), 'vi') || hangSize(a.tenKichThuoc) - hangSize(b.tenKichThuoc));
+            sp.ton = sp.ds.reduce((t, b) => t + Math.max(0, b.tonKhoHienTai || 0), 0);
+            sp.soDaChon = sp.ds.filter(b => added.has(String(b.maBienTheId))).length;
+            const gias = sp.ds.map(b => Number(b.giaBanGoc) || 0);
+            sp.giaMin = gias.length ? Math.min(...gias) : 0;
+            sp.giaMax = gias.length ? Math.max(...gias) : 0;
+        });
+
+        if (chiTon10) nhom = nhom.filter(sp => sp.ds.some(b => (b.tonKhoHienTai || 0) >= 10));
+        if (chiDaChon) nhom = nhom.filter(sp => sp.soDaChon > 0);
+
+        if (sapXep === 'gia-tang') nhom.sort((a, b) => a.giaMin - b.giaMin || a.ten.localeCompare(b.ten, 'vi'));
+        else if (sapXep === 'gia-giam') nhom.sort((a, b) => b.giaMax - a.giaMax || a.ten.localeCompare(b.ten, 'vi'));
+        else if (sapXep === 'ton-giam') nhom.sort((a, b) => b.ton - a.ton || a.ten.localeCompare(b.ten, 'vi'));
+        else if (sapXep === 'ten-az') nhom.sort((a, b) => a.ten.localeCompare(b.ten, 'vi'));
+
+        const spCu = nhom.find(x => x.id === spDangChonId);
+        if (spCu) dongBoBienTheChoSanPham(spCu);
+        else {
+            const uuTien = nhom[0] || null;
+            spDangChonId = uuTien ? uuTien.id : null;
+            chonMacDinhBienThe(uuTien);
+        }
+
+        capNhatTrangThaiBoLocUi();
+        ve();
+    }
+
+    function giaKhoang(sp) {
+        return sp.giaMax > sp.giaMin ? tien(sp.giaMin).replace(' đ', '') + ' – ' + tien(sp.giaMax) : tien(sp.giaMin);
+    }
+
+    function chamMauHtml(sp) {
+        const daCo = new Set();
+        const mau = [];
+        sp.ds.forEach(b => {
+            const hex = (b.maMauHex || '').trim();
+            const key = (b.tenMauSac || '') + '|' + hex;
+            if (!daCo.has(key)) { daCo.add(key); mau.push({ ten: b.tenMauSac || '', hex: mauHopLe(hex) }); }
+        });
+        const hien = mau.slice(0, 5).map(m => `<span class="w-2.5 h-2.5 rounded-full border border-black/20 inline-block" style="background:${esc(m.hex)}" title="${esc(m.ten)}"></span>`).join('');
+        const them = mau.length > 5 ? `<span class="text-xs text-[var(--ops-muted,#6E6E68)]">+${mau.length - 5}</span>` : '';
+        return hien ? `<div class="flex items-center gap-1 mt-1">${hien}${them}</div>` : '';
+    }
+
+    function hanhDongDonHtml(sp, added) {
+        if (sp.ds.length !== 1) return '';
+        const bt = sp.ds[0];
+        const daChon = added.has(String(bt.maBienTheId));
+        return `<button type="button" data-toggle-bt="${bt.maBienTheId}" class="h-8 px-2.5 rounded-md text-xs font-semibold cursor-pointer whitespace-nowrap ${daChon ? 'border border-[#C2410C] bg-[#FFF7ED] text-[#9A3412]' : 'bg-[#C2410C] hover:bg-[#9A3412] text-white'}">${daChon ? '<i class="fa-solid fa-check mr-1"></i>Đã chọn' : '+ Thêm'}</button>`;
+    }
+
+    function subTextHtml(sp) {
+        const coKhopRieng = sp.coKhopThuocTinh && sp.khopBtIds.length > 0 && sp.khopBtIds.length < sp.ds.length;
+        if (sp.ds.length === 1) {
+            return `<span class="font-mono">${esc(sp.ds[0].maSku || '')}</span> · tồn ${Math.max(0, sp.ds[0].tonKhoHienTai || 0)}`;
+        }
+        return `${sp.ds.length} phân loại · tồn ${sp.ton}${coKhopRieng ? ` · <span class="text-[#C2410C] font-medium">${sp.khopBtIds.length} khớp</span>` : ''}`;
+    }
+
+    function veLuoi() {
+        const luoi = $('bcLuoiFs');
+        const tongSp = nhom.length;
+        $('bcFsDemKetQua').textContent = tongSp ? `${tongSp} sản phẩm` : '0 sản phẩm';
+        if (!tongSp) {
+            luoi.innerHTML = `<div class="col-span-full py-12 px-4 text-center space-y-3">
+                <p class="text-sm text-[var(--ops-muted,#6E6E68)]">Không tìm thấy sản phẩm phù hợp với bộ lọc hiện tại.</p>
+                <button type="button" data-xoa-loc class="h-9 px-4 rounded-md border border-[var(--ops-border,#D4D4D0)] text-sm font-medium hover:border-[#C2410C] hover:text-[#C2410C] cursor-pointer">Xóa toàn bộ bộ lọc</button>
+            </div>`;
+            return;
+        }
+        const added = layTapBienTheIdDaChonFs();
+        const cuon = luoi.scrollTop;
+        luoi.innerHTML = nhom.map(sp => {
+            const dangChon = sp.id === spDangChonId;
+            return `<div class="bc-the ${dangChon ? 'dang-chon' : ''} ${sp.soDaChon > 0 ? 'co-trong-gio' : ''}" data-sp="${esc(sp.id)}" tabindex="0" aria-current="${dangChon}">
+                ${anh(sp.anh, 'w-12 h-12')}
+                <div class="flex-1 min-w-0">
+                    <div class="text-[13px] font-semibold leading-snug line-clamp-2" title="${esc(sp.ten)}">${esc(sp.ten)}</div>
+                    <div class="flex items-center gap-2 mt-1 flex-wrap">
+                        <span class="text-[13px] text-[var(--ops-muted,#6E6E68)] tabular-nums" title="Giá gốc">${giaKhoang(sp)}</span>
+                        ${sp.ds.length > 1 ? chamMauHtml(sp) : ''}
+                    </div>
+                    <div class="text-xs mt-0.5 text-[var(--ops-muted,#6E6E68)] truncate">${subTextHtml(sp)}</div>
+                </div>
+                <div class="flex flex-col items-end gap-1.5 shrink-0">
+                    <div data-so-slot="${esc(sp.id)}">${sp.soDaChon > 0 ? `<span class="bc-so" title="Đã chọn vào Flash Sale">${sp.soDaChon}</span>` : ''}</div>
+                    ${hanhDongDonHtml(sp, added)}
+                </div>
+            </div>`;
+        }).join('');
+        luoi.scrollTop = cuon;
+    }
+
+    function daChonCuaSpHtml(sp, added) {
+        const dongTrong = sp.ds.filter(b => added.has(String(b.maBienTheId)));
+        if (!dongTrong.length) return '';
+        return `<div class="space-y-2 pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+            <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Đang có trong Flash Sale (${dongTrong.length} phân loại)</div>
+            <div class="space-y-1.5">
+                ${dongTrong.map(b => `<div class="bc-card-box px-2.5 py-2 flex items-center justify-between gap-2 text-xs">
+                    <div class="min-w-0">
+                        <div class="font-medium truncate flex items-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
+                            <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.tenKichThuoc || 'Freesize')}</b></span>
+                        </div>
+                        <div class="text-[var(--ops-muted,#6E6E68)] truncate tabular-nums"><span class="font-mono">${esc(b.maSku || '')}</span> · gợi ý <span class="text-[#C2410C] font-medium">${tien(b.giaFlashSale)}</span></div>
+                    </div>
+                    <button type="button" data-xoa-bt="${b.maBienTheId}" title="Bỏ khỏi Flash Sale" aria-label="Bỏ khỏi Flash Sale"
+                            class="w-7 h-7 rounded inline-flex items-center justify-center text-[var(--ops-muted,#6E6E68)] hover:bg-red-50 hover:text-red-600 cursor-pointer shrink-0">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>`).join('')}
+            </div>
+        </div>`;
+    }
+
+    function veChiTiet() {
+        const body = $('bcChiTietBodyFs');
+        const sp = nhom.find(x => x.id === spDangChonId);
+        if (!sp) {
+            body.innerHTML = '<div class="py-12 text-center text-sm text-[var(--ops-muted,#6E6E68)]">Chọn một sản phẩm ở danh sách bên trái để xem màu, size và thêm vào Flash Sale.</div>';
+            return;
+        }
+        const added = layTapBienTheIdDaChonFs();
+        const chonHetSp = sp.ds.length > 0 && sp.ds.every(b => added.has(String(b.maBienTheId)));
+
+        const mapMau = new Map();
+        sp.ds.forEach(b => {
+            const tenMau = b.tenMauSac || 'Mặc định';
+            if (!mapMau.has(tenMau)) mapMau.set(tenMau, { ten: tenMau, hex: mauHopLe(b.maMauHex), tong: 0, daChon: 0 });
+            const m = mapMau.get(tenMau);
+            m.tong++;
+            if (added.has(String(b.maBienTheId))) m.daChon++;
+        });
+        const dsMau = Array.from(mapMau.values());
+        if (!mauDangChon || !mapMau.has(mauDangChon)) mauDangChon = dsMau[0] ? dsMau[0].ten : 'Mặc định';
+
+        const dsSizeTheoMau = sp.ds.filter(b => (b.tenMauSac || 'Mặc định') === mauDangChon);
+        let bt = dsSizeTheoMau.find(b => b.maBienTheId === btDangChonId) || dsSizeTheoMau[0] || sp.ds[0];
+        btDangChonId = bt ? bt.maBienTheId : null;
+
+        const mauHienTai = mapMau.get(mauDangChon);
+        const chonHetMau = mauHienTai && mauHienTai.daChon === mauHienTai.tong;
+
+        const tapKhop = sp.coKhopThuocTinh ? new Set(sp.khopBtIds) : new Set();
+        const dsKhop = sp.coKhopThuocTinh ? sp.ds.filter(b => tapKhop.has(b.maBienTheId)) : [];
+        const khopHtml = dsKhop.length && dsKhop.length < sp.ds.length ? `<div class="bc-card-box p-2.5 space-y-2 border-[#FDBA74]">
+            <div class="text-xs font-semibold text-[#C2410C]">SPCT khớp từ khóa (${dsKhop.length})</div>
+            <div class="space-y-1.5 max-h-40 overflow-y-auto">
+                ${dsKhop.map(b => {
+                    const daCo = added.has(String(b.maBienTheId));
+                    return `<div class="flex items-center justify-between gap-2 text-xs pt-1.5 first:pt-0 border-t first:border-t-0 border-[var(--ops-border,#E2E2DE)]">
+                        <div class="min-w-0">
+                            <div class="font-medium flex items-center gap-1.5 truncate">
+                                <span class="w-2.5 h-2.5 rounded-full border border-black/15 shrink-0" style="background:${esc(mauHopLe(b.maMauHex))}"></span>
+                                <span>${esc(b.tenMauSac || 'Mặc định')} · <b>${esc(b.tenKichThuoc || 'Freesize')}</b></span>
+                            </div>
+                            <div class="text-[var(--ops-muted,#6E6E68)] tabular-nums"><span class="font-mono">${esc(b.maSku || '')}</span> · tồn ${Math.max(0, b.tonKhoHienTai || 0)}</div>
+                        </div>
+                        <button type="button" data-toggle-bt="${b.maBienTheId}" class="h-7 px-2.5 rounded text-xs font-semibold cursor-pointer shrink-0 ${daCo ? 'border border-red-300 text-red-600 hover:bg-red-50' : 'bg-[#C2410C] hover:bg-[#9A3412] text-white'}">${daCo ? 'Bỏ' : '+ Thêm'}</button>
+                    </div>`;
+                }).join('')}
+            </div>
+        </div>` : '';
+
+        const mauHtml = dsMau.length > 1 || (dsMau[0] && dsMau[0].ten !== 'Mặc định') ? `<div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Màu sắc: <span class="text-[var(--ops-ink,#161615)]">${esc(mauDangChon)}</span></div>
+                <button type="button" data-toggle-mau="${esc(mauDangChon)}" class="text-xs font-semibold cursor-pointer hover:underline ${chonHetMau ? 'text-red-600' : 'text-[#C2410C]'}">${chonHetMau ? 'Bỏ màu này' : 'Chọn cả màu này'}</button>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+                ${dsMau.map(m => `<button type="button" class="bc-mau-btn" data-chon-mau="${esc(m.ten)}" aria-pressed="${m.ten === mauDangChon}">
+                    <span class="w-3 h-3 rounded-full border border-black/20 shrink-0" style="background:${esc(m.hex)}"></span>
+                    <span>${esc(m.ten)}</span>
+                    ${m.daChon > 0 ? `<span class="text-xs font-mono text-[#C2410C]">(${m.daChon}/${m.tong})</span>` : ''}
+                </button>`).join('')}
+            </div>
+        </div>` : '';
+
+        const sizeHtml = `<div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+                <div class="text-xs font-semibold text-[var(--ops-muted,#6E6E68)]">Kích thước (${dsSizeTheoMau.length})</div>
+                <span class="text-[11px] text-[var(--ops-muted,#6E6E68)]">Bấm đúp để thêm/bỏ nhanh</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+                ${dsSizeTheoMau.map(b => {
+                    const tonB = Math.max(0, b.tonKhoHienTai || 0);
+                    const daCo = added.has(String(b.maBienTheId));
+                    const active = bt && bt.maBienTheId === b.maBienTheId;
+                    return `<button type="button" class="bc-size-btn" data-chon-size="${b.maBienTheId}" aria-pressed="${active}">
+                        <span class="text-[13px] font-semibold flex items-center gap-1">${esc(b.tenKichThuoc || 'Freesize')}${daCo ? '<span class="w-1.5 h-1.5 rounded-full bg-[#C2410C]"></span>' : ''}</span>
+                        <span class="text-xs ${tonB <= 10 ? 'text-amber-700' : 'text-[var(--ops-muted,#6E6E68)]'} tabular-nums">tồn ${tonB}${daCo ? ' · ✓' : ''}</span>
+                    </button>`;
+                }).join('')}
+            </div>
+        </div>`;
+
+        const daChonBt = bt ? added.has(String(bt.maBienTheId)) : false;
+        const tonChon = bt ? Math.max(0, bt.tonKhoHienTai || 0) : 0;
+        const btBoxHtml = bt ? `<div class="bc-card-box p-3 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="text-sm font-semibold">${esc(bt.tenMauSac || 'Mặc định')} · ${esc(bt.tenKichThuoc || 'Freesize')}</div>
+                    <div class="text-xs text-[var(--ops-muted,#6E6E68)] font-mono mt-0.5 truncate">Mã SPCT: ${esc(bt.maSku || '—')}</div>
+                </div>
+                <div class="text-right shrink-0">
+                    <div class="text-xs font-semibold text-[#C2410C] tabular-nums" title="Giá Flash Sale gợi ý">Gợi ý: ${tien(bt.giaFlashSale)}</div>
+                    <div class="text-[11px] text-[var(--ops-muted,#6E6E68)] tabular-nums">Gốc: ${tien(bt.giaBanGoc)} · ${tonChon <= 10 ? `<span class="text-amber-700">Tồn ${tonChon}</span>` : `<span class="text-emerald-700">Tồn ${tonChon}</span>`}</div>
+                </div>
+            </div>
+            <div class="pt-2 border-t border-[var(--ops-border,#E2E2DE)]">
+                ${daChonBt
+                    ? `<button type="button" id="bcFsNutThemChinh" data-toggle-bt="${bt.maBienTheId}" class="w-full h-9 px-3 rounded-md border border-red-300 text-red-600 hover:bg-red-50 text-xs font-semibold cursor-pointer"><i class="fa-solid fa-xmark mr-1"></i>Bỏ khỏi Flash Sale</button>`
+                    : `<button type="button" id="bcFsNutThemChinh" data-toggle-bt="${bt.maBienTheId}" class="w-full h-9 px-3 rounded-md bg-[#C2410C] hover:bg-[#9A3412] text-white text-xs font-semibold cursor-pointer"><i class="fa-solid fa-plus mr-1"></i>Thêm vào Flash Sale</button>`}
+            </div>
+        </div>` : '';
+
+        body.innerHTML = `<div class="flex items-start gap-3 pb-3 border-b border-[var(--ops-border,#E2E2DE)]">
+            ${anh(sp.anh, 'w-14 h-14')}
+            <div class="min-w-0 flex-1">
+                <div class="text-sm font-semibold leading-snug">${esc(sp.ten)}</div>
+                <div class="text-xs text-[var(--ops-muted,#6E6E68)] mt-1 tabular-nums">${sp.ds.length} phân loại · tổng tồn ${sp.ton}</div>
+                <div class="mt-2">
+                    <button type="button" data-toggle-sp="${esc(sp.id)}" class="h-7 px-2.5 rounded-md border text-xs font-semibold cursor-pointer ${chonHetSp ? 'border-red-300 text-red-600 hover:bg-red-50' : 'border-[#C2410C] text-[#C2410C] hover:bg-[#FFF7ED]'}">
+                        ${chonHetSp ? 'Bỏ hết SP này' : 'Chọn hết SP này'}
+                    </button>
+                </div>
+            </div>
+        </div>
+        ${khopHtml}
+        ${mauHtml}
+        ${sizeHtml}
+        ${btBoxHtml}
+        <div id="bcChiTietDaChonFs">${daChonCuaSpHtml(sp, added)}</div>`;
+    }
+
+    function veTomTat() {
+        const tong = layTapBienTheIdDaChonFs().size;
+        const chenh = tong - soLucMo;
+        const badge = chenh > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 text-xs font-semibold">+${chenh} mới</span>` : '';
+        $('bcFsTomTatChon').innerHTML = `<span class="text-[var(--ops-muted,#6E6E68)]">Đang chọn:</span> <b>${tong} SPCT</b> ${badge}`;
+        $('bcFsDemDaChonChip').textContent = String(tong);
+    }
+
+    function ve() {
+        veLuoi();
+        veChiTiet();
+        veTomTat();
+    }
+
+    function toggleBienThe(bienTheId) {
+        const idNum = Number(bienTheId);
+        const existingRow = document.getElementById(`row-sku-${idNum}`);
+        dangCapNhatNoiBo = true;
+        try {
+            if (existingRow) {
+                existingRow.remove();
+                danhLaiIndexCacDong();
+                hienDongTrongNeuHet();
+            } else {
+                const cached = modalFsSkuMap[idNum];
+                if (cached) chenDongBienTheVaoBang(cached);
+                else { themBienTheVaoBang(idNum); return; }
+            }
+            capNhatTomTat();
+            const added = layTapBienTheIdDaChonFs();
+            nhom.forEach(sp => { sp.soDaChon = sp.ds.filter(b => added.has(String(b.maBienTheId))).length; });
+            if (chiDaChon) { loc(); return; }
+            ve();
+        } finally {
+            dangCapNhatNoiBo = false;
+        }
+    }
+
+    function toggleCaSanPham(spId) {
+        const sp = nhom.find(x => x.id === spId);
+        if (!sp) return;
+        const added = layTapBienTheIdDaChonFs();
+        const daChonHet = sp.ds.every(b => added.has(String(b.maBienTheId)));
+        dangCapNhatNoiBo = true;
+        try {
+            if (daChonHet) {
+                sp.ds.forEach(b => {
+                    const row = document.getElementById(`row-sku-${b.maBienTheId}`);
+                    if (row) row.remove();
+                });
+                danhLaiIndexCacDong();
+                hienDongTrongNeuHet();
+            } else {
+                sp.ds.forEach(b => {
+                    if (!document.getElementById(`row-sku-${b.maBienTheId}`)) chenDongBienTheVaoBang(b);
+                });
+            }
+            capNhatTomTat();
+            const addedSau = layTapBienTheIdDaChonFs();
+            nhom.forEach(x => { x.soDaChon = x.ds.filter(b => addedSau.has(String(b.maBienTheId))).length; });
+            if (chiDaChon) { loc(); return; }
+            ve();
+        } finally {
+            dangCapNhatNoiBo = false;
+        }
+    }
+
+    function toggleCaMau(tenMau) {
+        const sp = nhom.find(x => x.id === spDangChonId);
+        if (!sp) return;
+        const dsMauNay = sp.ds.filter(b => (b.tenMauSac || 'Mặc định') === tenMau);
+        if (!dsMauNay.length) return;
+        const added = layTapBienTheIdDaChonFs();
+        const daChonHet = dsMauNay.every(b => added.has(String(b.maBienTheId)));
+        dangCapNhatNoiBo = true;
+        try {
+            if (daChonHet) {
+                dsMauNay.forEach(b => {
+                    const row = document.getElementById(`row-sku-${b.maBienTheId}`);
+                    if (row) row.remove();
+                });
+                danhLaiIndexCacDong();
+                hienDongTrongNeuHet();
+            } else {
+                dsMauNay.forEach(b => {
+                    if (!document.getElementById(`row-sku-${b.maBienTheId}`)) chenDongBienTheVaoBang(b);
+                });
+            }
+            capNhatTomTat();
+            const addedSau = layTapBienTheIdDaChonFs();
+            nhom.forEach(x => { x.soDaChon = x.ds.filter(b => addedSau.has(String(b.maBienTheId))).length; });
+            if (chiDaChon) { loc(); return; }
+            ve();
+        } finally {
+            dangCapNhatNoiBo = false;
+        }
+    }
+
+    function chonSanPham(spId, scrollCard) {
+        const sp = nhom.find(x => x.id === spId);
+        if (!sp) return;
+        spDangChonId = sp.id;
+        chonMacDinhBienThe(sp);
+        document.querySelectorAll('#bcLuoiFs .bc-the').forEach(card => {
+            const active = card.dataset.sp === sp.id;
+            card.classList.toggle('dang-chon', active);
+            card.setAttribute('aria-current', String(active));
+            if (active && scrollCard) card.scrollIntoView({ block: 'nearest' });
+        });
+        veChiTiet();
+    }
+
+    function veDanhMucCon() {
+        const box = $('bcFsDanhMucCon');
+        const dsDm = dmCha ? Array.from(document.querySelectorAll(`#dataDanhMucConFs span[data-cha="${dmCha}"]`)) : [];
+        box.classList.toggle('hidden', !dsDm.length);
+        if (!dsDm.length) { box.innerHTML = ''; return; }
+        const tatCaBtn = `<button type="button" class="bc-chip bc-chip-con" data-dm-con="" aria-pressed="${dmCon == null}">Tất cả</button>`;
+        box.innerHTML = tatCaBtn + dsDm.map(n => `<button type="button" class="bc-chip bc-chip-con" data-dm-con="${n.dataset.id}" aria-pressed="${String(dmCon) === n.dataset.id}">${esc(n.dataset.ten)}</button>`).join('');
+    }
+
+    function xoaToanBoBoLoc() {
+        $('inputModalSearchFs').value = '';
+        dmCha = null; dmCon = null;
+        chiTon10 = false; chiDaChon = false; sapXep = 'mac-dinh';
+        $('bcFsLocTon10').setAttribute('aria-pressed', 'false');
+        $('bcFsLocDaChon').setAttribute('aria-pressed', 'false');
+        $('bcFsSapXep').value = 'mac-dinh';
+        $('bcFsDanhMuc').querySelectorAll('[data-dm]').forEach(x => x.setAttribute('aria-pressed', x.dataset.dm === ''));
+        veDanhMucCon();
+        taiDuLieu();
+        $('inputModalSearchFs').focus();
+    }
+
+    function enterTimKiem() {
+        const kw = $('inputModalSearchFs').value.trim().toLowerCase();
+        if (!kw) return;
+        const dung = duLieu.filter(b => (b.maSku || '').toLowerCase() === kw || (b.maVach || '').toLowerCase() === kw);
+        if (dung.length === 1) {
+            toggleBienThe(dung[0].maBienTheId);
+            $('inputModalSearchFs').select();
+            return;
+        }
+        if (nhom.length === 1) {
+            const sp = nhom[0];
+            const tap = sp.coKhopThuocTinh && sp.khopBtIds.length ? sp.ds.filter(b => sp.khopBtIds.includes(b.maBienTheId)) : sp.ds;
+            if (tap.length === 1) {
+                toggleBienThe(tap[0].maBienTheId);
+                return;
+            }
+        }
+        const nut = $('bcFsNutThemChinh');
+        if (nut) nut.focus();
+    }
+
+    function diChuyenLuaChon(buoc) {
+        if (!nhom.length) return;
+        const idx = nhom.findIndex(x => x.id === spDangChonId);
+        const next = idx < 0 ? 0 : Math.max(0, Math.min(nhom.length - 1, idx + buoc));
+        chonSanPham(nhom[next].id, true);
+    }
+
+    function bayFocusModal(e) {
+        if (e.key !== 'Tab' || modal.classList.contains('hidden')) return;
+        const focusables = Array.from(modal.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex="0"]'))
+            .filter(el => el.offsetParent !== null);
+        if (!focusables.length) return;
+        const first = focusables[0], last = focusables[focusables.length - 1];
+        if (e.shiftKey && (document.activeElement === first || !modal.contains(document.activeElement))) {
+            e.preventDefault(); last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+            e.preventDefault(); first.focus();
+        }
+    }
+
+    function khoiTao() {
+        const o = $('inputModalSearchFs');
+        let hen = null;
+        o.addEventListener('input', () => { clearTimeout(hen); hen = setTimeout(loc, 120); });
+        o.addEventListener('keydown', e => {
+            if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); enterTimKiem(); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+        });
+
+        $('bcFsXoaTim').addEventListener('click', () => { o.value = ''; loc(); o.focus(); });
+        $('bcFsLocTon10').addEventListener('click', () => {
+            chiTon10 = !chiTon10;
+            $('bcFsLocTon10').setAttribute('aria-pressed', String(chiTon10));
+            loc();
+        });
+        $('bcFsLocDaChon').addEventListener('click', () => {
+            chiDaChon = !chiDaChon;
+            $('bcFsLocDaChon').setAttribute('aria-pressed', String(chiDaChon));
+            loc();
+        });
+        $('bcFsSapXep').addEventListener('change', e => { sapXep = e.target.value || 'mac-dinh'; loc(); });
+
+        modal.addEventListener('click', e => { if (e.target.closest('[data-xoa-loc]')) xoaToanBoBoLoc(); });
+        $('dongModalChonFs').addEventListener('click', dong);
+        $('nutXongChonFs').addEventListener('click', dong);
+        modal.addEventListener('mousedown', e => { if (e.target === modal) dong(); });
+        modal.addEventListener('keydown', bayFocusModal);
+        window.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !modal.classList.contains('hidden')) { e.preventDefault(); dong(); }
+        });
+
+        $('bcLuoiFs').addEventListener('click', e => {
+            const tog = e.target.closest('[data-toggle-bt]');
+            if (tog) { e.stopPropagation(); toggleBienThe(tog.dataset.toggleBt); return; }
+            const card = e.target.closest('.bc-the[data-sp]');
+            if (card) chonSanPham(card.dataset.sp, false);
+        });
+        $('bcLuoiFs').addEventListener('keydown', e => {
+            const card = e.target.closest('.bc-the[data-sp]');
+            if (!card || e.target.closest('button')) return;
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chonSanPham(card.dataset.sp, false); }
+            else if (e.key === 'ArrowDown') { e.preventDefault(); diChuyenLuaChon(1); }
+            else if (e.key === 'ArrowUp') { e.preventDefault(); diChuyenLuaChon(-1); }
+        });
+
+        $('bcChiTietBodyFs').addEventListener('click', e => {
+            const mauBtn = e.target.closest('[data-chon-mau]');
+            if (mauBtn) {
+                mauDangChon = mauBtn.dataset.chonMau;
+                const sp = nhom.find(x => x.id === spDangChonId);
+                if (sp) {
+                    const dsMauNay = sp.ds.filter(b => (b.tenMauSac || 'Mặc định') === mauDangChon);
+                    btDangChonId = dsMauNay[0] ? dsMauNay[0].maBienTheId : null;
+                }
+                veChiTiet();
+                return;
+            }
+            const toggleMau = e.target.closest('[data-toggle-mau]');
+            if (toggleMau) { toggleCaMau(toggleMau.dataset.toggleMau); return; }
+            const toggleSp = e.target.closest('[data-toggle-sp]');
+            if (toggleSp) { toggleCaSanPham(toggleSp.dataset.toggleSp); return; }
+            const sizeBtn = e.target.closest('[data-chon-size]');
+            if (sizeBtn) { btDangChonId = Number(sizeBtn.dataset.chonSize); veChiTiet(); return; }
+            const tog = e.target.closest('[data-toggle-bt]');
+            if (tog) { toggleBienThe(tog.dataset.toggleBt); return; }
+            const xoa = e.target.closest('[data-xoa-bt]');
+            if (xoa) { toggleBienThe(xoa.dataset.xoaBt); return; }
+        });
+        $('bcChiTietBodyFs').addEventListener('dblclick', e => {
+            const sizeBtn = e.target.closest('[data-chon-size]');
+            if (sizeBtn) { e.preventDefault(); toggleBienThe(sizeBtn.dataset.chonSize); }
+        });
+
+        $('bcFsDanhMuc').addEventListener('click', e => {
+            const c = e.target.closest('[data-dm]');
+            if (!c) return;
+            dmCha = !c.dataset.dm ? null : (dmCha === c.dataset.dm ? null : c.dataset.dm);
+            dmCon = null;
+            $('bcFsDanhMuc').querySelectorAll('[data-dm]').forEach(x => {
+                x.setAttribute('aria-pressed', String(dmCha === null ? x.dataset.dm === '' : x.dataset.dm === dmCha));
+            });
+            veDanhMucCon();
+            taiDuLieu();
+        });
+        $('bcFsDanhMucCon').addEventListener('click', e => {
+            const c = e.target.closest('[data-dm-con]');
+            if (!c) return;
+            dmCon = !c.dataset.dmCon ? null : (dmCon === c.dataset.dmCon ? null : c.dataset.dmCon);
+            $('bcFsDanhMucCon').querySelectorAll('[data-dm-con]').forEach(x => {
+                x.setAttribute('aria-pressed', String(dmCon === null ? x.dataset.dmCon === '' : x.dataset.dmCon === dmCon));
+            });
+            taiDuLieu();
+        });
+    }
+    khoiTao();
+
+    function mo() {
+        phanTuTruocKhiMo = document.activeElement;
+        soLucMo = layTapBienTheIdDaChonFs().size;
+        chiDaChon = false;
+        $('bcFsLocDaChon').setAttribute('aria-pressed', 'false');
+        spDangChonId = null; mauDangChon = null; btDangChonId = null;
+        capNhatTrangThaiBoLocUi();
+        veTomTat();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+        const o = $('inputModalSearchFs');
+        o.focus(); o.select();
+        taiDuLieu();
+    }
+
+    function dong() {
+        if (modal.classList.contains('hidden')) return;
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        const chenh = layTapBienTheIdDaChonFs().size - soLucMo;
+        if (chenh > 0) thongBao('Đã thêm ' + chenh + ' SPCT vào đợt Flash Sale', 'success');
+        else if (chenh < 0) thongBao('Đã bỏ ' + (-chenh) + ' SPCT khỏi đợt Flash Sale', 'success');
+        if (phanTuTruocKhiMo && phanTuTruocKhiMo.isConnected && !modal.contains(phanTuTruocKhiMo)) {
+            try { phanTuTruocKhiMo.focus(); } catch (_) {}
+        }
+        phanTuTruocKhiMo = null;
+    }
+
+    return {
+        mo,
+        dong,
+        dangMo: () => !modal.classList.contains('hidden'),
+        capNhat() { if (!dangCapNhatNoiBo && this.dangMo()) loc(); }
+    };
+})();
+window.BoChonFs = BoChonFs;
+
+function moModalChonBienThe() { BoChonFs.mo(); }
+function dongModalChonBienThe() { BoChonFs.dong(); }
 
 document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('#bangBienTheBody input[name$=".giaFlashSale"]').forEach(inp => tinhPhanTramGiamGiaRow(inp));
